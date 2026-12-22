@@ -12,6 +12,18 @@ glean is a lean 4.35.0 toolchain. it keeps the checked document in [softspace](h
 
 we tested this on [Moment.lean](https://github.com/lmtlssss/math/blob/3b8cac6b7252ddb232c6e5cdee0a153fdfe6fc2e/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi/lean/Moment.lean) from the [abilitesophi paper](https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/). we put an example above the first declaration and alternated between a true statement and a false one. both editors returned the same diagnostics on all 21 versions, including the error ranges. we timed six returns to a checked version on an apple m1. the median time to diagnostics fell from **484.27 ms to 41.45 ms**. [read the individual timings](receipts/editor.json).
 
+what if you never go back to a proof? we put `import Lean` at the top of eight independent files. if you start lean separately for each file you load the same environment eight times. `glean --batch` loads it once. each file still has its own namespace.
+
+then we changed one theorem eleven times. we gave lean the whole file each time and sent the edits to one `glean --session` process. both accepted the same eight versions and rejected the same four. each row gives the median time for the whole job over five runs on an apple m6.
+
+| [command line](receipts/cli.json) | lean | glean | lean / glean |
+| --- | ---: | ---: | ---: |
+| one file | 597.632 ms | 623.318 ms | 0.96× |
+| eight independent files | 4972.177 ms | 651.498 ms | 7.63× |
+| twelve revisions | 1740.541 ms | 166.140 ms | 10.48× |
+
+we rebuilt all 77 modules of the [paper](https://github.com/lmtlssss/math/tree/3b8cac6b7252ddb232c6e5cdee0a153fdfe6fc2e/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi/lean) from source. both compilers started a fresh process for each module. lean took 69.76 s and 71.38 s. glean took 76.73 s and 73.84 s. all four builds produced the same axiom report for 883 declarations. [module times and build order](receipts/abilitesophi.json).
+
 ## run
 
 start with elan, lean 4.35.0, python 3.9 or later, make and a c compiler. the build uses the pinned toolchain's compiler libraries and editor source.
@@ -37,6 +49,8 @@ printf '%s\n' '{"op":"check","text":"example : 1 = 1 := rfl"}' \
 ```
 
 the four answers are true, false, true and false. each answer includes the revision, its parent and the messages for that source.
+
+run `make bench` to repeat the command line comparison. for the paper, run `bash check.sh` in the paper’s lean directory to prepare the dependencies. from the glean checkout, run `python3 tools/paper.py /path/to/abilitesophi/lean`. the [build script](tools/paper.py) uses an empty output directory for each run.
 
 ## where the work goes
 

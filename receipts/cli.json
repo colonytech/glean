@@ -1,0 +1,84 @@
+{
+  "glean_commit": "f3777448eb49ea19e04d657401acac9ca5b38047",
+  "cpu": "Apple M6",
+  "memory_gib": 16,
+  "os": "macOS",
+  "date": "2026-12-22",
+  "run": "python3 tools/bench.py",
+  "baseline": "One fresh Lean process per file or revision. Each pair alternates order across rounds.",
+  "glean_modes": {
+    "single": "One fresh process",
+    "batch": "One --batch process for eight files",
+    "session": "One --session process for one check and eleven edits"
+  },
+  "platform": "Darwin",
+  "machine": "arm64",
+  "version": "Lean (version 4.35.0, arm64-apple-darwin24.6.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+  "rounds": 5,
+  "revisions": 12,
+  "accepted": 8,
+  "files": 8,
+  "single": {
+    "lean_ms": [
+      618.581,
+      597.632,
+      565.563,
+      609.321,
+      588.365
+    ],
+    "glean_ms": [
+      623.318,
+      625.652,
+      606.142,
+      623.253,
+      627.845
+    ],
+    "median_ms": [
+      597.632,
+      623.318
+    ],
+    "ratio": 0.96
+  },
+  "batch": {
+    "lean_ms": [
+      5017.254,
+      5067.456,
+      4972.177,
+      4497.723,
+      3763.206
+    ],
+    "glean_ms": [
+      700.123,
+      651.498,
+      606.832,
+      709.761,
+      483.261
+    ],
+    "median_ms": [
+      4972.177,
+      651.498
+    ],
+    "ratio": 7.63
+  },
+  "session": {
+    "lean_ms": [
+      1774.118,
+      1740.541,
+      1728.172,
+      1738.973,
+      1759.65
+    ],
+    "glean_ms": [
+      162.867,
+      168.189,
+      164.248,
+      166.14,
+      178.097
+    ],
+    "median_ms": [
+      1740.541,
+      166.14
+    ],
+    "ratio": 10.48
+  }
+}

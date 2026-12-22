@@ -1,0 +1,9 @@
+.PHONY: all build verify bench
+all: build
+build:
+	python3 tools/build.py
+verify: build
+	python3 tools/journey.py
+	python3 tools/editor.py "$$(lean --print-prefix)/bin/lean" .build/toolchain/bin/glean
+bench: verify
+	python3 tools/bench.py

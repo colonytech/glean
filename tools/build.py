@@ -1,0 +1,85 @@
+"""Build a toolchain beside the pinned upstream libraries. Leave elan defaults intact."""
+from pathlib import Path
+import json
+import os
+import re
+import shutil
+import sys
+import subprocess as sp
+
+here = Path(__file__).resolve().parents[1]
+os.chdir(here)
+spec = json.loads(Path('architecture-lock.json').read_text())['lean_spec']
+build = here / '.build'
+out = build / 'toolchain'
+lib = build / 'lean'
+c = build / 'c'
+for directory in (lib, c, out / 'bin'):
+    directory.mkdir(exist_ok=True, parents=True)
+
+prefix = Path(sp.check_output(['lean', '--print-prefix'], text=True).strip()).resolve()
+if prefix == out.resolve():
+    raise SystemExit('select the upstream toolchain to bootstrap glean')
+lean = prefix / 'bin/lean'
+leanc = prefix / 'bin/leanc'
+version = sp.check_output([lean, '--version'], text=True)
+if 'version 4.35.0,' not in version:
+    raise SystemExit('select leanprover/lean4:v4.35.0 for this checkout')
+os.environ['LEAN_PATH'] = str(lib)
+
+def run(*argv):
+    sp.run(argv, check=True)
+
+def link(target, path):
+    if path.is_symlink():
+        path.unlink()
+    path.symlink_to(target)
+
+def compile_module(root, name):
+    result = sp.run([lean, '-DwarningAsError=true', '-R', root,
+        '-c', c / (name + '.c'), '-o', lib / (name + '.olean'),
+        root / (name + '.lean')], text=True, stdout=sp.PIPE)
+    (build / (name + '.log')).write_text(result.stdout)
+    if result.returncode:
+        raise SystemExit(result.stdout or f'failed to compile {name}')
+    return result.stdout
+
+def reports(log):
+    if 'sorryAx' in log:
+        raise SystemExit('unfinished proof')
+    for axioms in re.findall(r'depends on axioms:\s*\[([^]]*)\]', log):
+        if {x.strip() for x in axioms.split(',') if x.strip()} - set(spec['allowed_axioms']):
+            raise SystemExit(axioms)
+    return set(re.findall(r"^'([^']+)'\s+(?:depends on axioms|does not depend on any axioms)", log, re.M))
+
+seen = set()
+for filename in spec['required_files']:
+    seen.update(reports(compile_module(Path(spec['root']), Path(filename).stem)))
+seen.update(reports(compile_module(Path('src'), 'history')))
+missing = set(spec['required_theorems']) - seen
+if missing:
+    raise SystemExit('missing axiom reports: ' + ', '.join(sorted(missing)))
+print(f'{len(seen)} axiom reports checked', flush=True)
+run(sys.executable, 'tools/worker.py', prefix, build / 'worker.lean')
+compile_module(build, 'worker')
+compile_module(Path('src'), 'glean')
+for sub in ['lib', 'include', 'share', 'src']:
+    link(prefix / sub, out / sub)
+for path in (prefix / 'bin').iterdir():
+    if path.name in ('lean', 'glean'):
+        continue
+    dest = out / 'bin' / path.name
+    if path.name == 'lake':
+        if dest.is_symlink():
+            dest.unlink()
+        shutil.copy2(path, dest)
+    else:
+        link(path, dest)
+run(leanc, '-O2', '-Dmain=glean_main', '-c', c / 'glean.c', '-o', build / 'glean.o')
+run(os.environ.get('CC', 'cc'), '-O2', '-c', 'src/main.c', '-o', build / 'main.o')
+rpath = '@executable_path' if sys.platform == 'darwin' else '$ORIGIN'
+run(leanc, '-leanshared', '-O2', 'src/prefix.c', build / 'main.o', build / 'glean.o',
+    *(c / (x + '.c') for x in ('worker', 'history', 'model', 'cavity_core', 'jolt_spec', 'intent_header')),
+    f'-Wl,-rpath,{rpath}/../lib', f'-Wl,-rpath,{rpath}/../lib/lean', '-o', out / 'bin/glean')
+link('glean', out / 'bin/lean')
+run(out / 'bin/glean', '--glean-version')

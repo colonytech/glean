@@ -1,0 +1,27 @@
+{
+  "schema": "leanonme.idekontrakt.v1",
+  "created_utc": "2026-12-22T21:55:00Z",
+  "updated_utc": "2026-12-22T21:55:00Z",
+  "step": 0,
+  "original_intent": "use softspace for lean in general. build glean as a faster, drop-in lean toolchain.",
+  "original_intent_sha256": "0cc671f5a40cf292b57883b234267e3ab767d6dfc515a584072a4b838c582701",
+  "criteria": "run lean projects and editors, preserve proof verdicts and diagnostics, reverse checked revisions, publish matched end-to-end times",
+  "criteria_sha256": "33ad047b61eb4faa0284edabdc1b960e2410e9b086e32e875ccb1f81d3f06709",
+  "discovered_refinements": [],
+  "discovered_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "rule_lock_bound": true,
+  "rule_lock_sha256": "427caf05ea63147b3cc3a47bc3e0f12de89c5efd278de007bc2d702d55106ff7",
+  "previous_continuity_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "continuity_sha256": "55d3c01711c87ab30ef5c0bcf3a3a7915b9f9f7741e68bf98161f5b8076eba2e",
+  "chain": [
+    {
+      "step": 0,
+      "original_intent_sha256": "0cc671f5a40cf292b57883b234267e3ab767d6dfc515a584072a4b838c582701",
+      "discovered_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "criteria_sha256": "33ad047b61eb4faa0284edabdc1b960e2410e9b086e32e875ccb1f81d3f06709",
+      "rule_lock_sha256": "427caf05ea63147b3cc3a47bc3e0f12de89c5efd278de007bc2d702d55106ff7",
+      "previous_continuity_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "continuity_sha256": "55d3c01711c87ab30ef5c0bcf3a3a7915b9f9f7741e68bf98161f5b8076eba2e"
+    }
+  ]
+}

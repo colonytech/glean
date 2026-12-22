@@ -1,0 +1,43 @@
+{
+  "schema": "colony.architecture_lock.v1",
+  "repo": "colonytech/glean",
+  "enforce_lowercase": true,
+  "enforce_cavity_confinement": true,
+  "enforce_affirmative_language": true,
+  "lean_spec": {
+    "require_lean_first": true,
+    "toolchain": "leanprover/lean4:v4.35.0",
+    "root": "proofs/lean",
+    "required_files": [
+      "policy.lean",
+      "algebra.lean",
+      "reverse_uno.lean",
+      "jolt_spec.lean",
+      "cavity_core.lean",
+      "intent_header.lean",
+      "model.lean"
+    ],
+    "required_theorems": [
+      "Glean.origin_confined",
+      "Glean.follow",
+      "Glean.forward_backward",
+      "Glean.backward_forward",
+      "Glean.confined",
+      "Glean.rewind_path",
+      "Glean.path_confined",
+      "Glean.select_frame",
+      "Glean.Editor.restore_exact"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "mandatory_native_symbols": [
+    "lean_main",
+    "glean_main",
+    "l_Glean_move",
+    "glean_prefix_bytes"
+  ]
+}

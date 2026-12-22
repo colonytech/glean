@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(dir=root / '.build') as work:
 
     Path('lakefile.toml').write_text('name = "trial"\n[[lean_lib]]\nname = "Trial"\n')
     Path('Trial.lean').write_text('def twice (n : Nat) := n+n\n')
-    assert 'glean 0.1.0' in run(tools / 'lake', 'env', 'lean', '--glean-version')
+    assert 'glean 0.2.0' in run(tools / 'lake', 'env', 'lean', '--glean-version')
     run(tools / 'lake', 'build', 'Trial')
     assert Path('.lake/build/lib/lean/Trial.olean').exists()
     run(g, '-o', 'Trial.olean', '-i', 'Trial.ilean', '-c', 'Trial.c', 'Trial.lean')
@@ -64,3 +64,14 @@ with tempfile.TemporaryDirectory(dir=root / '.build') as work:
     assert [m['data'] for m in rows[1]['messages']] == [
         json.loads(x)['data'] for x in run(lean, '--json', 'A.lean', ok=False).splitlines()]
     print('lake build, olean import, ilean, C, run, stdin, batch isolation, edits and branch replay passed')
+
+    Path('A.lean').write_text(text)
+    Path('E.lean').write_text('import Trial\nprivate def h := 12\ntheorem n : h = 12 := rfl\n')
+    run(g, '--compile-batch', 'objects', 'A.lean', 'D.lean', 'E.lean')
+    Path('Together.lean').write_text('import A\nimport D\nimport E\n#print axioms n\n')
+    env['LEAN_PATH'] = os.pathsep.join(['objects', '.'])
+    assert "'n' does not depend on any axioms" in run(lean, 'Together.lean')
+    env['LEAN_PATH'] = '.'
+    assert run(g, '--compile-batch', 'separate', 'A.lean', 'B.lean', ok=False) == run(lean, 'B.lean', ok=False)
+    assert not Path('separate/B.olean').exists()
+    print('compiled mixed imports, checked the combined objects with Lean and rejected declaration leakage')

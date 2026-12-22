@@ -26,6 +26,7 @@
       "Glean.rewind_path",
       "Glean.path_confined",
       "Glean.select_frame",
+      "Glean.header_exact",
       "Glean.Editor.restore_exact"
     ],
     "allowed_axioms": [

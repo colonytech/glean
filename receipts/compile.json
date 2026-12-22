@@ -1,0 +1,154 @@
+{
+  "cpu": "Apple M6",
+  "memory_gib": 16,
+  "os": "macOS",
+  "date": "2026-12-22",
+  "glean": "glean 0.2.0 / Lean 4.35.0",
+  "run": "python3 tools/compile.py",
+  "modules": [
+    "Group.Mod0",
+    "Group.Mod1",
+    "Group.Mod2",
+    "Group.Mod3",
+    "Group.Mod4",
+    "Group.Mod5",
+    "Group.Mod6",
+    "Group.Mod7"
+  ],
+  "rounds": 4,
+  "unit": "ms",
+  "baseline": "Eight lean -o invocations, one per module",
+  "candidate": "One glean --compile-batch invocation",
+  "timed": "Directory creation, compilation and object writes. Stock imports run after timing.",
+  "upstream": "Lean (version 4.35.0, arm64-apple-darwin24.6.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)",
+  "audit": [
+    "'checked0' does not depend on any axioms",
+    "'checked1' does not depend on any axioms",
+    "'checked2' does not depend on any axioms",
+    "'checked3' does not depend on any axioms",
+    "'checked4' does not depend on any axioms",
+    "'checked5' does not depend on any axioms",
+    "'checked6' does not depend on any axioms",
+    "'checked7' does not depend on any axioms"
+  ],
+  "times": {
+    "lean": [
+      5012.149,
+      3304.86,
+      3316.45,
+      3342.274
+    ],
+    "glean": [
+      446.929,
+      446.957,
+      454.525,
+      446.885
+    ]
+  },
+  "median_ms": {
+    "lean": 3329.362,
+    "glean": 446.943
+  },
+  "ratio": 7.45,
+  "order": [
+    [
+      "lean",
+      "glean"
+    ],
+    [
+      "glean",
+      "lean"
+    ],
+    [
+      "lean",
+      "glean"
+    ],
+    [
+      "glean",
+      "lean"
+    ]
+  ],
+  "checks": [
+    "Stock Lean imported all eight objects after each timed set.",
+    "The diagnostic for an undeclared name from a sibling matched Lean.",
+    "An invalid proof produced the same error as Lean and no object for the failed file."
+  ],
+  "paper": {
+    "source": "https://github.com/lmtlssss/math/tree/3b8cac6b7252ddb232c6e5cdee0a153fdfe6fc2e/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi/lean",
+    "reproduce": "python3 tools/subset.py PATH_TO_PAPER_LEAN_DIRECTORY",
+    "description": "Four independent modules, two import headers. Each trial holds the other 73 objects fixed. Four lean -o calls in sequence versus a single glean --compile-batch call. Times include object writes. Baseline preparation and audit are outside the timer.",
+    "audit": "Stock Lean checked Audit.lean with each set. Each report matched the reference byte for byte across 883 declarations. Axioms across the list were Classical.choice, Quot.sound and propext.",
+    "first": "Prepared dependencies and a held-out object directory, then ran the four steps from the shell.",
+    "second": "tools/subset.py rebuilt the baseline from source before its four steps.",
+    "trials": [
+      {
+        "sources": [
+          "Bias.lean",
+          "Switch.lean",
+          "Noise.lean",
+          "Double.lean"
+        ],
+        "order": [
+          "lean",
+          "glean",
+          "glean",
+          "lean"
+        ],
+        "unit": "ms",
+        "times": {
+          "lean": [
+            8609.327,
+            6123.964
+          ],
+          "glean": [
+            3300.894,
+            3559.199
+          ]
+        },
+        "median_ms": {
+          "lean": 7366.645,
+          "glean": 3430.046
+        },
+        "ratio": 2.15,
+        "identical_audit_output": true
+      },
+      {
+        "sources": [
+          "Bias.lean",
+          "Switch.lean",
+          "Noise.lean",
+          "Double.lean"
+        ],
+        "order": [
+          "lean",
+          "glean",
+          "glean",
+          "lean"
+        ],
+        "unit": "ms",
+        "times": {
+          "lean": [
+            6422.279,
+            5936.322
+          ],
+          "glean": [
+            3302.032,
+            3338.436
+          ]
+        },
+        "median_ms": {
+          "lean": 6179.301,
+          "glean": 3320.234
+        },
+        "ratio": 1.86,
+        "identical_audit_output": true
+      }
+    ],
+    "unit": "ms",
+    "median_ms": {
+      "lean": 6273.122,
+      "glean": 3320.234
+    },
+    "ratio": 1.89
+  }
+}

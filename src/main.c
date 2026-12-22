@@ -12,14 +12,16 @@ int main(int argc, char **argv) {
                 return lean_main(argc, argv);
         return glean_main(argc, argv);
     }
-    if (argc > 1 && (!strcmp(argv[1], "--session") || !strcmp(argv[1], "--batch")))
+    if (argc > 1 && (!strcmp(argv[1], "--session") || !strcmp(argv[1], "--batch") ||
+                     !strcmp(argv[1], "--compile-batch")))
         return glean_main(argc, argv);
     if (argc > 1 && !strcmp(argv[1], "--glean-version")) {
-        puts("glean 0.1.0 / Lean 4.35.0");
+        puts("glean 0.2.0 / Lean 4.35.0");
         return 0;
     }
     if (argc > 1 && (!strcmp(argv[1], "-h") || !strcmp(argv[1], "--help"))) {
-        puts("glean 0.1.0\n  --batch FILE...    check independent modules in one process"
+        puts("glean 0.2.0\n  --batch FILE...    check independent modules in input order"
+             "\n  --compile-batch DIR FILE...   compile independent modules into a new directory"
              "\n  --session FILE     check and revisit revisions over JSON lines\n");
         fflush(stdout);
     }

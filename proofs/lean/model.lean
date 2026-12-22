@@ -71,4 +71,28 @@ theorem select_frame {α : Type} (frames : Array α) (s : Cursor) (b : Address) 
 #print axioms rewind_path
 #print axioms path_confined
 #print axioms select_frame
+/-- A slot holds only a post-import header. Lookup uses the complete source
+    prefix, including comments, so source positions in the header agree. -/
+def selectHeader {α : Type} (key : String) : List (String × α) → Option (String × α)
+  | [] => none
+  | entry :: rest =>
+    if entry.1 = key then some entry else selectHeader key rest
+
+theorem header_exact {α : Type} (key : String) (slots : List (String × α))
+    (entry : String × α) (hit : selectHeader key slots = some entry) :
+    entry ∈ slots ∧ entry.1 = key := by
+  induction slots with
+  | nil => simp [selectHeader] at hit
+  | cons h t ih =>
+    simp only [selectHeader] at hit
+    split at hit
+    · rename_i eq
+      have hx := Option.some.inj hit
+      subst entry
+      exact ⟨List.mem_cons_self, eq⟩
+    · have ht := ih hit
+      exact ⟨List.mem_cons_of_mem _ ht.1, ht.2⟩
+
+#print axioms header_exact
+
 end Glean

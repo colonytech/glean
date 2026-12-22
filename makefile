@@ -7,3 +7,4 @@ verify: build
 	python3 tools/editor.py "$$(lean --print-prefix)/bin/lean" .build/toolchain/bin/glean
 bench: verify
 	python3 tools/bench.py
+	python3 tools/compile.py

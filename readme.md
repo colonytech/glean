@@ -1,0 +1,53 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/mark-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/mark.svg">
+  <img alt="glean" src="assets/mark.svg" width="112">
+</picture>
+
+# glean
+
+you change a line in a proof, check it, then put it back exactly the way it was. why should you have to prove the same thing twice?
+
+glean is a lean 4.35.0 toolchain. it keeps the checked document in [softspace](https://git.colony.technology/softspace). each branch has its own source, proof state and diagnostics. [the mark](docs/primitive.md) traces two continuations of one proof. you can go back to the point where the proof held, take another direction and come back to the error exactly where you left it.
+
+we tested this on [Moment.lean](https://github.com/lmtlssss/math/blob/3b8cac6b7252ddb232c6e5cdee0a153fdfe6fc2e/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi/lean/Moment.lean) from the [abilitesophi paper](https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/). we put an example above the first declaration and alternated between a true statement and a false one. both editors returned the same diagnostics on all 21 versions, including the error ranges. we timed six returns to a checked version on an apple m1. the median time to diagnostics fell from **484.27 ms to 41.45 ms**. [read the individual timings](receipts/editor.json).
+
+## run
+
+start with elan, lean 4.35.0, python 3.9 or later, make and a c compiler. the build uses the pinned toolchain's compiler libraries and editor source.
+
+```sh
+git clone https://git.colony.technology/glean.git
+cd glean
+make verify
+python3 tools/install.py
+lean +glean --glean-version
+```
+
+the installer adds a toolchain named `glean`. keep lean 4.35.0 installed alongside it. run `lake +glean build` in a lean 4.35.0 project. use `elan override set glean` in that project to select it for your editor. reload the project. `elan override unset` returns selection to the project's toolchain file.
+
+the build also works directly from the checkout.
+
+```sh
+g="$PWD/.build/toolchain/bin/glean"
+"$g" --batch proofs/lean/policy.lean proofs/lean/jolt_spec.lean
+printf '%s\n' '{"op":"check","text":"example : 1 = 1 := rfl"}' \
+  '{"op":"edit","start":14,"stop":15,"text":"2"}' \
+  '{"op":"undo"}' '{"op":"redo","revision":2}' | "$g" --session Trial.lean
+```
+
+the four answers are true, false, true and false. each answer includes the revision, its parent and the messages for that source.
+
+## where the work goes
+
+**editor.** run `glean --server` through a lean editor. the worker retains eight completed versions per document. exact text selects a finished version. a new edit starts from the closest source by common prefix. lean decides which commands and tactics it can reuse. import changes follow the editor's worker restart protocol. `GLEAN_TRACE=1` prints exact returns on stderr. the standard worker handles special runtime and plugin flags.
+
+**session.** `--session File.lean` reads one json object per line. `read` loads the file, `check` takes a complete `text`, and `edit` replaces the half-open interval from `start` to `stop` with `text`. offsets count unicode scalar values from zero. `undo` selects the parent. `redo` takes a direct child by revision number. revisions start at one. the process retains all branches until it exits. restart after rebuilding dependencies or changing external inputs used by metaprograms.
+
+**batch.** `--batch` checks independent source files in order. matching headers share the imported environment. each file gets its own module name and private namespace. build dependencies first. the command returns one if any file fails.
+
+**compiler.** the executable links the lean kernel, elaborator and compiler directly. the ordinary command line, code generation and lake build use the lean 4.35.0 libraries. the speedup comes from work retained across checks.
+
+## proof state
+
+the four words of the [pass h carrier](proofs/lean/model.lean) select a frame and record source bytes, errors and messages in a session. xor takes the address from one frame to another. the inverse restores the previous address, counters and generation together. [restore_exact](src/history.lean) proves the editor returns the requested text. the proof trees occupy memory in proportion to the retained state. the carrier itself occupies 16 bytes.

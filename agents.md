@@ -2,6 +2,8 @@
 
 read the model in `proofs/lean/model.lean` and the contract in `architecture-lock.json`. change the model first. compile the functions in that model into the executable. keep the cursor and the proof snapshots in the same process. preserve the original toolchain's kernel checks, error messages, command line and file formats.
 
+a law is written forward in `glean.speak` and nowhere else. never write a way back by hand. change the language in `src/glean/step.lean` first, where `returns` has to stand for it, and only then in `src/glean/speak.lean`. say why a law is refused in words its author can act on, and keep an example of it in `examples/refused.lean`.
+
 run `make verify` from a clean checkout. compare diagnostics with the pinned compiler for each version of the same document. measure a fresh invocation, a batch, an edit and a return to a checked branch separately. publish the raw timings and identify the baseline for each number. state the result where the reader first needs it. keep every hypothesis that changes the result. link the source of each measurement.
 
 keep the two marks identical in geometry. preserve the canonical clone address and route. use `scribed gate` before publication. check the self-hosted repository and each mirror from a public clone.

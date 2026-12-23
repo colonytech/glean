@@ -36,10 +36,12 @@ def link(target, path):
     path.symlink_to(target)
 
 def compile_module(root, name):
+    (lib / name).parent.mkdir(exist_ok=True, parents=True)
+    stem = name.replace('/', '.')
     result = sp.run([lean, '-DwarningAsError=true', '-R', root,
-        '-c', c / (name + '.c'), '-o', lib / (name + '.olean'),
+        '-c', c / (stem + '.c'), '-o', lib / (name + '.olean'),
         root / (name + '.lean')], text=True, stdout=sp.PIPE)
-    (build / (name + '.log')).write_text(result.stdout)
+    (build / (stem + '.log')).write_text(result.stdout)
     if result.returncode:
         raise SystemExit(result.stdout or f'failed to compile {name}')
     return result.stdout
@@ -56,6 +58,8 @@ seen = set()
 for filename in spec['required_files']:
     seen.update(reports(compile_module(Path(spec['root']), Path(filename).stem)))
 seen.update(reports(compile_module(Path('src'), 'history')))
+for part in ('glean/step', 'glean/speak'):
+    seen.update(reports(compile_module(Path('src'), part)))
 missing = set(spec['required_theorems']) - seen
 if missing:
     raise SystemExit('missing axiom reports: ' + ', '.join(sorted(missing)))
@@ -63,8 +67,19 @@ print(f'{len(seen)} axiom reports checked', flush=True)
 run(sys.executable, 'tools/worker.py', prefix, build / 'worker.lean')
 compile_module(build, 'worker')
 compile_module(Path('src'), 'glean')
-for sub in ['lib', 'include', 'share', 'src']:
+for sub in ['include', 'share', 'src']:
     link(prefix / sub, out / sub)
+# the language stands in the toolchain's own library. a law needs nothing but its import
+if (out / 'lib').is_symlink():
+    (out / 'lib').unlink()
+(out / 'lib/lean/glean').mkdir(exist_ok=True, parents=True)
+for path in (prefix / 'lib').iterdir():
+    if path.name != 'lean':
+        link(path, out / 'lib' / path.name)
+for path in (prefix / 'lib/lean').iterdir():
+    link(path, out / 'lib/lean' / path.name)
+for part in ('step', 'speak'):
+    shutil.copy2(lib / 'glean' / (part + '.olean'), out / 'lib/lean/glean')
 for path in (prefix / 'bin').iterdir():
     if path.name in ('lean', 'glean'):
         continue

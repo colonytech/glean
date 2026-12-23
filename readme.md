@@ -6,7 +6,32 @@
 
 # glean
 
-glean is a lean 4.35.0 toolchain in [softspace](https://git.colony.technology/softspace). check a proof, rewind an edit and continue from either branch.
+glean is a lean 4.35.0 toolchain in [softspace](https://git.colony.technology/softspace), and the language its laws are written in. write what happens from one date to the next. glean makes the way back, holds the proof that it returns, and prints both as c. or check a proof, rewind an edit and continue from either branch.
+
+## write a law
+
+```lean
+law date of fall "fall *w, int64_t t" {
+  with pushes() {                                                     -- what pushes each grain, from where all of them are
+    each i < 4096 {
+      each c < 3 { v[i,c] += push(i,c) }
+      once met[i] when lies(i) { turn v[i,2]  trade v[i,2] by 5, heat[i,2] by 1 }
+      when met[i] >= 0 && t - met[i] < 160 { each c < 3 { trade v[i,c] by 8, heat[i,c] by 7 } }
+    }
+  }
+  each i < 4096 { each c < 3 { x[i,c] += v[i,c] } }
+}
+```
+
+4,096 grains fall on a slope, strike, slide and lie still. nothing here says how they get up again, and they do, to the last bit: friction does not round a pace away, it trades digits with the heat. a law that would lose something does not compile, and says which line and why. one theorem stands for all the others.
+
+```sh
+glean --law examples/fall.lean > fall.inc
+```
+
+the whole law of [smoke](https://smoke.aquariuslab.org), 65,024 parcels in two films and the ash that breaks from the rod, is written this way in [two files](https://git.colony.technology/aquariuslab/demos). the c they print stands on the digest of the hand-written law they replaced, at the same speed. over 1,200 dates out and back the theorem asks 17,312,400 things of the numbers, and none of them is wrong. [the language](docs/law.md).
+
+## come back to a proof
 
 glean keeps the checked document in memory. each branch has its own source, proof state and diagnostics. [the mark](docs/primitive.md) traces two continuations of one proof. you can go back to the point where the proof held, take another direction and come back to the error exactly where you left it.
 
@@ -46,6 +71,7 @@ the build also works directly from the checkout.
 
 ```sh
 g="$PWD/.build/toolchain/bin/glean"
+"$g" --law examples/wave.lean
 "$g" --batch proofs/lean/policy.lean proofs/lean/jolt_spec.lean
 printf '%s\n' '{"op":"check","text":"example : 1 = 1 := rfl"}' \
   '{"op":"edit","start":14,"stop":15,"text":"2"}' \
@@ -57,6 +83,8 @@ the four answers are true, false, true and false. each answer includes the revis
 run `make bench` to repeat the command line comparison. for the paper, run `bash check.sh` in the paper’s lean directory to prepare the dependencies. from the glean checkout, run `python3 tools/paper.py /path/to/abilitesophi/lean`. the [build script](tools/paper.py) uses an empty output directory for each run. run `python3 tools/subset.py /path/to/abilitesophi/lean` to build the reference once and time the four replacements.
 
 ## where the work goes
+
+**law.** `--law File.lean` checks a law and prints it as c, out and back. the language is two modules in the toolchain's own library, [`glean.step`](src/glean/step.lean) and [`glean.speak`](src/glean/speak.lean). `python3 tools/law.py folder` takes every law in a folder through the eight phases of [leanonme](https://git.colony.technology/leanonme) in their order.
 
 **editor.** run `glean --server` through a lean editor. the worker retains eight completed versions per document. exact text selects a finished version. a new edit starts from the closest source by common prefix. lean decides which commands and tactics it can reuse. import changes follow the editor's worker restart protocol. `GLEAN_TRACE=1` prints exact returns on stderr. the standard worker handles special runtime and plugin flags.
 

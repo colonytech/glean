@@ -1,18 +1,23 @@
 {
   "schema": "leanonme.idekontrakt.v1",
   "created_utc": "2026-12-22T21:55:00Z",
-  "updated_utc": "2026-12-22T21:55:00Z",
-  "step": 0,
+  "updated_utc": "2026-12-23T21:27:44Z",
+  "step": 1,
   "original_intent": "use softspace for lean in general. build glean as a faster, drop-in lean toolchain.",
   "original_intent_sha256": "0cc671f5a40cf292b57883b234267e3ab767d6dfc515a584072a4b838c582701",
   "criteria": "run lean projects and editors, preserve proof verdicts and diagnostics, reverse checked revisions, publish matched end-to-end times",
   "criteria_sha256": "33ad047b61eb4faa0284edabdc1b960e2410e9b086e32e875ccb1f81d3f06709",
-  "discovered_refinements": [],
-  "discovered_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "discovered_refinements": [
+    {
+      "step": 1,
+      "discovery": "the laws of softspace are written in glean. a law is written once and forward, its way back is made from it, one theorem stands for all of them, and both are printed as c"
+    }
+  ],
+  "discovered_sha256": "bb402fb9dba65bcca84c91746de53ede8a5249d686edc104544b60c1fd025977",
   "rule_lock_bound": true,
   "rule_lock_sha256": "427caf05ea63147b3cc3a47bc3e0f12de89c5efd278de007bc2d702d55106ff7",
-  "previous_continuity_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-  "continuity_sha256": "55d3c01711c87ab30ef5c0bcf3a3a7915b9f9f7741e68bf98161f5b8076eba2e",
+  "previous_continuity_sha256": "55d3c01711c87ab30ef5c0bcf3a3a7915b9f9f7741e68bf98161f5b8076eba2e",
+  "continuity_sha256": "035de8c892c3d552ee92152cda19ffcf3753e6b2e22ecd69741302dc456db13c",
   "chain": [
     {
       "step": 0,
@@ -22,6 +27,15 @@
       "rule_lock_sha256": "427caf05ea63147b3cc3a47bc3e0f12de89c5efd278de007bc2d702d55106ff7",
       "previous_continuity_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
       "continuity_sha256": "55d3c01711c87ab30ef5c0bcf3a3a7915b9f9f7741e68bf98161f5b8076eba2e"
+    },
+    {
+      "step": 1,
+      "original_intent_sha256": "0cc671f5a40cf292b57883b234267e3ab767d6dfc515a584072a4b838c582701",
+      "discovered_sha256": "bb402fb9dba65bcca84c91746de53ede8a5249d686edc104544b60c1fd025977",
+      "criteria_sha256": "33ad047b61eb4faa0284edabdc1b960e2410e9b086e32e875ccb1f81d3f06709",
+      "rule_lock_sha256": "427caf05ea63147b3cc3a47bc3e0f12de89c5efd278de007bc2d702d55106ff7",
+      "previous_continuity_sha256": "55d3c01711c87ab30ef5c0bcf3a3a7915b9f9f7741e68bf98161f5b8076eba2e",
+      "continuity_sha256": "035de8c892c3d552ee92152cda19ffcf3753e6b2e22ecd69741302dc456db13c"
     }
   ]
 }

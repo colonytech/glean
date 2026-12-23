@@ -27,7 +27,12 @@
       "Glean.path_confined",
       "Glean.select_frame",
       "Glean.header_exact",
-      "Glean.Editor.restore_exact"
+      "Glean.Editor.restore_exact",
+      "glean.returns",
+      "glean.back_back",
+      "glean.run_fits",
+      "glean.handed_still",
+      "glean.rests_return"
     ],
     "allowed_axioms": [
       "propext",
@@ -40,5 +45,20 @@
     "glean_main",
     "l_Glean_move",
     "glean_prefix_bytes"
-  ]
+  ],
+  "law": {
+    "kernel": "src/glean/step.lean",
+    "language": "src/glean/speak.lean",
+    "examples": "examples",
+    "order": [
+      "model",
+      "proof",
+      "native1",
+      "native2",
+      "native3",
+      "retire",
+      "positive",
+      "witness"
+    ]
+  }
 }

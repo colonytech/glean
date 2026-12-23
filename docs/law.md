@@ -45,6 +45,7 @@ one theorem, [`returns`](../src/glean/step.lean), stands for every law that is n
 | `once a[i] when c { … }` | the first time `c` holds, the stamp `a[i]` is struck and the block is done |
 | `borrow a[3] { … }` | room that is empty before and empty afterwards |
 | `do law` `do law with a = b, b = a` | another law, or the same one said of other registers |
+| `undo law` | the same from its end |
 
 **registers** hold `i8` to `u64`, or the numbers `lo ..< hi`, and go round at the end of them. with sizes, `x[i < 4096, c < 3]`, glean lays out the memory. with `is "…"` a register stands where your own c keeps it.
 
@@ -64,9 +65,23 @@ borrow cut[1] {
 }
 ```
 
+**a life.** friction makes heat, and heat takes room. a law that rubs for ever in one place would need a register without end. `undo` gives the room back: live it, keep what came of it, and undo the living.
+
+```lean
+law thrown of lives "lives *w, int32_t n" {
+  each i < 64 { v[i] += pace(i, n) }
+  do flight                          -- 200 dates with friction in every one
+  each i < 64 { far[i] += x[i] }     -- what came of it
+  undo flight                        -- the heat goes back into the pace it came from
+  each i < 64 { v[i] -= pace(i, n) }
+}
+```
+
+2,000 throws and their way back run in the registers of one. the surf of [beach](https://beach.aquariuslab.org) breaks this way: every wave is lived once on the sand, and undone out at sea while the next one breaks.
+
 ## what is left to the run
 
-the theorem asks four things of the numbers: what two registers trade is counted in ones and fits, a stamp is struck by a moment it can hold and does not hold yet, what was borrowed is empty again, and a look sees afterwards what it saw before. compile with `-DGLEAN_TRUE` and the printed c looks at every one of them and counts. smoke answers 17,312,400 of these questions in 1,200 dates out and back, and none of them wrongly.
+the theorem asks four things of the numbers: what two registers trade is counted in ones and fits, a stamp is struck by a moment it can hold and does not hold yet, what was borrowed is empty again, and a look sees afterwards what it saw before. where a law undoes another, a strike is undone only where there was a reason for it. compile with `-DGLEAN_TRUE` and the printed c looks at every one of them and counts. smoke answers 17,312,400 of these questions in 1,200 dates out and back, and none of them wrongly.
 
 ## the eight phases
 

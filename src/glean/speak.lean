@@ -96,7 +96,7 @@ def St.c (p : Place) (names : Said) (d : String) (k : Nat) : St → String
       let r := p.decl.reg a; let at_ := fill r.place r.index (cs p names i); let z := p.decl.before a
       let now := match r.clock with | some (_, e) => e.c p (r.index.zip (cs p names i) ++ names) | none => "0"
       if out then s!"{d}\{\n{d}    const int64_t now{k} = {now};\n{d}    glean_true(now{k} != {z} && ({r.type})now{k} == now{k} && {at_} != now{k});\n{d}    if ({at_} == {z} && {c.c p names}) \{\n{d}        {at_} = ({r.type})now{k};\n{s.c p names (d ++ "        ") (k + 1)}{d}    }\n{d}}\n"
-      else s!"{d}if ({at_} == ({r.type})({now})) \{\n{s.c p names (d ++ "    ") (k + 1)}{d}    {at_} = {z};\n{d}}\n"
+      else s!"{d}if ({at_} == ({r.type})({now})) \{\n{s.c p names (d ++ "    ") (k + 1)}{d}    {at_} = {z};\n{d}    glean_true({c.c p names});\n{d}} else glean_true(!({at_} == {z} && {c.c p names}));\n"
   | .given f l _ ts s =>
       let call := (p.look f).c (cs p names l)
       let sum := " + ".intercalate (ts.filterMap fun t => (p.tables.find? (·.name == t)).bind fun t => if t.all == "" then none else some s!"glean_sum(&{t.all}, sizeof({t.all}))")
@@ -238,6 +238,7 @@ syntax &"each " ident " < " gex:51 gst : gst
 syntax &"once " ident noWs "[" gex,* "]" &" when " gex gst : gst
 syntax "with " ident noWs "(" gex,* ")" gst : gst
 syntax "do " ident (" with " (ident " = " ident),+)? : gst
+syntax &"undo " ident (" with " (ident " = " ident),+)? : gst
 syntax &"borrow " ident noWs "[" num "]" gst : gst
 syntax "ex!" gex : term
 syntax "st!" ident gst : term
@@ -281,6 +282,9 @@ macro_rules
   | `(st! $_p do $q with $[$a = $b],*) => do
       let l : Array (TSyntax `term) ← (a.zip b).mapM fun (x, y) => `(($(quote (toString x.getId)), $(quote (toString y.getId))))
       `(St.named (fun x => (List.lookup x [$l,*]).getD x) $q)
+  | `(st! $p undo $q $[with $[$a = $b],*]?) => match a, b with
+    | some a, some b => `(St.back (st! $p do $q with $[$a = $b],*))
+    | _, _ => `(St.back $q)
   | `(st! $p borrow $a[$n] $s) => `(St.lend $(quote (toString a.getId)) $n (st! $p $s))
 
 syntax gsize := ident (" < " gex:51)?

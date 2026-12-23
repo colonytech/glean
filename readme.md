@@ -6,13 +6,13 @@
 
 # glean
 
-you change a line in a proof, check it, then put it back exactly the way it was. why should you have to prove the same thing twice?
+glean is a lean 4.35.0 toolchain in [softspace](https://git.colony.technology/softspace). check a proof, rewind an edit and continue from either branch.
 
-glean is a lean 4.35.0 toolchain. it keeps the checked document in [softspace](https://git.colony.technology/softspace). each branch has its own source, proof state and diagnostics. [the mark](docs/primitive.md) traces two continuations of one proof. you can go back to the point where the proof held, take another direction and come back to the error exactly where you left it.
+glean keeps the checked document in memory. each branch has its own source, proof state and diagnostics. [the mark](docs/primitive.md) traces two continuations of one proof. you can go back to the point where the proof held, take another direction and come back to the error exactly where you left it.
 
 we tested this on [Moment.lean](https://github.com/lmtlssss/math/blob/3b8cac6b7252ddb232c6e5cdee0a153fdfe6fc2e/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi/lean/Moment.lean) from the [abilitesophi paper](https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/). we put an example above the first declaration and alternated between a true statement and a false one. both editors returned the same diagnostics on all 21 versions, including the error ranges. we timed six returns to a checked version on an apple m1. the median time to diagnostics fell from **484.27 ms to 41.45 ms**. [read the individual timings](receipts/editor.json).
 
-what if you never go back to a proof? we put `import Lean` at the top of eight independent files. if you start lean separately for each file you load the same environment eight times. `glean --batch` loads it once. each file still has its own namespace.
+`glean --batch` loads one environment for a batch of files. we put `import Lean` at the top of eight independent files. starting lean separately for each file loads the same environment eight times. each file in the batch keeps its own namespace.
 
 then we changed one theorem eleven times. we gave lean the whole file each time and sent the edits to one `glean --session` process. both accepted the same eight versions and rejected the same four. each row gives the median time for the whole job over five runs on an apple m6.
 

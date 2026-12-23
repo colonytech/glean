@@ -35,24 +35,6 @@ the whole law of [smoke](https://smoke.aquariuslab.org), 65,024 parcels in two f
 
 glean keeps the checked document in memory. each branch has its own source, proof state and diagnostics. [the mark](docs/primitive.md) traces two continuations of one proof. you can go back to the point where the proof held, take another direction and come back to the error exactly where you left it.
 
-we tested this on [Moment.lean](https://github.com/lmtlssss/math/blob/3b8cac6b7252ddb232c6e5cdee0a153fdfe6fc2e/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi/lean/Moment.lean) from the [abilitesophi paper](https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/). we put an example above the first declaration and alternated between a true statement and a false one. both editors returned the same diagnostics on all 21 versions, including the error ranges. we timed six returns to a checked version on an apple m1. the median time to diagnostics fell from **484.27 ms to 41.45 ms**. [read the individual timings](receipts/editor.json).
-
-`glean --batch` loads one environment for a batch of files. we put `import Lean` at the top of eight independent files. starting lean separately for each file loads the same environment eight times. each file in the batch keeps its own namespace.
-
-then we changed one theorem eleven times. we gave lean the whole file each time and sent the edits to one `glean --session` process. both accepted the same eight versions and rejected the same four. each row gives the median time for the whole job over five runs on an apple m6.
-
-| [command line](receipts/cli.json) | lean | glean | lean / glean |
-| --- | ---: | ---: | ---: |
-| one file | 597.632 ms | 623.318 ms | 0.96× |
-| eight independent files | 4972.177 ms | 651.498 ms | 7.63× |
-| twelve revisions | 1740.541 ms | 166.140 ms | 10.48× |
-
-what about the files another proof imports? we asked each compiler to write eight small modules to disk. each source starts with `import Lean`. over four runs on the m6, eight calls to `lean -o` took a median of 3329.362 ms. one call to `glean --compile-batch` took 446.943 ms, a **7.45×** speedup. lean imported every object after each run.
-
-then we took four proofs out of the paper. Bias and Noise start from the same imports. Double and Switch share a different set. we kept the other 73 modules in place. lean loaded the imports four times. glean loaded each set once. the median over four runs fell from **6273.122 ms to 3320.234 ms** (1.89×). after every run lean gave the same axiom report for all 883 declarations, byte for byte. [compilation results](receipts/compile.json).
-
-we rebuilt all 77 modules of the [paper](https://github.com/lmtlssss/math/tree/3b8cac6b7252ddb232c6e5cdee0a153fdfe6fc2e/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi/lean) from source. in this earlier test with glean 0.1.0, both compilers started a fresh process for each module. lean took 69.76 s and 71.38 s. glean took 76.73 s and 73.84 s. all four builds produced the same axiom report for 883 declarations. [module times and build order](receipts/abilitesophi.json).
-
 ## run
 
 start with elan, lean 4.35.0, python 3.9 or later, make and a c compiler. the build uses the pinned toolchain's compiler libraries and editor source.
@@ -75,10 +57,32 @@ g="$PWD/.build/toolchain/bin/glean"
 "$g" --batch proofs/lean/policy.lean proofs/lean/jolt_spec.lean
 printf '%s\n' '{"op":"check","text":"example : 1 = 1 := rfl"}' \
   '{"op":"edit","start":14,"stop":15,"text":"2"}' \
-  '{"op":"undo"}' '{"op":"redo","revision":2}' | "$g" --session Trial.lean
+  '{"op":"undo"}' '{"op":"edit","start":14,"stop":15,"text":"(1)"}' \
+  '{"op":"undo"}' '{"op":"redo","revision":2}' \
+  '{"op":"undo"}' '{"op":"redo","revision":3}' | "$g" --session Trial.lean
 ```
 
-the four answers are true, false, true and false. each answer includes the revision, its parent and the messages for that source.
+revision 1 passes. revision 2 fails. undo, then make revision 3 from the original proof. it passes. both branches report revision 1 as their parent. replay revision 2 to recover its diagnostic and revision 3 to recover the passing proof.
+
+## measured behavior
+
+we tested this on [Moment.lean](https://github.com/lmtlssss/math/blob/3b8cac6b7252ddb232c6e5cdee0a153fdfe6fc2e/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi/lean/Moment.lean) from the [abilitesophi paper](https://research.aquariuslab.org/hyper-organization-via-bijective-abilitesophi/). we put an example above the first declaration and alternated between a true statement and a false one. both editors returned the same diagnostics on all 21 versions, including the error ranges. we timed six returns to a checked version on an apple m1. the median time to diagnostics fell from **484.27 ms to 41.45 ms**. [read the individual timings](receipts/editor.json).
+
+`glean --batch` loads one environment for a batch of files. we put `import Lean` at the top of eight independent files. starting lean separately for each file loads the same environment eight times. each file in the batch keeps its own namespace.
+
+then we changed one theorem eleven times. we gave lean the whole file each time and sent the edits to one `glean --session` process. both accepted the same eight versions and rejected the same four. each row gives the median wall time for the whole job over five runs on an apple m6 with lean 4.35.0. the one-file row starts a fresh process for each tool. the batch and revision rows compare fresh lean processes with one glean process that retains the environment.
+
+| [command line](receipts/cli.json) | lean | glean | lean / glean |
+| --- | ---: | ---: | ---: |
+| one file | 597.632 ms | 623.318 ms | 0.96× |
+| eight independent files | 4972.177 ms | 651.498 ms | 7.63× |
+| twelve revisions | 1740.541 ms | 166.140 ms | 10.48× |
+
+what about the files another proof imports? we asked each compiler to write eight small modules to disk. each source starts with `import Lean`. over four runs on the m6, eight calls to `lean -o` took a median of 3329.362 ms. one call to `glean --compile-batch` took 446.943 ms, a **7.45×** speedup. lean imported every object after each run.
+
+then we took four proofs out of the paper. Bias and Noise start from the same imports. Double and Switch share a different set. we kept the other 73 modules in place. lean loaded the imports four times. glean loaded each set once. the median over four runs fell from **6273.122 ms to 3320.234 ms** (1.89×). after every run lean gave the same axiom report for all 883 declarations, byte for byte. [compilation results](receipts/compile.json).
+
+we rebuilt all 77 modules of the [paper](https://github.com/lmtlssss/math/tree/3b8cac6b7252ddb232c6e5cdee0a153fdfe6fc2e/mathematics/discrete-mathematics/hyper-organization-via-bijective-abilitesophi/lean) from source. in this earlier test with glean 0.1.0, both compilers started a fresh process for each module. lean took 69.76 s and 71.38 s. glean took 76.73 s and 73.84 s. all four builds produced the same axiom report for 883 declarations. [module times and build order](receipts/abilitesophi.json).
 
 run `make bench` to repeat the command line comparison. for the paper, run `bash check.sh` in the paper’s lean directory to prepare the dependencies. from the glean checkout, run `python3 tools/paper.py /path/to/abilitesophi/lean`. the [build script](tools/paper.py) uses an empty output directory for each run. run `python3 tools/subset.py /path/to/abilitesophi/lean` to build the reference once and time the four replacements.
 

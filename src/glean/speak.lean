@@ -41,6 +41,8 @@ structure Place where
   closed : Bool                                        -- all of it is written here: no table, no look, no place and no call that glean did not print
 deriving Repr, Inhabited
 def Place.decl (p : Place) : Decl := p.regs.map (·.1)
+/-- a wire: it is nothing before it is borrowed and nothing after, so it is laid where it is borrowed and nowhere else -/
+def Place.lent (p : Place) : List String := (p.regs.filter fun (r, n) => n = [] && r.place == r.name ++ String.join (r.index.map (s!"[${·}]"))).map (·.1.name)
 def Place.look (p : Place) (f : String) : Look := (p.looks.find? (·.name == f)).getD ⟨f, [], f ++ "?", [], []⟩
 def St.with (p : Place) (f : String) (args : List Ex) (s : St) : St := .given f args (p.look f).reads (p.look f).makes s
 
@@ -51,6 +53,8 @@ def machine : String → Option (Ring × String)
 /-! ### in c -/
 
 def ops : List String := ["*", "/", "%", "+", "-", "<<", ">>", "<", "<=", ">", ">=", "==", "!=", "&", "^", "|", "&&", "||"]
+/-- for numbers with thirty-two bits after the point: their product, their quotient, a root and a logarithm, exact and printed here -/
+def exact : List (String × Nat) := [("mulq", 2), ("divq", 2), ("sqrtq", 1), ("log2q", 1)]
 /-- `$b` in a place is the b it is asked for -/
 def fill (f : String) (names vals : List String) : String :=
   ((names.zip vals).mergeSort (fun a b => a.1.length ≥ b.1.length)).foldl (fun s (n, v) => s.replace s!"${n}" v) f
@@ -60,6 +64,8 @@ def saying (p : Place) (f : String) (i : List String) : String :=
   | "-", [a] | "!", [a] | "~", [a] => s!"({f}{a})" | "?", [c, a, b] => s!"({c} ? {a} : {b})"
   | _, _ => match ops.contains f, i with
     | true, [a, b] => s!"({a} {f} {b})"
+    | false, _ => if exact.contains (f, i.length) && !p.fns.any (·.name == f) then s!"glean_{f}({", ".intercalate i})" else
+      match p.tables.find? (·.name == f) with | some t => fill t.place t.index i | none => s!"{f}({", ".intercalate i})"
     | _, _ => match p.tables.find? (·.name == f) with | some t => fill t.place t.index i | none => s!"{f}({", ".intercalate i})"
 mutual
 def Ex.c (p : Place) (n : Said) : Ex → String
@@ -150,6 +156,36 @@ static inline __attribute__((unused)) int32_t glean_round(int32_t v, int32_t e, 
     return v;
 }
 static inline __attribute__((unused)) int64_t glean_rest(int64_t a, int64_t m) { const int64_t r = a % m; return r < 0 ? r + m : r; }
+/* numbers with thirty-two bits after the point. the product and the quotient are worked out on twice the width, so nothing is rounded but the last bit */
+static inline __attribute__((unused)) int64_t glean_mulq(int64_t a, int64_t b) { return (int64_t)(((__int128)a * b) >> 32); }
+static inline __attribute__((unused)) uint64_t glean_div128(uint64_t hi, uint64_t lo, uint64_t d) {
+#if defined(__x86_64__)
+    uint64_t q, r; __asm__(\"divq %4\" : \"=a\"(q), \"=d\"(r) : \"a\"(lo), \"d\"(hi), \"r\"(d) : \"cc\"); (void)r; return q;
+#else
+    return (uint64_t)((((unsigned __int128)hi << 64) | lo) / d);
+#endif
+}
+static inline __attribute__((unused)) int64_t glean_divq(int64_t a, int64_t b) {
+    const uint64_t ua = a < 0 ? 0 - (uint64_t)a : (uint64_t)a, ub = b < 0 ? 0 - (uint64_t)b : (uint64_t)b, most = UINT64_MAX >> 1;
+    if (b == 0) return 0;
+    uint64_t q = (ua >> 32) >= ub ? most : glean_div128(ua >> 32, ua << 32, ub);
+    if (q > most) q = most;
+    return (a < 0) != (b < 0) ? -(int64_t)q : (int64_t)q;
+}
+static inline __attribute__((unused)) int64_t glean_sqrtq(int64_t a) {
+    if (a <= 0) return 0;
+    const unsigned __int128 n = (unsigned __int128)(uint64_t)a << 32; uint64_t r = 0;
+    for (int bit = 47; bit >= 0; bit--) { const uint64_t c = r | (UINT64_C(1) << bit); if ((unsigned __int128)c * c <= n) r = c; }
+    return (int64_t)r;
+}
+static inline __attribute__((unused)) int64_t glean_log2q(int64_t a) {
+    if (a <= 0) return -(INT64_C(64) << 32);
+    const int e = 63 - __builtin_clzll((uint64_t)a);
+    int64_t r = (int64_t)(e - 32) * (INT64_C(1) << 32);
+    uint64_t m = e >= 32 ? (uint64_t)a >> (e - 32) : (uint64_t)a << (32 - e);
+    for (int i = 31; i >= 12; i--) { m = (uint64_t)(((unsigned __int128)m * m) >> 32); if (m >= (UINT64_C(2) << 32)) { m >>= 1; r |= INT64_C(1) << i; } }
+    return r;
+}
 #define GLEAN_SWAP(T, a, b) do { const T s_ = (a); (a) = (b); (b) = s_; } while (0)
 /* a mod m and b mod n change places */
 #define GLEAN_TRADE(A, a, m, B, b, n) do { \\
@@ -217,7 +253,7 @@ def St.exs : St → List Ex
 def St.asked : St → List String
   | .given f _ _ _ s => f :: s.asked | .seq s t => s.asked ++ t.asked
   | .when _ s | .let _ _ s | .each _ _ _ s | .once _ _ _ _ s | .lend _ _ s => s.asked | _ => []
-def written (p : Place) (f : String) : Bool := ops.contains f || ["-", "!", "~", "?"].contains f || p.fns.any (·.name == f) || p.tables.any (·.name == f)
+def written (p : Place) (f : String) : Bool := ops.contains f || ["-", "!", "~", "?"].contains f || p.fns.any (·.name == f) || p.tables.any (·.name == f) || exact.any (·.1 == f)
 /-- how many times a step crosses a date on its rungs: one rung for every one the date is written with -/
 def St.rungs : St → Nat
   | .each _ j (.num 63) (.when (.seen "&" [.seen ">>" [_, .var k], .num 1]) s) => (if j == k then 1 else 0) + s.rungs
@@ -234,16 +270,39 @@ def Place.wrong (p : Place) : Option String :=
   | none =>
     if !p.closed then none
     else if !p.tables.isEmpty || !p.looks.isEmpty then some s!"{p.name} is closed: it has no tables and no looks. what a look found is a law, done and undone"
-    else match p.regs.find? (·.2 = []) with
-      | some (r, _) => some s!"{p.name} is closed: {r.name} is laid here, with how many of it there are"
+    else match p.regs.find? (fun (r, n) => n = [] && !p.lent.contains r.name) with
+      | some (r, _) => some s!"{p.name} is closed: {r.name} is laid here, with how many of it there are, or it is lent"
       | none => (((callss (p.fns.map (·.body))).filter (!written p ·)).head?).map fun f => s!"{p.name} is closed, and {f} is not written in glean. say it under fns"
+mutual
+/-- a wire asked for past the places that were borrowed -/
+def Ex.past (B : List (String × Nat)) : Ex → Option String
+  | .num _ | .var _ => none
+  | .at a i => (match B.lookup a, i with | some n, [.num k] => if k < 0 || k ≥ n then some s!"{a}[{k}] is past the {n} that were borrowed" else none | _, _ => none).orElse fun _ => pasts B i
+  | .seen _ i => pasts B i
+def pasts (B : List (String × Nat)) : List Ex → Option String | [] => none | e :: l => (e.past B).orElse fun _ => pasts B l
+end
+/-- the wires a step touches while they are not borrowed, and the wires it asks for past what was borrowed -/
+def St.loose (L : List String) (B : List (String × Nat)) : St → Option String
+  | .skip => none
+  | .act _ a i e => (bare (a :: readss i ++ e.reads)).orElse fun _ => pasts B (.at a i :: [e])
+  | .swap a i b j => (bare (a :: b :: readss i ++ readss j)).orElse fun _ => pasts B [.at a i, .at b j]
+  | .trade a i m b j n => (bare (a :: b :: readss i ++ readss j ++ m.reads ++ n.reads)).orElse fun _ => pasts B [.at a i, .at b j, m, n]
+  | .seq s t => (s.loose L B).orElse fun _ => t.loose L B
+  | .when c s => (bare c.reads).orElse fun _ => (c.past B).orElse fun _ => s.loose L B
+  | .let _ e s => (bare e.reads).orElse fun _ => (e.past B).orElse fun _ => s.loose L B
+  | .each _ _ n s => (bare n.reads).orElse fun _ => (n.past B).orElse fun _ => s.loose L B
+  | .once _ a i c s => (bare (a :: readss i ++ c.reads)).orElse fun _ => (pasts B (.at a i :: [c])).orElse fun _ => s.loose L B
+  | .given _ l _ _ s => (bare (readss l)).orElse fun _ => (pasts B l).orElse fun _ => s.loose L B
+  | .lend a n s => s.loose (L.filter (· != a)) ((a, n) :: B)
+where
+  bare (l : List String) : Option String := (l.find? L.contains).map fun a => s!"{a} is lent: it is nothing before and nothing after, and here it is used without being borrowed"
 /-- why a law is not of a closed world -/
 def Place.shut (p : Place) (s : St) (named : Bool) : Option String :=
   if !p.closed then none
   else if !named then some s!"{p.name} is closed: a law of it names what it is given, as  law name(a, b) of {p.name}"
   else match s.asked.head? with
     | some f => some s!"{p.name} is closed, and {f} is a look. write what it finds as a law, do it and undo it"
-    | none => (p.asks s).head?.map fun f => s!"{p.name} is closed, and {f} is not written in glean. say it under fns"
+    | none => ((p.asks s).head?.map fun f => s!"{p.name} is closed, and {f} is not written in glean. say it under fns").orElse fun _ => s.loose p.lent []
 
 /-! ### how it is written -/
 
@@ -344,7 +403,7 @@ macro_rules
 
 syntax gsize := ident (" < " gex:51)?
 syntax gclock := &" struck" &" at " gex &" from " "-"? num
-syntax greg := atomic(ident noWs "[") gsize,* "]" " : " gty (&" is " str)? (gclock)?
+syntax greg := atomic(ident noWs "[") gsize,* "]" " : " gty (&" is " str)? (&" lent")? (gclock)?
 syntax gtable := atomic(ident noWs "(") ident,* ")" &" is " str (&" all " str)?
 syntax glook := atomic(ident noWs "(") ident,* ")" &" is " str (&" of " ident,+)? &" makes " ident,+
 syntax gfn := atomic(ident noWs "(") ident,* ")" " = " gex
@@ -362,7 +421,7 @@ elab_rules : command
     let str (x : Ident) : TSyntax `term := quote (toString x.getId)
     let mut regs : Array (TSyntax `term) := #[]
     for r in rs do
-      let `(greg| $a:ident[$is:gsize,*] : $ty:gty $[is $pl:str]? $[$ck:gclock]?) := r | throwErrorAt r "a register is written  name[places] : numbers"
+      let `(greg| $a:ident[$is:gsize,*] : $ty:gty $[is $pl:str]? $[lent%$ln]? $[$ck:gclock]?) := r | throwErrorAt r "a register is written  name[places] : numbers"
       let mut names : Array (TSyntax `term) := #[]; let mut sizes : Array (TSyntax `term) := #[]; let mut plain := ""
       for i in is.getElems do
         let `(gsize| $x:ident $[< $n:gex]?) := i | throwErrorAt i "a place is a name, or a name and how many there are"
@@ -383,8 +442,9 @@ elab_rules : command
           | `(gclock| struck at $e:gex from $[-%$neg]? $z:num) => let z : Int := if neg.isSome then - z.getNat else z.getNat; `(some ($(quote z), ex! $e))
           | _ => throwErrorAt c "a stamp is written  struck at CLOCK from NUMBER"
         | none => `(none)
-      let place : TSyntax `term := match pl with | some p => ⟨p.raw⟩ | none => quote (s!"w->{a.getId}" ++ plain)
-      let own : TSyntax `term ← if pl.isSome then `([]) else `([$sizes,*])
+      if ln.isSome && (pl.isSome || sizes.size > 0 || names.size != 1) then throwErrorAt w s!"{a.getId} is lent: it is written  name[k] : numbers lent  and is laid where it is borrowed"
+      let place : TSyntax `term := match pl with | some p => ⟨p.raw⟩ | none => quote ((if ln.isSome then s!"{a.getId}" else s!"w->{a.getId}") ++ plain)
+      let own : TSyntax `term ← if pl.isSome || ln.isSome then `([]) else `([$sizes,*])
       regs := regs.push (← `((Reg.mk $(str a) $ring [$names,*] $clock $(quote type) $place, $own)))
     let mut tabs : Array (TSyntax `term) := #[]
     for t in ts.getD #[] do
@@ -419,10 +479,10 @@ def jlist (l : List String) : String := "[" ++ ", ".intercalate l ++ "]"
 everything it takes from c that glean did not print. in a closed world that last list is empty, and it could not be otherwise -/
 def Place.seal (p : Place) (above : String) (laws : List Law) : String :=
   let regs := p.regs.map fun (r, n) => s!"\{\"name\": {jstr r.name}, \"type\": {jstr r.type}, \"from\": {r.ring.lo}, \"numbers\": {r.ring.m}, \"laid\": {jlist (n.map jstr)}}"
-  let foreign := (if above == "" then [] else [above]) ++ (p.regs.filter (·.2 = [])).map (·.1.place) ++ p.tables.map (·.place) ++ p.looks.map (·.call)
+  let foreign := (if above == "" then [] else [above]) ++ (p.regs.filter fun (r, n) => n = [] && !p.lent.contains r.name).map (·.1.place) ++ p.tables.map (·.place) ++ p.looks.map (·.call)
     ++ laws.filterMap (fun l => if l.named then none else some l.args) ++ ((laws.map fun l => p.asks l.step).flatten).eraseDups
   let said := laws.map fun l => s!"\{\"name\": {jstr l.name}, \"given\": {jstr l.args}, \"rungs\": {l.step.rungs}, \"asks\": {jlist ((p.asks l.step).map jstr)}}"
-  s!"\{\"glean\": \"0.5.0\", \"world\": {jstr p.name}, \"closed\": {p.closed}, \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
+  s!"\{\"glean\": \"0.6.0\", \"world\": {jstr p.name}, \"closed\": {p.closed}, \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
 /-- a whole file of c: what stands above it, the memory, and the laws. asked for its seal, it says what it is instead -/
 def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
   if (← IO.getEnv "GLEAN_SEAL").isSome then IO.println (p.seal above laws)
@@ -446,6 +506,11 @@ def lawCmd (n w : Ident) (args : TSyntax `term) (named : Bool) (s : TSyntax `gst
   elabCommand (← `(theorem $(mkIdentFrom n (n.getId ++ `returns)) (L : Looks) (r : Names) (t : Tables) (v : World) (f : (Place.decl $w).fits v) (h : St.sound (Place.decl $w) L r t $n v) :
     St.run (Place.decl $w) L r t (St.back $n) (St.run (Place.decl $w) L r t $n v) = v := returns _ L $n $(mkIdentFrom n (n.getId ++ `loses_nothing)) r t v f h))
   elabCommand (← `(def $said : Law := ⟨$(quote (toString n.getId)), $w, $args, $n, $(quote named)⟩))
+/-- a part: a step under a name, done and undone inside laws. it is checked in every law that does it -/
+syntax (docComment)? "part " ident " of " ident gst : command
+open Lean Elab Command in
+elab_rules : command
+  | `($[$_:docComment]? part $n:ident of $w:ident $s:gst) => do elabCommand (← `(def $n : St := st! $w $s))
 open Lean Elab Command in
 elab_rules : command
   | `($[$_:docComment]? law $n:ident of $w:ident $args:str $s:gst) => lawCmd n w ⟨args.raw⟩ false s

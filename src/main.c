@@ -26,11 +26,11 @@ int main(int argc, char **argv) {
         return lean_main(argc + 1, own);
     }
     if (argc > 1 && !strcmp(argv[1], "--glean-version")) {
-        puts("glean 0.5.0 / Lean 4.35.0");
+        puts("glean 0.6.0 / Lean 4.35.0");
         return 0;
     }
     if (argc > 1 && (!strcmp(argv[1], "-h") || !strcmp(argv[1], "--help"))) {
-        puts("glean 0.5.0\n  --law FILE         check a law and print it as c, out and back"
+        puts("glean 0.6.0\n  --law FILE         check a law and print it as c, out and back"
              "\n  --seal FILE        check a law and say what its world is made of"
              "\n  --batch FILE...    check independent modules in input order"
              "\n  --compile-batch DIR FILE...   compile independent modules into a new directory"

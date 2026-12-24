@@ -39,7 +39,12 @@ law b1 of small "small *w" { d[0] <-> x[0] }
 world shut closed where
   registers
     a[i < 4] : i32
+    t[k] : i32 lent
 -- shut is closed, and outside is not written in glean. say it under fns
 law c1(k) of shut { a[0] += outside(k) }
 -- shut is closed: a law of it names what it is given, as  law name(a, b) of shut
 law c2 of shut "shut *w" { a[1] += 1 }
+-- t is lent: it is nothing before and nothing after, and here it is used without being borrowed
+law c3() of shut { t[0] ^= a[0] }
+-- t[2] is past the 2 that were borrowed
+law c4() of shut { borrow t[2] { t[2] ^= a[0]  t[2] ^= a[0] } }

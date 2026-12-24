@@ -2,7 +2,7 @@
 
 a law is written once and forward. its way back is made from it. a closed world holds nothing that was written anywhere else. worlds nest to any depth, a date is crossed on its rungs, and an observer moves only what he keeps. each of these is a theorem, and each line below is worked out from the files as they stand.
 
-6 of 6 pass. printed by `tools/graph.py` from `graph.json` (0f7b6bf76b37), answers 7bf9eb5e9d9f. no line of it is written by hand.
+8 of 8 pass. printed by `tools/graph.py` from `graph.json` (cc43a36c7b83), answers 3d08154f7213. no line of it is written by hand.
 
 ## what it stands on
 
@@ -14,6 +14,7 @@ a law is written once and forward. its way back is made from it. a closed world 
 | glean.ladder | n dates crossed on a ladder that lifts are n dates walked, in one rung for every one n is written with (ladder, ladder_rungs, ones_le) |
 | glean.rotor | a register turned by the same amount at every date lifts, so it is at any date in those rungs, and comes back (rotor_crossed, rotor_back) |
 | glean.sight | where what an observer keeps has a law of its own, n steps of the world and then the look is the look and then n steps of what he keeps (sight, sight_reads) |
+| braid.reading | what the places say together is brought to any one of them, read there, and the same steps backwards return them as they were (ternary braiding of ordered dimensions, theorem 1, proved in lean: 10.5281/zenodo.25585728) |
 
 ## kernel
 
@@ -34,10 +35,12 @@ a law is written once and forward. its way back is made from it. a closed world 
 
 ## language
 
-3 of 3 pass.
+5 of 5 pass.
 
 | node | what it does | needs | stands on | erased at the boundary | measured | gate says | |
 |---|---|---|---|---|---|---|---|
 | g4 | a closed world: registers, fns and laws, and nothing glean did not print | g3 | glean.returns | 0 bits; every byte is a register's |  | ring: closed, 3 registers, 3 laws, 1 crossings, 0 from outside, source 4c9f5028d1b6 | pass |
-| g5 | a law that steps out of a closed world, and a world that is not what it says, are refused where they stand | g4 | glean.returns | nothing is printed for what is refused |  | 18 passes and 0 failures | pass |
+| g5 | a law that steps out of a closed world, and a world that is not what it says, are refused where they stand | g4 | glean.returns | nothing is printed for what is refused |  | 21 passes and 0 failures | pass |
 | g6 | a ring crossed to date 10^18 and back, with parcels held that are kept nowhere | g4 | glean.ladder, glean.rotor, glean.sight | 0 bits; 16,576 bytes at every date | the digest at date 10^18 and the rungs taken, on three builds | ring: 16576 bytes, date 10^18 in 24 rungs 7634eab1293c47ca, returned, one digest on three buildspass | pass |
+| g7 | a wire is lent: nothing before it is borrowed and nothing after. a part is brought to it, read, and undone, and the places it read have not moved | g4 | glean.returns, braid.reading | 0 bits; what was borrowed is empty again, looked at on every run | the digest of the places with the answer read, on three builds | braid: 131072 bytes, 4096 threads braided two ways, one place or two tell nothing, any one place of three tells all, 828017d3aaa86583, returned, one digest on t | pass |
+| g8 | numbers with thirty-two bits after the point: product, quotient, root and logarithm, printed by glean and never rounded by the machine | g7 | glean.returns | 0 bits | 4,096 of each against the same sums on twice the width, on three builds | exact: 196608 bytes, 4096 products, quotients, roots and logarithms as they are on twice the width, 1a9fe1d1443df9c2, returned, one digest on three buildspass | pass |

@@ -21,7 +21,7 @@ with tempfile.TemporaryDirectory(dir=root / '.build') as work:
 
     Path('lakefile.toml').write_text('name = "trial"\n[[lean_lib]]\nname = "Trial"\n')
     Path('Trial.lean').write_text('def twice (n : Nat) := n+n\n')
-    assert 'glean 0.5.0' in run(tools / 'lake', 'env', 'lean', '--glean-version')
+    assert 'glean 0.6.0' in run(tools / 'lake', 'env', 'lean', '--glean-version')
     run(tools / 'lake', 'build', 'Trial')
     assert Path('.lake/build/lib/lean/Trial.olean').exists()
     run(g, '-o', 'Trial.olean', '-i', 'Trial.ilean', '-c', 'Trial.c', 'Trial.lean')

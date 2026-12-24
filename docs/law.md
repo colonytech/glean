@@ -101,6 +101,30 @@ a closed world has no tables, no looks and no place in memory that somebody else
 
 `glean --seal ring.lean` says what the world is made of: its registers and how they are laid, its fns, its laws, and a list of everything it takes from outside. for a closed world that list is empty, and there is no way of writing the world that makes it otherwise.
 
+## the braid
+
+three ordered places. the first two are left alone and each is used once on the third. what they say together is now on one place: it is read there, and the same steps taken backwards give the place back. any one of the three can be the one that is asked. this is theorem 1 of [ternary braiding of ordered dimensions](https://doi.org/10.5281/zenodo.25585728), and it is the one instruction a program is compiled to: a place takes what other places say, and they are left as they were.
+
+a wire is a register that is `lent`. it is nothing before it is borrowed and nothing after, so it is laid where it is borrowed and is no part of the world. a `part` is a step under a name. a law borrows wires, does a part, reads, and undoes the part:
+
+```lean
+world braid closed where
+  registers
+    r[k < 4096] : u64
+    s[k < 4096] : u64
+    z[k < 4096] : u64
+    said[k < 4096] : u64
+    t[k] : u64 lent
+
+law onto_z() of braid { each k < 4096 { z[k] ^= r[k]  z[k] ^= s[k] } }
+part brings of braid { t[0] ^= r[k]  t[0] ^= s[k]  t[0] ^= z[k] }
+law reads() of braid { each k < 4096 { borrow t[1] { do brings  said[k] ^= t[0]  undo brings } } }
+```
+
+`examples/braid.lean` braids 4,096 threads one of two ways. on every thread any one place holds thirty-two ones and any two places show each of their four pairs sixteen times, whichever way it was braided. brought to any one place, that place reads the way on all sixty-four strands, and the way back returns the bytes. read on a borrowed wire, the three places have not moved. a wire used while it is not borrowed, or past what was borrowed, is refused where it stands.
+
+numbers with thirty-two bits after the point have four words of their own, printed by glean: `mulq`, `divq`, `sqrtq` and `log2q`. a product and a quotient are worked out on twice the width, a root is the largest number whose square is not more, and a logarithm is found a bit at a time. the machine is never asked to round. `examples/exact.lean` holds 4,096 of each against the same sums done on twice the width.
+
 ## one boundary, any depth, any date
 
 three theorems in `src/glean/protocol.lean` stand for every law there will be, as `returns` does. they are built on qbit's own proof that any state is laid on nested coordinates and recovered exactly at every depth. that file is held here byte for byte at its commit, and the build refuses any other.

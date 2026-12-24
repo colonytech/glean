@@ -29,3 +29,10 @@ world keeps where
     a[i < 4] : i32
   fns
     peeks(k) = a[k] + 1
+
+
+-- t is lent: it is written  name[k] : numbers lent  and is laid where it is borrowed
+world wide closed where
+  registers
+    a[i < 4] : i32
+    t[k < 8] : i32 lent

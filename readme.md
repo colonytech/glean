@@ -41,6 +41,12 @@ law crosses(n) of ring { rungs j of n { do turns  do looks } }
 
 a ring of 16,576 bytes is at date 10^18 in 24 rungs, and back to the byte. what is done of the language is worked out from the files as they stand and written nowhere: [the graph](docs/graph.md).
 
+a wire may be lent: it is nothing before it is borrowed and nothing after. a borrowing that is a braid, a reading and the braid's way back is strung. glean sees that in its form and holds the proof that the wire is nothing again, so the run is asked nothing of it.
+
+```lean
+law reads() of braid { each k < 4096 { borrow t[1] { do brings  said[k] ^= t[0]  undo brings } } }
+```
+
 ## come back to a proof
 
 glean keeps the checked document in memory. each branch has its own source, proof state and diagnostics. [the mark](docs/primitive.md) traces two continuations of one proof. you can go back to the point where the proof held, take another direction and come back to the error exactly where you left it.

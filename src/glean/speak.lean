@@ -123,7 +123,10 @@ def St.c (p : Place) (names : Said) (d : String) (k : Nat) : St → String
       let body := s.c p names (d ++ "    ") (k + 1)
       if sum == "" then s!"{d}\{\n{d}    {call}\n{body}{d}}\n"
       else s!"{d}\{\n{d}    {call}\n#ifdef GLEAN_TRUE\n{d}    const uint64_t saw{k} = {sum};\n#endif\n{body}#ifdef GLEAN_TRUE\n{d}    {call}\n{d}    glean_true(saw{k} == {sum});\n#endif\n{d}}\n"
-  | .lend a n s => let r := p.decl.reg a; s!"{d}\{\n{d}    {r.type} {a}[{n}] = \{ 0 };\n{s.c p names (d ++ "    ") k}{String.join ((List.range n).map fun j => s!"{d}    glean_true({a}[{j}] == 0);\n")}{d}}\n"
+  | .lend a n s => let r := p.decl.reg a
+      -- a strung borrowing gives back what it was lent as nothing by its form (`strung_nothing`), and its run is asked nothing
+      let asks := if s.strung p.decl a then "" else String.join ((List.range n).map fun j => s!"{d}    glean_true({a}[{j}] == 0);\n")
+      s!"{d}\{\n{d}    {r.type} {a}[{n}] = \{ 0 };\n{s.c p names (d ++ "    ") k}{asks}{d}}\n"
 /-- a step, out and back -/
 def St.print (s : St) (p : Place) (name args : String) : String :=
   s!"static void {name}({args}) \{\n{s.c p [] "    " 0}}\nstatic void {name}_back({args}) \{\n{s.back.c p [] "    " 0}}\n"
@@ -321,6 +324,10 @@ def St.rungs : St → Nat
   | .seq s t => s.rungs + t.rungs
   | .when _ s | .let _ _ s | .each _ _ _ s | .once _ _ _ _ s | .given _ _ _ _ s | .lend _ _ s => s.rungs
   | _ => 0
+/-- the borrowings in a step: what is borrowed, and the step that has the use of it -/
+def St.lends : St → List (String × St)
+  | .lend a _ s => (a, s) :: s.lends | .seq s t => s.lends ++ t.lends
+  | .when _ s | .let _ _ s | .each _ _ _ s | .once _ _ _ _ s | .given _ _ _ _ s => s.lends | _ => []
 /-- what a step calls that glean did not print -/
 def Place.asks (p : Place) (s : St) : List String :=
   ((callss s.exs ++ callss (p.regs.filterMap fun (r, _) => r.clock.map (·.2)) ++ callss (p.fns.map (·.body))).filter (!written p ·)).eraseDups
@@ -542,8 +549,8 @@ def Place.seal (p : Place) (above : String) (laws : List Law) : String :=
   let regs := p.regs.map fun (r, n) => s!"\{\"name\": {jstr r.name}, \"type\": {jstr r.type}, \"from\": {r.ring.lo}, \"numbers\": {r.ring.m}, \"laid\": {jlist (n.map jstr)}}"
   let foreign := (if above == "" then [] else [above]) ++ (p.regs.filter fun (r, n) => n = [] && !p.lent.contains r.name).map (·.1.place) ++ p.tables.map (·.place) ++ p.looks.map (·.call)
     ++ laws.filterMap (fun l => if l.named then none else some l.args) ++ ((laws.map fun l => p.asks l.step).flatten).eraseDups
-  let said := laws.map fun l => s!"\{\"name\": {jstr l.name}, \"given\": {jstr l.args}, \"rungs\": {l.step.rungs}, \"asks\": {jlist ((p.asks l.step).map jstr)}}"
-  s!"\{\"glean\": \"0.7.0\", \"world\": {jstr p.name}, \"closed\": {p.closed}, \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
+  let said := laws.map fun l => s!"\{\"name\": {jstr l.name}, \"given\": {jstr l.args}, \"rungs\": {l.step.rungs}, \"borrows\": {l.step.lends.length}, \"strung\": {(l.step.lends.filter fun (a, s) => s.strung p.decl a && s.back.strung p.decl a).length}, \"asks\": {jlist ((p.asks l.step).map jstr)}}"
+  s!"\{\"glean\": \"0.8.0\", \"world\": {jstr p.name}, \"closed\": {p.closed}, \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
 /-- a whole file of c: what stands above it, the memory, and the laws. asked for its seal, it says what it is instead -/
 def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
   if (← IO.getEnv "GLEAN_SEAL").isSome then IO.println (p.seal above laws)

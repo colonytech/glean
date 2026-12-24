@@ -4,6 +4,7 @@
  "says": "a law is written once and forward. its way back is made from it. a closed world holds nothing that was written anywhere else. worlds nest to any depth, a date is crossed on its rungs, and an observer moves only what he keeps. each of these is a theorem, and each line below is worked out from the files as they stand.",
  "theorems": {
   "glean.returns": "every law that loses nothing comes back to the bytes it left, on every world that fits it (src/glean/step.lean)",
+  "glean.strung": "a borrowing that is a braid, a reading and the braid's way back gives back what it was lent as nothing, by its form and on every world that fits it, and what is left to a run is enough for every way back (strung_nothing, left_sound, returns_left, src/glean/step.lean)",
   "qbit.coordinates": "any state is laid on nested coordinates and recovered exactly at every depth: join_split, split_join, evolve, rewind, matrix_recovery (qbit, proofs/lean/state.lean)",
   "glean.nest": "a law run in every world of a nest is a gate on qbit's coordinates, and its way back is the inverse gate, at every depth (src/glean/protocol.lean)",
   "glean.ladder": "n dates crossed on a ladder that lifts are n dates walked, in one rung for every one n is written with (ladder, ladder_rungs, ones_le)",
@@ -161,9 +162,10 @@
    ],
    "by": [
     "glean.returns",
+    "glean.strung",
     "braid.reading"
    ],
-   "erases": "0 bits; what was borrowed is empty again, looked at on every run",
+   "erases": "0 bits; what was borrowed is empty again by the form of the borrowing, and the run is asked nothing of it",
    "measures": "the digest of the places with the answer read, on three builds",
    "gate": {
     "run": [
@@ -218,6 +220,41 @@
     ],
     "says": "answers written down beforehand, [0-9a-f]{16}, returned, one digest on three builds\\s*pass$"
    }
+  },
+  {
+   "id": "g10",
+   "of": "language",
+   "does": "a borrowing that is a braid, a reading and the braid's way back is strung: what it was lent is nothing again by its form, and its run is asked nothing. a borrowing of any other form is asked, out and back",
+   "needs": [
+    "g7"
+   ],
+   "by": [
+    "glean.returns",
+    "glean.strung"
+   ],
+   "erases": "0 bits",
+   "measures": "what a run is asked: nothing of 4,096 strung borrowings, and 8,192 numbers of 4,096 that go back by a longer road",
+   "gate": [
+    {
+     "theorem": "src/glean/step.lean",
+     "names": [
+      "glean.run_same",
+      "glean.flat_back",
+      "glean.strung_nothing",
+      "glean.left_sound",
+      "glean.returns_left"
+     ]
+    },
+    {
+     "run": [
+      "python3",
+      "tools/law.py",
+      "examples",
+      "lent"
+     ],
+     "says": "^lent: 8192 numbers were asked for and 0 of them were wrong\\s*pass$"
+    }
+   ]
   }
  ]
 }

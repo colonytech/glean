@@ -1,5 +1,6 @@
 """Build a toolchain beside the pinned upstream libraries. Leave elan defaults intact."""
 from pathlib import Path
+import hashlib
 import json
 import os
 import re
@@ -58,7 +59,12 @@ seen = set()
 for filename in spec['required_files']:
     seen.update(reports(compile_module(Path(spec['root']), Path(filename).stem)))
 seen.update(reports(compile_module(Path('src'), 'history')))
-for part in ('glean/step', 'glean/speak'):
+# the language stands on qbit's arbitrary state, held here byte for byte at its commit
+state = json.loads(Path('architecture-lock.json').read_text())['law']['state']
+if hashlib.sha256(Path(state['file']).read_bytes()).hexdigest() != state['sha256']:
+    raise SystemExit(f"{state['file']} is not the file of {state['from']} at {state['commit'][:7]}")
+parts = ('glean/step', 'qbit/state', 'glean/protocol', 'glean/speak')
+for part in parts:
     seen.update(reports(compile_module(Path('src'), part)))
 missing = set(spec['required_theorems']) - seen
 if missing:
@@ -78,8 +84,9 @@ for path in (prefix / 'lib').iterdir():
         link(path, out / 'lib' / path.name)
 for path in (prefix / 'lib/lean').iterdir():
     link(path, out / 'lib/lean' / path.name)
-for part in ('step', 'speak'):
-    shutil.copy2(lib / 'glean' / (part + '.olean'), out / 'lib/lean/glean')
+(out / 'lib/lean/qbit').mkdir(exist_ok=True)
+for part in parts:
+    shutil.copy2(lib / (part + '.olean'), out / 'lib/lean' / (part + '.olean'))
 for path in (prefix / 'bin').iterdir():
     if path.name in ('lean', 'glean'):
         continue

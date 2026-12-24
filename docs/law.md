@@ -44,7 +44,7 @@ one theorem, [`returns`](../src/glean/step.lean), stands for every law that is n
 | `with look(…) { … }` | with the tables a look makes |
 | `once a[i] when c { … }` | the first time `c` holds, the stamp `a[i]` is struck and the block is done |
 | `borrow a[3] { … }` | room that is empty before and empty afterwards |
-| `do law` `do law with a = b, b = a` | another law, or the same one said of other registers |
+| `do law` `do law where a = b, b = a` | another law, or the same one said of other registers |
 | `undo law` | the same from its end |
 
 **registers** hold `i8` to `u64`, or the numbers `lo ..< hi`, and go round at the end of them. with sizes, `x[i < 4096, c < 3]`, glean lays out the memory. with `is "…"` a register stands where your own c keeps it.
@@ -78,6 +78,52 @@ law thrown of lives "lives *w, int32_t n" {
 ```
 
 2,000 throws and their way back run in the registers of one. the surf of [beach](https://beach.aquariuslab.org) breaks this way: every wave is lived once on the sand, and undone out at sea while the next one breaks.
+
+## a closed world
+
+a world may say that it is closed. then all of it is written here. its registers are laid by glean. what is worked out from numbers alone is a `fn`. a law names what it is given.
+
+```lean
+world ring closed where
+  registers
+    th[i < 4096] : u32
+    held[k < 16] : u32
+    who[k < 16]  : i64
+  fns
+    rate(i) = (((i & 4294967295) * 40503 + ((i >> 32) & 4294967295) * 2531011 + 1013904223) & 4294967295) | 1
+    rung(i, j) = j < 32 ? (rate(i) << j) & 4294967295 : 0
+
+law turns(j) of ring { each i < 4096 { th[i] += rung(i, j) } }
+law looks(j) of ring { each k < 16 { held[k] += rung(who[k], j) } }
+```
+
+a closed world has no tables, no looks and no place in memory that somebody else laid, and a law of it calls nothing that glean did not print. each of these is refused where it stands, in words: `examples/refused.lean` and `examples/refused_worlds.lean` keep one of each.
+
+`glean --seal ring.lean` says what the world is made of: its registers and how they are laid, its fns, its laws, and a list of everything it takes from outside. for a closed world that list is empty, and there is no way of writing the world that makes it otherwise.
+
+## one boundary, any depth, any date
+
+three theorems in `src/glean/protocol.lean` stand for every law there will be, as `returns` does. they are built on qbit's own proof that any state is laid on nested coordinates and recovered exactly at every depth. that file is held here byte for byte at its commit, and the build refuses any other.
+
+`nest`. worlds within worlds, 2^n of them at depth n, each at an address of n bits. a law run in every one of them is a gate on those coordinates, its way back is the inverse gate, and the coordinates return, at every depth.
+
+`ladder`. where a date acts as a rotor, rung j is 2^j dates at once, and each rung is the rung below it taken twice. n dates crossed on the rungs are n dates walked, and they take one rung for every one n is written with. `rotor` is the first such law, proved outright: a register turned by the same amount at every date.
+
+`sight`. what an observer keeps of a world is a quotient of it. where the quotient has a law of its own, n steps of the world and then the look is the look and then n steps of what he keeps. so what he keeps is moved, and nothing else has to be.
+
+a law crosses a date with `rungs`, and its way back takes the same rungs from the top down:
+
+```lean
+law crosses(n) of ring { rungs j of n { do turns  do looks } }
+```
+
+the ring of `examples/ring.lean` is 16,576 bytes. it is at date 10^18 in 24 rungs, and back to the byte. walked at a million dates a second, that date is 31,688 years away. eight of the sixteen parcels its observer holds are far out on a ring of 2^63 addresses, and they are kept nowhere but in his registers.
+
+what a law holds inside is never erased, so erasure is paid where something crosses the boundary and nowhere else, however deep the nest and however far the date. how fast a machine does the work is a measured quantity, and it is written down beside the proof, never added to it.
+
+## the graph
+
+`tools/graph.py` reads a graph of what is to be built. a node says what it does, what it needs, which theorems it stands on, what it erases at the boundary, what is measured of it, and its gate. it has no place to say that it is done, and a graph that gives it one is refused. what has passed is worked out from the files as they stand, every time, and a node passes only when its gate passes and everything it needs has passed. glean's own graph is `graph.json`, printed as [graph.md](graph.md).
 
 ## what is left to the run
 

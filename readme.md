@@ -31,6 +31,16 @@ glean --law examples/fall.lean > fall.inc
 
 the whole law of [smoke](https://smoke.aquariuslab.org), 65,024 parcels in two films and the ash that breaks from the rod, is written this way in [two files](https://git.colony.technology/aquariuslab/demos). the c they print stands on the digest of the hand-written law they replaced, at the same speed. over 1,200 dates out and back the theorem asks 17,312,400 things of the numbers, and none of them is wrong. [the language](docs/law.md).
 
+## one boundary, any depth, any date
+
+a world may be closed: every register, every fn and every law of it is written in glean, and its seal says so. on qbit's proof that any state nests and returns at every depth stand three theorems for every law there will be. worlds nest, and a law in each of them is a gate with its inverse. a date that acts as a rotor is crossed on its rungs, one for every one the date is written with. an observer moves only what he keeps.
+
+```lean
+law crosses(n) of ring { rungs j of n { do turns  do looks } }
+```
+
+a ring of 16,576 bytes is at date 10^18 in 24 rungs, and back to the byte. what is done of the language is worked out from the files as they stand and written nowhere: [the graph](docs/graph.md).
+
 ## come back to a proof
 
 glean keeps the checked document in memory. each branch has its own source, proof state and diagnostics. [the mark](docs/primitive.md) traces two continuations of one proof. you can go back to the point where the proof held, take another direction and come back to the error exactly where you left it.

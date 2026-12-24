@@ -16,8 +16,9 @@ int main(int argc, char **argv) {
     if (argc > 1 && (!strcmp(argv[1], "--session") || !strcmp(argv[1], "--batch") ||
                      !strcmp(argv[1], "--compile-batch")))
         return glean_main(argc, argv);
-    if (argc > 2 && !strcmp(argv[1], "--law")) {
-        // A law is checked like any other file. What it then prints is its c, out and back.
+    if (argc > 2 && (!strcmp(argv[1], "--law") || !strcmp(argv[1], "--seal"))) {
+        // A law is checked like any other file. What it then prints is its c, out and back, or its seal: what it is made of.
+        if (argv[1][2] == 's') setenv("GLEAN_SEAL", "1", 1);
         char **own = calloc((size_t)argc + 2, sizeof *own);
         if (!own) return 1;
         own[0] = argv[0]; own[1] = "-DwarningAsError=true"; own[2] = "--run";
@@ -25,11 +26,12 @@ int main(int argc, char **argv) {
         return lean_main(argc + 1, own);
     }
     if (argc > 1 && !strcmp(argv[1], "--glean-version")) {
-        puts("glean 0.4.0 / Lean 4.35.0");
+        puts("glean 0.5.0 / Lean 4.35.0");
         return 0;
     }
     if (argc > 1 && (!strcmp(argv[1], "-h") || !strcmp(argv[1], "--help"))) {
-        puts("glean 0.4.0\n  --law FILE         check a law and print it as c, out and back"
+        puts("glean 0.5.0\n  --law FILE         check a law and print it as c, out and back"
+             "\n  --seal FILE        check a law and say what its world is made of"
              "\n  --batch FILE...    check independent modules in input order"
              "\n  --compile-batch DIR FILE...   compile independent modules into a new directory"
              "\n  --session FILE     check and revisit revisions over JSON lines\n");

@@ -35,3 +35,11 @@ law a8 of small "small *w, int64_t t" { once met[0] when 1 { met[1] += 1 } }
 law a9 of small "small *w" { d[0] ^= 5 }
 -- d and x do not hold the same numbers, so they can not change places
 law b1 of small "small *w" { d[0] <-> x[0] }
+
+world shut closed where
+  registers
+    a[i < 4] : i32
+-- shut is closed, and outside is not written in glean. say it under fns
+law c1(k) of shut { a[0] += outside(k) }
+-- shut is closed: a law of it names what it is given, as  law name(a, b) of shut
+law c2 of shut "shut *w" { a[1] += 1 }

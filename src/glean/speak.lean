@@ -1,5 +1,5 @@
 import Lean
-import glean.step
+import glean.protocol
 
 /-!
 # how a step is written, and how it is said in c
@@ -26,11 +26,19 @@ structure Look where
   reads : List String
   makes : List String
 deriving Repr, Inhabited
+/-- what is worked out from numbers alone: it holds nothing, so it loses nothing, and it is written here like everything else -/
+structure Fn where
+  name : String
+  args : List String
+  body : Ex
+deriving Repr, Inhabited
 structure Place where
   name : String
   regs : List (Reg × List String)                      -- with the sizes, where glean lays the memory out
   tables : List Table
   looks : List Look
+  fns : List Fn
+  closed : Bool                                        -- all of it is written here: no table, no look, no place and no call that glean did not print
 deriving Repr, Inhabited
 def Place.decl (p : Place) : Decl := p.regs.map (·.1)
 def Place.look (p : Place) (f : String) : Look := (p.looks.find? (·.name == f)).getD ⟨f, [], f ++ "?", [], []⟩
@@ -108,10 +116,14 @@ def St.c (p : Place) (names : Said) (d : String) (k : Nat) : St → String
 def St.print (s : St) (p : Place) (name args : String) : String :=
   s!"static void {name}({args}) \{\n{s.c p [] "    " 0}}\nstatic void {name}_back({args}) \{\n{s.back.c p [] "    " 0}}\n"
 
+def Fn.c (p : Place) (f : Fn) : String :=
+  s!"static inline __attribute__((unused)) int64_t {f.name}({if f.args.isEmpty then "void" else ", ".intercalate (f.args.map (s!"int64_t {·}"))}) \{ return {bare (f.body.c p [])}; }\n"
+/-- the bytes of a world, as c counts them -/
+def Place.bytes (p : Place) : String := " + ".intercalate ((p.regs.filter (·.2 ≠ [])).map fun (r, n) => " * ".intercalate (s!"sizeof({r.type})" :: n.map (s!"({·})")))
 /-- the memory of a world that glean lays out itself: every byte of it belongs to a register -/
 def Place.print (p : Place) : String :=
   let own := p.regs.filter (·.2 ≠ [])
-  if own.isEmpty then "" else
+  String.join (p.fns.map (Fn.c p)) ++ if own.isEmpty then "" else
     s!"typedef struct {p.name} \{\n" ++ String.join (own.map fun (r, n) => s!"    {r.type} {r.name}{String.join (n.map fun k => s!"[{k}]")};\n") ++ s!"} {p.name};\n_Static_assert(sizeof({p.name}) == {" + ".intercalate (own.map fun (r, n) => " * ".intercalate (s!"sizeof({r.type})" :: n.map (s!"({·})")))}, \"every byte is a register's\");\n"
 
 def head : String := "#ifndef GLEAN_SAID
@@ -192,6 +204,47 @@ def St.loses (p : Place) : St → Option String
       else if let some y := s.stirs p.decl f R then some y
       else if !(R.all fun b => apart (p.decl.sees b) ts) then some s!"a clock of what {f} is handed reads a table {f} makes" else none
 
+/-! ### a closed world -/
+
+mutual
+def Ex.calls : Ex → List String | .num _ | .var _ => [] | .at _ i => callss i | .seen f i => f :: callss i
+def callss : List Ex → List String | [] => [] | e :: l => e.calls ++ callss l
+end
+def St.exs : St → List Ex
+  | .skip => [] | .act _ _ i e => e :: i | .swap _ i _ j => i ++ j | .trade _ i m _ j n => m :: n :: i ++ j
+  | .seq s t => s.exs ++ t.exs | .when c s => c :: s.exs | .let _ e s => e :: s.exs | .each _ _ n s => n :: s.exs
+  | .once _ _ i c s => c :: i ++ s.exs | .given _ l _ _ s => l ++ s.exs | .lend _ _ s => s.exs
+def St.asked : St → List String
+  | .given f _ _ _ s => f :: s.asked | .seq s t => s.asked ++ t.asked
+  | .when _ s | .let _ _ s | .each _ _ _ s | .once _ _ _ _ s | .lend _ _ s => s.asked | _ => []
+def written (p : Place) (f : String) : Bool := ops.contains f || ["-", "!", "~", "?"].contains f || p.fns.any (·.name == f) || p.tables.any (·.name == f)
+/-- how many times a step crosses a date on its rungs: one rung for every one the date is written with -/
+def St.rungs : St → Nat
+  | .each _ j (.num 63) (.when (.seen "&" [.seen ">>" [_, .var k], .num 1]) s) => (if j == k then 1 else 0) + s.rungs
+  | .seq s t => s.rungs + t.rungs
+  | .when _ s | .let _ _ s | .each _ _ _ s | .once _ _ _ _ s | .given _ _ _ _ s | .lend _ _ s => s.rungs
+  | _ => 0
+/-- what a step calls that glean did not print -/
+def Place.asks (p : Place) (s : St) : List String :=
+  ((callss s.exs ++ callss (p.regs.filterMap fun (r, _) => r.clock.map (·.2)) ++ callss (p.fns.map (·.body))).filter (!written p ·)).eraseDups
+/-- why a world is not what it says it is -/
+def Place.wrong (p : Place) : Option String :=
+  match p.fns.find? (·.body.reads ≠ []) with
+  | some f => some s!"{f.name} reads a register. a fn is worked out from numbers alone"
+  | none =>
+    if !p.closed then none
+    else if !p.tables.isEmpty || !p.looks.isEmpty then some s!"{p.name} is closed: it has no tables and no looks. what a look found is a law, done and undone"
+    else match p.regs.find? (·.2 = []) with
+      | some (r, _) => some s!"{p.name} is closed: {r.name} is laid here, with how many of it there are"
+      | none => (((callss (p.fns.map (·.body))).filter (!written p ·)).head?).map fun f => s!"{p.name} is closed, and {f} is not written in glean. say it under fns"
+/-- why a law is not of a closed world -/
+def Place.shut (p : Place) (s : St) (named : Bool) : Option String :=
+  if !p.closed then none
+  else if !named then some s!"{p.name} is closed: a law of it names what it is given, as  law name(a, b) of {p.name}"
+  else match s.asked.head? with
+    | some f => some s!"{p.name} is closed, and {f} is a look. write what it finds as a law, do it and undo it"
+    | none => (p.asks s).head?.map fun f => s!"{p.name} is closed, and {f} is not written in glean. say it under fns"
+
 /-! ### how it is written -/
 
 declare_syntax_cat gex
@@ -237,8 +290,9 @@ syntax "let " ident " = " gex : gst
 syntax &"each " ident " < " gex:51 gst : gst
 syntax &"once " ident noWs "[" gex,* "]" &" when " gex gst : gst
 syntax "with " ident noWs "(" gex,* ")" gst : gst
-syntax "do " ident (" with " (ident " = " ident),+)? : gst
-syntax &"undo " ident (" with " (ident " = " ident),+)? : gst
+syntax "do " ident (" where " (ident " = " ident),+)? : gst
+syntax &"rungs " ident &" of " gex gst : gst
+syntax &"undo " ident (" where " (ident " = " ident),+)? : gst
 syntax &"borrow " ident noWs "[" num "]" gst : gst
 syntax "ex!" gex : term
 syntax "st!" ident gst : term
@@ -278,12 +332,13 @@ macro_rules
   | `(st! $p each $x < $n $s) => `(St.each true $(quote (toString x.getId)) (ex! $n) (st! $p $s))
   | `(st! $p once $a:ident[$i,*] when $c $s) => `(St.once true $(quote (toString a.getId)) [$[ex! $i],*] (ex! $c) (st! $p $s))
   | `(st! $p with $f($i,*) $s) => `(St.with $p $(quote (toString f.getId)) [$[ex! $i],*] (st! $p $s))
+  | `(st! $p rungs $j:ident of $n $s) => `(St.each true $(quote (toString j.getId)) (Ex.num 63) (St.when (Ex.seen "&" [Ex.seen ">>" [(ex! $n), Ex.var $(quote (toString j.getId))], Ex.num 1]) (st! $p $s)))
   | `(st! $_p do $q) => `($q)
-  | `(st! $_p do $q with $[$a = $b],*) => do
+  | `(st! $_p do $q where $[$a = $b],*) => do
       let l : Array (TSyntax `term) ← (a.zip b).mapM fun (x, y) => `(($(quote (toString x.getId)), $(quote (toString y.getId))))
       `(St.named (fun x => (List.lookup x [$l,*]).getD x) $q)
-  | `(st! $p undo $q $[with $[$a = $b],*]?) => match a, b with
-    | some a, some b => `(St.back (st! $p do $q with $[$a = $b],*))
+  | `(st! $p undo $q $[where $[$a = $b],*]?) => match a, b with
+    | some a, some b => `(St.back (st! $p do $q where $[$a = $b],*))
     | _, _ => `(St.back $q)
   | `(st! $p borrow $a[$n] $s) => `(St.lend $(quote (toString a.getId)) $n (st! $p $s))
 
@@ -292,16 +347,18 @@ syntax gclock := &" struck" &" at " gex &" from " "-"? num
 syntax greg := atomic(ident noWs "[") gsize,* "]" " : " gty (&" is " str)? (gclock)?
 syntax gtable := atomic(ident noWs "(") ident,* ")" &" is " str (&" all " str)?
 syntax glook := atomic(ident noWs "(") ident,* ")" &" is " str (&" of " ident,+)? &" makes " ident,+
+syntax gfn := atomic(ident noWs "(") ident,* ")" " = " gex
 syntax ident : gty
 syntax "-"? num "..<" num (&" as " ident)? : gty
-syntax (docComment)? "world " ident " where" &" registers" (ppLine colGt greg)* (&" tables" (ppLine colGt gtable)*)? (&" looks" (ppLine colGt glook)*)? : command
+syntax (docComment)? "world " ident (&" closed")? " where" &" registers" (ppLine colGt greg)* (&" fns" (ppLine colGt gfn)*)? (&" tables" (ppLine colGt gtable)*)? (&" looks" (ppLine colGt glook)*)? : command
 syntax (docComment)? "law " ident " of " ident str gst : command
+syntax (docComment)? "law " ident noWs "(" ident,* ")" " of " ident gst : command
 
 instance : Lean.Quote Int where
   quote | .ofNat n => Lean.Syntax.mkCApp ``Int.ofNat #[Lean.quote n] | .negSucc n => Lean.Syntax.mkCApp ``Int.negSucc #[Lean.quote n]
-open Lean Elab Command in
+open Lean Elab Command Term Meta in
 elab_rules : command
-  | `($[$_:docComment]? world $w:ident where registers $[$rs:greg]* $[tables $[$ts:gtable]*]? $[looks $[$ls:glook]*]?) => do
+  | `($[$_:docComment]? world $w:ident $[closed%$cl]? where registers $[$rs:greg]* $[fns $[$fs:gfn]*]? $[tables $[$ts:gtable]*]? $[looks $[$ls:glook]*]?) => do
     let str (x : Ident) : TSyntax `term := quote (toString x.getId)
     let mut regs : Array (TSyntax `term) := #[]
     for r in rs do
@@ -310,7 +367,7 @@ elab_rules : command
       for i in is.getElems do
         let `(gsize| $x:ident $[< $n:gex]?) := i | throwErrorAt i "a place is a name, or a name and how many there are"
         names := names.push (str x); plain := plain ++ s!"[${x.getId}]"
-        if let some n := n then sizes := sizes.push (← `(Ex.c ⟨"", [], [], []⟩ [] (ex! $n)))
+        if let some n := n then sizes := sizes.push (← `(Ex.c ⟨"", [], [], [], [], false⟩ [] (ex! $n)))
       let (ring, type) ← match ty with
         | `(gty| $t:ident) => match machine (toString t.getId) with
           | some (g, c) => pure (← `(Ring.mk $(quote g.lo) $(quote g.m)), c)
@@ -337,7 +394,16 @@ elab_rules : command
     for l in ls.getD #[] do
       let `(glook| $a:ident($is:ident,*) is $call:str $[of $rd:ident,*]? makes $mk:ident,*) := l | throwErrorAt l "a look is written  name(arguments) is \"call in c\" of registers makes tables"
       looks := looks.push (← `(Look.mk $(str a) [$(is.getElems.map str),*] $call [$((rd.map (·.getElems)).getD #[] |>.map str),*] [$(mk.getElems.map str),*]))
-    elabCommand (← `(def $w : Place := ⟨$(str w), [$regs,*], [$tabs,*], [$looks,*]⟩))
+    let mut fns : Array (TSyntax `term) := #[]
+    for f in fs.getD #[] do
+      let `(gfn| $a:ident($is:ident,*) = $e:gex) := f | throwErrorAt f "a fn is written  name(what it is given) = what it is worth"
+      fns := fns.push (← `(Fn.mk $(str a) [$(is.getElems.map str),*] (ex! $e)))
+    elabCommand (← `(def $w : Place := ⟨$(str w), [$regs,*], [$tabs,*], [$looks,*], [$fns,*], $(quote cl.isSome)⟩))
+    let ty := mkApp (mkConst ``Option [.zero]) (mkConst ``String)
+    let why ← liftTermElabM do
+      let e ← Term.elabTerm (← `(Place.wrong $w)) (some ty)
+      unsafe evalExpr (Option String) ty (← instantiateMVars e)
+    if let some m := why then throwErrorAt w m
 
 /-- what `law` writes under a name: the step, and its c -/
 structure Law where
@@ -345,24 +411,45 @@ structure Law where
   place : Place
   args : String
   step : St
+  named : Bool                                         -- what it is given is named in glean
 def Law.print (l : Law) : String := l.step.print l.place l.name l.args
-/-- a whole file of c: what stands above it, the memory, and the laws -/
-def speak (above : String) (p : Place) (laws : List Law) : IO Unit := IO.print (head ++ above ++ p.print ++ String.join (laws.map Law.print))
+def jstr (s : String) : String := "\"" ++ ((s.replace "\\" "\\\\").replace "\"" "\\\"").replace "\n" "\\n" ++ "\""
+def jlist (l : List String) : String := "[" ++ ", ".intercalate l ++ "]"
+/-- what a world is, for whoever has to know that all of it was written here: its registers and how they are laid, its laws, and
+everything it takes from c that glean did not print. in a closed world that last list is empty, and it could not be otherwise -/
+def Place.seal (p : Place) (above : String) (laws : List Law) : String :=
+  let regs := p.regs.map fun (r, n) => s!"\{\"name\": {jstr r.name}, \"type\": {jstr r.type}, \"from\": {r.ring.lo}, \"numbers\": {r.ring.m}, \"laid\": {jlist (n.map jstr)}}"
+  let foreign := (if above == "" then [] else [above]) ++ (p.regs.filter (·.2 = [])).map (·.1.place) ++ p.tables.map (·.place) ++ p.looks.map (·.call)
+    ++ laws.filterMap (fun l => if l.named then none else some l.args) ++ ((laws.map fun l => p.asks l.step).flatten).eraseDups
+  let said := laws.map fun l => s!"\{\"name\": {jstr l.name}, \"given\": {jstr l.args}, \"rungs\": {l.step.rungs}, \"asks\": {jlist ((p.asks l.step).map jstr)}}"
+  s!"\{\"glean\": \"0.5.0\", \"world\": {jstr p.name}, \"closed\": {p.closed}, \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
+/-- a whole file of c: what stands above it, the memory, and the laws. asked for its seal, it says what it is instead -/
+def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
+  if (← IO.getEnv "GLEAN_SEAL").isSome then IO.println (p.seal above laws)
+  else IO.print (head ++ above ++ p.print ++ String.join (laws.map Law.print))
 
 open Lean Elab Command Term Meta in
+/-- a law under its name: the step, why it is refused if it is, and otherwise its theorems and its c -/
+def lawCmd (n w : Ident) (args : TSyntax `term) (named : Bool) (s : TSyntax `gst) : CommandElabM Unit := do
+  let said := mkIdentFrom n (n.getId ++ `c)
+  let ty := mkApp (mkConst ``Option [.zero]) (mkConst ``String)
+  elabCommand (← `(def $n : St := st! $w $s))
+  let why ← liftTermElabM do
+    let e ← Term.elabTerm (← `(St.loses $w $n)) (some ty)
+    unsafe evalExpr (Option String) ty (← instantiateMVars e)
+  if let some m := why then throwErrorAt s "this law would lose something\n  {m}"
+  let out ← liftTermElabM do
+    let e ← Term.elabTerm (← `(Place.shut $w $n $(quote named))) (some ty)
+    unsafe evalExpr (Option String) ty (← instantiateMVars e)
+  if let some m := out then throwErrorAt s "this law is not of its world\n  {m}"
+  elabCommand (← `(theorem $(mkIdentFrom n (n.getId ++ `loses_nothing)) : St.ok (Place.decl $w) $n = true := by decide +kernel))
+  elabCommand (← `(theorem $(mkIdentFrom n (n.getId ++ `returns)) (L : Looks) (r : Names) (t : Tables) (v : World) (f : (Place.decl $w).fits v) (h : St.sound (Place.decl $w) L r t $n v) :
+    St.run (Place.decl $w) L r t (St.back $n) (St.run (Place.decl $w) L r t $n v) = v := returns _ L $n $(mkIdentFrom n (n.getId ++ `loses_nothing)) r t v f h))
+  elabCommand (← `(def $said : Law := ⟨$(quote (toString n.getId)), $w, $args, $n, $(quote named)⟩))
+open Lean Elab Command in
 elab_rules : command
-  | `($[$_:docComment]? law $n:ident of $w:ident $args:str $s:gst) => do
-    let said := mkIdentFrom n (n.getId ++ `c)
-    elabCommand (← `(def $n : St := st! $w $s))
-    let why ← liftTermElabM do
-      let e ← Term.elabTerm (← `(St.loses $w $n)) (some (mkApp (mkConst ``Option [.zero]) (mkConst ``String)))
-      unsafe evalExpr (Option String) (mkApp (mkConst ``Option [.zero]) (mkConst ``String)) (← instantiateMVars e)
-    match why with
-    | some m => throwErrorAt s "this law would lose something\n  {m}"
-    | none =>
-      elabCommand (← `(theorem $(mkIdentFrom n (n.getId ++ `loses_nothing)) : St.ok (Place.decl $w) $n = true := by decide +kernel))
-      elabCommand (← `(theorem $(mkIdentFrom n (n.getId ++ `returns)) (L : Looks) (r : Names) (t : Tables) (v : World) (f : (Place.decl $w).fits v) (h : St.sound (Place.decl $w) L r t $n v) :
-        St.run (Place.decl $w) L r t (St.back $n) (St.run (Place.decl $w) L r t $n v) = v := returns _ L $n $(mkIdentFrom n (n.getId ++ `loses_nothing)) r t v f h))
-      elabCommand (← `(def $said : Law := ⟨$(quote (toString n.getId)), $w, $args, $n⟩))
+  | `($[$_:docComment]? law $n:ident of $w:ident $args:str $s:gst) => lawCmd n w ⟨args.raw⟩ false s
+  | `($[$_:docComment]? law $n:ident($ps:ident,*) of $w:ident $s:gst) =>
+    lawCmd n w (quote (s!"{w.getId} *w" ++ String.join (ps.getElems.toList.map fun p => s!", int64_t {p.getId}"))) true s
 
 end glean

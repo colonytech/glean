@@ -1,0 +1,2 @@
+{"schema": "glean.graph.v1", "name": "a graph that says it is done", "theorems": {"glean.returns": "every law that loses nothing comes back"},
+ "nodes": [{"id": "x1", "of": "said", "does": "anything at all", "by": ["glean.returns"], "erases": "0 bits", "gate": {"absent": ["nowhere"]}, "done": true}]}

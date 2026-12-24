@@ -32,7 +32,20 @@
       "glean.back_back",
       "glean.run_fits",
       "glean.handed_still",
-      "glean.rests_return"
+      "glean.rests_return",
+      "glean.sight",
+      "glean.ladder",
+      "glean.ladder_rungs",
+      "glean.ones_le",
+      "glean.rotor_crossed",
+      "glean.rotor_back",
+      "glean.nest",
+      "qbit.coordinates.join_split",
+      "qbit.coordinates.split_join",
+      "qbit.coordinates.evolve",
+      "qbit.coordinates.rewind",
+      "qbit.coordinates.matrix_recovery",
+      "qbit.coordinates.matrix_roundtrip"
     ],
     "allowed_axioms": [
       "propext",
@@ -59,6 +72,14 @@
       "retire",
       "positive",
       "witness"
-    ]
+    ],
+    "protocol": "src/glean/protocol.lean",
+    "state": {
+      "file": "src/qbit/state.lean",
+      "from": "colonytech/qbit",
+      "commit": "f524b4e6c3a31e868c44e4b85e6992ef7967fe14",
+      "sha256": "ff7254cbfc729154a690120b08ea03eac8f7023a62f67e93b7f936014eb7155d"
+    },
+    "graph": "graph.json"
   }
 }

@@ -1,0 +1,43 @@
+# glean: the language of softspace
+
+a law is written once and forward. its way back is made from it. a closed world holds nothing that was written anywhere else. worlds nest to any depth, a date is crossed on its rungs, and an observer moves only what he keeps. each of these is a theorem, and each line below is worked out from the files as they stand.
+
+6 of 6 pass. printed by `tools/graph.py` from `graph.json` (0f7b6bf76b37), answers 7bf9eb5e9d9f. no line of it is written by hand.
+
+## what it stands on
+
+| name | what it says |
+|---|---|
+| glean.returns | every law that loses nothing comes back to the bytes it left, on every world that fits it (src/glean/step.lean) |
+| qbit.coordinates | any state is laid on nested coordinates and recovered exactly at every depth: join_split, split_join, evolve, rewind, matrix_recovery (qbit, proofs/lean/state.lean) |
+| glean.nest | a law run in every world of a nest is a gate on qbit's coordinates, and its way back is the inverse gate, at every depth (src/glean/protocol.lean) |
+| glean.ladder | n dates crossed on a ladder that lifts are n dates walked, in one rung for every one n is written with (ladder, ladder_rungs, ones_le) |
+| glean.rotor | a register turned by the same amount at every date lifts, so it is at any date in those rungs, and comes back (rotor_crossed, rotor_back) |
+| glean.sight | where what an observer keeps has a law of its own, n steps of the world and then the look is the look and then n steps of what he keeps (sight, sight_reads) |
+
+## kernel
+
+2 of 2 pass.
+
+| node | what it does | needs | stands on | erased at the boundary | measured | gate says | |
+|---|---|---|---|---|---|---|---|
+| g1 | one theorem for every law: out and back is where it began |  | glean.returns | 0 bits inside a law |  | 5 of 5 theorems of src/glean/step.lean stand on allowed axioms | pass |
+| g2 | qbit's arbitrary state, held here byte for byte at its commit |  | qbit.coordinates | 0 bits at every depth |  | 1 of 1 files are the ones pinned; 6 of 6 theorems of src/qbit/state.lean stand on allowed axioms | pass |
+
+## protocol
+
+1 of 1 pass.
+
+| node | what it does | needs | stands on | erased at the boundary | measured | gate says | |
+|---|---|---|---|---|---|---|---|
+| g3 | nest, ladder, rotor and sight, each proved once for every law there will be | g1, g2 | glean.nest, glean.ladder, glean.rotor, glean.sight | 0 bits, whatever the depth and the date |  | 7 of 7 theorems of src/glean/protocol.lean stand on allowed axioms | pass |
+
+## language
+
+3 of 3 pass.
+
+| node | what it does | needs | stands on | erased at the boundary | measured | gate says | |
+|---|---|---|---|---|---|---|---|
+| g4 | a closed world: registers, fns and laws, and nothing glean did not print | g3 | glean.returns | 0 bits; every byte is a register's |  | ring: closed, 3 registers, 3 laws, 1 crossings, 0 from outside, source 4c9f5028d1b6 | pass |
+| g5 | a law that steps out of a closed world, and a world that is not what it says, are refused where they stand | g4 | glean.returns | nothing is printed for what is refused |  | 18 passes and 0 failures | pass |
+| g6 | a ring crossed to date 10^18 and back, with parcels held that are kept nowhere | g4 | glean.ladder, glean.rotor, glean.sight | 0 bits; 16,576 bytes at every date | the digest at date 10^18 and the rungs taken, on three builds | ring: 16576 bytes, date 10^18 in 24 rungs 7634eab1293c47ca, returned, one digest on three buildspass | pass |

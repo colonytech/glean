@@ -196,6 +196,28 @@
     ],
     "says": "and corners as they are on twice the width, [0-9a-f]{16}, returned, one digest on three builds\\s*pass$"
    }
+  },
+  {
+   "id": "g9",
+   "of": "language",
+   "does": "numbers the way a machine holds them: whole numbers carried around at the ends, and singles and doubles as their bits, with every word the one answer the standard names",
+   "needs": [
+    "g7"
+   ],
+   "by": [
+    "glean.returns"
+   ],
+   "erases": "0 bits",
+   "measures": "53 answers written down beforehand, on three builds",
+   "gate": {
+    "run": [
+     "python3",
+     "tools/law.py",
+     "examples",
+     "machine"
+    ],
+    "says": "answers written down beforehand, [0-9a-f]{16}, returned, one digest on three builds\\s*pass$"
+   }
   }
  ]
 }

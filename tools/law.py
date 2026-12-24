@@ -54,7 +54,7 @@ for law in sorted(folder.glob('*.lean')):
     digests = []
     for name, extra in (('o3', ['-O3']), ('o0', ['-O0']), ('true', ['-O2', '-DGLEAN_TRUE'])):
         exe = out / f'{law.stem}-{name}'
-        sp.run([cc, *extra, *flags, c, '-o', exe], check=True)
+        sp.run([cc, *extra, *flags, c, '-o', exe, '-lm'], check=True)
         r = sp.run([exe], capture_output=True, text=True)
         digests.append(r.stdout.strip())
         if name == 'true':

@@ -2,7 +2,7 @@
 
 a law is written once and forward. its way back is made from it. a closed world holds nothing that was written anywhere else. worlds nest to any depth, a date is crossed on its rungs, and an observer moves only what he keeps. each of these is a theorem, and each line below is worked out from the files as they stand.
 
-8 of 8 pass. printed by `tools/graph.py` from `graph.json` (11b70adfbef0), answers a1f08e01b4a6. no line of it is written by hand.
+9 of 9 pass. printed by `tools/graph.py` from `graph.json` (dc6197f50b13), answers 47d78be063f8. no line of it is written by hand.
 
 ## what it stands on
 
@@ -35,7 +35,7 @@ a law is written once and forward. its way back is made from it. a closed world 
 
 ## language
 
-5 of 5 pass.
+6 of 6 pass.
 
 | node | what it does | needs | stands on | erased at the boundary | measured | gate says | |
 |---|---|---|---|---|---|---|---|
@@ -44,3 +44,4 @@ a law is written once and forward. its way back is made from it. a closed world 
 | g6 | a ring crossed to date 10^18 and back, with parcels held that are kept nowhere | g4 | glean.ladder, glean.rotor, glean.sight | 0 bits; 16,576 bytes at every date | the digest at date 10^18 and the rungs taken, on three builds | ring: 16576 bytes, date 10^18 in 24 rungs 7634eab1293c47ca, returned, one digest on three buildspass | pass |
 | g7 | a wire is lent: nothing before it is borrowed and nothing after. a part is brought to it, read, and undone, and the places it read have not moved | g4 | glean.returns, braid.reading | 0 bits; what was borrowed is empty again, looked at on every run | the digest of the places with the answer read, on three builds | braid: 131072 bytes, 4096 threads braided two ways, one place or two tell nothing, any one place of three tells all, 828017d3aaa86583, returned, one digest on t | pass |
 | g8 | numbers with thirty-two bits after the point: product, quotient, root, logarithm, the long side of a corner and the root of a product, printed by glean and never rounded by the machine | g7 | glean.returns | 0 bits | 4,096 of each against the same sums on twice the width, on three builds | exact: 262144 bytes, 4096 products, quotients, roots, logarithms and corners as they are on twice the width, 090a82ec8825c282, returned, one digest on three bui | pass |
+| g9 | numbers the way a machine holds them: whole numbers carried around at the ends, and singles and doubles as their bits, with every word the one answer the standard names | g7 | glean.returns | 0 bits | 53 answers written down beforehand, on three builds | machine: 1081344 bytes, 53 answers written down beforehand, ac77e3484d1214e7, returned, one digest on three buildspass | pass |

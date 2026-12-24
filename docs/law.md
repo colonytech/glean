@@ -125,6 +125,8 @@ law reads() of braid { each k < 4096 { borrow t[1] { do brings  said[k] ^= t[0] 
 
 numbers with thirty-two bits after the point have six words of their own, printed by glean: `mulq`, `divq`, `sqrtq`, `log2q`, `hypq` and `rootq`. a product and a quotient are worked out on twice the width, a root is the largest number whose square is not more, and a logarithm is found a bit at a time. the long side of a corner and the root of a product keep their squares whole on twice the width, so small numbers lose nothing. the machine is never asked to round. `examples/exact.lean` holds 4,096 of each against the same sums done on twice the width.
 
+numbers the way a machine holds them have their words too, thirty of them: `addf`, `subf`, `mulf`, `divf`, `remf`, `cmpf` and `fmaf` for a single, the same seven ending in `d` for a double, `sqrtd`, and ten that make one kind from another: `ftod`, `dtof`, `itof`, `ltof`, `itod`, `ltod`, `ftoi`, `ftol`, `dtoi` and `dtol`. a single is its thirty-two bits with the sign carried up and a double is its sixty-four. each word gives the one answer the standard names, and what is no number has one pattern, so any two machines say the same. a whole number of sixty-four bits has five, carried around at the ends: `addl`, `subl`, `mull`, `shll` and `shrl`. a program written for such a machine is brought to braids word for word. `examples/machine.lean` holds 53 answers written down beforehand.
+
 ## one boundary, any depth, any date
 
 three theorems in `src/glean/protocol.lean` stand for every law there will be, as `returns` does. they are built on qbit's own proof that any state is laid on nested coordinates and recovered exactly at every depth. that file is held here byte for byte at its commit, and the build refuses any other.

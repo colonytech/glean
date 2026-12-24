@@ -178,7 +178,7 @@
   {
    "id": "g8",
    "of": "language",
-   "does": "numbers with thirty-two bits after the point: product, quotient, root and logarithm, printed by glean and never rounded by the machine",
+   "does": "numbers with thirty-two bits after the point: product, quotient, root, logarithm, the long side of a corner and the root of a product, printed by glean and never rounded by the machine",
    "needs": [
     "g7"
    ],
@@ -194,7 +194,7 @@
      "examples",
      "exact"
     ],
-    "says": "as they are on twice the width, [0-9a-f]{16}, returned, one digest on three builds\\s*pass$"
+    "says": "and corners as they are on twice the width, [0-9a-f]{16}, returned, one digest on three builds\\s*pass$"
    }
   }
  ]

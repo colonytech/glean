@@ -53,8 +53,8 @@ def machine : String → Option (Ring × String)
 /-! ### in c -/
 
 def ops : List String := ["*", "/", "%", "+", "-", "<<", ">>", "<", "<=", ">", ">=", "==", "!=", "&", "^", "|", "&&", "||"]
-/-- for numbers with thirty-two bits after the point: their product, their quotient, a root and a logarithm, exact and printed here -/
-def exact : List (String × Nat) := [("mulq", 2), ("divq", 2), ("sqrtq", 1), ("log2q", 1)]
+/-- for numbers with thirty-two bits after the point: their product, their quotient, a root, a logarithm, the long side of a corner and the root of a product, exact and printed here -/
+def exact : List (String × Nat) := [("mulq", 2), ("divq", 2), ("sqrtq", 1), ("log2q", 1), ("hypq", 2), ("rootq", 2)]
 /-- `$b` in a place is the b it is asked for -/
 def fill (f : String) (names vals : List String) : String :=
   ((names.zip vals).mergeSort (fun a b => a.1.length ≥ b.1.length)).foldl (fun s (n, v) => s.replace s!"${n}" v) f
@@ -172,11 +172,30 @@ static inline __attribute__((unused)) int64_t glean_divq(int64_t a, int64_t b) {
     if (q > most) q = most;
     return (a < 0) != (b < 0) ? -(int64_t)q : (int64_t)q;
 }
-static inline __attribute__((unused)) int64_t glean_sqrtq(int64_t a) {
-    if (a <= 0) return 0;
-    const unsigned __int128 n = (unsigned __int128)(uint64_t)a << 32; uint64_t r = 0;
-    for (int bit = 47; bit >= 0; bit--) { const uint64_t c = r | (UINT64_C(1) << bit); if ((unsigned __int128)c * c <= n) r = c; }
-    return (int64_t)r;
+/* the largest number whose square is not more than n, for n under 2^126. the machine is asked for a first guess and no more:
+   the guess is brought home on whole numbers, so the answer is the same on every machine */
+static inline __attribute__((unused)) uint64_t glean_root128(unsigned __int128 n) {
+    const uint64_t hi = (uint64_t)(n >> 64);
+    int s = hi ? 64 - __builtin_clzll(hi) : 0;
+    if (n == 0) return 0;
+    s += s & 1;
+    uint64_t r = (uint64_t)__builtin_sqrt((double)(uint64_t)(n >> s)) << (s / 2);
+    if (r == 0) r = 1;
+    if (s && hi < r) r = (r + glean_div128(hi, (uint64_t)n, r)) / 2;
+    while ((unsigned __int128)r * r > n) r--;
+    while ((unsigned __int128)(r + 1) * (r + 1) <= n) r++;
+    return r;
+}
+static inline __attribute__((unused)) int64_t glean_sqrtq(int64_t a) { return a <= 0 ? 0 : (int64_t)glean_root128((unsigned __int128)(uint64_t)a << 32); }
+/* the long side of a corner, and the root of a product: both squares are kept whole on twice the width, so small numbers lose nothing */
+static inline __attribute__((unused)) int64_t glean_hypq(int64_t a, int64_t b) {
+    const uint64_t x = a < 0 ? 0 - (uint64_t)a : (uint64_t)a, y = b < 0 ? 0 - (uint64_t)b : (uint64_t)b;
+    if ((x | y) >> 62) return (int64_t)glean_root128((unsigned __int128)(x >> 1) * (x >> 1) + (unsigned __int128)(y >> 1) * (y >> 1)) * 2;
+    return (int64_t)glean_root128((unsigned __int128)x * x + (unsigned __int128)y * y);
+}
+static inline __attribute__((unused)) int64_t glean_rootq(int64_t a, int64_t b) {
+    if (a == 0 || b == 0 || (a < 0) != (b < 0)) return 0;
+    return (int64_t)glean_root128((unsigned __int128)(a < 0 ? 0 - (uint64_t)a : (uint64_t)a) * (b < 0 ? 0 - (uint64_t)b : (uint64_t)b));
 }
 static inline __attribute__((unused)) int64_t glean_log2q(int64_t a) {
     if (a <= 0) return -(INT64_C(64) << 32);
@@ -482,7 +501,7 @@ def Place.seal (p : Place) (above : String) (laws : List Law) : String :=
   let foreign := (if above == "" then [] else [above]) ++ (p.regs.filter fun (r, n) => n = [] && !p.lent.contains r.name).map (·.1.place) ++ p.tables.map (·.place) ++ p.looks.map (·.call)
     ++ laws.filterMap (fun l => if l.named then none else some l.args) ++ ((laws.map fun l => p.asks l.step).flatten).eraseDups
   let said := laws.map fun l => s!"\{\"name\": {jstr l.name}, \"given\": {jstr l.args}, \"rungs\": {l.step.rungs}, \"asks\": {jlist ((p.asks l.step).map jstr)}}"
-  s!"\{\"glean\": \"0.6.0\", \"world\": {jstr p.name}, \"closed\": {p.closed}, \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
+  s!"\{\"glean\": \"0.6.1\", \"world\": {jstr p.name}, \"closed\": {p.closed}, \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
 /-- a whole file of c: what stands above it, the memory, and the laws. asked for its seal, it says what it is instead -/
 def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
   if (← IO.getEnv "GLEAN_SEAL").isSome then IO.println (p.seal above laws)

@@ -26,9 +26,12 @@ int main(void) {
         else ok &= (off < 0 ? -off : off) < room;
         ok &= r * r <= wide && (r + 1) * (r + 1) > wide;
         ok &= (w.said[k][3] >> 32) == 31 - __builtin_clzll((uint64_t)w.x[k]);
+        const __int128 c = w.said[k][4], g = w.said[k][5], both = x * x + y * y, prod = x * room;
+        ok &= c * c <= both && (c + 1) * (c + 1) > both;
+        ok &= g * g <= prod && (g + 1) * (g + 1) > prod;
     }
     for (size_t i = 0; i < sizeof w; i++) h = (h ^ ((const unsigned char *)&w)[i]) * 1099511628211u;
     reads_back(&w); ok &= !memcmp(&w, &was, sizeof w);
-    printf("%zu bytes, 4096 products, quotients, roots and logarithms as they are on twice the width, %016llx, %s\n", sizeof w, (unsigned long long)h, ok ? "returned" : "FAILED");
+    printf("%zu bytes, 4096 products, quotients, roots, logarithms and corners as they are on twice the width, %016llx, %s\n", sizeof w, (unsigned long long)h, ok ? "returned" : "FAILED");
     return !ok;
 }

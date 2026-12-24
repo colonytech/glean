@@ -123,7 +123,7 @@ law reads() of braid { each k < 4096 { borrow t[1] { do brings  said[k] ^= t[0] 
 
 `examples/braid.lean` braids 4,096 threads one of two ways. on every thread any one place holds thirty-two ones and any two places show each of their four pairs sixteen times, whichever way it was braided. brought to any one place, that place reads the way on all sixty-four strands, and the way back returns the bytes. read on a borrowed wire, the three places have not moved. a wire used while it is not borrowed, or past what was borrowed, is refused where it stands.
 
-numbers with thirty-two bits after the point have four words of their own, printed by glean: `mulq`, `divq`, `sqrtq` and `log2q`. a product and a quotient are worked out on twice the width, a root is the largest number whose square is not more, and a logarithm is found a bit at a time. the machine is never asked to round. `examples/exact.lean` holds 4,096 of each against the same sums done on twice the width.
+numbers with thirty-two bits after the point have six words of their own, printed by glean: `mulq`, `divq`, `sqrtq`, `log2q`, `hypq` and `rootq`. a product and a quotient are worked out on twice the width, a root is the largest number whose square is not more, and a logarithm is found a bit at a time. the long side of a corner and the root of a product keep their squares whole on twice the width, so small numbers lose nothing. the machine is never asked to round. `examples/exact.lean` holds 4,096 of each against the same sums done on twice the width.
 
 ## one boundary, any depth, any date
 

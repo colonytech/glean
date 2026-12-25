@@ -149,9 +149,16 @@ int main(void) {
 #else
     const char *here = "$ORIGIN";
 #endif
-    must(ARGV(leanc, "-leanshared", "-O2", "src/prefix.c", at_path(build, "main.o"), at_path(build, "glean.o"),
-              at_path(c, "worker.c"), at_path(c, "history.c"), at_path(c, "model.c"), at_path(c, "cavity_core.c"), at_path(c, "jolt_spec.c"), at_path(c, "intent_header.c"),
-              say("-Wl,-rpath,%s/../lib", here), say("-Wl,-rpath,%s/../lib/lean", here), "-o", at_path(out, "bin/glean")));
+    // the shared libraries are named after what needs them. on linux the driver names only lake's, which the linker drops as unasked for, so lean's own are named here
+    List link = {0}; const char *units[] = {"worker", "history", "model", "cavity_core", "jolt_spec", "intent_header"};
+    push(&link, leanc); push(&link, "-O2"); push(&link, "src/prefix.c"); push(&link, at_path(build, "main.o")); push(&link, at_path(build, "glean.o"));
+    for (int i = 0; i < 6; i++) push(&link, say("%s/%s.c", c, units[i]));
+    push(&link, "-leanshared");
+#ifndef __APPLE__
+    push(&link, "-Wl,--no-as-needed"); push(&link, "-lleanshared"); push(&link, "-lleanshared_1"); push(&link, "-lleanshared_2"); push(&link, "-lInit_shared");
+#endif
+    push(&link, say("-Wl,-rpath,%s/../lib", here)); push(&link, say("-Wl,-rpath,%s/../lib/lean", here)); push(&link, "-o"); push(&link, at_path(out, "bin/glean")); push(&link, NULL);
+    must(link.v);
     relink("glean", at_path(out, "bin/lean"));
     must(ARGV(at_path(out, "bin/glean"), "--glean-version"));
     return 0;

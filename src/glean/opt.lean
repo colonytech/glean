@@ -1144,6 +1144,82 @@ theorem proj_pm8_exact (b : Nat) :
   dsimp only
   constructor <;> intro h <;> rw [h] <;> decide
 
+mutual
+/-- pure expression variable-presence check for DAG CSE hoisting (`Fn.c`). -/
+def Ex.hasVar (x : String) : Ex → Bool
+  | .num _ => false
+  | .var y => x == y
+  | .at _ i | .seen _ i => hasVars x i
+def hasVars (x : String) : List Ex → Bool
+  | [] => false
+  | e :: l => e.hasVar x || hasVars x l
+end
+
+mutual
+/-- pure subexpression substitution for DAG CSE hoisting (`Fn.c`). -/
+def Ex.substEx (e target : Ex) (x : String) : Ex :=
+  if e.eqSyn target then .var x
+  else match e with
+  | .num k => .num k
+  | .var y => .var y
+  | .at a i => .at a (substExs i target x)
+  | .seen f i => .seen f (substExs i target x)
+def substExs (l : List Ex) (target : Ex) (x : String) : List Ex :=
+  match l with
+  | [] => []
+  | e :: rest => e.substEx target x :: substExs rest target x
+end
+
+mutual
+/-- kernel proof that hoisting any pure subexpression `target` into a fresh `const int64_t x = target`
+    preserves `Ex.val` identically for every environment `r`, tables `t`, and world `w`. -/
+theorem cse_subst_val (target : Ex) (x : String) (r : Names) (t : Tables) (w : World) :
+    (e : Ex) → e.hasVar x = false →
+    (e.substEx target x).val (r.put x (target.val r t w)) t w = e.val r t w
+  | .num k, _ => by
+      unfold Ex.substEx
+      split
+      · next h =>
+        rw [← exEqSyn_eq (Ex.num k) target h]
+        simp [Ex.val, Names.put]
+      · rfl
+  | .var y, hy => by
+      unfold Ex.substEx
+      split
+      · next h =>
+        rw [← exEqSyn_eq (Ex.var y) target h]
+        simp [Ex.val, Names.put]
+      · have hne : y ≠ x := by
+          intro hxy; subst hxy; simp [Ex.hasVar] at hy
+        simp [Ex.val, Names.put, hne]
+  | .at a i, hfree => by
+      unfold Ex.substEx
+      split
+      · next h =>
+        rw [← exEqSyn_eq (Ex.at a i) target h]
+        simp [Ex.val, Names.put]
+      · simp only [Ex.val]
+        simp only [Ex.hasVar] at hfree
+        rw [cse_substs_val target x r t w i hfree]
+  | .seen f i, hfree => by
+      unfold Ex.substEx
+      split
+      · next h =>
+        rw [← exEqSyn_eq (Ex.seen f i) target h]
+        simp [Ex.val, Names.put]
+      · simp only [Ex.val]
+        simp only [Ex.hasVar] at hfree
+        rw [cse_substs_val target x r t w i hfree]
+theorem cse_substs_val (target : Ex) (x : String) (r : Names) (t : Tables) (w : World) :
+    (l : List Ex) → hasVars x l = false →
+    vals (r.put x (target.val r t w)) t w (substExs l target x) = vals r t w l
+  | [], _ => rfl
+  | e :: rest, hfree => by
+      simp only [hasVars, Bool.or_eq_false_iff] at hfree
+      simp only [substExs, vals, cse_subst_val target x r t w e hfree.1,
+                 cse_substs_val target x r t w rest hfree.2]
+end
+
 end glean
 
 #print axioms glean.barrett_mod_general
@@ -1173,3 +1249,4 @@ end glean
 #print axioms glean.narrow_i32_lives_vel
 #print axioms glean.z_lift_2x2_exact
 #print axioms glean.proj_pm8_exact
+#print axioms glean.cse_subst_val

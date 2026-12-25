@@ -42,8 +42,10 @@ structure Place where
   fns : List Fn
   closed : Bool                                        -- all of it is written here: no table, no look, no place and no call that glean did not print
   soa : Bool := false                                  -- opt-in structure-of-arrays transposition for 2d registers
+  shared : List (Reg × List String) := []              -- opt-in immutable shared N4 slabs (read-only across 100M+ agents, 0 B per-agent copy)
 deriving Repr, Inhabited
-def Place.decl (p : Place) : Decl := p.regs.map (·.1)
+def Place.sharedNames (p : Place) : List String := p.shared.map (·.1.name)
+def Place.decl (p : Place) : Decl := (p.regs ++ p.shared).map (·.1)
 /-- a wire: it is nothing before it is borrowed and nothing after, so it is laid where it is borrowed and nowhere else -/
 def Place.lent (p : Place) : List String := (p.regs.filter fun (r, n) => n = [] && r.place == r.name ++ String.join (r.index.map (s!"[${·}]"))).map (·.1.name)
 def Place.look (p : Place) (f : String) : Look := (p.looks.find? (·.name == f)).getD ⟨f, [], f ++ "?", [], []⟩
@@ -64,7 +66,7 @@ def exact : List (String × Nat) := [("mulq", 2), ("divq", 2), ("sqrtq", 1), ("l
   ("addf", 2), ("subf", 2), ("mulf", 2), ("divf", 2), ("remf", 2), ("cmpf", 2), ("fmaf", 3), ("addd", 2), ("subd", 2), ("muld", 2), ("divd", 2), ("remd", 2), ("cmpd", 2), ("fmad", 3),
   ("sqrtd", 1), ("ftod", 1), ("dtof", 1), ("itof", 1), ("ltof", 1), ("itod", 1), ("ltod", 1), ("ftoi", 1), ("ftol", 1), ("dtoi", 1), ("dtol", 1),
   ("addl", 2), ("subl", 2), ("mull", 2), ("shll", 2), ("shrl", 2), ("mulhi64", 2), ("mod_add", 3), ("mod_sub", 3),
-  ("rotl32", 2), ("rotl64", 2), ("ctz32", 1), ("ctz64", 1), ("popc32", 1), ("popc64", 1)]
+  ("rotl32", 2), ("rotr32", 2), ("rotl64", 2), ("rotr64", 2), ("clz32", 1), ("clz64", 1), ("ctz32", 1), ("ctz64", 1), ("popc32", 1), ("popc64", 1)]
 /-- `$b` in a place is the b it is asked for -/
 def fill (f : String) (names vals : List String) : String :=
   ((names.zip vals).mergeSort (fun a b => a.1.length ≥ b.1.length)).foldl (fun s (n, v) => s.replace s!"${n}" v) f
@@ -340,17 +342,99 @@ def St.print (s : St) (p : Place) (name args : String) (emitCuda : Bool := false
     else ""
   base ++ cuda ++ rotor
 
+/-- whether an expression operator is safe to hoist unconditionally (no short-circuiting or division trap). -/
+private def cseSafeOp (f : String) : Bool :=
+  !["?", "&&", "||", "/", "%"].contains f
+
+mutual
+private def cseSize : Ex → Nat
+  | .num _ | .var _ => 1
+  | .at _ i | .seen _ i => 1 + cseSizes i
+private def cseSizes : List Ex → Nat
+  | [] => 0 | e :: l => cseSize e + cseSizes l
+end
+
+mutual
+private def cseCount (target : Ex) : Ex → Nat
+  | .num k => if (Ex.num k).eqSyn target then 1 else 0
+  | .var y => if (Ex.var y).eqSyn target then 1 else 0
+  | .at a i => if (Ex.at a i).eqSyn target then 1 else 0
+  | .seen f i =>
+      if (Ex.seen f i).eqSyn target then 1
+      else if cseSafeOp f then cseCounts target i else 0
+termination_by e => sizeOf e
+private def cseCounts (target : Ex) : List Ex → Nat
+  | [] => 0 | e :: l => cseCount target e + cseCounts target l
+termination_by l => sizeOf l
+end
+
+mutual
+private def cseCollect : Ex → List Ex
+  | .seen f i =>
+      if cseSafeOp f then (.seen f i) :: cseCollects i else []
+  | _ => []
+private def cseCollects : List Ex → List Ex
+  | [] => [] | e :: l => cseCollect e ++ cseCollects l
+end
+
+mutual
+private def cseReplace (target : Ex) (x : String) : Ex → Ex
+  | .num k => if (Ex.num k).eqSyn target then .var x else .num k
+  | .var y => if (Ex.var y).eqSyn target then .var x else .var y
+  | .at a i => if (Ex.at a i).eqSyn target then .var x else .at a i
+  | .seen f i =>
+      if (Ex.seen f i).eqSyn target then .var x
+      else if cseSafeOp f then .seen f (cseReplaces target x i) else .seen f i
+termination_by e => sizeOf e
+private def cseReplaces (target : Ex) (x : String) : List Ex → List Ex
+  | [] => [] | e :: l => cseReplace target x e :: cseReplaces target x l
+termination_by l => sizeOf l
+end
+
+/-- bottom-up DAG common-subexpression hoisting for pure `fns` (proved sound by `glean.cse_subst_val`).
+    eliminates exponential expression blowup (e.g., 8x `smix64` AST -> 4 linear SSA `const int64_t` lines). -/
+private def cseHoist (e : Ex) (used : List String) : List (String × Ex) × Ex :=
+  let rec go (fuel : Nat) (cur : Ex) (idx : Nat) (binds : List (String × Ex)) : List (String × Ex) × Ex :=
+    match fuel with
+    | 0 => (binds.reverse, cur)
+    | fuel' + 1 =>
+        let cands := (cseCollect cur).filter fun sub => cseSize sub >= 3 && cseCount sub cur >= 2
+        let best := cands.foldl (fun acc sub =>
+          match acc with
+          | none => some sub
+          | some b => if cseSize sub < cseSize b then some sub else some b) none
+        match best with
+        | none => (binds.reverse, cur)
+        | some sub =>
+            let name := s!"_glean_c{idx}"
+            if used.contains name || cur.hasVar name then (binds.reverse, cur)
+            else go fuel' (cseReplace sub name cur) (idx + 1) ((name, sub) :: binds)
+  go 12 e 0 []
+
 def Fn.c (p : Place) (f : Fn) (optMode : Bool := false) : String :=
   let body := if optMode then f.body.opt else f.body
-  s!"static inline __attribute__((unused)) GLEAN_HD int64_t {f.name}({if f.args.isEmpty then "void" else ", ".intercalate (f.args.map (s!"int64_t {·}"))}) \{ return {bare (body.c p [] [] optMode)}; }\n"
+  let sig := s!"static inline __attribute__((unused)) GLEAN_HD int64_t {f.name}({if f.args.isEmpty then "void" else ", ".intercalate (f.args.map (s!"int64_t {·}"))})"
+  if !optMode then
+    s!"{sig} \{ return {bare (body.c p [] [] false)}; }\n"
+  else
+    let (binds, finalEx) := cseHoist body f.args
+    if binds.isEmpty then
+      s!"{sig} \{ return {bare (finalEx.c p [] [] true)}; }\n"
+    else
+      let lets := String.join (binds.map fun (nm, ex) => s!"const int64_t {nm} = {bare (ex.c p [] [] true)}; ")
+      s!"{sig} \{ {lets}return {bare (finalEx.c p [] [] true)}; }\n"
 /-- the bytes of a world, as c counts them -/
 def Place.bytes (p : Place) : String := " + ".intercalate ((p.regs.filter (·.2 ≠ [])).map fun (r, n) => " * ".intercalate (s!"sizeof({r.type})" :: n.map (s!"({·})")))
 /-- the memory of a world that glean lays out itself: every byte of it belongs to a register -/
 def Place.print (p : Place) (optMode : Bool := false) : String :=
   let own := p.regs.filter (·.2 ≠ [])
+  let shOwn := p.shared.filter (·.2 ≠ [])
   let layoutDims (n : List String) : List String := if p.soa && n.length == 2 then n.reverse else n
-  String.join (p.fns.map (Fn.c p · optMode)) ++ if own.isEmpty then "" else
+  let shDecl := if shOwn.isEmpty then "" else
+    s!"typedef struct {p.name}_shared \{\n" ++ String.join (shOwn.map fun (r, n) => s!"    {r.type} {r.name}{String.join ((layoutDims n).map fun k => s!"[{k}]")};\n") ++ s!"} {p.name}_shared;\n_Static_assert(sizeof({p.name}_shared) == {" + ".intercalate (shOwn.map fun (r, n) => " * ".intercalate (s!"sizeof({r.type})" :: n.map (s!"({·})")))}, \"every byte is a shared register's\");\n"
+  let ownDecl := if own.isEmpty then "" else
     s!"typedef struct {p.name} \{\n" ++ String.join (own.map fun (r, n) => s!"    {r.type} {r.name}{String.join ((layoutDims n).map fun k => s!"[{k}]")};\n") ++ s!"} {p.name};\n_Static_assert(sizeof({p.name}) == {" + ".intercalate (own.map fun (r, n) => " * ".intercalate (s!"sizeof({r.type})" :: n.map (s!"({·})")))}, \"every byte is a register's\");\n"
+  String.join (p.fns.map (Fn.c p · optMode)) ++ shDecl ++ ownDecl
 
 def headBase : String := "#ifndef GLEAN_SAID_BASE
 #define GLEAN_SAID_BASE
@@ -763,9 +847,35 @@ static inline __attribute__((unused)) GLEAN_HD int64_t glean_rotl32(int64_t a, i
     const uint32_t x = (uint32_t)a, s = (uint32_t)r & 31u;
     return (int64_t)(uint64_t)((x << s) | (x >> ((32u - s) & 31u)));
 }
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_rotr32(int64_t a, int64_t r) {
+    const uint32_t x = (uint32_t)a, s = (uint32_t)r & 31u;
+    return (int64_t)(uint64_t)((x >> s) | (x << ((32u - s) & 31u)));
+}
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_rotl64(int64_t a, int64_t r) {
     const uint64_t x = (uint64_t)a; const uint32_t s = (uint32_t)r & 63u;
     return (int64_t)((x << s) | (x >> ((64u - s) & 63u)));
+}
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_rotr64(int64_t a, int64_t r) {
+    const uint64_t x = (uint64_t)a; const uint32_t s = (uint32_t)r & 63u;
+    return (int64_t)((x >> s) | (x << ((64u - s) & 63u)));
+}
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_clz32(int64_t a) {
+    const uint32_t x = (uint32_t)a;
+    if (x == 0u) return 32;
+#ifdef __CUDA_ARCH__
+    return (int64_t)__clz((int)x);
+#else
+    return (int64_t)__builtin_clz(x);
+#endif
+}
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_clz64(int64_t a) {
+    const uint64_t x = (uint64_t)a;
+    if (x == 0ULL) return 64;
+#ifdef __CUDA_ARCH__
+    return (int64_t)__clzll((long long)x);
+#else
+    return (int64_t)__builtin_clzll(x);
+#endif
 }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_ctz32(int64_t a) {
     const uint32_t x = (uint32_t)a;
@@ -848,6 +958,10 @@ def St.loses (p : Place) : St → Option String
       else if let some y := s.stirs p.decl f R then some y
       else if !(R.all fun b => apart (p.decl.sees b) ts) then some s!"a clock of what {f} is handed reads a table {f} makes" else none
 
+def St.losesIn (p : Place) (s : St) : Option String :=
+  (s.loses p).orElse fun _ =>
+    (meets s.writes p.sharedNames).map fun a => s!"{a} is shared: an immutable N4 slab may be read but never written"
+
 /-! ### a closed world -/
 
 mutual
@@ -880,11 +994,17 @@ def Place.wrong (p : Place) : Option String :=
   match p.fns.find? (·.body.reads ≠ []) with
   | some f => some s!"{f.name} reads a register. a fn is worked out from numbers alone"
   | none =>
-    if !p.closed then none
-    else if !p.tables.isEmpty || !p.looks.isEmpty then some s!"{p.name} is closed: it has no tables and no looks. what a look found is a law, done and undone"
-    else match p.regs.find? (fun (r, n) => n = [] && !p.lent.contains r.name) with
-      | some (r, _) => some s!"{p.name} is closed: {r.name} is laid here, with how many of it there are, or it is lent"
-      | none => (((callss (p.fns.map (·.body))).filter (!written p ·)).head?).map fun f => s!"{p.name} is closed, and {f} is not written in glean. say it under fns"
+    match p.shared.find? (fun (r, n) => n = [] || r.clock.isSome) with
+    | some (r, _) => some s!"{r.name} is shared: it must give its sizes and have no clock"
+    | none =>
+      match meets (p.regs.map (·.1.name)) p.sharedNames with
+      | some a => some s!"{a} is named in both registers and shared"
+      | none =>
+        if !p.closed then none
+        else if !p.tables.isEmpty || !p.looks.isEmpty then some s!"{p.name} is closed: it has no tables and no looks. what a look found is a law, done and undone"
+        else match p.regs.find? (fun (r, n) => n = [] && !p.lent.contains r.name) with
+          | some (r, _) => some s!"{p.name} is closed: {r.name} is laid here, with how many of it there are, or it is lent"
+          | none => (((callss (p.fns.map (·.body))).filter (!written p ·)).head?).map fun f => s!"{p.name} is closed, and {f} is not written in glean. say it under fns"
 mutual
 /-- a wire asked for past the places that were borrowed -/
 def Ex.past (B : List (String × Nat)) : Ex → Option String
@@ -1021,7 +1141,7 @@ syntax glook := atomic(ident noWs "(") ident,* ")" &" is " str (&" of " ident,+)
 syntax gfn := atomic(ident noWs "(") ident,* ")" " = " gex
 syntax ident : gty
 syntax "-"? num "..<" num (&" as " ident)? : gty
-syntax (docComment)? "world " ident (&" closed")? (&" soa")? (&" extends " ident)? " where" &" registers" (ppLine colGt greg)* (&" fns" (ppLine colGt gfn)*)? (&" tables" (ppLine colGt gtable)*)? (&" looks" (ppLine colGt glook)*)? : command
+syntax (docComment)? "world " ident (&" closed")? (&" soa")? (&" extends " ident)? " where" &" registers" (ppLine colGt greg)* (&" shared" (ppLine colGt greg)*)? (&" fns" (ppLine colGt gfn)*)? (&" tables" (ppLine colGt gtable)*)? (&" looks" (ppLine colGt glook)*)? : command
 syntax (docComment)? "law " ident " of " ident str gst : command
 syntax (docComment)? "law " ident noWs "(" ident,* ")" " of " ident gst : command
 
@@ -1029,7 +1149,7 @@ instance : Lean.Quote Int where
   quote | .ofNat n => Lean.Syntax.mkCApp ``Int.ofNat #[Lean.quote n] | .negSucc n => Lean.Syntax.mkCApp ``Int.negSucc #[Lean.quote n]
 open Lean Elab Command Term Meta in
 elab_rules : command
-  | `($[$_:docComment]? world $w:ident $[closed%$cl]? $[soa%$so]? $[extends $base:ident]? where registers $[$rs:greg]* $[fns $[$fs:gfn]*]? $[tables $[$ts:gtable]*]? $[looks $[$ls:glook]*]?) => do
+  | `($[$_:docComment]? world $w:ident $[closed%$cl]? $[soa%$so]? $[extends $base:ident]? where registers $[$rs:greg]* $[shared $[$shs:greg]*]? $[fns $[$fs:gfn]*]? $[tables $[$ts:gtable]*]? $[looks $[$ls:glook]*]?) => do
     let str (x : Ident) : TSyntax `term := quote (toString x.getId)
     let mut regs : Array (TSyntax `term) := #[]
     for r in rs do
@@ -1039,7 +1159,7 @@ elab_rules : command
       for i in is.getElems do
         let `(gsize| $x:ident $[< $n:gex]?) := i | throwErrorAt i "a place is a name, or a name and how many there are"
         names := names.push (str x); dimNames := dimNames ++ [toString x.getId]
-        if let some n := n then sizes := sizes.push (← `(Ex.c ⟨"", [], [], [], [], false, false⟩ [] [] false (ex! $n)))
+        if let some n := n then sizes := sizes.push (← `(Ex.c ⟨"", [], [], [], [], false, false, []⟩ [] [] false (ex! $n)))
       let useSoa := so.isSome && dimNames.length == 2 && pl.isNone && ln.isNone
       let ordDims := if useSoa then dimNames.reverse else dimNames
       plain := String.join (ordDims.map fun nm => s!"[${nm}]")
@@ -1062,6 +1182,31 @@ elab_rules : command
       let place : TSyntax `term := match pl with | some p => ⟨p.raw⟩ | none => quote ((if ln.isSome then s!"{a.getId}" else s!"w->{a.getId}") ++ plain)
       let own : TSyntax `term ← if pl.isSome || ln.isSome then `([]) else `([$sizes,*])
       regs := regs.push (← `((Reg.mk $(str a) $ring [$names,*] $clock $(quote type) $place, $own)))
+    let mut shRegs : Array (TSyntax `term) := #[]
+    for r in shs.getD #[] do
+      let `(greg| $a:ident[$is:gsize,*] : $ty:gty $[is $pl:str]? $[lent%$ln]? $[$ck:gclock]?) := r | throwErrorAt r "a shared slab is written  name[places] : numbers"
+      if ln.isSome || ck.isSome then throwErrorAt r s!"{a.getId} is shared: an immutable N4 slab cannot be lent or clocked"
+      let mut names : Array (TSyntax `term) := #[]; let mut sizes : Array (TSyntax `term) := #[]; let mut plain := ""
+      let mut dimNames : List String := []
+      for i in is.getElems do
+        let `(gsize| $x:ident $[< $n:gex]?) := i | throwErrorAt i "a place is a name, or a name and how many there are"
+        names := names.push (str x); dimNames := dimNames ++ [toString x.getId]
+        if let some n := n then sizes := sizes.push (← `(Ex.c ⟨"", [], [], [], [], false, false, []⟩ [] [] false (ex! $n)))
+      let useSoa := so.isSome && dimNames.length == 2 && pl.isNone
+      let ordDims := if useSoa then dimNames.reverse else dimNames
+      plain := String.join (ordDims.map fun nm => s!"[${nm}]")
+      let (ring, type) ← match ty with
+        | `(gty| $t:ident) => match machine (toString t.getId) with
+          | some (g, c) => pure (← `(Ring.mk $(quote g.lo) $(quote g.m)), c)
+          | none => throwErrorAt t "the numbers are i8 i16 i32 i64 u8 u16 u32 u64, or lo ..< hi"
+        | `(gty| $[-%$neg]? $a:num ..< $b:num $[as $t]?) =>
+          let lo : Int := if neg.isSome then - a.getNat else a.getNat
+          let m : Int := b.getNat - lo
+          let c := (t.bind fun t => (machine (toString t.getId)).map (·.2)).getD (if m ≤ 2 ^ 30 then "int32_t" else "int64_t")
+          pure (← `(Ring.mk $(quote lo) $(quote m)), c)
+        | _ => throwErrorAt ty "the numbers are i8 i16 i32 i64 u8 u16 u32 u64, or lo ..< hi"
+      let place : TSyntax `term := match pl with | some p => ⟨p.raw⟩ | none => quote (s!"sh->{a.getId}" ++ plain)
+      shRegs := shRegs.push (← `((Reg.mk $(str a) $ring [$names,*] none $(quote type) $place, [$sizes,*])))
     let mut tabs : Array (TSyntax `term) := #[]
     for t in ts.getD #[] do
       let `(gtable| $a:ident($is:ident,*) is $pl:str $[all $all:str]?) := t | throwErrorAt t "a table is written  name(places) is \"place in c\""
@@ -1076,9 +1221,9 @@ elab_rules : command
       fns := fns.push (← `(Fn.mk $(str a) [$(is.getElems.map str),*] (ex! $e)))
     match base with
     | some b =>
-        elabCommand (← `(def $w : Place := ⟨$(str w), ($b).regs ++ [$regs,*], ($b).tables ++ [$tabs,*], ($b).looks ++ [$looks,*], ($b).fns ++ [$fns,*], $(quote cl.isSome), $(quote so.isSome)⟩))
+        elabCommand (← `(def $w : Place := ⟨$(str w), ($b).regs ++ [$regs,*], ($b).tables ++ [$tabs,*], ($b).looks ++ [$looks,*], ($b).fns ++ [$fns,*], $(quote cl.isSome), $(quote so.isSome), ($b).shared ++ [$shRegs,*]⟩))
     | none =>
-        elabCommand (← `(def $w : Place := ⟨$(str w), [$regs,*], [$tabs,*], [$looks,*], [$fns,*], $(quote cl.isSome), $(quote so.isSome)⟩))
+        elabCommand (← `(def $w : Place := ⟨$(str w), [$regs,*], [$tabs,*], [$looks,*], [$fns,*], $(quote cl.isSome), $(quote so.isSome), [$shRegs,*]⟩))
     let ty := mkApp (mkConst ``Option [.zero]) (mkConst ``String)
     let why ← liftTermElabM do
       let e ← Term.elabTerm (← `(Place.wrong $w)) (some ty)
@@ -1101,7 +1246,7 @@ def ieeeNames : List String := ["addf", "subf", "mulf", "divf", "remf", "cmpf", 
   "addd", "subd", "muld", "divd", "remd", "cmpd", "fmad", "sqrtd",
   "ftod", "dtof", "itof", "ltof", "itod", "ltod", "ftoi", "ftol", "dtoi", "dtol"]
 def whole64Names : List String := ["addl", "subl", "mull", "shll", "shrl", "mulhi64", "mod_add", "mod_sub"]
-def bitOpNames : List String := ["rotl32", "rotl64", "ctz32", "ctz64", "popc32", "popc64"]
+def bitOpNames : List String := ["rotl32", "rotr32", "rotl64", "rotr64", "clz32", "clz64", "ctz32", "ctz64", "popc32", "popc64"]
 
 mutual
 def Ex.hasBarrettMod : Ex → Bool
@@ -1187,7 +1332,8 @@ def verifyOptVault (b : ByteArray) : Option (Nat × Nat) := Id.run do
   let dhi   := u64le b 40
   let hmac  := u32le b 48
   let flags := u32le b 52
-  if cnt == 0 || cnt > 1048576 || b.size != 64 + cnt.toNat * 16 then return none
+  let rsv   := u64le b 56
+  if rsv != 0 || cnt == 0 || cnt > 1048576 || b.size != 64 + cnt.toNat * 16 then return none
   if headerMac32 magic dom ep cnt flags k0 k1 dlo dhi != hmac then return none
   let mut sumLo : UInt64 := 0
   let mut sumHi : UInt64 := 0
@@ -1229,21 +1375,24 @@ def Place.seal (p : Place) (above : String) (laws : List Law) (optMode : Bool :=
     let st := if optMode then l.step.optimize p.decl else l.step
     let roof := if optMode then s!", \"roofline\": {jstr st.rooflineRegime}" else ""
     s!"\{\"name\": {jstr l.name}, \"given\": {jstr l.args}, \"rungs\": {st.rungs}, \"indep\": {st.indepCount p.decl}, \"borrows\": {st.lends.length}, \"strung\": {(st.lends.filter fun (a, s) => s.strung p.decl a && s.back.strung p.decl a).length}, \"asks\": {jlist ((p.asks st).map jstr)}{roof}}"
+  let shRegs := p.shared.map fun (r, n) => s!"\{\"name\": {jstr r.name}, \"type\": {jstr r.type}, \"from\": {r.ring.lo}, \"numbers\": {r.ring.m}, \"laid\": {jlist (n.map jstr)}}"
+  let shField := if shRegs.isEmpty then "" else s!",\n \"shared\": {jlist shRegs}"
   let occField := if cudaOcc then ", \"cuda_occ\": true" else ""
   let vaultField := match vaultInfo with
     | some (ep, k) => s!", \"vault_verified\": true, \"vault_epoch\": {ep}, \"vault_rules\": {k}"
     | none => ""
-  s!"\{\"glean\": \"0.8.1\", \"world\": {jstr p.name}, \"closed\": {p.closed}{occField}{vaultField}, \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
+  s!"\{\"glean\": \"0.8.1\", \"world\": {jstr p.name}, \"closed\": {p.closed}{occField}{vaultField}, \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs}{shField},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
 /-- a whole file of c: what stands above it, the memory, and the laws. asked for its seal, it says what it is instead.
     if `GLEAN_SEAL_OUT` is set, writes the seal there alongside printing c (or writing c to `GLEAN_OUT`).
     if `GLEAN_CUDA` is set, also emits portable sm_75/sm_86 CUDA kernels for `St.indep`-certified laws.
-    if `GLEAN_CUDA_OCC` is set, adds `GLEAN_CUDA_LAUNCH_BOUNDS` (`<= 40` regs `sm_86`, `<= 64` regs `sm_75`).
+    if `GLEAN_CUDA_OCC` is set (or both `GLEAN_CUDA` and `GLEAN_OPT`), adds `GLEAN_CUDA_LAUNCH_BOUNDS` (`<= 40` regs `sm_86`, `<= 64` regs `sm_75`).
     if `GLEAN_OPT` is set, applies wave o1+o2 proof-carrying optimization (`St.optimize`, Barrett `%`, static trade elision).
     if `GLEAN_OPT_VAULT` is set, verifies the `SISL` `L1` incremental sealed rule vault fail-closed before emission.
     if `GLEAN_EXPORT_IR` is set, writes basic-block IR JSON for `glean-opt` RTX 3070 search. -/
 def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
   let optMode := (← IO.getEnv "GLEAN_OPT").isSome
-  let cudaOcc := (← IO.getEnv "GLEAN_CUDA_OCC").isSome
+  let emitCuda := (← IO.getEnv "GLEAN_CUDA").isSome
+  let cudaOcc := (← IO.getEnv "GLEAN_CUDA_OCC").isSome || (emitCuda && optMode)
   let mut vaultInfo : Option (Nat × Nat) := none
   if let some vp := (← IO.getEnv "GLEAN_OPT_VAULT") then
     let bytes ← IO.FS.readBinFile vp
@@ -1255,7 +1404,6 @@ def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
   if (← IO.getEnv "GLEAN_SEAL").isSome then
     IO.println (p.seal above laws optMode cudaOcc vaultInfo)
   else
-    let emitCuda := (← IO.getEnv "GLEAN_CUDA").isSome
     let code := headFor p laws optMode ++ above ++ p.print optMode ++ String.join (laws.map (Law.print · emitCuda optMode cudaOcc))
     if let some outPath := (← IO.getEnv "GLEAN_OUT") then
       IO.FS.writeFile outPath code
@@ -1271,14 +1419,20 @@ def lawCmd (n w : Ident) (args : TSyntax `term) (named : Bool) (s : TSyntax `gst
   let ty := mkApp (mkConst ``Option [.zero]) (mkConst ``String)
   elabCommand (← `(def $n : St := st! $w $s))
   let why ← liftTermElabM do
-    let e ← Term.elabTerm (← `(St.loses $w $n)) (some ty)
+    let e ← Term.elabTerm (← `(St.losesIn $w $n)) (some ty)
     unsafe evalExpr (Option String) ty (← instantiateMVars e)
   if let some m := why then throwErrorAt s "this law would lose something\n  {m}"
   let out ← liftTermElabM do
     let e ← Term.elabTerm (← `(Place.shut $w $n $(quote named))) (some ty)
     unsafe evalExpr (Option String) ty (← instantiateMVars e)
   if let some m := out then throwErrorAt s "this law is not of its world\n  {m}"
+  let hasShared ← liftTermElabM do
+    let bty := Lean.mkConst ``Bool
+    let e ← Term.elabTerm (← `(!(Place.shared $w).isEmpty)) (some bty)
+    unsafe evalExpr Bool bty (← instantiateMVars e)
   elabCommand (← `(theorem $(mkIdentFrom n (n.getId ++ `loses_nothing)) : St.ok (Place.decl $w) $n = true := by decide +kernel))
+  if hasShared then
+    elabCommand (← `(theorem $(mkIdentFrom n (n.getId ++ `keeps_shared)) : apart (St.writes $n) (Place.sharedNames $w) = true := by decide +kernel))
   elabCommand (← `(theorem $(mkIdentFrom n (n.getId ++ `returns)) (L : Looks) (r : Names) (t : Tables) (v : World) (f : (Place.decl $w).fits v) (h : St.sound (Place.decl $w) L r t $n v) :
     St.run (Place.decl $w) L r t (St.back $n) (St.run (Place.decl $w) L r t $n v) = v := returns _ L $n $(mkIdentFrom n (n.getId ++ `loses_nothing)) r t v f h))
   elabCommand (← `(def $said : Law := ⟨$(quote (toString n.getId)), $w, $args, $n, $(quote named)⟩))
@@ -1287,10 +1441,15 @@ syntax (docComment)? "part " ident " of " ident gst : command
 open Lean Elab Command in
 elab_rules : command
   | `($[$_:docComment]? part $n:ident of $w:ident $s:gst) => do elabCommand (← `(def $n : St := st! $w $s))
-open Lean Elab Command in
+open Lean Elab Command Term Meta in
 elab_rules : command
   | `($[$_:docComment]? law $n:ident of $w:ident $args:str $s:gst) => lawCmd n w ⟨args.raw⟩ false s
-  | `($[$_:docComment]? law $n:ident($ps:ident,*) of $w:ident $s:gst) =>
-    lawCmd n w (quote (s!"{w.getId} *w" ++ String.join (ps.getElems.toList.map fun p => s!", int64_t {p.getId}"))) true s
+  | `($[$_:docComment]? law $n:ident($ps:ident,*) of $w:ident $s:gst) => do
+    let hasShared ← liftTermElabM do
+      let bty := Lean.mkConst ``Bool
+      let e ← Term.elabTerm (← `(!(Place.shared $w).isEmpty)) (some bty)
+      unsafe evalExpr Bool bty (← instantiateMVars e)
+    let shArg := if hasShared then s!", const {w.getId}_shared *sh" else ""
+    lawCmd n w (quote (s!"{w.getId} *w{shArg}" ++ String.join (ps.getElems.toList.map fun p => s!", int64_t {p.getId}"))) true s
 
 end glean

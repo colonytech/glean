@@ -397,7 +397,7 @@
   {
    "id": "g16",
    "of": "its own language",
-   "does": "process, retrieval and language are one stack: qbit, pbit and glean pin each other, and the laws of all three are glean files checked here",
+   "does": "process, retrieval, light, touch and language are one stack: qbit, pbit, liquidlight, softpoint and glean pin each other, and the laws of all five are glean files checked here",
    "needs": [
     "g12"
    ],
@@ -411,7 +411,7 @@
      "-s",
      "stack"
     ],
-    "says": "^stack: qbit [0-9a-f]{7}, pbit [0-9a-f]{7} and glean [0-9a-f]{7} pin each other, [0-9]+ glean files checked$"
+    "says": "^stack: qbit [0-9a-f]{7}, pbit [0-9a-f]{7}, liquidlight [0-9a-f]{7}, softpoint [0-9a-f]{7} and glean [0-9a-f]{7} pin each other, [0-9]+ glean files checked$"
    }
   },
   {
@@ -420,7 +420,10 @@
    "does": "glean is written in glean",
    "needs": [
     "g15",
-    "g16"
+    "g16",
+    "g18",
+    "g19",
+    "g20"
    ],
    "by": [
     "glean.returns"
@@ -433,6 +436,68 @@
      "self"
     ],
     "says": "^self: glean built by glean from [0-9]+ glean files, the same bytes twice$"
+   }
+  },
+  {
+   "id": "g18",
+   "of": "its own language",
+   "does": "the machine has ports and no other way across its boundary. light goes out through liquidlight to the framebuffer, touch comes in through softpoint from the input devices, and sound goes out as light does: glean writes to each directly",
+   "needs": [
+    "g14"
+   ],
+   "by": [
+    "glean.sight"
+   ],
+   "erases": "what crosses a port",
+   "gate": {
+    "run": [
+     "make",
+     "-s",
+     "ports"
+    ],
+    "says": "^ports: [0-9]+ programs shown, touched and heard through the ports of the machine, each returned$"
+   }
+  },
+  {
+   "id": "g19",
+   "of": "its own language",
+   "does": "glean runs on bare metal: its own kernel boots with nothing under it but the hardware, and the ports are that hardware",
+   "needs": [
+    "g15",
+    "g18"
+   ],
+   "by": [
+    "glean.cursor"
+   ],
+   "erases": "what crosses a port",
+   "gate": {
+    "run": [
+     "make",
+     "-s",
+     "metal"
+    ],
+    "says": "^metal: glean booted with no system under it, [0-9]+ programs out and back, each returned$"
+   }
+  },
+  {
+   "id": "g20",
+   "of": "its own language",
+   "does": "the same glean is one executable on mac, on windows and on linux, and takes the direct path each gives to the screen, the input devices and sound",
+   "needs": [
+    "g15",
+    "g18"
+   ],
+   "by": [
+    "glean.cursor"
+   ],
+   "erases": "what crosses a port",
+   "gate": {
+    "run": [
+     "make",
+     "-s",
+     "hosted"
+    ],
+    "says": "^hosted: mac, windows and linux, [0-9]+ programs on each, the same digests on all three$"
    }
   }
  ]

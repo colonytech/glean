@@ -2,7 +2,7 @@
 
 a law is written once and forward. its way back is made from it. a closed world holds nothing that was written anywhere else. worlds nest to any depth, a date is crossed on its rungs, and an observer moves only what he keeps. each of these is a theorem, and each line below is worked out from the files as they stand.
 
-13 of 17 pass. printed by `tools/graph.c` from `graph.json` (bfd7f4bbc7f8), answers 33afd9dd8a57. no line of it is written by hand.
+13 of 20 pass. printed by `tools/graph.c` from `graph.json` (f6a70ee0e6ef), answers a8a4be6d1706. no line of it is written by hand.
 
 ## what it stands on
 
@@ -52,7 +52,7 @@ a law is written once and forward. its way back is made from it. a closed world 
 
 ## its own language
 
-2 of 6 pass.
+2 of 9 pass.
 
 | node | what it does | needs | stands on | erased at the boundary | measured | gate says | |
 |---|---|---|---|---|---|---|---|
@@ -60,5 +60,8 @@ a law is written once and forward. its way back is made from it. a closed world 
 | g13 | the toolchain is the kernel that proves a law and the c that carries it: no file of python, javascript or shell stands beside them | g12 | glean.returns | 0 bits |  | 0 files that have to be gone | pass |
 | g14 | a program is taken out and back on glean's own page and bank. its journey is written in glean, no host is written in c, and no world of it is open to c | g12 | glean.nest, glean.cursor | what crosses the page |  | 11 files that have to be gone: examples/braid.c, examples/cursor.c, examples/exact.c, examples/fall.c, examples/lent.c, examples/lives.c, examples/mach; (^\|\n)world \w+ where\b is in 3 of 10 files: examples/fall.glean, examples/lives.glean, examples/wave.glean; make -s machine did not say ^machine: [0-9]+ programs out and back on one page of 4096 bytes and one bank, each returned$ | open |
 | g15 | whoever writes in glean installs glean and nothing else: a program is checked and run with no lean and no c compiler beside it | g14 | glean.returns | 0 bits |  | make -s alone did not say ^alone: [0-9]+ programs checked and run with nothing on the path but glean$ (needs g14) | open |
-| g16 | process, retrieval and language are one stack: qbit, pbit and glean pin each other, and the laws of all three are glean files checked here | g12 | qbit.coordinates | 0 bits |  | make -s stack did not say ^stack: qbit [0-9a-f]{7}, pbit [0-9a-f]{7} and glean [0-9a-f]{7} pin each other, [0-9]+ glean files checked$ | open |
-| g17 | glean is written in glean | g15, g16 | glean.returns | 0 bits |  | make -s self did not say ^self: glean built by glean from [0-9]+ glean files, the same bytes twice$ (needs g15, g16) | open |
+| g16 | process, retrieval, light, touch and language are one stack: qbit, pbit, liquidlight, softpoint and glean pin each other, and the laws of all five are glean files checked here | g12 | qbit.coordinates | 0 bits |  | make -s stack did not say ^stack: qbit [0-9a-f]{7}, pbit [0-9a-f]{7}, liquidlight [0-9a-f]{7}, softpoint [0-9a-f]{7} and glean [0-9a-f]{7} pin each other, [0-9] | open |
+| g18 | the machine has ports and no other way across its boundary. light goes out through liquidlight to the framebuffer, touch comes in through softpoint from the input devices, and sound goes out as light does: glean writes to each directly | g14 | glean.sight | what crosses a port |  | make -s ports did not say ^ports: [0-9]+ programs shown, touched and heard through the ports of the machine, each returned$ (needs g14) | open |
+| g19 | glean runs on bare metal: its own kernel boots with nothing under it but the hardware, and the ports are that hardware | g15, g18 | glean.cursor | what crosses a port |  | make -s metal did not say ^metal: glean booted with no system under it, [0-9]+ programs out and back, each returned$ (needs g15, g18) | open |
+| g20 | the same glean is one executable on mac, on windows and on linux, and takes the direct path each gives to the screen, the input devices and sound | g15, g18 | glean.cursor | what crosses a port |  | make -s hosted did not say ^hosted: mac, windows and linux, [0-9]+ programs on each, the same digests on all three$ (needs g15, g18) | open |
+| g17 | glean is written in glean | g15, g16, g18, g19, g20 | glean.returns | 0 bits |  | make -s self did not say ^self: glean built by glean from [0-9]+ glean files, the same bytes twice$ (needs g15, g16, g18, g19, g20) | open |

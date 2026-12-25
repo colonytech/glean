@@ -1,9 +1,8 @@
 glean:
   type: programming
-  color: "#2B7A78"
+  color: "#2b7a78"
   extensions:
   - ".glean"
   tm_scope: source.glean
   ace_mode: text
-  codemirror_mode: clike
-  codemirror_mime_type: text/x-glean
+  language_id: 847906003

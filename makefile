@@ -1,4 +1,4 @@
-.PHONY: all tools build laws machine words alone graph verify bench install
+.PHONY: all tools build laws machine words alone stack carry graph verify bench install
 CC ?= cc
 T = .build/tools
 all: build
@@ -6,7 +6,7 @@ $(T)/%: tools/%.c tools/tool.h
 	@mkdir -p $(T)
 	@$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o $@ $< -lm
 G = .build/toolchain/bin/glean
-tools: $(T)/build $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words $(T)/alone $(T)/bench $(T)/compile $(T)/paper $(T)/install
+tools: $(T)/build $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words $(T)/alone $(T)/stack $(T)/carry $(T)/bench $(T)/compile $(T)/paper $(T)/install
 build: $(T)/build
 	$(T)/build
 laws: build
@@ -20,14 +20,21 @@ words: $(T)/words
 # the whole of glean in real files, moved, and every program run by it with an empty environment
 alone: $(T)/alone
 	@$(T)/alone
+# the five pin each other: every carried byte is the one pinned, each of the four names this glean, and every carried law is
+# checked and walked out and back
+stack: $(T)/stack
+	@$(T)/stack $(G)
+# the laws of the four brought in again from clones that stand on the commits to pin: make carry STACK=<folder of the clones>
+carry: $(T)/carry
+	@$(T)/carry $(STACK)
 # one program through its phases, for a gate of the graph
 phases.%:
 	@$(G) --laws examples $*
 graph: laws
 	-@$(G) --graph graph.json --write docs/graph.md > .build/graph.txt; cat .build/graph.txt
-	@! grep -E "^g([1-9]|1[0-5]|21) +open" .build/graph.txt     # what stood still stands. the other nodes are open until they are true
+	@! grep -E "^g([1-9]|1[0-6]|21) +open" .build/graph.txt     # what stood still stands. the other nodes are open until they are true
 	$(G) --graph examples/said.json --refuses
-verify: graph $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words
+verify: graph $(T)/stack $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words
 	$(T)/words
 	$(T)/hardening
 	$(T)/lang

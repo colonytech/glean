@@ -95,6 +95,30 @@ int main(int argc, char **argv) {
     }
     r = with(NULL, ARGV(glean, "--graph", graph("looks.json", node("{\"run\": [\"make\", \"x\"], \"says\": \"(?=x)\"}")))); check(r.code == 2 && strstr(r.out, "is not a pattern this reads"), "a pattern that looks around should be refused", r);
 
+    // the stack: what is carried is what is pinned, and nothing else is carried
+    {
+        char *root = at_path(tmp, "stack_root"), *tool = real(".build/tools/stack"), *g = real(glean);
+        mkdirs(at_path(root, "src/glean"));
+        copy_file("architecture-lock.json", at_path(root, "architecture-lock.json"));
+        copy_file("src/glean/step.lean", at_path(root, "src/glean/step.lean"));
+        copy_file("src/machine.glean", at_path(root, "src/machine.glean"));
+        copy_tree("stack", at_path(root, "stack"));
+        r = with(NULL, ARGV(tool, g, root)); check(r.code == 0 && strstr(r.out, "pin each other"), "the stack as it is carried should hold", r);
+        char *law = at_path(root, "stack/pbit/laws/phi_fib.glean"), *was = slurp(law, NULL);
+        spit_text(law, say("%s\n", was));
+        r = with(NULL, ARGV(tool, g, root)); check(r.code != 0 && strstr(r.err, "is not the"), "a carried law that moved by one byte should be refused", r);
+        spit_text(law, was);
+        char *lk = at_path(root, "stack/qbit/architecture-lock.json"); was = slurp(lk, NULL);
+        spit_text(lk, replaced(was, "\"version\": \"", "\"version\": \"9."));
+        r = with(NULL, ARGV(tool, g, root)); check(r.code != 0 && strstr(r.err, "is not the lock of qbit that is pinned"), "a carried lock that moved should be refused", r);
+        spit_text(lk, was);
+        spit_text(at_path(root, "stack/softpoint/laws/more.glean"), "");
+        r = with(NULL, ARGV(tool, g, root)); check(r.code != 0 && strstr(r.err, "is carried and no lock names it"), "a carried file that no lock names should be refused", r);
+        unlink(at_path(root, "stack/softpoint/laws/more.glean"));
+        char *kernel = at_path(root, "src/glean/step.lean"); was = slurp(kernel, NULL);
+        spit_text(kernel, say("%s\n", was));
+        r = with(NULL, ARGV(tool, g, root)); check(r.code != 0 && strstr(r.err, "is not the kernel the lock names"), "a kernel that is not the one pinned should be refused", r);
+    }
     rmtree(tmp);
     printf("hardening: all %d fail-closed checks passed\n", checks);
     return 0;

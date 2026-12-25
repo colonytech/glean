@@ -21,7 +21,7 @@ static const char *SEAL_KEYS[] = {"glean", "world", "closed", "bytes", "register
 static void told(int ok, const char *what) {
     bad += !ok; good += !!ok;
     size_t wide = points(what);
-    printf("%s%*s%s\n", what, wide < 92 ? (int)(92 - wide) : 0, "", ok ? "pass" : "FAIL"); fflush(stdout);
+    printf("%s%*s%s\n", what, wide < 91 ? (int)(92 - wide) : 1, "", ok ? "pass" : "FAIL"); fflush(stdout);
 }
 static int blank(const char *s) { while (*s) if (!isspace((unsigned char)*s++)) return 0; return 1; }
 static int flag(const J *j, int k) { return j && j->k == k; }
@@ -165,7 +165,7 @@ int main(int argc, char **argv) {
     }
     for (int k = 0; k < names; k++) if (!hits[k]) told(0, say("no law matching filter %s in %s", argv[k + 2], shown));
     if (!matched || (!good && !bad)) told(0, say("no law checks executed in %s", shown));
-    if (programs && programs == home && !bad) printf("machine: %d programs out and back on one page of 4096 bytes and one bank, each returned\n", programs);
+    if (programs && programs == home && !bad) printf("machine: %d %s out and back on one page of 4096 bytes and one bank, each returned\n", programs, programs == 1 ? "program" : "programs");
     printf("%d passes and %d failures\n", good, bad);
     return bad > 0;
 }

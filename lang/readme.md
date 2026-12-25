@@ -1,5 +1,5 @@
 # one grammar and sample corpus for glean language registration
-- https://git.colony.technology/glean : we ship the grammar and the sealed world corpus that register glean with github linguist (🜘lmtlssss🜐, colony.technology)
+- https://git.colony.technology/glean : the grammar and the sealed world corpus that register glean with github linguist (🜘lmtlssss🜐, colony.technology)
 - [ternary braiding of ordered dimensions](https://research.aquariuslab.org/) : deterministic chosen-wire phase-sign recovery across indistinguishable computational-basis distributions and identical proper-subsystem reduced density matrices, intact register return
 - [distinguish proof](https://github.com/lmtlssss/math/blob/main/mathematics/discrete-mathematics/ternary-braiding-of-ordered-dimensions/lean/Distinguish.lean) : marginal equality, deterministic readout and repeated carrier selection
 - [reversal proof](https://github.com/lmtlssss/math/blob/main/mathematics/discrete-mathematics/ternary-braiding-of-ordered-dimensions/lean/Reversal.lean) : two-sided gate reversal restoring the quantum preparation for subsequent wire choices

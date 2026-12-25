@@ -29,6 +29,14 @@ the machine makes no way back of its own. it is handed each law with the way bac
 
 whoever writes in glean needs glean and nothing else. `make alone` makes the whole of glean under `.build/glean` in real files and no links, moves it to another place, and has it check and run every program of the examples there with an empty environment: no path, no home, no lean and no c compiler to be found ([`tools/alone.c`](../tools/alone.c)).
 
+## the stack
+
+process, retrieval, light, touch and language are five repositories: qbit, pbit, liquidlight, softpoint and glean. the laws of the first four are glean files with journeys. they are carried here byte for byte under `stack/`, each beside the lock of its repository.
+
+the lock of glean names one commit of each of the four and the sha256 of every carried byte. the page of qbit, the bank of pbit and the proof of the coordinates, which glean also holds, are named by the same commits. the lock of each of the four names this glean: its version, the sha256 of its kernel, and the commit it was checked by.
+
+`make stack` holds the five to each other ([`tools/stack.c`](../tools/stack.c)). it then checks every carried law and walks its journeys out and back, and each says what its own repository says it says. `make carry STACK=folder` brings the laws in again from clones that stand on the commits to pin ([`tools/carry.c`](../tools/carry.c)).
+
 ## numbers
 
 a register holds eight, sixteen, thirty-two or sixty-four bits, counted with a sign or without one (`i8` to `u64`), or it goes round in numbers of its own (`0 ..< 100`). read, it is a number of thirty-two bits where it holds no more and of sixty-four where it does, with its sign or without. a number written down is thirty-two bits with a sign where it fits them, and sixty-four where it does not. what a law or a fn is given is sixty-four bits with a sign, and so is what a fn is worth. the name of an `each` is thirty-two.
@@ -39,7 +47,7 @@ these are the rules the printed c follows, stated in glean. [`examples/kinds.gle
 
 ## nested worlds
 
-we use `nested` to give a world the same boundary at every depth. the root selects the state. each split has two children. a law can act at any depth through the same cursor.
+`nested` gives a world the same boundary at every depth. the root selects the state. each split has two children. a law can act at any depth through the same cursor.
 
 ```glean
 /- one root and the two children at a split. the world stays the same size at every depth. -/
@@ -58,7 +66,7 @@ the declaration closes the world. each register of the cursor has one index, a l
 
 a scalar carries a root, a position or a value. a pair carries the children of a split. keep the descendants in the inner representation. [the rejected declarations](../examples/refused_worlds.glean) show how the compiler diagnoses an amplitude vector, a matrix, a variable extent or a reference outside the world. `make laws` checks the examples in both directions.
 
-we measure the cursor here. the program that owns the branches accounts for the branches, the arithmetic and the requested output. [qbit](https://git.colony.technology/qbit/src/branch/main/nested) gives the complete c path from the declaration to the return.
+the cursor is what is measured here. the program that owns the branches accounts for the branches, the arithmetic and the requested output. [qbit](https://git.colony.technology/qbit/src/branch/main/nested) gives the complete c path from the declaration to the return.
 
 ### the nest
 

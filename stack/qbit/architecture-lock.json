@@ -1,0 +1,178 @@
+{
+  "schema": "colony.architecture_lock.v1",
+  "repo": "colonytech/qbit",
+  "enforce_lowercase": true,
+  "enforce_cavity_confinement": true,
+  "lean_spec": {
+    "require_lean_first": true,
+    "toolchain": "leanprover/lean4:v4.35.0",
+    "root": "proofs/lean",
+    "required_files": [
+      "policy.lean",
+      "algebra.lean",
+      "reverse_uno.lean",
+      "jolt_spec.lean",
+      "cavity_core.lean",
+      "intent_header.lean",
+      "state.lean",
+      "model.lean",
+      "link.lean",
+      "exact.lean"
+    ],
+    "required_theorems": [
+      "join_split",
+      "split_join",
+      "evolve",
+      "rewind",
+      "matrix_recovery",
+      "matrix_roundtrip",
+      "native_needs_lean",
+      "retire_needs_native",
+      "preserves_distinction",
+      "future_separates",
+      "capped_impl_violates_full_domain",
+      "host_only_renderer_violates_faithfulness",
+      "fallback_runtime_violates_strip_ablation",
+      "coupled_roundtrip",
+      "list_tail_undo_not_injective",
+      "overwrite_store_not_injective",
+      "decoupled_generation_breaks_confinement",
+      "original_intent_immutable",
+      "continuity_drift_rejected",
+      "partition_reduces_candidates",
+      "closed_lexicon_rejects_unknown",
+      "address_roundtrip",
+      "address_unique",
+      "local_inverse",
+      "undo_site",
+      "cz_inverse",
+      "y_order",
+      "interference",
+      "half_turn",
+      "parity_swaps",
+      "z_marginal",
+      "z_pair",
+      "phase_rewind",
+      "phase_confined",
+      "prefix_rank",
+      "mesh_phase",
+      "mesh_inverse",
+      "branch_parity",
+      "mesh_product",
+      "rank_witness",
+      "joint_born",
+      "joint_total",
+      "linked_marginals",
+      "tick_four",
+      "child_four",
+      "clock_projection",
+      "clock_inverse",
+      "t_inverse",
+      "cx_inverse",
+      "root_squared",
+      "reduce_root",
+      "root_reduce",
+      "h_inverse",
+      "t_born",
+      "root_born",
+      "h_born",
+      "hth_born",
+      "layer_is_gate_product",
+      "layer_involution"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "min_zero_import_wasm": 1,
+  "mandatory_native_symbols": [
+    "q_init",
+    "q_gate",
+    "q_cz",
+    "q_bit",
+    "q_same",
+    "q_even",
+    "q_phase",
+    "q_used",
+    "q_bytes",
+    "q_ptr",
+    "q_pair_init",
+    "q_pair_gate",
+    "q_pair_cz",
+    "q_pair_bit",
+    "q_pair_phase",
+    "q_link",
+    "q_mesh",
+    "q_rank",
+    "q_joint",
+    "q_capacity",
+    "q_soft_init",
+    "q_drive",
+    "q_clock",
+    "q_exact_init",
+    "q_exact_gate",
+    "q_exact_n",
+    "q_exact_k",
+    "q_exact_coeff",
+    "q_exact_prob"
+  ],
+  "forbidden_patterns": [
+    "\\bforce(?:Js)?Fallback\\b",
+    "\\bMath\\.min\\s*\\(\\s*100_?000n?\\b",
+    "\\bnew\\s+(?:CompressionStream|DecompressionStream)\\s*\\(",
+    "\\bindexedDB\\.open\\b"
+  ],
+  "enforce_affirmative_language": true,
+  "nested": {
+    "entry": "nested/qrun",
+    "theorem": "Universal.nested_program",
+    "proof": "nested/proofs/universal.lean",
+    "law": "nested/circuit.glean",
+    "seal": "nested/generated/seal.json",
+    "verify": "make recognize",
+    "boundary_bytes": 4096,
+    "cursor_bytes": 72,
+    "pbit_slab_bytes": 237600,
+    "depth": "any finite depth",
+    "storage": "shared branches and exact coefficients",
+    "reference_layouts": [
+      "circuit",
+      "run",
+      "pair"
+    ]
+  },
+  "stack": {
+    "schema": "colony.stack.v1",
+    "glean": {
+      "commit": "202a53a57a148ff6aeaba0f6b7dbda1efc02951c",
+      "version": "0.10.0",
+      "kernel": "src/glean/step.lean",
+      "sha256": "f9d05bcf4a90ab5ae5394a0d2a24a135be814fcebc1fe2c603f1c4f0a1056d59"
+    },
+    "laws": [
+      {
+        "file": "laws/exact_clifford_t.glean",
+        "sha256": "3ea601a296e4697d1ef2f7f8ee32c9f85546fab334a4af1f29cef58e0f50ec40",
+        "says": [
+          "gated: 153 instructions, seen 43bd9487214c140b, returned"
+        ]
+      },
+      {
+        "file": "laws/ghz_cavity.glean",
+        "sha256": "28c1f27a5c4de45f41abff8d2d88055c5f521cd216cf31c09ee30b9892d14b05",
+        "says": [
+          "turned: 2117 instructions, seen 04267f02a9bc4afe, returned"
+        ]
+      },
+      {
+        "file": "nested/circuit.glean",
+        "sha256": "f9c3cf868e06a097976600b8ea1771eeae12a2af89306f37b301ad4e1db2f84c",
+        "says": [
+          "planned: 42 instructions, seen 120cf243c6c464b3, returned"
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "schema": "colony.architecture_lock.v1",
+  "repo": "colonytech/softpoint",
+  "enforce_cavity_confinement": true,
+  "enforce_affirmative_language": true,
+  "lean_spec": {
+    "require_lean_first": true,
+    "toolchain": "leanprover/lean4:v4.35.0",
+    "root": "proofs/lean",
+    "required_files": ["softpoint.lean"],
+    "required_theorems": [
+      "path_is_its_ends",
+      "events_between_do_not_count",
+      "way_back",
+      "gear_turns_by_the_path",
+      "pad_gives_the_whole",
+      "pad_is_fair",
+      "give_and_take",
+      "touches_what_is_seen",
+      "two_fingers_are_kept",
+      "no_touch_is_missed",
+      "pass_twice"
+    ],
+    "allowed_axioms": ["propext", "Classical.choice", "Quot.sound"]
+  },
+  "min_zero_import_wasm": 1,
+  "mandatory_native_symbols": [],
+  "forbidden_patterns": [],
+  "stack": {
+    "schema": "colony.stack.v1",
+    "glean": {
+      "commit": "202a53a57a148ff6aeaba0f6b7dbda1efc02951c",
+      "version": "0.10.0",
+      "kernel": "src/glean/step.lean",
+      "sha256": "f9d05bcf4a90ab5ae5394a0d2a24a135be814fcebc1fe2c603f1c4f0a1056d59"
+    },
+    "laws": [
+      {
+        "file": "laws/plane.glean",
+        "sha256": "5a30269fd023df2c9e85181012bfcf79b169eb9250c55d8b9cf8580029e5f23c",
+        "says": [
+          "touched: 8719 instructions, seen bed70244da870429, returned"
+        ]
+      }
+    ]
+  }
+}

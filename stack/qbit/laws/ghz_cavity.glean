@@ -1,0 +1,101 @@
+/-! closed-world structured GHZ cavity law for qbit:
+    single and paired GHZ phase turns modulo 4, bilinear entanglement coupling,
+    signed mod-2^28 nested clocks, 23-bit folded XOR accumulators, and Pass H 56-bit carrier. -/
+
+world ghz_cavity closed where
+  registers
+    phase[s < 2]      : 0..<4
+    edge[k < 1]       : u32
+    clock[k < 3]      : 0..<268435456
+    bank_xor[k < 1]   : u32
+    offset_xor[k < 1] : u32
+    cell[k < 4]       : u32
+    off[k < 1]        : u32             -- what is found wrong, which is nothing
+  fns
+    ghz_fold23(x) = (x ^ (x >> 23) ^ (x >> 46)) & 8388607
+    ghz_par17(x, y, z) = (x ^ y ^ (z << 1) ^ 88666) & 131071
+
+/-- local GHZ phase action for gate in {0=X, 1=Y, 2=Z, 3=S, 4=SDG} given membership bit flipped -/
+law ghz_local_phase(side, gate, flipped) of ghz_cavity {
+  when gate == 1 || gate == 2 { phase[side] += 2 }
+  when gate == 3 { phase[side] += flipped ? 3 : 1 }
+  when gate == 4 { phase[side] += flipped ? 1 : 3 }
+}
+
+/-- XOR fold update for a site (bank, offset) toggled in the sparse flip set -/
+law ghz_toggle_fold(bank, offset) of ghz_cavity {
+  bank_xor[0] ^= ghz_fold23(bank)
+  offset_xor[0] ^= ghz_fold23(offset)
+}
+
+/-- bilinear cross-register coupling (link / mesh): phase turns + rank edge bit -/
+law ghz_couple(a, b, k, l) of ghz_cavity {
+  phase[0] += 2 * (k & b)
+  phase[1] += 2 * (l & a)
+  edge[0] ^= (k & l) & 1
+}
+
+/-- nested softerspace signed clocks modulo 2^28 (outer + two child cavities) -/
+law ghz_drive_clocks(which, dt) of ghz_cavity {
+  when which != 1 { clock[0] += dt }
+  when which != 0 { clock[1] += dt }
+  when which == 2 { clock[2] += dt }
+}
+
+/-- Pass H 56-bit payload + mode trit + D12 vessel + 17-bit parity XOR transition from vacuum -/
+law ghz_pass_h_cell(slot, val, trit) of ghz_cavity {
+  let x = val & 524287
+  let y = (val >> 19) & 524287
+  let z = (val >> 38) & 262143
+  cell[0] ^= x << 4
+  cell[1] ^= y << 4
+  cell[2] ^= z << 5
+  cell[3] ^= ((trit & 3) << 21) | ((slot % 12) << 17) | ghz_par17(x, y, z)
+}
+
+/-- four cells at the vacuum word -/
+law vacuum() of ghz_cavity { each k < 4 { cell[k] ^= 1065353216 } }
+
+/-- nothing is written while the two phases are a and b -/
+law phased(a, b) of ghz_cavity { off[0] ^= (phase[0] ^ a) | (phase[1] ^ b) }
+
+/-- nothing is written while the two folds are b and o -/
+law folded(b, o) of ghz_cavity { off[0] ^= (bank_xor[0] ^ b) | (offset_xor[0] ^ o) }
+
+/-- nothing is written while the rank bit is e -/
+law edged(e) of ghz_cavity { off[0] ^= edge[0] ^ e }
+
+/-- nothing is written while the three clocks read a, b and c -/
+law clocked(a, b, c) of ghz_cavity { off[0] ^= (clock[0] ^ a) | (clock[1] ^ b) | (clock[2] ^ c) }
+
+/-- nothing is written while the four cells are a, b, c and d -/
+law celled(a, b, c, d) of ghz_cavity { off[0] ^= (cell[0] ^ a) | (cell[1] ^ b) | (cell[2] ^ c) | (cell[3] ^ d) }
+
+/-- eight gates on two registers of 10^9 and 2 x 10^9 sites with the bit each found, their coupling, five drives of the nested
+    clocks and one carrier cell, each with what the cavity reads after it. then what holds for every cavity: four quarter turns
+    are none, a quarter turn and its dagger are none, a site toggled twice is not toggled, and a clock driven all the way round
+    its 2^28 reads what it read -/
+journey turned {
+  vacuum()
+  ghz_local_phase(0, 0, 0)  ghz_toggle_fold(0, 17)                      round { phased(0, 0)  folded(0, 17) }
+  ghz_local_phase(0, 3, 1)                                               round { phased(3, 0) }
+  ghz_local_phase(0, 1, 0)  ghz_toggle_fold(0, 42)                      round { phased(1, 0)  folded(0, 59) }
+  ghz_local_phase(1, 0, 0)  ghz_toggle_fold(1125899906842624, 99)       round { phased(1, 0)  folded(16, 88) }
+  ghz_local_phase(1, 4, 1)                                               round { phased(1, 1) }
+  ghz_local_phase(1, 2, 0)                                               round { phased(1, 3) }
+  ghz_local_phase(0, 3, 1)                                               round { phased(0, 3) }
+  ghz_local_phase(1, 1, 0)  ghz_toggle_fold(1125899906842624, 12345)    round { phased(0, 1)  folded(0, 12385) }
+  ghz_couple(1, 1, 1, 1)                                                 round { phased(2, 3)  edged(1) }
+  ghz_drive_clocks(0, 13)  ghz_drive_clocks(1, 0 - 7)  ghz_drive_clocks(2, 100001)  ghz_drive_clocks(2, 0 - 50000)  ghz_drive_clocks(0, 1234567)
+  round { clocked(1284581, 49994, 50001) }
+  ghz_pass_h_cell(7, 48358647703819896, 2)
+  round { celled(1069901696, 1071522912, 1070982880, 1070575626) }
+  each s < 2 {
+    round { 4 times { ghz_local_phase(s, 3, 0) } }
+    round { 4 times { ghz_local_phase(s, 4, 1) } }
+    round { ghz_local_phase(s, 3, 0)  ghz_local_phase(s, 4, 0) }
+    round { 2 times { ghz_local_phase(s, 1, 0) } }
+  }
+  each i < 1024 { round { 2 times { ghz_toggle_fold(i * 1125899906842624 + i, i * 2654435761) } } }
+  each w < 3 { round { ghz_drive_clocks(w, 268435456) }  round { ghz_drive_clocks(w, 134217728)  ghz_drive_clocks(w, 134217728) } }
+}

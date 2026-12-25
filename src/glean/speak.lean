@@ -226,7 +226,10 @@ def St.c (p : Place) (names : Said) (d : String) (k : Nat) (scalars : List (Stri
       s!"{d}{line}\n"
   | .seq s t => s.c p names d k scalars optMode ++ t.c p names d k scalars optMode
   | .when c s => s!"{d}if ({bare (c.c p names scalars optMode)}) \{\n{s.c p names (d ++ "    ") k scalars optMode}{d}}\n"
-  | .let x e s => s!"{d}\{\n{d}    const __auto_type {x} = {e.c p names scalars optMode};\n{s.c p names (d ++ "    ") k scalars optMode}{d}}\n"
+  | .let x e s =>
+      let cx := if x == "w" || x == "sh" then s!"glean_let_{x}_{k}" else x
+      let names' := if cx == x then names else (x, cx) :: names
+      s!"{d}\{\n{d}    const __auto_type {cx} = {e.c p names scalars optMode};\n{s.c p names' (d ++ "    ") (k + 1) scalars optMode}{d}}\n"
   | .each u x e s =>
       let emitLoop : String :=
         let indep := s.indep p.decl x
@@ -285,7 +288,8 @@ def St.cudaKernels (p : Place) (name args : String) (s : St) (back : Bool) (optM
       | .each _ x bound body =>
           let bC := bound.c p [] [] optMode
           let bodyC := body.c p [] "        " 0 [] optMode
-          s!"__global__{lb} void glean_k_{name}{suf}_{idx}({args}) \{\n    const int32_t {x} = (int32_t)(blockIdx.x * blockDim.x + threadIdx.x);\n    if ({x} < (int32_t)({bC})) \{\n{bodyC}    }\n}\n"
+          let shUnused := if !p.shared.isEmpty && (args.splitOn "*sh").length > 1 then "    (void)sh;\n" else ""
+          s!"__global__{lb} void glean_k_{name}{suf}_{idx}({args}) \{\n{shUnused}    const int32_t {x} = (int32_t)(blockIdx.x * blockDim.x + threadIdx.x);\n    if ({x} < (int32_t)({bC})) \{\n{bodyC}    }\n}\n"
       | _ => "")
     let argNames :=
       let parts := args.splitOn ","
@@ -329,7 +333,8 @@ def St.rotorJumpC (p : Place) (stepsVar : String) (optMode : Bool := false) : St
 def St.print (s : St) (p : Place) (name args : String) (emitCuda : Bool := false) (optMode : Bool := false) (cudaOcc : Bool := false) : String :=
   let s' := if optMode then s.optimize p.decl else s
   let qual := if emitCuda then "static inline __attribute__((unused)) GLEAN_HD void" else "static void"
-  let base := s!"{qual} {name}({args}) \{\n{s'.c p [] "    " 0 [] optMode}}\n{qual} {name}_back({args}) \{\n{s'.back.c p [] "    " 0 [] optMode}}\n"
+  let shUnused := if !p.shared.isEmpty && (args.splitOn "*sh").length > 1 then "    (void)sh;\n" else ""
+  let base := s!"{qual} {name}({args}) \{\n{shUnused}{s'.c p [] "    " 0 [] optMode}}\n{qual} {name}_back({args}) \{\n{shUnused}{s'.back.c p [] "    " 0 [] optMode}}\n"
   let cuda := if !emitCuda then "" else
     (s'.cudaKernels p name args false optMode cudaOcc).getD "" ++ (s'.back.cudaKernels p name args true optMode cudaOcc).getD ""
   let rotor :=

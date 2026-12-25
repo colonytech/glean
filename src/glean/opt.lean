@@ -144,6 +144,101 @@ theorem mod_sub_add_inv (a b m : Nat) (ha : a < m) (hb : b < m) :
   unfold modAddNat modSubNat
   split <;> split <;> omega
 
+/-- exactness of CUDA PTX `__funnelshift_r(x, x, s)` against portable 32-bit rotate-right
+    for every 32-bit word `x < 2^32` and shift `s < 32`. -/
+theorem rotr32_funnel_exact (x s : Nat) (hx : x < 2 ^ 32) (hs : s < 32) :
+    ((x * 2 ^ 32 + x) / 2 ^ s) % 2 ^ 32 =
+      if s = 0 then x else x / 2 ^ s + (x % 2 ^ s) * 2 ^ (32 - s) := by
+  by_cases hs0 : s = 0
+  · subst hs0
+    have hmul : (x * 2 ^ 32 + x) % 2 ^ 32 = x % 2 ^ 32 := by
+      rw [Nat.add_comm, Nat.mul_comm, Nat.add_mul_mod_self_left]
+    simp [hmul, Nat.mod_eq_of_lt hx]
+  · simp only [hs0, ite_false]
+    have hpow : 2 ^ 32 = 2 ^ s * 2 ^ (32 - s) := by
+      rw [← Nat.pow_add]; congr 1; omega
+    have hps : 0 < 2 ^ s := Nat.pow_pos (by decide)
+    have hpr : 0 < 2 ^ (32 - s) := Nat.pow_pos (by decide)
+    have hsplit : x * 2 ^ 32 + x =
+        (x * 2 ^ (32 - s) + x / 2 ^ s) * 2 ^ s + x % 2 ^ s := by
+      have hd : 2 ^ s * (x / 2 ^ s) + x % 2 ^ s = x := Nat.div_add_mod x (2 ^ s)
+      rw [hpow, Nat.add_mul]
+      have h1 : x * (2 ^ s * 2 ^ (32 - s)) = x * 2 ^ (32 - s) * 2 ^ s := by
+        rw [Nat.mul_assoc, Nat.mul_comm (2 ^ s), ← Nat.mul_assoc]
+      have h2 : (x / 2 ^ s) * 2 ^ s = 2 ^ s * (x / 2 ^ s) := Nat.mul_comm _ _
+      omega
+    have hdiv : (x * 2 ^ 32 + x) / 2 ^ s = x * 2 ^ (32 - s) + x / 2 ^ s := by
+      rw [hsplit, Nat.mul_comm _ (2 ^ s), Nat.mul_add_div hps,
+          Nat.div_eq_of_lt (Nat.mod_lt x hps), Nat.add_zero]
+    have hmod : x * 2 ^ (32 - s) = (x / 2 ^ s) * 2 ^ 32 + (x % 2 ^ s) * 2 ^ (32 - s) := by
+      have hd : 2 ^ s * (x / 2 ^ s) + x % 2 ^ s = x := Nat.div_add_mod x (2 ^ s)
+      calc x * 2 ^ (32 - s)
+          = (2 ^ s * (x / 2 ^ s) + x % 2 ^ s) * 2 ^ (32 - s) := by rw [hd]
+        _ = 2 ^ s * (x / 2 ^ s) * 2 ^ (32 - s) + (x % 2 ^ s) * 2 ^ (32 - s) := Nat.add_mul ..
+        _ = (x / 2 ^ s) * (2 ^ s * 2 ^ (32 - s)) + (x % 2 ^ s) * 2 ^ (32 - s) := by
+              rw [Nat.mul_comm (2 ^ s), Nat.mul_assoc]
+        _ = (x / 2 ^ s) * 2 ^ 32 + (x % 2 ^ s) * 2 ^ (32 - s) := by rw [← hpow]
+    have hlt1 : x / 2 ^ s < 2 ^ (32 - s) := by
+      rw [Nat.div_lt_iff_lt_mul hps]
+      rw [Nat.mul_comm, ← hpow]; exact hx
+    have hlt2 : (x % 2 ^ s) * 2 ^ (32 - s) + x / 2 ^ s < 2 ^ 32 := by
+      have hm : x % 2 ^ s + 1 ≤ 2 ^ s := Nat.mod_lt x hps
+      have hle : (x % 2 ^ s + 1) * 2 ^ (32 - s) ≤ 2 ^ s * 2 ^ (32 - s) := Nat.mul_le_mul_right _ hm
+      rw [Nat.succ_mul, ← hpow] at hle
+      omega
+    rw [hdiv, hmod, Nat.add_assoc, Nat.mul_comm (x / 2 ^ s) (2 ^ 32),
+        Nat.mul_add_mod, Nat.mod_eq_of_lt hlt2, Nat.add_comm]
+
+/-- exactness of CUDA PTX `__funnelshift_l(x, x, s)` against portable 32-bit rotate-left
+    for every 32-bit word `x < 2^32` and shift `s < 32`. -/
+theorem rotl32_funnel_exact (x s : Nat) (hx : x < 2 ^ 32) (hs : s < 32) :
+    ((x * 2 ^ 32 + x) * 2 ^ s / 2 ^ 32) % 2 ^ 32 =
+      if s = 0 then x else (x % 2 ^ (32 - s)) * 2 ^ s + x / 2 ^ (32 - s) := by
+  by_cases hs0 : s = 0
+  · subst hs0
+    have hpow : 0 < 2 ^ 32 := by decide
+    have hdiv : (x * 2 ^ 32 + x) / 2 ^ 32 = x := by
+      rw [Nat.mul_comm x (2 ^ 32), Nat.mul_add_div hpow, Nat.div_eq_of_lt hx, Nat.add_zero]
+    simp [hdiv, Nat.mod_eq_of_lt hx]
+  · simp only [hs0, ite_false]
+    have hpow : 2 ^ 32 = 2 ^ (32 - s) * 2 ^ s := by
+      rw [← Nat.pow_add]; congr 1; omega
+    have hps : 0 < 2 ^ s := Nat.pow_pos (by decide)
+    have hpr : 0 < 2 ^ (32 - s) := Nat.pow_pos (by decide)
+    have hdiv : (x * 2 ^ 32 + x) * 2 ^ s / 2 ^ 32 = x * 2 ^ s + x / 2 ^ (32 - s) := by
+      rw [Nat.add_mul, Nat.mul_assoc x (2 ^ 32), Nat.mul_comm (2 ^ 32) (2 ^ s), ← Nat.mul_assoc]
+      have hd : 2 ^ (32 - s) * (x / 2 ^ (32 - s)) + x % 2 ^ (32 - s) = x :=
+        Nat.div_add_mod x (2 ^ (32 - s))
+      have hterm : x * 2 ^ s = (x / 2 ^ (32 - s)) * 2 ^ 32 + (x % 2 ^ (32 - s)) * 2 ^ s := by
+        calc x * 2 ^ s
+            = (2 ^ (32 - s) * (x / 2 ^ (32 - s)) + x % 2 ^ (32 - s)) * 2 ^ s := by rw [hd]
+          _ = 2 ^ (32 - s) * (x / 2 ^ (32 - s)) * 2 ^ s + (x % 2 ^ (32 - s)) * 2 ^ s := Nat.add_mul ..
+          _ = (x / 2 ^ (32 - s)) * (2 ^ (32 - s) * 2 ^ s) + (x % 2 ^ (32 - s)) * 2 ^ s := by
+                rw [Nat.mul_comm (2 ^ (32 - s)), Nat.mul_assoc]
+          _ = (x / 2 ^ (32 - s)) * 2 ^ 32 + (x % 2 ^ (32 - s)) * 2 ^ s := by rw [← hpow]
+      have hrem : (x % 2 ^ (32 - s)) * 2 ^ s < 2 ^ 32 := by
+        rw [hpow]; exact Nat.mul_lt_mul_of_pos_right (Nat.mod_lt x hpr) hps
+      rw [hterm, ← Nat.add_assoc, ← Nat.add_mul, Nat.mul_comm _ (2 ^ 32),
+          Nat.mul_add_div (by decide : 0 < 2 ^ 32), Nat.div_eq_of_lt hrem, Nat.add_zero]
+    have hmod : x * 2 ^ s = (x / 2 ^ (32 - s)) * 2 ^ 32 + (x % 2 ^ (32 - s)) * 2 ^ s := by
+      have hd : 2 ^ (32 - s) * (x / 2 ^ (32 - s)) + x % 2 ^ (32 - s) = x :=
+        Nat.div_add_mod x (2 ^ (32 - s))
+      calc x * 2 ^ s
+          = (2 ^ (32 - s) * (x / 2 ^ (32 - s)) + x % 2 ^ (32 - s)) * 2 ^ s := by rw [hd]
+        _ = 2 ^ (32 - s) * (x / 2 ^ (32 - s)) * 2 ^ s + (x % 2 ^ (32 - s)) * 2 ^ s := Nat.add_mul ..
+        _ = (x / 2 ^ (32 - s)) * (2 ^ (32 - s) * 2 ^ s) + (x % 2 ^ (32 - s)) * 2 ^ s := by
+              rw [Nat.mul_comm (2 ^ (32 - s)), Nat.mul_assoc]
+        _ = (x / 2 ^ (32 - s)) * 2 ^ 32 + (x % 2 ^ (32 - s)) * 2 ^ s := by rw [← hpow]
+    have hlt1 : x / 2 ^ (32 - s) < 2 ^ s := by
+      rw [Nat.div_lt_iff_lt_mul hpr, Nat.mul_comm, ← hpow]; exact hx
+    have hlt2 : (x % 2 ^ (32 - s)) * 2 ^ s + x / 2 ^ (32 - s) < 2 ^ 32 := by
+      have hm : x % 2 ^ (32 - s) + 1 ≤ 2 ^ (32 - s) := Nat.mod_lt x hpr
+      have hle : (x % 2 ^ (32 - s) + 1) * 2 ^ s ≤ 2 ^ (32 - s) * 2 ^ s := Nat.mul_le_mul_right _ hm
+      rw [Nat.succ_mul, ← hpow] at hle
+      omega
+    rw [hdiv, hmod, Nat.add_assoc, Nat.mul_comm (x / 2 ^ (32 - s)) (2 ^ 32),
+        Nat.mul_add_mod, Nat.mod_eq_of_lt hlt2]
+
 /-- barrett constant multiplier `floor(2^64 / m)` for non-power-of-two `m` in `[3, 2^31 - 1]`. -/
 def barrettMu (m : Int) : Option Nat :=
   if 3 ≤ m && m < 2 ^ 31 then
@@ -281,6 +376,7 @@ def optSeen (f : String) : List Ex → Ex
       if f == "-" then
         match a with
         | .num n => .num (-n)
+        | .seen "-" [x] => x
         | _ => .seen f [a]
       else .seen f [a]
   | [a, b] =>
@@ -290,6 +386,7 @@ def optSeen (f : String) : List Ex → Ex
       | "+", .num 0, y => y
       | "-", .num x, .num y => .num (x - y)
       | "-", x, .num 0 => x
+      | "-", x, y => if x.eqSyn y then .num 0 else .seen "-" [x, y]
       | "*", .num x, .num y => .num (x * y)
       | "*", x, .num 1 => x
       | "*", .num 1, y => y
@@ -322,7 +419,17 @@ theorem optSeen_val (r : Names) (t : Tables) (ht : StdTables t) (w : World) (f :
         simp only [beq_self_eq_true, ite_true]
         cases a with
         | num n => simp [Ex.val, vals, ht.2.2.2]
-        | var _ | «at» _ _ | seen _ _ => rfl
+        | var _ | «at» _ _ => rfl
+        | seen g args =>
+          by_cases hg : g = "-"
+          · subst hg
+            cases args with
+            | nil => rfl
+            | cons x rest =>
+              cases rest with
+              | nil => simp [Ex.val, vals, ht.2.2.2]
+              | cons _ _ => rfl
+          · simp [hg, Ex.val, vals]
       · simp [hf, Ex.val, vals]
     | cons b rest2 =>
       cases rest2 with
@@ -334,6 +441,9 @@ theorem optSeen_val (r : Names) (t : Tables) (ht : StdTables t) (w : World) (f :
         · rw [ht.1]; omega
         · rw [ht.2.1]
         · rw [ht.2.1]; omega
+        · split
+          · next heq => rw [exEqSyn_eq _ _ heq, ht.2.1]; simp [Ex.val]
+          · rfl
         · rw [ht.2.2.1]
         · rw [ht.2.2.1]; simp
         · rw [ht.2.2.1]; simp
@@ -367,7 +477,17 @@ theorem optSeen_reads (f : String) (l : List Ex) (x : String) :
         simp only [beq_self_eq_true, ite_true]
         cases a with
         | num _ => intro h; cases h
-        | var _ | «at» _ _ | seen _ _ => intro h; exact h
+        | var _ | «at» _ _ => intro h; exact h
+        | seen g args =>
+          by_cases hg : g = "-"
+          · subst hg
+            cases args with
+            | nil => intro h; exact h
+            | cons x rest =>
+              cases rest with
+              | nil => intro h; simpa [Ex.reads, readss] using h
+              | cons _ _ => intro h; exact h
+          · intro h; simp [hg] at h; exact h
       · intro h; simp [hf] at h; exact h
     | cons b rest2 =>
       cases rest2 with
@@ -379,6 +499,9 @@ theorem optSeen_reads (f : String) (l : List Ex) (x : String) :
         · exact List.mem_append_right _ h
         · simp [Ex.reads] at h
         · exact List.mem_append_left _ h
+        · split at h
+          · simp [Ex.reads] at h
+          · simp only [Ex.reads, readss, List.append_nil] at h; exact h
         · simp [Ex.reads] at h
         · exact List.mem_append_left _ h
         · exact List.mem_append_right _ h
@@ -1227,6 +1350,8 @@ end glean
 #print axioms glean.mulhi64_split_exact
 #print axioms glean.mod_add_sub_inv
 #print axioms glean.mod_sub_add_inv
+#print axioms glean.rotr32_funnel_exact
+#print axioms glean.rotl32_funnel_exact
 #print axioms glean.opt_val
 #print axioms glean.opt_reads
 #print axioms glean.exEqSyn_eq

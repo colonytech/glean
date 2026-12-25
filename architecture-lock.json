@@ -57,6 +57,8 @@
       "glean.indep_refuses_borrowed_shadow",
       "glean.barrett_mod_general",
       "glean.barrett_mod_exact",
+      "glean.rotr32_funnel_exact",
+      "glean.rotl32_funnel_exact",
       "glean.opt_val",
       "glean.opt_reads",
       "glean.exEqSyn_eq",

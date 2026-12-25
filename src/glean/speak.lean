@@ -101,14 +101,20 @@ end
 def bits (r : Reg) : Bool := r.ring.m == (2 ^ r.ring.m.toNat.log2 : Nat)
 def whole (r : Reg) : Bool := match ["i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64"].filterMap machine |>.find? (·.2 == r.type) with | some (t, _) => t == r.ring | none => false
 /-- a change of a register as the machine makes it: the numbers go round where the register does -/
-def Reg.change (r : Reg) (o : Act) (at_ e : String) : String :=
+def Reg.change (r : Reg) (o : Act) (at_ e : String) (optMode : Bool := false) : String :=
   let u := if r.type == "int64_t" || r.type == "uint64_t" then "uint64_t" else "uint32_t"
   let v := match o with | .add => s!"({u}){at_} + ({u})({e})" | .sub => s!"({u}){at_} - ({u})({e})" | .flip => s!"({u}){at_} ^ ({u})({e})" | .turn => s!"0u - ({u}){at_}"
   if whole r then s!"{at_} = ({r.type})({v});"
   else if bits r && r.ring.lo == 0 then s!"{at_} = ({r.type})(({v}) & {r.ring.m - 1}u);"
-  else match o with
-    | .turn => s!"{at_} = ({r.type})glean_round(0, -(int64_t){at_}, {r.ring.lo}, {r.ring.m});"
-    | _ => s!"glean_true((int64_t)({e}) == (int32_t)({e})); {at_} = ({r.type})glean_round({at_}, {if o == .sub then "-" else ""}(int64_t)({e}), {r.ring.lo}, {r.ring.m});"
+  else
+    let useBarrett : Option Nat := if optMode then barrettMu r.ring.m else none
+    match useBarrett, o with
+    | some mu, .turn =>
+        s!"{at_} = ({r.type})glean_round_barrett(0, -(int64_t){at_}, {r.ring.lo}, {r.ring.m}, UINT64_C({mu}));"
+    | some mu, _ =>
+        s!"glean_true((int64_t)({e}) == (int32_t)({e})); {at_} = ({r.type})glean_round_barrett({at_}, {if o == .sub then "-" else ""}(int64_t)({e}), {r.ring.lo}, {r.ring.m}, UINT64_C({mu}));"
+    | none, .turn => s!"{at_} = ({r.type})glean_round(0, -(int64_t){at_}, {r.ring.lo}, {r.ring.m});"
+    | none, _ => s!"glean_true((int64_t)({e}) == (int32_t)({e})); {at_} = ({r.type})glean_round({at_}, {if o == .sub then "-" else ""}(int64_t)({e}), {r.ring.lo}, {r.ring.m});"
 
 /-- without the brackets that stand round all of it -/
 def bare (s : String) : String :=
@@ -215,7 +221,7 @@ def St.c (p : Place) (names : Said) (d : String) (k : Nat) (scalars : List (Stri
   | .skip => ""
   | .act o a i e =>
       let r := p.decl.reg a
-      s!"{d}{r.change o (placeAt p names scalars optMode a i) (e.c p names scalars optMode)}\n"
+      s!"{d}{r.change o (placeAt p names scalars optMode a i) (e.c p names scalars optMode) optMode}\n"
   | .swap a i b j =>
       let r := p.decl.reg a
       s!"{d}GLEAN_SWAP({r.type}, {placeAt p names scalars optMode a i}, {placeAt p names scalars optMode b j});\n"
@@ -288,7 +294,7 @@ def St.cudaKernels (p : Place) (name args : String) (s : St) (back : Bool) (optM
       | .each _ x bound body =>
           let bC := bound.c p [] [] optMode
           let bodyC := body.c p [] "        " 0 [] optMode
-          let shUnused := if !p.shared.isEmpty && (args.splitOn "*sh").length > 1 then "    (void)sh;\n" else ""
+          let shUnused := if !p.shared.isEmpty && ((args.splitOn "*sh").length > 1 || (args.splitOn " sh").length > 1) then "    (void)sh;\n" else ""
           s!"__global__{lb} void glean_k_{name}{suf}_{idx}({args}) \{\n{shUnused}    const int32_t {x} = (int32_t)(blockIdx.x * blockDim.x + threadIdx.x);\n    if ({x} < (int32_t)({bC})) \{\n{bodyC}    }\n}\n"
       | _ => "")
     let argNames :=
@@ -333,7 +339,7 @@ def St.rotorJumpC (p : Place) (stepsVar : String) (optMode : Bool := false) : St
 def St.print (s : St) (p : Place) (name args : String) (emitCuda : Bool := false) (optMode : Bool := false) (cudaOcc : Bool := false) : String :=
   let s' := if optMode then s.optimize p.decl else s
   let qual := if emitCuda then "static inline __attribute__((unused)) GLEAN_HD void" else "static void"
-  let shUnused := if !p.shared.isEmpty && (args.splitOn "*sh").length > 1 then "    (void)sh;\n" else ""
+  let shUnused := if !p.shared.isEmpty && ((args.splitOn "*sh").length > 1 || (args.splitOn " sh").length > 1) then "    (void)sh;\n" else ""
   let base := s!"{qual} {name}({args}) \{\n{shUnused}{s'.c p [] "    " 0 [] optMode}}\n{qual} {name}_back({args}) \{\n{shUnused}{s'.back.c p [] "    " 0 [] optMode}}\n"
   let cuda := if !emitCuda then "" else
     (s'.cudaKernels p name args false optMode cudaOcc).getD "" ++ (s'.back.cudaKernels p name args true optMode cudaOcc).getD ""
@@ -396,6 +402,23 @@ private def cseReplaces (target : Ex) (x : String) : List Ex → List Ex
 termination_by l => sizeOf l
 end
 
+private def cseDedup : List Ex → List Ex
+  | [] => []
+  | e :: rest =>
+      let tail := cseDedup rest
+      if tail.any (·.eqSyn e) then tail else e :: tail
+
+/-- find next fresh `_glean_c{idx}` identifier not colliding with `used` or `cur`. -/
+private def cseFreshName (used : List String) (cur : Ex) (startIdx : Nat) : Option (String × Nat) :=
+  let rec scan (tries idx : Nat) : Option (String × Nat) :=
+    match tries with
+    | 0 => none
+    | t + 1 =>
+        let nm := s!"_glean_c{idx}"
+        if used.contains nm || cur.hasVar nm then scan t (idx + 1)
+        else some (nm, idx + 1)
+  scan 64 startIdx
+
 /-- bottom-up DAG common-subexpression hoisting for pure `fns` (proved sound by `glean.cse_subst_val`).
     eliminates exponential expression blowup (e.g., 8x `smix64` AST -> 4 linear SSA `const int64_t` lines). -/
 private def cseHoist (e : Ex) (used : List String) : List (String × Ex) × Ex :=
@@ -403,7 +426,7 @@ private def cseHoist (e : Ex) (used : List String) : List (String × Ex) × Ex :
     match fuel with
     | 0 => (binds.reverse, cur)
     | fuel' + 1 =>
-        let cands := (cseCollect cur).filter fun sub => cseSize sub >= 3 && cseCount sub cur >= 2
+        let cands := (cseDedup (cseCollect cur)).filter fun sub => cseSize sub >= 3 && cseCount sub cur >= 2
         let best := cands.foldl (fun acc sub =>
           match acc with
           | none => some sub
@@ -411,10 +434,11 @@ private def cseHoist (e : Ex) (used : List String) : List (String × Ex) × Ex :
         match best with
         | none => (binds.reverse, cur)
         | some sub =>
-            let name := s!"_glean_c{idx}"
-            if used.contains name || cur.hasVar name then (binds.reverse, cur)
-            else go fuel' (cseReplace sub name cur) (idx + 1) ((name, sub) :: binds)
-  go 12 e 0 []
+            match cseFreshName used cur idx with
+            | none => (binds.reverse, cur)
+            | some (name, nextIdx) =>
+                go fuel' (cseReplace sub name cur) nextIdx ((name, sub) :: binds)
+  go 24 e 0 []
 
 def Fn.c (p : Place) (f : Fn) (optMode : Bool := false) : String :=
   let body := if optMode then f.body.opt else f.body
@@ -448,6 +472,11 @@ def headBase : String := "#ifndef GLEAN_SAID_BASE
 #endif
 #include <stddef.h>
 #include <stdint.h>
+#if defined(__GNUC__) || defined(__clang__) || defined(__CUDACC__)
+#define GLEAN_RESTRICT __restrict__
+#else
+#define GLEAN_RESTRICT
+#endif
 #ifdef __CUDACC__
 #define GLEAN_HD __host__ __device__
 #if defined(__CUDA_ARCH__) && (__CUDA_ARCH__ >= 800)
@@ -644,10 +673,10 @@ def headIeeeFloat : String := "#ifndef GLEAN_SAID_IEEE
 #elif defined(__GNUC__)
 #pragma GCC optimize(\"fp-contract=off\")
 #endif
-static inline __attribute__((unused)) GLEAN_HD float glean_f(int64_t a) { union { uint32_t u; float f; } c; c.u = (uint32_t)a; return c.f; }
-static inline __attribute__((unused)) GLEAN_HD double glean_d(int64_t a) { union { uint64_t u; double f; } c; c.u = (uint64_t)a; return c.f; }
-static inline __attribute__((unused)) GLEAN_HD int64_t glean_fb(float f) { union { uint32_t u; float f; } c; c.f = f; return f != f ? INT64_C(0x7fc00000) : (int64_t)(int32_t)c.u; }
-static inline __attribute__((unused)) GLEAN_HD int64_t glean_db(double f) { union { uint64_t u; double f; } c; c.f = f; return f != f ? INT64_C(0x7ff8000000000000) : (int64_t)c.u; }
+static inline __attribute__((unused)) GLEAN_HD float glean_f(int64_t a) { const uint32_t u = (uint32_t)a; float f; __builtin_memcpy(&f, &u, 4); return f; }
+static inline __attribute__((unused)) GLEAN_HD double glean_d(int64_t a) { const uint64_t u = (uint64_t)a; double f; __builtin_memcpy(&f, &u, 8); return f; }
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_fb(float f) { uint32_t u; __builtin_memcpy(&u, &f, 4); return f != f ? INT64_C(0x7fc00000) : (int64_t)(int32_t)u; }
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_db(double f) { uint64_t u; __builtin_memcpy(&u, &f, 8); return f != f ? INT64_C(0x7ff8000000000000) : (int64_t)u; }
 #define GLEAN_FLOAT(n, T, get, e) static inline __attribute__((unused)) GLEAN_HD int64_t glean_##n(int64_t a, int64_t b) { const T x = get(a), y = get(b); return e; }
 GLEAN_FLOAT(addf, float, glean_f, glean_fb(x + y)) GLEAN_FLOAT(subf, float, glean_f, glean_fb(x - y)) GLEAN_FLOAT(mulf, float, glean_f, glean_fb(x * y)) GLEAN_FLOAT(divf, float, glean_f, glean_fb(x / y))
 GLEAN_FLOAT(remf, float, glean_f, glean_fb(__builtin_fmodf(x, y))) GLEAN_FLOAT(cmpf, float, glean_f, x < y ? -1 : x > y ? 1 : x == y ? 0 : 2)
@@ -842,19 +871,34 @@ static inline __attribute__((unused)) GLEAN_HD int64_t glean_bmod64(int64_t x, u
     r -= m & (uint64_t)(-(int64_t)(r >= m));
     return neg ? -(int64_t)r : (int64_t)r;
 }
+/* division-free non-power-of-two ring wrap (eliminates hardware `%` in Reg.change under --opt) */
+static inline __attribute__((unused)) GLEAN_HD int32_t glean_round_barrett(int32_t v, int64_t e, int32_t lo, int32_t m, uint64_t mu) {
+    int64_t s = (int64_t)v + glean_bmod64(e, (uint64_t)(uint32_t)m, mu);
+    s -= (int64_t)m & -(int64_t)(s >= (int64_t)lo + (int64_t)m);
+    s += (int64_t)m & -(int64_t)(s < (int64_t)lo);
+    return (int32_t)s;
+}
 #endif
 "
 
 def headBitOps : String := "#ifndef GLEAN_SAID_BITOPS
 #define GLEAN_SAID_BITOPS
-/* freestanding exact integer bit-ops (0-libm, 0-import wasm32, CPU + CUDA GLEAN_HD) */
+/* freestanding exact integer bit-ops (0-libm, 0-import wasm32, single-insn PTX SHF/CLZ on CUDA) */
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_rotl32(int64_t a, int64_t r) {
     const uint32_t x = (uint32_t)a, s = (uint32_t)r & 31u;
+#ifdef __CUDA_ARCH__
+    return (int64_t)(uint64_t)__funnelshift_l(x, x, s);
+#else
     return (int64_t)(uint64_t)((x << s) | (x >> ((32u - s) & 31u)));
+#endif
 }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_rotr32(int64_t a, int64_t r) {
     const uint32_t x = (uint32_t)a, s = (uint32_t)r & 31u;
+#ifdef __CUDA_ARCH__
+    return (int64_t)(uint64_t)__funnelshift_r(x, x, s);
+#else
     return (int64_t)(uint64_t)((x >> s) | (x << ((32u - s) & 31u)));
+#endif
 }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_rotl64(int64_t a, int64_t r) {
     const uint64_t x = (uint64_t)a; const uint32_t s = (uint32_t)r & 63u;
@@ -866,38 +910,34 @@ static inline __attribute__((unused)) GLEAN_HD int64_t glean_rotr64(int64_t a, i
 }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_clz32(int64_t a) {
     const uint32_t x = (uint32_t)a;
-    if (x == 0u) return 32;
 #ifdef __CUDA_ARCH__
     return (int64_t)__clz((int)x);
 #else
-    return (int64_t)__builtin_clz(x);
+    return x == 0u ? 32 : (int64_t)__builtin_clz(x);
 #endif
 }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_clz64(int64_t a) {
     const uint64_t x = (uint64_t)a;
-    if (x == 0ULL) return 64;
 #ifdef __CUDA_ARCH__
     return (int64_t)__clzll((long long)x);
 #else
-    return (int64_t)__builtin_clzll(x);
+    return x == 0ULL ? 64 : (int64_t)__builtin_clzll(x);
 #endif
 }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_ctz32(int64_t a) {
     const uint32_t x = (uint32_t)a;
-    if (x == 0u) return 32;
 #ifdef __CUDA_ARCH__
-    return (int64_t)(__ffs((int)x) - 1);
+    return x == 0u ? 32 : (int64_t)(__ffs((int)x) - 1);
 #else
-    return (int64_t)__builtin_ctz(x);
+    return x == 0u ? 32 : (int64_t)__builtin_ctz(x);
 #endif
 }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_ctz64(int64_t a) {
     const uint64_t x = (uint64_t)a;
-    if (x == 0ULL) return 64;
 #ifdef __CUDA_ARCH__
-    return (int64_t)(__ffsll((long long)x) - 1);
+    return x == 0ULL ? 64 : (int64_t)(__ffsll((long long)x) - 1);
 #else
-    return (int64_t)__builtin_ctzll(x);
+    return x == 0ULL ? 64 : (int64_t)__builtin_ctzll(x);
 #endif
 }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_popc32(int64_t a) {
@@ -1277,7 +1317,8 @@ def headFor (p : Place) (laws : List Law) (optMode : Bool := false) : String :=
   let needWhole64 := allCalls.any whole64Names.contains
   let needBitOps := allCalls.any bitOpNames.contains
   let needTrade := laws.any fun l => l.step.hasTrade
-  let needBarrett := optMode && hasBarrettMods allExs
+  let needRingBarrett := p.regs.any fun (r, _) => !whole r && !(bits r && r.ring.lo == 0) && (barrettMu r.ring.m).isSome
+  let needBarrett := optMode && (hasBarrettMods allExs || needRingBarrett)
   headBase ++ (if needFixed then headFixedQ else "") ++ (if needIeee then headIeeeFloat else "") ++
     (if needWhole64 then headWhole64 else "") ++ (if needBitOps then headBitOps else "") ++
     (if needTrade then headTrade else "") ++ (if needBarrett then headBarrett else "") ++ headEnd
@@ -1454,7 +1495,8 @@ elab_rules : command
       let bty := Lean.mkConst ``Bool
       let e ← Term.elabTerm (← `(!(Place.shared $w).isEmpty)) (some bty)
       unsafe evalExpr Bool bty (← instantiateMVars e)
-    let shArg := if hasShared then s!", const {w.getId}_shared *sh" else ""
-    lawCmd n w (quote (s!"{w.getId} *w{shArg}" ++ String.join (ps.getElems.toList.map fun p => s!", int64_t {p.getId}"))) true s
+    let shArg := if hasShared then s!", const {w.getId}_shared *GLEAN_RESTRICT sh" else ""
+    let wArg := if hasShared then s!"{w.getId} *GLEAN_RESTRICT w" else s!"{w.getId} *w"
+    lawCmd n w (quote (s!"{wArg}{shArg}" ++ String.join (ps.getElems.toList.map fun p => s!", int64_t {p.getId}"))) true s
 
 end glean

@@ -1,6 +1,3 @@
-import glean.speak
-open glean
-
 /- a cursor and the nest it reaches. x and far have a place at every address: they are of the nest. the cursor holds how many
    places are laid and what they come to, and it is the same sixteen bytes however far the nest goes. -/
 world heap nested where
@@ -31,5 +28,3 @@ law carry(to) of heap {
 law trade2(a, b) of heap {
   x[a] <-> x[b]
 }
-
-def main : IO Unit := speak "" heap [lay.c, shift.c, carry.c, trade2.c]

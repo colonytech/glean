@@ -1,9 +1,113 @@
 // The same process provides both the compiler ABI and the softspace session.
+//
+// a glean program is a .glean file: worlds, laws and parts, and nothing else. it has no header and no main. what it imports is handed
+// to the checker from here, and so is its last line, which says the worlds of the file and the laws of each in the order they stand.
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 extern int lean_main(int, char **);
 extern int glean_main(int, char **);
+
+static const char SETUP[] = "{\"name\": \"program\", \"isModule\": false, \"imports\": [{\"module\": \"glean.speak\", \"importAll\": false, \"isExported\": true, \"isMeta\": false}], "
+                            "\"importArts\": {}, \"dynlibs\": [], \"plugins\": [], \"options\": {}}\n";
+static char setup_file[4096];
+static void forget(void) { if (*setup_file) unlink(setup_file); }
+static int is_glean(const char *p) { size_t n = strlen(p); return n > 6 && !strcmp(p + n - 6, ".glean"); }
+static int named(unsigned char c) { return isalnum(c) || c == '_' || c == '\'' || c >= 0x80; }
+
+typedef struct { char *s; size_t n, cap; } Text;
+static void put(Text *t, const char *s, size_t n) {
+    if (t->n + n + 1 > t->cap) { t->cap = (t->n + n + 1) * 2; t->s = realloc(t->s, t->cap); if (!t->s) exit(1); }
+    memcpy(t->s + t->n, s, n); t->n += n; t->s[t->n] = 0;
+}
+// the worlds of a file and the laws of each, read past its comments and its strings: the line that speaks them, or nothing when no world has a law
+static char *speaks(const char *text, size_t n) {
+    char *seen = malloc(n + 1); if (!seen) exit(1);
+    memcpy(seen, text, n + 1);
+    for (size_t i = 0; i < n; ) {                      // comments and strings become spaces, and every line keeps its place
+        if (seen[i] == '"') { for (i++; i < n && seen[i] != '"'; i++) { if (seen[i] == '\\' && i + 1 < n) seen[i++] = ' '; if (seen[i] != '\n') seen[i] = ' '; } i++; }
+        else if (seen[i] == '-' && i + 1 < n && seen[i + 1] == '-') { while (i < n && seen[i] != '\n') seen[i++] = ' '; }
+        else if (seen[i] == '/' && i + 1 < n && seen[i + 1] == '-') {
+            int depth = 0;
+            do {
+                if (i + 1 < n && seen[i] == '/' && seen[i + 1] == '-') { depth++; seen[i] = seen[i + 1] = ' '; i += 2; }
+                else if (i + 1 < n && seen[i] == '-' && seen[i + 1] == '/') { depth--; seen[i] = seen[i + 1] = ' '; i += 2; }
+                else { if (seen[i] != '\n') seen[i] = ' '; i++; }
+            } while (depth && i < n);
+        } else i++;
+    }
+    char *world[256], *law[4096]; int of[4096], worlds = 0, laws = 0;
+    for (size_t line = 0; line < n; ) {
+        size_t end = line; while (end < n && seen[end] != '\n') end++;
+        size_t p = line; while (p < end && (seen[p] == ' ' || seen[p] == '\t')) p++;
+        int margin = 1; for (size_t q = line; q < p; q++) if (text[q] != ' ' && text[q] != '\t') margin = 0;      // a command stands at the margin, or after a comment that closed on its line
+        int is_world = end - p > 6 && !strncmp(seen + p, "world ", 6), is_law = end - p > 4 && !strncmp(seen + p, "law ", 4);
+        if ((is_world || is_law) && (p == line || !margin)) {
+            size_t a = p + (is_world ? 6 : 4); while (a < end && seen[a] == ' ') a++;
+            size_t b = a; while (b < end && named((unsigned char)seen[b])) b++;
+            char *name = malloc(b - a + 1); if (!name) exit(1);
+            memcpy(name, seen + a, b - a); name[b - a] = 0;
+            if (is_world && b > a && worlds < 256) world[worlds++] = name;
+            else if (is_law && b > a && laws < 4096) {
+                if (b < end && seen[b] == '(') { while (b < end && seen[b] != ')') b++; if (b < end) b++; }
+                while (b < end && seen[b] == ' ') b++;
+                if (end - b > 3 && !strncmp(seen + b, "of ", 3)) {
+                    size_t c = b + 3; while (c < end && seen[c] == ' ') c++;
+                    size_t d = c; while (d < end && named((unsigned char)seen[d])) d++;
+                    of[laws] = -1; for (int w = 0; w < worlds; w++) if (strlen(world[w]) == d - c && !strncmp(world[w], seen + c, d - c)) of[laws] = w;
+                    if (of[laws] >= 0) law[laws++] = name;
+                }
+            }
+        }
+        line = end + 1;
+    }
+    Text t = {0}; int spoken = 0;
+    for (int w = 0; w < worlds; w++) {
+        int any = 0; for (int l = 0; l < laws; l++) any |= of[l] == w;
+        if (!any) continue;
+        const char *first = "def main : IO Unit := glean.speak \"\" ", *next = " *> glean.speak \"\" ";
+        put(&t, spoken ? next : first, strlen(spoken ? next : first)); spoken++;
+        put(&t, world[w], strlen(world[w])); put(&t, " [", 2);
+        for (int l = 0, first = 1; l < laws; l++) if (of[l] == w) { if (!first) put(&t, ", ", 2); first = 0; put(&t, law[l], strlen(law[l])); put(&t, ".c", 2); }
+        put(&t, "]", 1);
+    }
+    free(seen);
+    return t.s;
+}
+// a .glean file checked: printed with --law, sealed with --seal, and otherwise only read, with whatever else was asked for passed on
+static int program(int argc, char **argv, int file) {
+    int law = !strcmp(argv[1], "--law"), seal = !strcmp(argv[1], "--seal");
+    FILE *f = fopen(argv[file], "rb"); if (!f) { fprintf(stderr, "%s: it cannot be read\n", argv[file]); return 1; }
+    Text text = {0}; char part[65536]; size_t k;
+    put(&text, "", 0);
+    while ((k = fread(part, 1, sizeof part, f)) > 0) put(&text, part, k);
+    fclose(f);
+    if (law || seal) {
+        char *last = speaks(text.s, text.n);
+        if (!last) { fprintf(stderr, "%s: there is no law in it\n", argv[file]); return 1; }
+        if (text.n && text.s[text.n - 1] != '\n') put(&text, "\n", 1);
+        put(&text, last, strlen(last)); put(&text, "\n", 1);
+        if (seal) setenv("GLEAN_SEAL", "1", 1);
+    }
+    FILE *in = tmpfile(); const char *tmp = getenv("TMPDIR");
+    snprintf(setup_file, sizeof setup_file, "%s/glean-setup-XXXXXX", tmp && *tmp ? tmp : "/tmp");
+    int fd = mkstemp(setup_file);
+    if (!in || fd < 0 || fwrite(text.s, 1, text.n, in) != text.n || fflush(in) || write(fd, SETUP, sizeof SETUP - 1) != (ssize_t)(sizeof SETUP - 1)) { fprintf(stderr, "glean: no room to work in\n"); return 1; }
+    close(fd); atexit(forget);
+    rewind(in); if (dup2(fileno(in), 0) < 0) return 1;
+    lseek(0, 0, SEEK_SET);
+    char **own = calloc((size_t)argc + 6, sizeof *own), setup[4200]; int n = 0;
+    if (!own) return 1;
+    snprintf(setup, sizeof setup, "--setup=%s", setup_file);
+    own[n++] = argv[0]; own[n++] = "-DwarningAsError=true"; own[n++] = setup; own[n++] = "--stdin";
+    if (law || seal) own[n++] = "--run";
+    for (int i = law || seal ? 2 : 1; i < argc; i++) own[n++] = argv[i];
+    int code = lean_main(n, own);
+    forget(); *setup_file = 0;
+    return code;
+}
 
 int main(int argc, char **argv) {
     // Preserve native startup for non-default runtime, resource and plugin flags.
@@ -16,6 +120,8 @@ int main(int argc, char **argv) {
     if (argc > 1 && (!strcmp(argv[1], "--session") || !strcmp(argv[1], "--batch") ||
                      !strcmp(argv[1], "--compile-batch")))
         return glean_main(argc, argv);
+    for (int i = 1; i < argc; i++)
+        if (argv[i][0] != '-' && is_glean(argv[i])) return program(argc, argv, i);
     if (argc > 2 && (!strcmp(argv[1], "--law") || !strcmp(argv[1], "--seal"))) {
         // A law is checked like any other file. What it then prints is its c, out and back, or its seal: what it is made of.
         if (argv[1][2] == 's') setenv("GLEAN_SEAL", "1", 1);
@@ -30,8 +136,9 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (argc > 1 && (!strcmp(argv[1], "-h") || !strcmp(argv[1], "--help"))) {
-        puts("glean 0.9.0\n  --law FILE         check a law and print it as c, out and back"
-             "\n  --seal FILE        check a law and say what its world is made of"
+        puts("glean 0.9.0\n  FILE.glean         check a program: its worlds, its laws and its parts"
+             "\n  --law FILE.glean   check it and print it as c, out and back"
+             "\n  --seal FILE.glean  check it and say what its world is made of"
              "\n  --batch FILE...    check independent modules in input order"
              "\n  --compile-batch DIR FILE...   compile independent modules into a new directory"
              "\n  --session FILE     check and revisit revisions over JSON lines\n");

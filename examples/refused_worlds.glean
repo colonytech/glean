@@ -1,6 +1,3 @@
-import glean.speak
-open glean
-
 /-! worlds that say they are closed and are not. each is refused where it is named, in the words above it -/
 
 -- loose is closed: it has no tables and no looks. what a look found is a law, done and undone

@@ -100,7 +100,7 @@
    ],
    "erases": "0 bits; every byte is a register's",
    "gate": {
-    "seal": "examples/ring.lean",
+    "seal": "examples/ring.glean",
     "laws": [
      "turns",
      "looks",
@@ -122,10 +122,9 @@
    "erases": "nothing is printed for what is refused",
    "gate": {
     "run": [
-     "python3",
-     "tools/law.py",
-     "examples",
-     "refused"
+     "make",
+     "-s",
+     "phases.refused"
     ],
     "says": "^[0-9]+ passes and 0 failures$"
    }
@@ -146,10 +145,9 @@
    "measures": "the digest at date 10^18 and the rungs taken, on three builds",
    "gate": {
     "run": [
-     "python3",
-     "tools/law.py",
-     "examples",
-     "ring"
+     "make",
+     "-s",
+     "phases.ring"
     ],
     "says": "date 10\\^18 in 24 rungs [0-9a-f]{16}, returned, one digest on three builds\\s*pass$"
    }
@@ -170,10 +168,9 @@
    "measures": "the digest of the places with the answer read, on three builds",
    "gate": {
     "run": [
-     "python3",
-     "tools/law.py",
-     "examples",
-     "braid"
+     "make",
+     "-s",
+     "phases.braid"
     ],
     "says": "any one place of three tells all, [0-9a-f]{16}, returned, one digest on three builds\\s*pass$"
    }
@@ -192,10 +189,9 @@
    "measures": "4,096 of each against the same sums on twice the width, on three builds",
    "gate": {
     "run": [
-     "python3",
-     "tools/law.py",
-     "examples",
-     "exact"
+     "make",
+     "-s",
+     "phases.exact"
     ],
     "says": "and corners as they are on twice the width, [0-9a-f]{16}, returned, one digest on three builds\\s*pass$"
    }
@@ -214,10 +210,9 @@
    "measures": "53 answers written down beforehand, on three builds",
    "gate": {
     "run": [
-     "python3",
-     "tools/law.py",
-     "examples",
-     "machine"
+     "make",
+     "-s",
+     "phases.machine"
     ],
     "says": "answers written down beforehand, [0-9a-f]{16}, returned, one digest on three builds\\s*pass$"
    }
@@ -248,10 +243,9 @@
     },
     {
      "run": [
-      "python3",
-      "tools/law.py",
-      "examples",
-      "lent"
+      "make",
+      "-s",
+      "phases.lent"
      ],
      "says": "^lent: 8192 numbers were asked for and 0 of them were wrong\\s*pass$"
     }
@@ -280,14 +274,166 @@
     },
     {
      "run": [
-      "python3",
-      "tools/law.py",
-      "examples",
-      "nest"
+      "make",
+      "-s",
+      "phases.nest"
      ],
      "says": "^nest: heap: a cursor of 16 bytes reached 300000 places of the nest, [0-9a-f]{16} returned, one digest on three builds\\s*pass$"
     }
    ]
+  },
+  {
+   "id": "g12",
+   "of": "its own language",
+   "does": "a program is a glean file: worlds, laws and parts. it has no header and no main, and no line of lean",
+   "needs": [
+    "g4"
+   ],
+   "by": [
+    "glean.returns"
+   ],
+   "erases": "0 bits",
+   "gate": [
+    {
+     "absent": [
+      "examples/*.lean",
+      "lang/linguist/samples/glean/*.lean"
+     ]
+    },
+    {
+     "absent": "(^|\\n)(import|open|def|theorem|example|namespace|end)\\b",
+     "in": [
+      "examples/*.glean",
+      "lang/linguist/samples/glean/*.glean"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "g13",
+   "of": "its own language",
+   "does": "the toolchain is the kernel that proves a law and the c that carries it: no file of python, javascript or shell stands beside them",
+   "needs": [
+    "g12"
+   ],
+   "by": [
+    "glean.returns"
+   ],
+   "erases": "0 bits",
+   "gate": {
+    "absent": [
+     "**/*.py",
+     "**/*.js",
+     "**/*.mjs",
+     "**/*.ts",
+     "**/*.sh"
+    ]
+   }
+  },
+  {
+   "id": "g14",
+   "of": "its own language",
+   "does": "a program is taken out and back on glean's own page and bank. its journey is written in glean, no host is written in c, and no world of it is open to c",
+   "needs": [
+    "g12"
+   ],
+   "by": [
+    "glean.nest",
+    "glean.cursor"
+   ],
+   "erases": "what crosses the page",
+   "gate": [
+    {
+     "absent": [
+      "examples/*.c",
+      "examples/*.h"
+     ]
+    },
+    {
+     "absent": "(^|\\n)world \\w+ where\\b",
+     "in": [
+      "examples/braid.glean",
+      "examples/cursor.glean",
+      "examples/exact.glean",
+      "examples/fall.glean",
+      "examples/lent.glean",
+      "examples/lives.glean",
+      "examples/machine.glean",
+      "examples/nest.glean",
+      "examples/ring.glean",
+      "examples/wave.glean"
+     ]
+    },
+    {
+     "run": [
+      "make",
+      "-s",
+      "machine"
+     ],
+     "says": "^machine: [0-9]+ programs out and back on one page of 4096 bytes and one bank, each returned$"
+    }
+   ]
+  },
+  {
+   "id": "g15",
+   "of": "its own language",
+   "does": "whoever writes in glean installs glean and nothing else: a program is checked and run with no lean and no c compiler beside it",
+   "needs": [
+    "g14"
+   ],
+   "by": [
+    "glean.returns"
+   ],
+   "erases": "0 bits",
+   "gate": {
+    "run": [
+     "make",
+     "-s",
+     "alone"
+    ],
+    "says": "^alone: [0-9]+ programs checked and run with nothing on the path but glean$"
+   }
+  },
+  {
+   "id": "g16",
+   "of": "its own language",
+   "does": "process, retrieval and language are one stack: qbit, pbit and glean pin each other, and the laws of all three are glean files checked here",
+   "needs": [
+    "g12"
+   ],
+   "by": [
+    "qbit.coordinates"
+   ],
+   "erases": "0 bits",
+   "gate": {
+    "run": [
+     "make",
+     "-s",
+     "stack"
+    ],
+    "says": "^stack: qbit [0-9a-f]{7}, pbit [0-9a-f]{7} and glean [0-9a-f]{7} pin each other, [0-9]+ glean files checked$"
+   }
+  },
+  {
+   "id": "g17",
+   "of": "its own language",
+   "does": "glean is written in glean",
+   "needs": [
+    "g15",
+    "g16"
+   ],
+   "by": [
+    "glean.returns"
+   ],
+   "erases": "0 bits",
+   "gate": {
+    "run": [
+     "make",
+     "-s",
+     "self"
+    ],
+    "says": "^self: glean built by glean from [0-9]+ glean files, the same bytes twice$"
+   }
   }
  ]
 }

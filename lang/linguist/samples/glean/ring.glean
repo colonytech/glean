@@ -1,6 +1,3 @@
-import glean.speak
-open glean
-
 /-! a closed ring crossed to any date on its rungs and returned to the byte. -/
 world ring closed where
   registers
@@ -14,5 +11,3 @@ world ring closed where
 law turns(j) of ring { each i < 4096 { th[i] += rung(i, j) } }
 law looks(j) of ring { each k < 16 { held[k] += rung(who[k], j) } }
 law crosses(n) of ring { rungs j of n { do turns  do looks } }
-
-def main : IO Unit := speak "" ring [turns.c, looks.c, crosses.c]

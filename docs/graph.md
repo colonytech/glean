@@ -2,7 +2,7 @@
 
 a law is written once and forward. its way back is made from it. a closed world holds nothing that was written anywhere else. worlds nest to any depth, a date is crossed on its rungs, and an observer moves only what he keeps. each of these is a theorem, and each line below is worked out from the files as they stand.
 
-11 of 11 pass. printed by `tools/graph.py` from `graph.json` (32d1a0d98b2a), answers 7d5657438f80. no line of it is written by hand.
+13 of 17 pass. printed by `tools/graph.c` from `graph.json` (bfd7f4bbc7f8), answers 33afd9dd8a57. no line of it is written by hand.
 
 ## what it stands on
 
@@ -41,7 +41,7 @@ a law is written once and forward. its way back is made from it. a closed world 
 
 | node | what it does | needs | stands on | erased at the boundary | measured | gate says | |
 |---|---|---|---|---|---|---|---|
-| g4 | a closed world: registers, fns and laws, and nothing glean did not print | g3 | glean.returns | 0 bits; every byte is a register's |  | ring: closed, 3 registers, 3 laws, 1 crossings, 0 from outside, source 4c9f5028d1b6 | pass |
+| g4 | a closed world: registers, fns and laws, and nothing glean did not print | g3 | glean.returns | 0 bits; every byte is a register's |  | ring: closed, 3 registers, 3 laws, 1 crossings, 0 from outside, source 462ac61d9a35 | pass |
 | g5 | a law that steps out of a closed world, and a world that is not what it says, are refused where they stand | g4 | glean.returns | nothing is printed for what is refused |  | 28 passes and 0 failures | pass |
 | g6 | a ring crossed to date 10^18 and back, with parcels held that are kept nowhere | g4 | glean.ladder, glean.rotor, glean.sight | 0 bits; 16,576 bytes at every date | the digest at date 10^18 and the rungs taken, on three builds | ring: 16576 bytes, date 10^18 in 24 rungs 7634eab1293c47ca, returned, one digest on three buildspass | pass |
 | g7 | a wire is lent: nothing before it is borrowed and nothing after. a part is brought to it, read, and undone, and the places it read have not moved | g4 | glean.returns, glean.strung, braid.reading | 0 bits; what was borrowed is empty again by the form of the borrowing, and the run is asked nothing of it | the digest of the places with the answer read, on three builds | braid: 131072 bytes, 4096 threads braided two ways, one place or two tell nothing, any one place of three tells all, 828017d3aaa86583, returned, one digest on t | pass |
@@ -49,3 +49,16 @@ a law is written once and forward. its way back is made from it. a closed world 
 | g9 | numbers the way a machine holds them: whole numbers carried around at the ends, and singles and doubles as their bits, with every word the one answer the standard names | g7 | glean.returns | 0 bits | 53 answers written down beforehand, on three builds | machine: 1081344 bytes, 53 answers written down beforehand, ac77e3484d1214e7, returned, one digest on three buildspass | pass |
 | g10 | a borrowing that is a braid, a reading and the braid's way back is strung: what it was lent is nothing again by its form, and its run is asked nothing. a borrowing of any other form is asked, out and back | g7 | glean.returns, glean.strung | 0 bits | what a run is asked: nothing of 4,096 strung borrowings, and 8,192 numbers of 4,096 that go back by a longer road | 5 of 5 theorems of src/glean/step.lean stand on allowed axioms; lent: 8192 numbers were asked for and 0 of them were wrong                                  pass | pass |
 | g11 | a nested world reaches a nest. a register written with one address and no extent has a place at every address. the cursor does not hold it, and a law reads and changes it as it does any other | g4 | glean.returns, glean.cursor, qbit.coordinates | 0 bits | a cursor of 16 bytes, 300,000 places and one a million million addresses away, out and back with zero halves kept, on three builds | 1 of 1 theorems of src/glean/step.lean stand on allowed axioms; nest: heap: a cursor of 16 bytes reached 300000 places of the nest, fa0ac3d7d7170f5b returned, one digest on three buildspass | pass |
+
+## its own language
+
+2 of 6 pass.
+
+| node | what it does | needs | stands on | erased at the boundary | measured | gate says | |
+|---|---|---|---|---|---|---|---|
+| g12 | a program is a glean file: worlds, laws and parts. it has no header and no main, and no line of lean | g4 | glean.returns | 0 bits |  | 0 files that have to be gone; (^\|\n)(import\|open\|def\|theorem\|example\|namespace\|end)\b is in 0 of 15 files | pass |
+| g13 | the toolchain is the kernel that proves a law and the c that carries it: no file of python, javascript or shell stands beside them | g12 | glean.returns | 0 bits |  | 0 files that have to be gone | pass |
+| g14 | a program is taken out and back on glean's own page and bank. its journey is written in glean, no host is written in c, and no world of it is open to c | g12 | glean.nest, glean.cursor | what crosses the page |  | 11 files that have to be gone: examples/braid.c, examples/cursor.c, examples/exact.c, examples/fall.c, examples/lent.c, examples/lives.c, examples/mach; (^\|\n)world \w+ where\b is in 3 of 10 files: examples/fall.glean, examples/lives.glean, examples/wave.glean; make -s machine did not say ^machine: [0-9]+ programs out and back on one page of 4096 bytes and one bank, each returned$ | open |
+| g15 | whoever writes in glean installs glean and nothing else: a program is checked and run with no lean and no c compiler beside it | g14 | glean.returns | 0 bits |  | make -s alone did not say ^alone: [0-9]+ programs checked and run with nothing on the path but glean$ (needs g14) | open |
+| g16 | process, retrieval and language are one stack: qbit, pbit and glean pin each other, and the laws of all three are glean files checked here | g12 | qbit.coordinates | 0 bits |  | make -s stack did not say ^stack: qbit [0-9a-f]{7}, pbit [0-9a-f]{7} and glean [0-9a-f]{7} pin each other, [0-9]+ glean files checked$ | open |
+| g17 | glean is written in glean | g15, g16 | glean.returns | 0 bits |  | make -s self did not say ^self: glean built by glean from [0-9]+ glean files, the same bytes twice$ (needs g15, g16) | open |

@@ -100,17 +100,6 @@
               "name": "entity.name.function.law.glean"
             }
           }
-        },
-        {
-          "match": "^\\s*(def|theorem|example)\\s+([A-Za-z_][A-Za-z0-9_.]*)",
-          "captures": {
-            "1": {
-              "name": "keyword.declaration.glean"
-            },
-            "2": {
-              "name": "entity.name.function.glean"
-            }
-          }
         }
       ]
     },
@@ -122,7 +111,7 @@
         },
         {
           "name": "keyword.other.glean",
-          "match": "\\b(world|closed|nested|registers|fns|tables|looks|law|part|of|is|all|makes|lent|struck|at|from|as|turn|trade|by|import|open|namespace|end)\\b"
+          "match": "\\b(world|closed|nested|registers|fns|tables|looks|law|part|of|is|all|makes|lent|struck|at|from|as|turn|trade|by)\\b"
         }
       ]
     },

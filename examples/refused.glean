@@ -1,6 +1,3 @@
-import glean.speak
-open glean
-
 /-! laws that would lose something. each is refused, and says why -/
 
 world small where

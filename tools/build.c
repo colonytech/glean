@@ -1,0 +1,158 @@
+// build: the toolchain, built beside the pinned upstream libraries. elan's defaults are left as they are.
+//
+// the model, the session and the language are checked by the upstream lean, and every theorem the lock asks for has to report
+// its axioms. the editor is made from the exact FileWorker source that lean 4.35.0 ships. then the c is compiled and linked
+// into one program, glean, which stands in a toolchain of its own under .build/toolchain.
+#include "tool.h"
+
+static char *root, *build, *lib, *c, *lean;
+static List allowed, seen;
+
+static void must(char *const argv[]) {
+    Ran r = run(argv, (How){0});
+    fputs(r.out, stdout); fputs(r.err, stderr); fflush(NULL);
+    if (r.code) die("%s came back with %d", argv[0], r.code);
+}
+static List words_of(const J *j) { List l = {0}; if (is(j, J_ARR)) for (size_t i = 0; i < j->len; i++) if (str(j->v[i])) push(&l, j->v[i]->s); return l; }
+static char *dotted(const char *name) { return replaced(name, "/", "."); }
+
+// one module checked by lean: its object beside the others, its c kept, and what it said returned
+static char *module(const char *from, const char *name) {
+    char *object = say("%s/%s.olean", lib, name), *slash = strrchr(object, '/'), *stem = dotted(name);
+    *slash = 0; mkdirs(object); *slash = '/';
+    Ran r = run(ARGV(lean, "-DwarningAsError=true", "-R", (char *)from, "-c", say("%s/%s.c", c, stem), "-o", object, say("%s/%s.lean", from, name)), (How){0});
+    fputs(r.err, stderr);
+    spit(say("%s/%s.log", build, stem), r.out, r.out_n);
+    if (r.code) die("%s", *r.out ? r.out : say("failed to compile %s", name));
+    return r.out;
+}
+// the names that reported their axioms in a log. a proof left open or an axiom the lock does not allow stops the build
+static void reports(const char *log) {
+    if (strstr(log, "sorryAx")) die("unfinished proof");
+    for (const char *p = log; (p = strstr(p, "depends on axioms:")); ) {
+        p += 18; while (isspace((unsigned char)*p)) p++;
+        if (*p != '[') continue;
+        const char *close = strchr(p, ']'); if (!close) continue;
+        char *list = keep(p + 1, (size_t)(close - p - 1));
+        for (char *t = strtok(copy_of(list), ","); t; t = strtok(NULL, ",")) { char *x = strip(t); if (*x && !has(&allowed, x)) die("%s", list); }
+    }
+    List l = lines(log);
+    for (size_t i = 0; i < l.n; i++) {
+        const char *s = l.v[i], *q; if (s[0] != '\'' || !(q = strchr(s + 1, '\'')) || q == s + 1) continue;
+        const char *rest = q + 1; if (!isspace((unsigned char)*rest)) continue;
+        while (isspace((unsigned char)*rest)) rest++;
+        if (!starts(rest, "depends on axioms") && !starts(rest, "does not depend on any axioms")) continue;
+        char *name = keep(s + 1, (size_t)(q - s - 1)); if (!has(&seen, name)) push(&seen, name);
+    }
+}
+
+// the editor: lean's own FileWorker, with the session bank put where its snapshots are made and reported
+static char *body;
+static void once(const char *a, const char *b) {
+    if (count(body, a) != 1) die("incompatible worker source: %s", a);
+    body = replaced(body, a, b);
+}
+static void worker(const char *prefix, const char *to) {
+    char *shell = slurp(say("%s/src/lean/Lean/Shell.lean", prefix), NULL);
+    body = slurp(say("%s/src/lean/Lean/Server/FileWorker.lean", prefix), NULL);
+    if (!body || !shell) die("the source of lean is not under %s", prefix);
+    once("module\n\nprelude", "import Lean\nimport history");
+    body = replaced(replaced(body, "public import ", "import "), "public section", "");
+    once("namespace Lean.Server.FileWorker", "namespace Lean.Server.FileWorker.GleanWorker");
+    once("end Lean.Server.FileWorker", "end Lean.Server.FileWorker.GleanWorker");
+    char *start = strstr(body, "  register_builtin_option server.reportDelayMs"), *end = start ? strstr(start, "  /--") : NULL;
+    if (!end) die("incompatible worker source: server.reportDelayMs");
+    body = say("%.*s%s", (int)(start - body), body, end);
+    once("server.reportDelayMs.get ctx.cmdlineOpts", "ctx.cmdlineOpts.get `server.reportDelayMs (if (← ctx.gleanBank.get).2.isSome then 0 else 200)");
+    once("  processor                :", "  gleanBank : Glean.Editor.Ready\n  processor                :");
+    once("    let processor ← Language.mkIncrementalProcessor processor",
+         "    let gleanBank ← IO.mkRef (({} : Glean.Editor.History), none)\n"
+         "    let traceHits := (← IO.getEnv \"GLEAN_TRACE\") == some \"1\"\n"
+         "    let processor ← Glean.Editor.processor gleanBank processor traceHits");
+    once("      processor\n      clientHasWidgets", "      processor\n      gleanBank\n      clientHasWidgets");
+    once("      -- callback at the end of reporting",
+         "      unless st.hasFatal do\n"
+         "        Glean.Editor.complete ctx.gleanBank doc.initSnap\n"
+         "      -- callback at the end of reporting");
+    char *from = strstr(shell, "def setConfigOption "), *till = from ? strstr(from, "/--\nProcess a command-line option") : NULL;
+    if (!till) die("incompatible worker source: setConfigOption");
+    Buf b = {0};
+    addf(&b, "%s\nnamespace Glean.Editor\nopen Lean\n%.*s\n", body, (int)(till - from), from);
+    add(&b, "def run (args : List String) : IO UInt32 := do\n"
+            "  let mut opts := ({} : Options)\n"
+            "  for arg in args do\n"
+            "    if let some flag := arg.dropPrefix? \"-D\" then\n"
+            "      opts ← setConfigOption opts flag.copy\n"
+            "  unsafe enableInitializersExecution\n"
+            "  Lean.Server.FileWorker.GleanWorker.workerMain opts\n"
+            "\n"
+            "end Glean.Editor\n");
+    spit(to, b.s, b.n);
+}
+
+int main(void) {
+    root = real(".");
+    char *text = slurp("architecture-lock.json", NULL); const char *why = "it is not here";
+    const J *lock = text ? json(text, &why) : NULL; if (!lock) die("architecture-lock.json: %s. run this from the root of glean", why);
+    const J *spec = at(lock, "lean_spec"), *law = at(lock, "law"), *state = at(law, "state");
+    if (!spec || !state) die("architecture-lock.json does not say lean_spec and law.state");
+    build = at_path(root, ".build"); lib = at_path(build, "lean"); c = at_path(build, "c");
+    char *out = at_path(build, "toolchain");
+    mkdirs(lib); mkdirs(c); mkdirs(at_path(out, "bin"));
+    char *prefix = real(asked(ARGV("lean", "--print-prefix"), NULL));
+    if (!strcmp(prefix, real(out))) die("select the upstream toolchain to bootstrap glean");
+    lean = at_path(prefix, "bin/lean"); char *leanc = at_path(prefix, "bin/leanc");
+    if (!strstr(asked(ARGV(lean, "--version"), NULL), "version 4.35.0,")) die("select leanprover/lean4:v4.35.0 for this checkout");
+    setenv("LEAN_PATH", lib, 1);
+    allowed = words_of(at(spec, "allowed_axioms"));
+
+    List files = words_of(at(spec, "required_files")); const char *proofs = str(at(spec, "root"));
+    for (size_t i = 0; i < files.n; i++) {
+        const char *name = strrchr(files.v[i], '/') ? strrchr(files.v[i], '/') + 1 : files.v[i], *dot = strrchr(name, '.');
+        reports(module(proofs, keep(name, dot ? (size_t)(dot - name) : strlen(name))));
+    }
+    reports(module("src", "history"));
+    // the language stands on qbit's arbitrary state, held here byte for byte at its commit
+    char *held = sha_file(str(at(state, "file")));
+    if (!held || strcmp(held, str(at(state, "sha256")))) die("%s is not the file of %s at %.7s", str(at(state, "file")), str(at(state, "from")), str(at(state, "commit")));
+    const char *parts[] = {"glean/step", "qbit/state", "glean/protocol", "glean/speak"};
+    for (int i = 0; i < 4; i++) reports(module("src", parts[i]));
+    List required = words_of(at(spec, "required_theorems")), more = words_of(at(law, "required_theorems")), missing = {0};
+    for (size_t i = 0; i < more.n; i++) push(&required, more.v[i]);
+    for (size_t i = 0; i < required.n; i++) if (!has(&seen, required.v[i]) && !has(&missing, required.v[i])) push(&missing, required.v[i]);
+    if (missing.n) { sort(&missing); die("missing axiom reports: %s", join(&missing, ", ")); }
+    List symbols = words_of(at(lock, "mandatory_generated_symbols")); char *model = slurp(at_path(c, "model.c"), NULL);
+    for (size_t i = 0; i < symbols.n; i++) if (!model || !strstr(model, symbols.v[i])) die("missing generated symbol: %s", symbols.v[i]);
+    printf("%zu axiom reports checked\n", seen.n); fflush(stdout);
+
+    worker(prefix, at_path(build, "worker.lean"));
+    module(build, "worker");
+    module("src", "glean");
+    const char *subs[] = {"include", "share", "src"};
+    for (int i = 0; i < 3; i++) relink(at_path(prefix, subs[i]), at_path(out, subs[i]));
+    // the language stands in the toolchain's own library. a law needs nothing but its import
+    if (is_link(at_path(out, "lib"))) unlink(at_path(out, "lib"));
+    mkdirs(at_path(out, "lib/lean/glean")); mkdirs(at_path(out, "lib/lean/qbit"));
+    List libs = listdir(at_path(prefix, "lib")), leans = listdir(at_path(prefix, "lib/lean")), bins = listdir(at_path(prefix, "bin"));
+    for (size_t i = 0; i < libs.n; i++) if (strcmp(libs.v[i], "lean")) relink(say("%s/lib/%s", prefix, libs.v[i]), say("%s/lib/%s", out, libs.v[i]));
+    for (size_t i = 0; i < leans.n; i++) relink(say("%s/lib/lean/%s", prefix, leans.v[i]), say("%s/lib/lean/%s", out, leans.v[i]));
+    for (int i = 0; i < 4; i++) copy_file(say("%s/%s.olean", lib, parts[i]), say("%s/lib/lean/%s.olean", out, parts[i]));
+    for (size_t i = 0; i < bins.n; i++) {
+        if (!strcmp(bins.v[i], "lean") || !strcmp(bins.v[i], "glean")) continue;
+        char *from = say("%s/bin/%s", prefix, bins.v[i]), *to = say("%s/bin/%s", out, bins.v[i]);
+        if (strcmp(bins.v[i], "lake")) relink(from, to); else { if (is_link(to)) unlink(to); copy_file(from, to); }
+    }
+    must(ARGV(leanc, "-O2", "-Dmain=glean_main", "-c", at_path(c, "glean.c"), "-o", at_path(build, "glean.o")));
+    must(ARGV(getenv("CC") ? getenv("CC") : "cc", "-O2", "-c", "src/main.c", "-o", at_path(build, "main.o")));
+#ifdef __APPLE__
+    const char *here = "@executable_path";
+#else
+    const char *here = "$ORIGIN";
+#endif
+    must(ARGV(leanc, "-leanshared", "-O2", "src/prefix.c", at_path(build, "main.o"), at_path(build, "glean.o"),
+              at_path(c, "worker.c"), at_path(c, "history.c"), at_path(c, "model.c"), at_path(c, "cavity_core.c"), at_path(c, "jolt_spec.c"), at_path(c, "intent_header.c"),
+              say("-Wl,-rpath,%s/../lib", here), say("-Wl,-rpath,%s/../lib/lean", here), "-o", at_path(out, "bin/glean")));
+    relink("glean", at_path(out, "bin/lean"));
+    must(ARGV(at_path(out, "bin/glean"), "--glean-version"));
+    return 0;
+}

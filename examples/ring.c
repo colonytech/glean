@@ -1,4 +1,4 @@
-/* ring.c: the ring of ring.lean, walked and crossed.
+/* ring.c: the ring of ring.glean, walked and crossed.
  *
  * a hundred thousand and three dates are walked one at a time, and then crossed on the ladder: the same bytes. three of them
  * walked back are the hundred thousand, crossed. sixteen parcels are held by an observer, eight of them among the 4,096 that

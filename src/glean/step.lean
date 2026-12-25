@@ -221,6 +221,8 @@ def Decl.sees (D : Decl) (a : String) : List String := match (D.reg a).clock wit
 
 A cursor has one place for a scalar or two for the children of a split.
 Only the cursor passes the boundary. Its size counts the declared registers.
+A register written with one address and no extent is of the nest: it has a
+place at every address. The cursor reaches it and does not hold it.
 The generated C checks the actual layout against the same count.
 -/
 abbrev Layout := List (Reg × List String)
@@ -237,22 +239,28 @@ def cursorField (field : Reg × List String) : Bool :=
   field.1.index.length == 1 && field.1.octets != 0 &&
     (field.2 == ["1"] || field.2 == ["2"])
 
+/-- a register of the nest: one address, a machine word, and no extent -/
+def nestField (field : Reg × List String) : Bool :=
+  field.1.index.length == 1 && field.1.octets != 0 && field.2 == []
+
 def cursorBytes (fields : Layout) : Nat :=
-  (fields.map fun (r, sizes) => r.octets * (if sizes == ["2"] then 2 else 1)).sum
+  ((fields.filter cursorField).map fun (r, sizes) => r.octets * (if sizes == ["2"] then 2 else 1)).sum
 
 def cursorFits (fields : Layout) : Bool :=
-  !fields.isEmpty && fields.all cursorField && decide (cursorBytes fields ≤ 4096)
+  fields.any cursorField && fields.all (fun f => cursorField f || nestField f) && decide (cursorBytes fields ≤ 4096)
 
-/-- An accepted cursor fits the boundary. Every register is a scalar or a child pair. -/
+/-- An accepted cursor fits the boundary. Every register is a scalar, a child pair, or of the nest. -/
 theorem cursor_bound (fields : Layout) (ok : cursorFits fields = true) :
     cursorBytes fields ≤ 4096 ∧
-    ∀ f ∈ fields, f.1.index.length = 1 ∧ (f.2 = ["1"] ∨ f.2 = ["2"]) := by
+    ∀ f ∈ fields, f.1.index.length = 1 ∧ (f.2 = ["1"] ∨ f.2 = ["2"] ∨ f.2 = []) := by
   simp only [cursorFits, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
   refine ⟨ok.2, ?_⟩
   intro f mem
   have h := ok.1.2 f mem
-  simp only [cursorField, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
-  exact ⟨h.1.1, h.2⟩
+  simp only [cursorField, nestField, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
+  rcases h with h | h
+  · exact ⟨h.1.1, by rcases h.2 with e | e <;> simp [e]⟩
+  · exact ⟨h.1.1, by simp [h.2]⟩
 
 /-! ### what may be done -/
 

@@ -1,4 +1,4 @@
-"""Pygments lexer for the glean 0.8.0 reversible law language."""
+"""Pygments lexer for the glean 0.9.0 reversible law language."""
 from pygments.lexer import RegexLexer, words
 from pygments.token import Comment, Keyword, Name, Number, Operator, Punctuation, String, Text
 

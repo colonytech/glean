@@ -24,11 +24,42 @@ law cross() of cursor {
 def main : IO Unit := speak "" cursor [cross.c]
 ```
 
-the declaration closes the world. each register has one index, a literal extent of 1 or 2 and a fixed machine type. all fields together must fit in 4,096 bytes. the [kernel theorem](../src/glean/step.lean) is `glean.cursor_bound`. the compiler checks the declaration and the emitted c checks its layout again. `glean --seal examples/cursor.lean` reports `nested`, `closed` and `cursor_bytes`. this cursor occupies 24 bytes.
+the declaration closes the world. each register of the cursor has one index, a literal extent of 1 or 2 and a fixed machine type. all fields together must fit in 4,096 bytes. the [kernel theorem](../src/glean/step.lean) is `glean.cursor_bound`. the compiler checks the declaration and the emitted c checks its layout again. `glean --seal examples/cursor.lean` reports `nested`, `closed` and `cursor_bytes`. this cursor occupies 24 bytes.
 
 a scalar carries a root, a position or a value. a pair carries the children of a split. keep the descendants in the inner representation. [the rejected declarations](../examples/refused_worlds.lean) show how the compiler diagnoses an amplitude vector, a matrix, a variable extent or a reference outside the world. `make laws` checks the examples in both directions.
 
 we measure the cursor here. the program that owns the branches accounts for the branches, the arithmetic and the requested output. [qbit](https://git.colony.technology/qbit/src/branch/main/nested) gives the complete c path from the declaration to the return.
+
+### the nest
+
+a register written with one address and no extent is of the nest. it has a place at every address of sixty-four bits. the cursor reaches it and does not hold it, so the world stays the size of its cursor however far its nest goes.
+
+```lean
+world heap nested where
+  registers
+    count[k < 1] : u64
+    sum[k < 1] : i64
+    x[v] : i64
+    far[v] : i32
+
+law lay(value) of heap {
+  x[count[0]] += value
+  count[0] += 1
+}
+
+law shift(step) of heap {
+  each v < count[0] { x[v] += step }
+  each v < count[0] { sum[0] += x[v] }
+}
+```
+
+a law reads and changes a register of the nest as it does any other, and `returns` stands for it as it does for any other: the kernel's world already has a place at every index. where a place is, is a number like any other, so a law can follow one register into another. `glean.cursor_bound` counts the cursor alone, and `glean --seal` lists the registers of the nest under `nest`.
+
+a register of the nest is known by its name. worlds that reach the same nest and write a register of the same name reach the same register, so a world writes only the registers its own laws are about.
+
+glean prints two calls where a law reaches the nest, and [nest.h](../src/glean/nest.h) says them. it lays the nest as qbit lays any state: a pair of halves at every depth. a half that is nothing is kept nowhere, and equal halves are kept once. `glean_nest_settle` says the root, the same number for the same nest whatever was done to reach it.
+
+[`examples/nest.lean`](../examples/nest.lean) measures it: a cursor of 16 bytes reaches 300,000 places and one a million million addresses away. out and back the cursor is its first 16 bytes, the root is 0 and no half is kept.
 
 ## indexed worlds
 

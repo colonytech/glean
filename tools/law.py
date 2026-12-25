@@ -151,12 +151,16 @@ for law in all_laws:
         told(False, f'{law.stem}: seal failed ({seal_err[:80]})')
         continue
     if is_nested_decl:
-        regs = seal.get('registers', [])
-        direct = bool(regs) and all(r.get('laid') in (['1'], ['2']) and re.search(r'\d+', str(r.get('type', ''))) for r in regs)
+        nest = seal.get('nest', [])
+        regs = [r for r in seal.get('registers', []) if r.get('name') not in nest]
+        reached = [r for r in seal.get('registers', []) if r.get('name') in nest]
+        direct = (bool(regs) and all(r.get('laid') in (['1'], ['2']) and re.search(r'\d+', str(r.get('type', ''))) for r in regs)
+                  and all(r.get('laid') == [] and re.search(r'\d+', str(r.get('type', ''))) for r in reached))
         size = sum(int(re.search(r'\d+', r['type'])[0]) // 8 * int(r['laid'][0])
                    for r in regs) if direct else 0
         told(seal.get('closed') is True and seal.get('nested') is True and seal.get('foreign') == []
-             and 0 < size <= 4096 and seal.get('cursor_bytes') == size, f'{law.stem}: nested cursor, {size} bytes')
+             and 0 < size <= 4096 and seal.get('cursor_bytes') == size,
+             f'{law.stem}: nested cursor, {size} bytes' + (f', and {len(reached)} registers of the nest that it reaches' if reached else ''))
     if is_closed_decl or seal.get('closed'):
         told(seal.get('closed') is True and seal['foreign'] == [] and len(seal['registers']) > 0 and len(seal['laws']) > 0,
              f"{law.stem}: closed, {len(seal['registers'])} registers, {len(seal['laws'])} laws, nothing in it that glean did not print")

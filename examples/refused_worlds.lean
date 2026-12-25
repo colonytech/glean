@@ -62,6 +62,11 @@ world remote nested where
   registers
     root[k < 1] : u64 is "other->root[$k]"
 
+-- adrift needs a closed cursor of 1 to 4096 bytes with one or two places per register, and one address for a register of the nest
+world adrift nested where
+  registers
+    x[v] : i64
+
 -- outside is closed: it has no tables and no looks
 world outside nested where
   registers

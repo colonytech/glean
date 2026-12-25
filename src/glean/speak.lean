@@ -44,6 +44,15 @@ deriving Repr, Inhabited
 def Place.decl (p : Place) : Decl := p.regs.map (·.1)
 /-- a wire: it is nothing before it is borrowed and nothing after, so it is laid where it is borrowed and nowhere else -/
 def Place.lent (p : Place) : List String := (p.regs.filter fun (r, n) => n = [] && r.place == r.name ++ String.join (r.index.map (s!"[${·}]"))).map (·.1.name)
+/-- the registers of the nest, in the order they are written: one address each and no extent. the cursor reaches them and does not hold them -/
+def Place.nests (p : Place) : List String := if p.nested then (p.regs.filter (·.2 == [])).map (·.1.name) else []
+/-- the number a register of the nest is known by: its name, folded. a register of that name is the same register in every world that reaches the same nest -/
+def nestName (s : String) : Nat := s.foldl (fun h c => ((h ^^^ c.toNat) * 1099511628211) % 18446744073709551616) 14695981039346656037
+/-- how a register is read: where it is laid, or through the cursor where it is of the nest -/
+def Place.read (p : Place) (r : Reg) : String :=
+  match p.nests.contains r.name, r.index with
+  | true, [x] => s!"(({r.type})glean_nest_get(w, UINT64_C({nestName r.name}), (uint64_t)(${x})))"
+  | _, _ => r.place
 def Place.look (p : Place) (f : String) : Look := (p.looks.find? (·.name == f)).getD ⟨f, [], f ++ "?", [], []⟩
 def St.with (p : Place) (f : String) (args : List Ex) (s : St) : St := .given f args (p.look f).reads (p.look f).makes s
 
@@ -77,7 +86,7 @@ def saying (p : Place) (f : String) (i : List String) : String :=
 mutual
 def Ex.c (p : Place) (n : Said) : Ex → String
   | .num k => if k < 0 then s!"({k})" else if k < 2147483648 then toString k else s!"INT64_C({k})"
-  | .var x => (n.lookup x).getD x | .at a i => let r := p.decl.reg a; fill r.place r.index (cs p n i) | .seen f i => saying p f (cs p n i)
+  | .var x => (n.lookup x).getD x | .at a i => let r := p.decl.reg a; fill (p.read r) r.index (cs p n i) | .seen f i => saying p f (cs p n i)
 def cs (p : Place) (n : Said) : List Ex → List String
   | [] => [] | e :: l => e.c p n :: cs p n l
 end
@@ -335,13 +344,13 @@ def Place.asks (p : Place) (s : St) : List String :=
 /-- why a world is not what it says it is -/
 def Place.wrong (p : Place) : Option String :=
   if p.nested && (!p.closed || !cursorFits p.regs) then
-    some s!"{p.name} needs a closed cursor of 1 to 4096 bytes with one or two places per register"
+    some s!"{p.name} needs a closed cursor of 1 to 4096 bytes with one or two places per register, and one address for a register of the nest"
   else match p.fns.find? (·.body.reads ≠ []) with
   | some f => some s!"{f.name} reads a register. a fn is worked out from numbers alone"
   | none =>
     if !p.closed then none
     else if !p.tables.isEmpty || !p.looks.isEmpty then some s!"{p.name} is closed: it has no tables and no looks. what a look found is a law, done and undone"
-    else match p.regs.find? (fun (r, n) => n = [] && !p.lent.contains r.name) with
+    else match p.regs.find? (fun (r, n) => n = [] && !p.lent.contains r.name && !p.nests.contains r.name) with
       | some (r, _) => some s!"{p.name} is closed: {r.name} is laid here, with how many of it there are, or it is lent"
       | none => (((callss (p.fns.map (·.body))).filter (!written p ·)).head?).map fun f => s!"{p.name} is closed, and {f} is not written in glean. say it under fns"
 mutual
@@ -504,15 +513,17 @@ elab_rules : command
           | `(gty| $_t:ident) => pure true
           | _ => pure false) do
           throwErrorAt w s!"{a.getId} needs a fixed machine type in a nested cursor"
-      let mut names : Array (TSyntax `term) := #[]; let mut sizes : Array (TSyntax `term) := #[]; let mut plain := ""
+      let mut names : Array (TSyntax `term) := #[]; let mut sizes : Array (TSyntax `term) := #[]; let mut plain := ""; let mut ofNest := false; let mut one := ""
       for i in is.getElems do
         let `(gsize| $x:ident $[< $n:gex]?) := i | throwErrorAt i "a place is a name, or a name and how many there are"
         if nw.isSome then
           let why := s!"{a.getId} needs the literal extent 1 or 2 in a nested cursor"
-          let some extent := n | throwErrorAt w why
-          let `(gex| $size:num) := extent | throwErrorAt w why
-          unless size.getNat == 1 || size.getNat == 2 do throwErrorAt w why
-        names := names.push (str x); plain := plain ++ s!"[${x.getId}]"
+          match n with
+          | none => ofNest := true
+          | some extent =>
+            let `(gex| $size:num) := extent | throwErrorAt w why
+            unless size.getNat == 1 || size.getNat == 2 do throwErrorAt w why
+        names := names.push (str x); plain := plain ++ s!"[${x.getId}]"; one := s!"${x.getId}"
         if let some n := n then sizes := sizes.push (← `(Ex.c ⟨"", [], [], [], [], false, false⟩ [] (ex! $n)))
       let (ring, type) ← match ty with
         | `(gty| $t:ident) => match machine (toString t.getId) with
@@ -530,7 +541,9 @@ elab_rules : command
           | _ => throwErrorAt c "a stamp is written  struck at CLOCK from NUMBER"
         | none => `(none)
       if ln.isSome && (pl.isSome || sizes.size > 0 || names.size != 1) then throwErrorAt w s!"{a.getId} is lent: it is written  name[k] : numbers lent  and is laid where it is borrowed"
-      let place : TSyntax `term := match pl with | some p => ⟨p.raw⟩ | none => quote ((if ln.isSome then s!"{a.getId}" else s!"w->{a.getId}") ++ plain)
+      let place : TSyntax `term := match pl with
+        | some p => ⟨p.raw⟩
+        | none => if ofNest then quote s!"(*glean_nest_put(w, UINT64_C({nestName (toString a.getId)}), (uint64_t)({one})))" else quote ((if ln.isSome then s!"{a.getId}" else s!"w->{a.getId}") ++ plain)
       let own : TSyntax `term ← if pl.isSome || ln.isSome then `([]) else `([$sizes,*])
       regs := regs.push (← `((Reg.mk $(str a) $ring [$names,*] $clock $(quote type) $place, $own)))
     let mut tabs : Array (TSyntax `term) := #[]
@@ -569,11 +582,11 @@ def jlist (l : List String) : String := "[" ++ ", ".intercalate l ++ "]"
 everything it takes from c that glean did not print. in a closed world that last list is empty, and it could not be otherwise -/
 def Place.seal (p : Place) (above : String) (laws : List Law) : String :=
   let regs := p.regs.map fun (r, n) => s!"\{\"name\": {jstr r.name}, \"type\": {jstr r.type}, \"from\": {r.ring.lo}, \"numbers\": {r.ring.m}, \"laid\": {jlist (n.map jstr)}}"
-  let foreign := (if above == "" then [] else [above]) ++ (p.regs.filter fun (r, n) => n = [] && !p.lent.contains r.name).map (·.1.place) ++ p.tables.map (·.place) ++ p.looks.map (·.call)
+  let foreign := (if above == "" then [] else [above]) ++ (p.regs.filter fun (r, n) => n = [] && !p.lent.contains r.name && !p.nests.contains r.name).map (·.1.place) ++ p.tables.map (·.place) ++ p.looks.map (·.call)
     ++ laws.filterMap (fun l => if l.named then none else some l.args) ++ ((laws.map fun l => p.asks l.step).flatten).eraseDups
   let said := laws.map fun l => s!"\{\"name\": {jstr l.name}, \"given\": {jstr l.args}, \"rungs\": {l.step.rungs}, \"borrows\": {l.step.lends.length}, \"strung\": {(l.step.lends.filter fun (a, s) => s.strung p.decl a && s.back.strung p.decl a).length}, \"asks\": {jlist ((p.asks l.step).map jstr)}}"
-  let layout := if p.nested then s!" \"nested\": true, \"cursor_bytes\": {cursorBytes p.regs}," else ""
-  s!"\{\"glean\": \"0.8.0\", \"world\": {jstr p.name}, \"closed\": {p.closed},{layout} \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
+  let layout := if p.nested then s!" \"nested\": true, \"cursor_bytes\": {cursorBytes p.regs}, \"nest\": {jlist (p.nests.map jstr)}," else ""
+  s!"\{\"glean\": \"0.9.0\", \"world\": {jstr p.name}, \"closed\": {p.closed},{layout} \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
 /-- a whole file of c: what stands above it, the memory, and the laws. asked for its seal, it says what it is instead -/
 def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
   if p.nested then
@@ -586,7 +599,8 @@ def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
   if (← IO.getEnv "GLEAN_SEAL").isSome then IO.println (p.seal above laws)
   else
     let bound := if p.nested then s!"_Static_assert(sizeof({p.name}) <= 4096, \"nested cursor exceeds 4096 bytes\");\n" else ""
-    IO.print (head ++ above ++ p.print ++ bound ++ String.join (laws.map Law.print))
+    let nest := if p.nests.isEmpty then "" else "/* a register of the nest has a place at every address. it is known by its name, the cursor reaches it through these two, and whoever holds the nest says them */\n#include <stdint.h>\nuint64_t glean_nest_get(const void *cursor, uint64_t name, uint64_t at);\nuint64_t *glean_nest_put(void *cursor, uint64_t name, uint64_t at);\n"
+    IO.print (nest ++ head ++ above ++ p.print ++ bound ++ String.join (laws.map Law.print))
 
 open Lean Elab Command Term Meta in
 /-- a law under its name: the step, why it is refused if it is, and otherwise its theorems and its c -/

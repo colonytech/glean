@@ -1,5 +1,5 @@
 /**
- * Tree-sitter starter grammar for glean 0.8.0.
+ * Tree-sitter starter grammar for glean 0.9.0.
  * Mirrors the exact surface syntax declared in src/glean/speak.lean.
  */
 module.exports = grammar({

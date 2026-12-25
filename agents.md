@@ -1,6 +1,6 @@
 # glean
 
-start with the laws of return and nesting in `src/glean/step.lean` and `src/glean/protocol.lean`. a nested program declares its cursor with `world name nested where`. keep `glean.cursor_bound`, the compiler and the emitted c assertion in agreement. check the accepted and refused worlds with `make laws`. report the size of the cursor separately from the state it selects. follow [qbit](https://github.com/colonytech/qbit) for a complete execution.
+start with the laws of return and nesting in `src/glean/step.lean` and `src/glean/protocol.lean`. a nested program declares its cursor with `world name nested where`. keep `glean.cursor_bound`, the compiler and the emitted c assertion in agreement. check the accepted and refused worlds with `make laws`. report the size of the cursor separately from the state it selects. follow [qbit](https://git.colony.technology/qbit) for a complete execution.
 
 read the model in `proofs/lean/model.lean` and the contract in `architecture-lock.json`. change the model first. compile the functions in that model into the executable. keep the cursor and the proof snapshots in the same process. preserve the original toolchain's kernel checks, error messages, command line and file formats.
 

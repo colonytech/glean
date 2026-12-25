@@ -1,0 +1,19 @@
+import glean.speak
+open glean
+
+/-! three ordered places braided with a kernel-decided strung borrowing. -/
+world braid closed where
+  registers
+    r[k < 4096] : u64
+    s[k < 4096] : u64
+    z[k < 4096] : u64
+    said[k < 4096] : u64
+    t[k] : u64 lent
+
+law onto_z() of braid { each k < 4096 { z[k] ^= r[k]  z[k] ^= s[k] } }
+law onto_r() of braid { each k < 4096 { r[k] ^= s[k]  r[k] ^= z[k] } }
+law onto_s() of braid { each k < 4096 { s[k] ^= r[k]  s[k] ^= z[k] } }
+part brings of braid { t[0] ^= r[k]  t[0] ^= s[k]  t[0] ^= z[k] }
+law reads() of braid { each k < 4096 { borrow t[1] { do brings  said[k] ^= t[0]  undo brings } } }
+
+def main : IO Unit := speak "" braid [onto_z.c, onto_r.c, onto_s.c, reads.c]

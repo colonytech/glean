@@ -1,0 +1,41 @@
+==================
+Nested cursor world
+==================
+
+import glean.speak
+open glean
+
+world cursor nested where
+  registers
+    root[k < 1] : u64
+    child[k < 2] : u64
+
+law cross() of cursor {
+  root[0] ^= child[1]
+  child[0] <-> child[1]
+}
+
+def main : IO Unit := speak "" cursor [cross.c]
+
+---
+
+(source_file
+  (import_decl (module_path (identifier) (identifier)))
+  (open_decl (module_path (identifier)))
+  (world_decl
+    name: (identifier)
+    (register_decl
+      name: (identifier)
+      (index_bound (identifier) (expression (number)))
+      type: (register_type (machine_type)))
+    (register_decl
+      name: (identifier)
+      (index_bound (identifier) (expression (number)))
+      type: (register_type (machine_type))))
+  (law_decl
+    name: (identifier)
+    world: (identifier)
+    body: (block
+      (statement (update_stmt (place (identifier) (expression (number))) (expression (place (identifier) (expression (number))))))
+      (statement (swap_stmt (place (identifier) (expression (number))) (place (identifier) (expression (number)))))))
+  (main_decl (string) (identifier) (module_path (identifier) (identifier))))

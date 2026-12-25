@@ -28,7 +28,7 @@ the declaration closes the world. each register has one index, a literal extent 
 
 a scalar carries a root, a position or a value. a pair carries the children of a split. keep the descendants in the inner representation. [the rejected declarations](../examples/refused_worlds.lean) show how the compiler diagnoses an amplitude vector, a matrix, a variable extent or a reference outside the world. `make laws` checks the examples in both directions.
 
-we measure the cursor here. the program that owns the branches accounts for the branches, the arithmetic and the requested output. [qbit](https://github.com/colonytech/qbit/tree/main/nested) gives the complete c path from the declaration to the return.
+we measure the cursor here. the program that owns the branches accounts for the branches, the arithmetic and the requested output. [qbit](https://git.colony.technology/qbit/src/branch/main/nested) gives the complete c path from the declaration to the return.
 
 ## indexed worlds
 

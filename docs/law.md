@@ -4,7 +4,38 @@ a law says how a world changes from one date to the next. in softspace the way b
 
 ## the file
 
-a program is a `.glean` file. it holds worlds, laws and parts, and nothing else. it has no header and no main: `glean` reads it as it stands, with nothing beside it but glean, and what it prints is every law of the file in the order they are written. a step that is only done and undone inside a law is a part.
+a program is a `.glean` file. it holds worlds, laws, parts and journeys, and nothing else. it has no header and no main: `glean` reads it as it stands, with nothing beside it but glean. a step that is only done and undone inside a law is a part, and a journey is the laws of the file done one after another. `glean FILE.glean` checks a file, `glean --run FILE.glean` goes on its journeys, and what `glean --law FILE.glean` prints is every law of the file in the order they are written.
+
+## a journey
+
+```glean
+journey rang {
+  plucked()
+  20000 times { passes() }
+}
+```
+
+a journey is written forward, as a law is, and no way back is written for it. it does a law, `name(numbers)`, or a law's way back, `back name(numbers)`. it does the same things a number of times, `20000 times { … }`, or counted, `each k < 300000 { lay(k * 7) }`. a number it gives is worked out from numbers and counters alone, so whatever a journey moves is moved by a law. a `round { … }` has to leave everything where it found it. that is how a journey says that two roads come to one place, or that a law which looks for something wrong finds nothing.
+
+`glean --run` goes on a journey with the machine inside glean. every world of the file is laid as its registers say, and every one begins as nothing. an instruction is a law, the way it is done and up to seven numbers. the instructions come in through one bank of pbit and one page of qbit, fifteen to the page's window: 4,096 bytes, whatever the journey. each is done on the worlds and on the nest, and after each the machine's own cursor steps. the cursor is a glean program too ([`src/machine.glean`](../src/machine.glean)). its root is what every world and the nest come to, its clock is how many instructions were done, and what it has seen is every root in its turn. then the journey is read from its end. every instruction is undone, last first, and the root, the clock, what was seen, the page, the bank, every world and the nest are nothing again. the machine says so in one line:
+
+```
+rang: 20001 instructions, seen 11f9c6f71a90d109, returned
+```
+
+the machine makes no way back of its own. it is handed each law with the way back the kernel made of it ([`src/machine.c`](../src/machine.c)), and it does a step as the printed c does it, number for number. `glean --whole FILE.glean` says all of a file as one program in c, journeys and all. that program goes on them the plain way and says the same line, so the two are held against each other: `glean --laws` builds it three ways for every program of a folder.
+
+## alone
+
+whoever writes in glean needs glean and nothing else. `make alone` makes the whole of glean under `.build/glean` in real files and no links, moves it to another place, and has it check and run every program of the examples there with an empty environment: no path, no home, no lean and no c compiler to be found ([`tools/alone.c`](../tools/alone.c)).
+
+## numbers
+
+a register holds eight, sixteen, thirty-two or sixty-four bits, counted with a sign or without one (`i8` to `u64`), or it goes round in numbers of its own (`0 ..< 100`). read, it is a number of thirty-two bits where it holds no more and of sixty-four where it does, with its sign or without. a number written down is thirty-two bits with a sign where it fits them, and sixty-four where it does not. what a law or a fn is given is sixty-four bits with a sign, and so is what a fn is worth. the name of an `each` is thirty-two.
+
+when two numbers meet in `+ - * / % & | ^`, or are compared, both are first made the same: the wider of the two, and without a sign where either of that width is without one. a sum, a difference and a product go round in that width. a number moved by `<<` or `>>` keeps its own kind, a count past its width goes round the width, and `>>` brings the sign down with a number that has one. `&&`, `||`, `!` and the comparisons say 1 or 0. a number divided by nothing stops the machine, in words.
+
+these are the rules the printed c follows, said by glean itself. [`examples/kinds.glean`](../examples/kinds.glean) has every kind meet every other, fifty ways on 1,024 numbers each, and the machine and three builds of the printed c say the same line of it.
 
 ## nested worlds
 
@@ -23,7 +54,7 @@ law cross() of cursor {
 }
 ```
 
-the declaration closes the world. each register of the cursor has one index, a literal extent of 1 or 2 and a fixed machine type. all fields together must fit in 4,096 bytes. the [kernel theorem](../src/glean/step.lean) is `glean.cursor_bound`. the compiler checks the declaration and the emitted c checks its layout again. `glean --seal examples/cursor.glean` reports `nested`, `closed` and `cursor_bytes`. this cursor occupies 24 bytes.
+the declaration closes the world. each register of the cursor has one index, a literal extent of 1 or 2 and a fixed machine type. all fields together must fit in 4,096 bytes. the [kernel theorem](../src/glean/step.lean) is `glean.cursor_bound`. the compiler checks the declaration and the emitted c checks its layout again. `glean --seal examples/cursor.glean` reports `nested`, `closed` and `cursor_bytes`. this cursor occupies 32 bytes.
 
 a scalar carries a root, a position or a value. a pair carries the children of a split. keep the descendants in the inner representation. [the rejected declarations](../examples/refused_worlds.glean) show how the compiler diagnoses an amplitude vector, a matrix, a variable extent or a reference outside the world. `make laws` checks the examples in both directions.
 
@@ -63,18 +94,19 @@ glean prints two calls where a law reaches the nest, and [nest.h](../src/glean/n
 ## indexed worlds
 
 ```glean
-world wave where
+world wave closed where
   registers
     height[i < 1024] : i32
     pace[i < 1024]   : i32
 
-law date of wave "wave *w" {
+law plucked() of wave { height[512] += 1 << 20 }
+law passes() of wave {
   each i < 1022 { pace[i + 1] += (height[i] - 2 * height[i + 1] + height[i + 2]) >> 2 }
   each i < 1024 { height[i] += pace[i] }
 }
 ```
 
-`glean --law wave.glean` checks it and prints c: a type `wave` whose every byte is a register's, `date` and `date_back`. there is nothing else to write.
+with the journey above, `glean --run wave.glean` takes it 20,000 dates out and back. `glean --law wave.glean` checks it and prints c: a type `wave` whose every byte is a register's, `passes` and `passes_back`. there is nothing else to write.
 
 ## why it can be done at all
 
@@ -124,7 +156,7 @@ borrow cut[1] {
 **a life.** friction makes heat, and heat takes room. a law that rubs for ever in one place would need a register without end. `undo` gives the room back: live it, keep what came of it, and undo the living.
 
 ```lean
-law thrown of lives "lives *w, int32_t n" {
+law thrown(n) of lives {
   each i < 64 { v[i] += pace(i, n) }
   do flight                          -- 200 dates with friction in every one
   each i < 64 { far[i] += x[i] }     -- what came of it
@@ -153,7 +185,7 @@ law turns(j) of ring { each i < 4096 { th[i] += rung(i, j) } }
 law looks(j) of ring { each k < 16 { held[k] += rung(who[k], j) } }
 ```
 
-a closed world has no tables, no looks and no place in memory that somebody else laid, and a law of it calls nothing that glean did not print. each of these is refused where it stands, in words: `examples/refused.glean` and `examples/refused_worlds.glean` keep one of each.
+a closed world has no tables, no looks and no place in memory that somebody else laid, and a law of it calls nothing that glean did not print. the machine inside glean runs closed worlds, and a journey is of closed worlds. an open world is for a law that is carried into a program written in c: its tables and its looks are that program's. each of these is refused where it stands, in words: `examples/refused.glean` and `examples/refused_worlds.glean` keep one of each.
 
 `glean --seal ring.glean` says what the world is made of: its registers and how they are laid, its fns, its laws, and a list of everything it takes from outside. for a closed world that list is empty, and there is no way of writing the world that makes it otherwise.
 
@@ -179,9 +211,9 @@ law reads() of braid { each k < 4096 { borrow t[1] { do brings  said[k] ^= t[0] 
 
 `examples/braid.glean` braids 4,096 threads one of two ways. on every thread any one place holds thirty-two ones and any two places show each of their four pairs sixteen times, whichever way it was braided. brought to any one place, that place reads the way on all sixty-four strands, and the way back returns the bytes. read on a borrowed wire, the three places have not moved. a wire used while it is not borrowed, or past what was borrowed, is refused where it stands.
 
-a borrowing written this way is strung: a braid, a reading that writes nothing the braid reads or writes and leaves the wire alone, and the braid's way back. glean sees that in the form of the step (`St.strung`), and one theorem says the wire is nothing again on every world that fits (`strung_nothing`). so a strung borrowing asks nothing of its run, out or back. a borrowing of any other form is asked. `examples/lent.glean` takes one reading both ways: 4,096 strung borrowings are asked nothing, and 4,096 that give the wire back by a longer road are asked 8,192 numbers, none of them wrong. the seal of a world says of each law how many borrowings it has and how many of them are strung.
+a borrowing written this way is strung: a braid, a reading that writes nothing the braid reads or writes and leaves the wire alone, and the braid's way back. glean sees that in the form of the step (`St.strung`), and one theorem says the wire is nothing again on every world that fits (`strung_nothing`). so a strung borrowing asks nothing of its run, out or back. a borrowing of any other form is asked. `examples/lent.glean` takes one reading both ways: the strung borrowings are asked nothing, and the 4,096 that give the wire back by a longer road are asked a number each time one is done or undone, 16,384 on its journey out and back, none of them wrong. the seal of a world says of each law how many borrowings it has and how many of them are strung.
 
-numbers with thirty-two bits after the point have six words of their own, printed by glean: `mulq`, `divq`, `sqrtq`, `log2q`, `hypq` and `rootq`. a product and a quotient are worked out on twice the width, a root is the largest number whose square is not more, and a logarithm is found a bit at a time. the long side of a corner and the root of a product keep their squares whole on twice the width, so small numbers lose nothing. the machine is never asked to round. `examples/exact.glean` holds 4,096 of each against the same sums done on twice the width.
+numbers with thirty-two bits after the point have six words of their own, printed by glean: `mulq`, `divq`, `sqrtq`, `log2q`, `hypq` and `rootq`. a product and a quotient are worked out on twice the width, a root is the largest number whose square is not more, and a logarithm is found a bit at a time. the long side of a corner and the root of a product keep their squares whole on twice the width, so small numbers lose nothing. the machine is never asked to round. `make words` holds 4,096 of each against the same sums done on twice the width ([`tools/words.c`](../tools/words.c)), and `examples/exact.glean` reads all six on a wire.
 
 numbers the way a machine holds them have their words too, thirty of them: `addf`, `subf`, `mulf`, `divf`, `remf`, `cmpf` and `fmaf` for a single, the same seven ending in `d` for a double, `sqrtd`, and ten that make one kind from another: `ftod`, `dtof`, `itof`, `ltof`, `itod`, `ltod`, `ftoi`, `ftol`, `dtoi` and `dtol`. a single is its thirty-two bits with the sign carried up and a double is its sixty-four. each word gives the one answer the standard names, and what is no number has one pattern, so any two machines say the same. a whole number of sixty-four bits has five, carried around at the ends: `addl`, `subl`, `mull`, `shll` and `shrl`. a program written for such a machine is brought to braids word for word. `examples/machine.glean` holds 53 answers written down beforehand.
 
@@ -201,7 +233,7 @@ a law crosses a date with `rungs`, and its way back takes the same rungs from th
 law crosses(n) of ring { rungs j of n { do turns  do looks } }
 ```
 
-the ring of `examples/ring.glean` is 16,576 bytes. it is at date 10^18 in 24 rungs, and back to the byte. walked at a million dates a second, that date is 31,688 years away. eight of the sixteen parcels its observer holds are far out on a ring of 2^63 addresses, and they are kept nowhere but in his registers.
+the ring of `examples/ring.glean` is 16,608 bytes. it is at date 10^18 in 24 rungs, and back to the byte. walked at a million dates a second, that date is 31,688 years away. eight of the sixteen parcels its observer holds are far out on a ring of 2^63 addresses, and they are kept nowhere but in his registers.
 
 what a law holds inside is never erased, so erasure is paid where something crosses the boundary and nowhere else, however deep the nest and however far the date. how fast a machine does the work is a measured quantity, and it is written down beside the proof, never added to it.
 
@@ -211,17 +243,18 @@ what a law holds inside is never erased, so erasure is paid where something cros
 
 ## what is left to the run
 
-the theorem asks four things of the numbers: what two registers trade is counted in ones and fits, a stamp is struck by a moment it can hold and does not hold yet, what was borrowed is empty again where the borrowing is not strung, and a look sees afterwards what it saw before. what is left to a run after the strung borrowings is `St.left`, and `returns_left` says it is enough for every way back. where a law undoes another, a strike is undone only where there was a reason for it. compile with `-DGLEAN_TRUE` and the printed c looks at every one of them and counts. smoke answers 17,312,400 of these questions in 1,200 dates out and back, and none of them wrongly.
+the theorem asks four things of the numbers: what two registers trade is counted in ones and fits, a stamp is struck by a moment it can hold and does not hold yet, what was borrowed is empty again where the borrowing is not strung, and a look sees afterwards what it saw before. what is left to a run after the strung borrowings is `St.left`, and `returns_left` says it is enough for every way back. where a law undoes another, a strike is undone only where there was a reason for it. the machine inside glean looks at every one of them and counts, and so does the printed c compiled with `-DGLEAN_TRUE`. smoke answers 17,312,400 of these questions in 1,200 dates out and back, and none of them wrongly.
 
-## the eight phases
+## the phases
 
-[leanonme](https://git.colony.technology/leanonme) sets the order in which a kernel is made: model, proof, three native builds, retire, positive, witness. a law goes through all of them without a step you could forget. `glean --laws` runs them over a folder ([`tools/law.c`](../tools/law.c)).
+[leanonme](https://git.colony.technology/leanonme) sets the order in which a kernel is made: model, proof, three native builds, retire, positive, witness. a program goes through all of them without a step you could forget, and the machine inside glean goes on its journeys before the native builds do. `glean --laws` runs them over a folder ([`tools/law.c`](../tools/law.c)).
 
-| phase | in a law |
+| phase | in a program |
 | :--- | :--- |
-| model | the law is the model. the c is printed from it |
+| model | the laws are the model. the c is printed from them |
 | proof | `loses_nothing`, decided by the kernel, and `returns` |
-| native 1 to 3 | the printed c at `-O3`, at `-O0` and with `-DGLEAN_TRUE` |
-| retire | there is no way back written by hand to retire |
-| positive | three builds on one digest far out, and every byte back |
-| witness | the count of what the theorem asked and how much of it was wrong |
+| retire | no host is written in c and no way back is written by hand: a journey is written in glean |
+| machine | its journeys, out and back on the page and the bank |
+| native 1 to 3 | the same journeys by the c printed of the whole program, at `-O3`, at `-O0` and with `-DGLEAN_TRUE` |
+| positive | the machine and the three builds on one line: as many instructions, the same roots seen, all of them returned |
+| witness | the count of what the theorem asked and how much of it was wrong, the same from the machine as from the c |

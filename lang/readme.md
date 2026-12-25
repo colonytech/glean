@@ -11,7 +11,7 @@
 
 | asset | scope / contents | validation |
 | --- | --- | --- |
-| `glean.tmlanguage.json` | textmate grammar (`scopeName: source.glean`) for closed and nested worlds, register layouts, pure `fns`, forward laws, reversible statements (`+=`, `-=`, `^=`, `<->`, `turn`, `trade`, `each`, `when`, `once`, `with`, `borrow`, `rungs`, `do`, `undo`), fixed-point / ieee-754 / 64-bit built-ins and lean-hosted comments | regex & json schema check |
+| `glean.tmlanguage.json` | textmate grammar (`scopeName: source.glean`) for closed and nested worlds, register layouts, pure `fns`, forward laws, journeys (`times`, `round`, `back`), reversible statements (`+=`, `-=`, `^=`, `<->`, `turn`, `trade`, `each`, `when`, `once`, `with`, `borrow`, `rungs`, `do`, `undo`), fixed-point / ieee-754 / 64-bit built-ins and lean-hosted comments | regex & json schema check |
 | `linguist/languages.yml` | github linguist metadata stanza for `glean` (`.glean`, `type: programming`, `tm_scope: source.glean`) | yaml & deterministic id check |
 | `linguist/samples/glean/` | closed-world `.glean` sample corpus from compiled closed worlds (`cursor.glean`, `braid.glean`, `ring.glean`) | sealed corpus structure check |
 | `tools/lang.c` | checks the textmate json and its patterns, the linguist stanza, and that every sample is glean and nothing else | `make verify` |

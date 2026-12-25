@@ -1,7 +1,7 @@
 {
  "schema": "glean.graph.v1",
  "name": "glean: the language of softspace",
- "says": "a law is written once and forward. its way back is made from it. a closed world holds nothing that was written anywhere else. worlds nest to any depth, a date is crossed on its rungs, and an observer moves only what he keeps. each of these is a theorem, and each line below is worked out from the files as they stand.",
+ "says": "a law is written once and forward. its way back is made from it. a closed world holds nothing that was written anywhere else. worlds nest to any depth, a date is crossed on its rungs, and an observer moves only what he keeps. each of these is a theorem. a program is its worlds, its laws and its journeys, and the machine inside glean goes on them, out and back on one page and one bank. each line below is worked out from the files as they stand.",
  "theorems": {
   "glean.returns": "every law that loses nothing comes back to the bytes it left, on every world that fits it (src/glean/step.lean)",
   "glean.strung": "a borrowing that is a braid, a reading and the braid's way back gives back what it was lent as nothing, by its form and on every world that fits it, and what is left to a run is enough for every way back (strung_nothing, left_sound, returns_left, src/glean/step.lean)",
@@ -102,9 +102,11 @@
    "gate": {
     "seal": "examples/ring.glean",
     "laws": [
+     "holds",
      "turns",
      "looks",
-     "crosses"
+     "crosses",
+     "agrees"
     ],
     "rungs": 1
    }
@@ -141,15 +143,15 @@
     "glean.rotor",
     "glean.sight"
    ],
-   "erases": "0 bits; 16,576 bytes at every date",
-   "measures": "the digest at date 10^18 and the rungs taken, on three builds",
+   "erases": "0 bits; 16,608 bytes at every date",
+   "measures": "every root on the way to date 10^18 and back, seen by the machine and by the printed c on three builds",
    "gate": {
     "run": [
      "make",
      "-s",
      "phases.ring"
     ],
-    "says": "date 10\\^18 in 24 rungs [0-9a-f]{16}, returned, one digest on three builds\\s*pass$"
+    "says": "^ring: walked: 200020 instructions, seen [0-9a-f]{16}, returned, the machine and the printed c on three builds\\s*pass$"
    }
   },
   {
@@ -165,14 +167,14 @@
     "braid.reading"
    ],
    "erases": "0 bits; what was borrowed is empty again by the form of the borrowing, and the run is asked nothing of it",
-   "measures": "the digest of the places with the answer read, on three builds",
+   "measures": "every root of 4,096 threads braided two ways and read, seen by the machine and by the printed c on three builds",
    "gate": {
     "run": [
      "make",
      "-s",
      "phases.braid"
     ],
-    "says": "any one place of three tells all, [0-9a-f]{16}, returned, one digest on three builds\\s*pass$"
+    "says": "^braid: braided: 30 instructions, seen [0-9a-f]{16}, returned, the machine and the printed c on three builds\\s*pass$"
    }
   },
   {
@@ -186,15 +188,25 @@
     "glean.returns"
    ],
    "erases": "0 bits",
-   "measures": "4,096 of each against the same sums on twice the width, on three builds",
-   "gate": {
-    "run": [
-     "make",
-     "-s",
-     "phases.exact"
-    ],
-    "says": "and corners as they are on twice the width, [0-9a-f]{16}, returned, one digest on three builds\\s*pass$"
-   }
+   "measures": "4,096 of each against the same sums on twice the width, and all six read on a wire by the machine and by the printed c on three builds",
+   "gate": [
+    {
+     "run": [
+      "make",
+      "-s",
+      "words"
+     ],
+     "says": "^words: 4096 products, quotients, roots, logarithms and corners as they are on twice the width$"
+    },
+    {
+     "run": [
+      "make",
+      "-s",
+      "phases.exact"
+     ],
+     "says": "^exact: read: 2 instructions, seen [0-9a-f]{16}, returned, the machine and the printed c on three builds\\s*pass$"
+    }
+   ]
   },
   {
    "id": "g9",
@@ -207,14 +219,14 @@
     "glean.returns"
    ],
    "erases": "0 bits",
-   "measures": "53 answers written down beforehand, on three builds",
+   "measures": "53 answers written down beforehand, each found by the machine and by the printed c on three builds",
    "gate": {
     "run": [
      "make",
      "-s",
      "phases.machine"
     ],
-    "says": "answers written down beforehand, [0-9a-f]{16}, returned, one digest on three builds\\s*pass$"
+    "says": "^machine: read: 4 instructions, seen [0-9a-f]{16}, returned, the machine and the printed c on three builds\\s*pass$"
    }
   },
   {
@@ -229,7 +241,7 @@
     "glean.strung"
    ],
    "erases": "0 bits",
-   "measures": "what a run is asked: nothing of 4,096 strung borrowings, and 8,192 numbers of 4,096 that go back by a longer road",
+   "measures": "what a run is asked: nothing of the strung borrowings, and 16,384 numbers of 4,096 that go back by a longer road, out and back",
    "gate": [
     {
      "theorem": "src/glean/step.lean",
@@ -247,7 +259,7 @@
       "-s",
       "phases.lent"
      ],
-     "says": "^lent: 8192 numbers were asked for and 0 of them were wrong\\s*pass$"
+     "says": "^lent: 16384 numbers were asked for and 0 of them were wrong, by the machine and by the printed c\\s*pass$"
     }
    ]
   },
@@ -264,7 +276,7 @@
     "qbit.coordinates"
    ],
    "erases": "0 bits",
-   "measures": "a cursor of 16 bytes, 300,000 places and one a million million addresses away, out and back with zero halves kept, on three builds",
+   "measures": "a cursor of 16 bytes, 300,000 places and one a million million addresses away, out and back with zero halves kept, by the machine and by the printed c on three builds",
    "gate": [
     {
      "theorem": "src/glean/step.lean",
@@ -278,7 +290,7 @@
       "-s",
       "phases.nest"
      ],
-     "says": "^nest: heap: a cursor of 16 bytes reached 300000 places of the nest, [0-9a-f]{16} returned, one digest on three builds\\s*pass$"
+     "says": "^nest: heaped: 301003 instructions, seen [0-9a-f]{16}, returned, the machine and the printed c on three builds\\s*pass$"
     }
    ]
   },
@@ -333,16 +345,26 @@
   {
    "id": "g14",
    "of": "its own language",
-   "does": "a program is taken out and back on glean's own page and bank. its journey is written in glean, no host is written in c, and no world of it is open to c",
+   "does": "a program is taken out and back on glean's own page and bank, which are the page of qbit and the bank of pbit, held here byte for byte. its journey is written in glean, no host is written in c, and no world of it is open to c",
    "needs": [
     "g12"
    ],
    "by": [
+    "glean.returns",
     "glean.nest",
     "glean.cursor"
    ],
-   "erases": "what crosses the page",
+   "erases": "what crosses the page: 4,096 bytes, whatever the journey",
    "gate": [
+    {
+     "pinned": {
+      "src/qbit/boundary.c": "1775cbc56381c1e3b54797d536b25bfc235ed967a2aa8c4f88df3f135c1f8aff",
+      "src/qbit/boundary.h": "a2b280fcf1637788adebbdc509c5e0c637e7913faf6d59543ee57a9ea69fb438",
+      "src/pbit/pbit_core.c": "40bbb6f7d1b45466ed3dc633fe73106d36d32521bd65866c01f80ce7167bf3a6",
+      "src/pbit/pbit_core.h": "158101b137028a82bed2f5a931817e567a7258b83c1b316c380c5fc7cf35ab6a",
+      "src/pbit/pbit_window.h": "6620c5341a6ae6edac1d64e6f5dc20ea97216b20a34e73757fb3eeab696393b2"
+     }
+    },
     {
      "absent": [
       "examples/*.c",
@@ -356,6 +378,7 @@
       "examples/cursor.glean",
       "examples/exact.glean",
       "examples/fall.glean",
+      "examples/kinds.glean",
       "examples/lent.glean",
       "examples/lives.glean",
       "examples/machine.glean",
@@ -372,7 +395,50 @@
      ],
      "says": "^machine: [0-9]+ programs out and back on one page of 4096 bytes and one bank, each returned$"
     }
-   ]
+   ],
+   "measures": "every program that has a journey, out and back, and the same line from the machine as from the printed c on three builds"
+  },
+  {
+   "id": "g21",
+   "of": "its own language",
+   "does": "what a number is, is said by glean: a register is read as thirty-two bits or sixty-four, with its sign or without, two numbers that meet are made the wider and the unsigned of the two, and a number divided by nothing stops the machine",
+   "needs": [
+    "g14"
+   ],
+   "by": [
+    "glean.returns"
+   ],
+   "erases": "0 bits",
+   "measures": "eight kinds of register and three that go round in numbers of their own, met fifty ways on 1,024 numbers, the same by the machine and by the printed c on three builds",
+   "gate": {
+    "run": [
+     "make",
+     "-s",
+     "phases.kinds"
+    ],
+    "says": "^kinds: met: 4 instructions, seen [0-9a-f]{16}, returned, the machine and the printed c on three builds\\s*pass$"
+   }
+  },
+  {
+   "id": "g22",
+   "of": "its own language",
+   "does": "a law is done as the machine's own code, written by glean for the processor it stands on, and the roots it sees are the roots seen when the law is walked",
+   "needs": [
+    "g14"
+   ],
+   "by": [
+    "glean.returns"
+   ],
+   "erases": "0 bits",
+   "measures": "how long every journey takes walked, and as the machine's own code",
+   "gate": {
+    "run": [
+     "make",
+     "-s",
+     "code"
+    ],
+    "says": "^code: [0-9]+ programs out and back as the machine's own code, the roots seen are the roots walked$"
+   }
   },
   {
    "id": "g15",
@@ -392,7 +458,8 @@
      "alone"
     ],
     "says": "^alone: [0-9]+ programs checked and run with nothing on the path but glean$"
-   }
+   },
+   "measures": "the whole of glean in real files and no links, moved to another place, and every program checked and run by it there with an empty environment"
   },
   {
    "id": "g16",
@@ -464,7 +531,8 @@
    "does": "glean runs on bare metal: its own kernel boots with nothing under it but the hardware, and the ports are that hardware",
    "needs": [
     "g15",
-    "g18"
+    "g18",
+    "g22"
    ],
    "by": [
     "glean.cursor"
@@ -485,7 +553,8 @@
    "does": "the same glean is one executable on mac, on windows and on linux, and takes the direct path each gives to the screen, the input devices and sound",
    "needs": [
     "g15",
-    "g18"
+    "g18",
+    "g22"
    ],
    "by": [
     "glean.cursor"

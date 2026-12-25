@@ -2,7 +2,8 @@
 //
 // the model, the session and the language are checked by the upstream lean, and every theorem the lock asks for has to report
 // its axioms. the editor is made from the exact FileWorker source that lean 4.35.0 ships. then the c is compiled and linked
-// into one program, glean, which stands in a toolchain of its own under .build/toolchain.
+// into one program, glean, which stands in a toolchain of its own under .build/toolchain. the machine inside it is made of the page of
+// qbit and the bank of pbit, held here byte for byte at their commits, and of its own cursor, which is a glean program printed here.
 #include "tool.h"
 
 static char *root, *build, *lib, *c, *lean;
@@ -117,6 +118,20 @@ int main(void) {
     if (!held || strcmp(held, str(at(state, "sha256")))) die("%s is not the file of %s at %.7s", str(at(state, "file")), str(at(state, "from")), str(at(state, "commit")));
     const char *parts[] = {"glean/step", "qbit/state", "glean/protocol", "glean/speak"};
     for (int i = 0; i < 4; i++) reports(module("src", parts[i]));
+    // the machine: its page and its bank are the files of qbit and pbit, and its cursor is printed from its own glean program by the language just checked
+    const J *machine = at(law, "machine"), *hardware = at(machine, "hardware");
+    if (!is(hardware, J_ARR) || !str(at(machine, "cursor"))) die("architecture-lock.json does not say law.machine");
+    for (size_t i = 0; i < hardware->len; i++) {
+        const J *h = hardware->v[i]; char *is_ = sha_file(str(at(h, "file")));
+        if (!is_ || strcmp(is_, str(at(h, "sha256")))) die("%s is not %s of %s at %.7s", str(at(h, "file")), str(at(h, "at")), str(at(h, "from")), str(at(h, "commit")));
+    }
+    char *cursor = slurp(str(at(machine, "cursor")), NULL); if (!cursor) die("%s is not here", str(at(machine, "cursor")));
+    char *spoken = say("%s\ndef main : IO Unit := glean.speak \"\" %s [%s.c]\n", cursor, str(at(machine, "world")), str(at(machine, "law")));
+    spit_text(at_path(build, "program.setup.json"), "{\"name\": \"program\", \"isModule\": false, \"imports\": [{\"module\": \"glean.speak\", \"importAll\": false, \"isExported\": true, \"isMeta\": false}], "
+              "\"importArts\": {}, \"dynlibs\": [], \"plugins\": [], \"options\": {}}\n");
+    Ran printed = run(ARGV(lean, "-DwarningAsError=true", say("--setup=%s", at_path(build, "program.setup.json")), "--stdin", "--run", (char *)str(at(machine, "cursor"))), (How){.input = spoken, .input_n = strlen(spoken)});
+    if (printed.code || !strstr(printed.out, "_back(")) die("%s%s\nthe cursor of the machine was not printed", printed.out, printed.err);
+    spit(at_path(build, "glean_machine.inc"), printed.out, printed.out_n);
     List required = words_of(at(spec, "required_theorems")), more = words_of(at(law, "required_theorems")), missing = {0};
     for (size_t i = 0; i < more.n; i++) push(&required, more.v[i]);
     for (size_t i = 0; i < required.n; i++) if (!has(&seen, required.v[i]) && !has(&missing, required.v[i])) push(&missing, required.v[i]);
@@ -137,6 +152,8 @@ int main(void) {
     for (size_t i = 0; i < libs.n; i++) if (strcmp(libs.v[i], "lean")) relink(say("%s/lib/%s", prefix, libs.v[i]), say("%s/lib/%s", out, libs.v[i]));
     for (size_t i = 0; i < leans.n; i++) relink(say("%s/lib/lean/%s", prefix, leans.v[i]), say("%s/lib/lean/%s", out, leans.v[i]));
     for (int i = 0; i < 4; i++) copy_file(say("%s/%s.olean", lib, parts[i]), say("%s/lib/lean/%s.olean", out, parts[i]));
+    // what the printed c of a whole program stands on: the nest, and the cursor of the machine
+    mkdirs(at_path(out, "lib/glean")); copy_file("src/glean/nest.h", at_path(out, "lib/glean/nest.h")); copy_file(at_path(build, "glean_machine.inc"), at_path(out, "lib/glean/glean_machine.inc"));
     for (size_t i = 0; i < bins.n; i++) {
         if (!strcmp(bins.v[i], "lean") || !strcmp(bins.v[i], "glean")) continue;
         char *from = say("%s/bin/%s", prefix, bins.v[i]), *to = say("%s/bin/%s", out, bins.v[i]);
@@ -148,6 +165,9 @@ int main(void) {
     // the suite and the graph stand inside glean: one command checks a program, runs a folder through its phases and works a graph out
     must(ARGV(cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Dmain=glean_laws", "-c", "tools/law.c", "-o", at_path(build, "laws.o")));
     must(ARGV(cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Dmain=glean_graph", "-c", "tools/graph.c", "-o", at_path(build, "graph.o")));
+    must(ARGV(cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Isrc", say("-I%s", build), "-c", "src/machine.c", "-o", at_path(build, "machine.o")));
+    must(ARGV(cc, "-O2", "-c", "src/qbit/boundary.c", "-o", at_path(build, "boundary.o")));
+    must(ARGV(cc, "-O2", "-c", "src/pbit/pbit_core.c", "-o", at_path(build, "pbit_core.o")));
 #ifdef __APPLE__
     const char *here = "@executable_path";
 #else
@@ -156,6 +176,7 @@ int main(void) {
     // the shared libraries are named after what needs them. on linux the driver names only lake's, which the linker drops as unasked for, so lean's own are named here
     List link = {0}; const char *units[] = {"worker", "history", "model", "cavity_core", "jolt_spec", "intent_header"};
     push(&link, leanc); push(&link, "-O2"); push(&link, "src/prefix.c"); push(&link, at_path(build, "main.o")); push(&link, at_path(build, "glean.o")); push(&link, at_path(build, "laws.o")); push(&link, at_path(build, "graph.o"));
+    push(&link, at_path(build, "machine.o")); push(&link, at_path(build, "boundary.o")); push(&link, at_path(build, "pbit_core.o"));
     for (int i = 0; i < 6; i++) push(&link, say("%s/%s.c", c, units[i]));
     push(&link, "-leanshared");
 #ifndef __APPLE__

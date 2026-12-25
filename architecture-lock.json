@@ -97,7 +97,49 @@
         2
       ],
       "max_cursor_bytes": 4096,
-      "example": "examples/cursor.lean"
+      "example": "examples/cursor.glean"
+    },
+    "machine": {
+      "cursor": "src/machine.glean",
+      "world": "glean_machine",
+      "law": "glean_step",
+      "hardware": [
+        {
+          "file": "src/qbit/boundary.c",
+          "from": "colonytech/qbit",
+          "at": "nested/boundary.c",
+          "commit": "b34c164417a9931717a7ddc0492e4b6c2eed6758",
+          "sha256": "1775cbc56381c1e3b54797d536b25bfc235ed967a2aa8c4f88df3f135c1f8aff"
+        },
+        {
+          "file": "src/qbit/boundary.h",
+          "from": "colonytech/qbit",
+          "at": "nested/boundary.h",
+          "commit": "b34c164417a9931717a7ddc0492e4b6c2eed6758",
+          "sha256": "a2b280fcf1637788adebbdc509c5e0c637e7913faf6d59543ee57a9ea69fb438"
+        },
+        {
+          "file": "src/pbit/pbit_core.c",
+          "from": "colonytech/pbit",
+          "at": "src/pbit_core.c",
+          "commit": "1d6836a927799575c7d32951d45a03440698114a",
+          "sha256": "40bbb6f7d1b45466ed3dc633fe73106d36d32521bd65866c01f80ce7167bf3a6"
+        },
+        {
+          "file": "src/pbit/pbit_core.h",
+          "from": "colonytech/pbit",
+          "at": "src/pbit_core.h",
+          "commit": "1d6836a927799575c7d32951d45a03440698114a",
+          "sha256": "158101b137028a82bed2f5a931817e567a7258b83c1b316c380c5fc7cf35ab6a"
+        },
+        {
+          "file": "src/pbit/pbit_window.h",
+          "from": "colonytech/pbit",
+          "at": "src/pbit_window.h",
+          "commit": "1d6836a927799575c7d32951d45a03440698114a",
+          "sha256": "6620c5341a6ae6edac1d64e6f5dc20ea97216b20a34e73757fb3eeab696393b2"
+        }
+      ]
     }
   }
 }

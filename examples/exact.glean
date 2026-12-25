@@ -9,6 +9,18 @@ world exact closed where
     y[k < 4096] : i64
     said[k < 4096, f < 6] : i64
     t[k] : i64 lent
+  fns
+    stir(z) = mull(z ^ shrl(z, 30), -4658895280553007687)
+    fold(z) = mull(z ^ shrl(z, 27), -7723592293110705685)
+    last(z) = z ^ shrl(z, 31)
+    coin(k) = last(fold(stir(mull(k + 1, -7046029254386353131))))        -- a number for every place, worked out from where it is
 
+/-- 4,096 pairs of numbers, of every size from sixteen bits to forty-eight, and every other one of the second below nothing -/
+law pairs() of exact { each k < 4096 { x[k] += shrl(coin(2 * k), 16 + k % 40) + 1  y[k] += (shrl(coin(2 * k + 1), 20 + k % 36) + 1) * (k & 1 ? 0 - 1 : 1) } }
 part works of exact { t[0] ^= mulq(x[k], y[k])  t[1] ^= divq(x[k], y[k])  t[2] ^= sqrtq(x[k])  t[3] ^= log2q(x[k])  t[4] ^= hypq(x[k], y[k])  t[5] ^= rootq(x[k], y[k] < 0 ? 0 - y[k] : y[k]) }
 law reads() of exact { each k < 4096 { borrow t[6] { do works  said[k, 0] ^= t[0]  said[k, 1] ^= t[1]  said[k, 2] ^= t[2]  said[k, 3] ^= t[3]  said[k, 4] ^= t[4]  said[k, 5] ^= t[5]  undo works } } }
+
+journey read {
+  pairs()
+  reads()
+}

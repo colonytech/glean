@@ -1,15 +1,18 @@
-// law FOLDER [NAME...]: every law in the folder, through the eight phases in their order.
+// law FOLDER [NAME...]: every program in the folder, through the phases in their order.
 //
-//     model      the law itself, written once and forward
-//     proof      it loses nothing, checked by the kernel, and `returns` stands for it
-//     native1-3  the c it prints, at -O3, at -O0 and with every number the theorem asks for looked at
-//     retire     no way back is written by hand anywhere in the folder
-//     positive   the three stand on one digest far out, and all of them come back to the bytes they left
-//     witness    not one of the numbers was wrong
+//     model      the laws themselves, written once and forward
+//     proof      each loses nothing, checked by the kernel, and `returns` stands for it
+//     retire     no host is written in c and no way back is written by hand: a journey is written in glean
+//     machine    its journeys gone on by the machine inside glean, out and back on the page and the bank
+//     native1-3  the same journeys by the c that glean prints of the whole program, at -O3, at -O0 and with every number
+//                the theorem asks for looked at
+//     positive   the machine and the three stand on one line: as many instructions, the same roots seen, and all of them returned
+//     witness    not one of the numbers was wrong, and the machine was asked for as many as the c
 //
-// a file whose name begins with refused holds laws that would lose something, laws that step out of a closed world and worlds
-// that are not what they say. each has to be refused where it stands, in the words above it. a closed world also gives its
-// seal, and the seal has to say that nothing in it was written anywhere else. names after the folder choose the files.
+// a file whose name begins with refused holds laws that would lose something, laws that step out of a closed world, worlds
+// that are not what they say and journeys that can not be gone on. each has to be refused where it stands, in the words above
+// it. a closed world also gives its seal, and the seal has to say that nothing in it was written anywhere else. names after
+// the folder choose the files.
 #include "tool.h"
 
 static int bad, good;
@@ -23,6 +26,13 @@ static void told(int ok, const char *what) {
 static int blank(const char *s) { while (*s) if (!isspace((unsigned char)*s++)) return 0; return 1; }
 static int flag(const J *j, int k) { return j && j->k == k; }
 static long long digits(const char *s) { s += strcspn(s, "0123456789"); return *s ? strtoll(s, NULL, 10) : -1; }
+// how many numbers a run says it was asked for, where it says none of them was wrong. -1 where it does not say so
+static long long asked_of(const char *text) {
+    const char *at = strstr(text, " numbers were asked for and 0 of them were wrong");
+    if (!at) return -1;
+    const char *from = at; while (from > text && isdigit((unsigned char)from[-1])) from--;
+    return from < at ? strtoll(from, NULL, 10) : -1;
+}
 
 // the seal of a law, or nothing and the reason
 static const J *seal_of(const char *glean, const char *law, char **why) {
@@ -46,8 +56,11 @@ int main(int argc, char **argv) {
     const char *glean = getenv("GLEAN") ? getenv("GLEAN") : at_path(root, ".build/toolchain/bin/glean"), *cc = getenv("CC") ? getenv("CC") : "cc";
     const char *shown = strrchr(folder, '/') ? strrchr(folder, '/') + 1 : folder;
     mkdirs(out);
-    Re *nested = own("^world\\s+\\w+\\s+nested\\s+where\\b", 1), *closed = own("^world\\s+\\w+\\s+closed\\s+where\\b", 1), *back = own("^static [^\\n]*_back\\(", 1);
-    Re *witness = own("^(\\d+) numbers were asked for and (\\d+) of them were wrong$", 1), *none_wrong = own("^(\\d+) numbers were asked for and 0 of them were wrong$", 1);
+    Re *nested = own("^world\\s+\\w+\\s+nested\\s+where\\b", 1), *closed = own("^world\\s+\\w+\\s+closed\\s+where\\b", 1), *goes = own("^journey\\s+\\w+", 1);
+    // what the printed c of a whole program needs beside it stands in the toolchain, with glean
+    char *bin = real(glean); if (strrchr(bin, '/')) *strrchr(bin, '/') = 0;
+    char *beside = say("%s/../lib/glean", bin);
+    int programs = 0, home = 0;
     List all = listdir(folder), laws = {0};
     for (size_t i = 0; i < all.n; i++) if (ends(all.v[i], ".glean")) push(&laws, all.v[i]);
     if (!laws.n) told(0, say("no glean file found in %s", shown));
@@ -59,7 +72,7 @@ int main(int argc, char **argv) {
         if (starts(laws.v[f], "refused")) {
             char *source = slurp(law, NULL); List text = lines(source ? source : ""); size_t dues = 0;
             Ran p = run(ARGV((char *)glean, "--json", law), (How){0});
-            for (size_t n = 2; n <= text.n; n++) if ((starts(text.v[n - 1], "law ") || starts(text.v[n - 1], "world ")) && starts(text.v[n - 2], "-- ")) dues++;
+            for (size_t n = 2; n <= text.n; n++) if ((starts(text.v[n - 1], "law ") || starts(text.v[n - 1], "world ") || starts(text.v[n - 1], "journey ")) && starts(text.v[n - 2], "-- ")) dues++;
             if (!dues) { told(0, say("%s: refused file declares no expected error lines", stem)); continue; }
             if (!p.code) { told(0, say("%s: refused file exited 0 unexpectedly", stem)); continue; }
             List rows = lines(p.out), said = {0}; const char *wrong = NULL; size_t read = 0;
@@ -78,7 +91,7 @@ int main(int argc, char **argv) {
             }
             if (!wrong && !read) wrong = "incomplete diagnostic json (empty output)";
             if (wrong) { told(0, say("%s: %s", stem, wrong)); continue; }
-            for (size_t n = 2; n <= text.n; n++) if ((starts(text.v[n - 1], "law ") || starts(text.v[n - 1], "world ")) && starts(text.v[n - 2], "-- ")) {
+            for (size_t n = 2; n <= text.n; n++) if ((starts(text.v[n - 1], "law ") || starts(text.v[n - 1], "world ") || starts(text.v[n - 1], "journey ")) && starts(text.v[n - 2], "-- ")) {
                 const char *words = text.v[n - 2] + 3, *got = "", *second = text.v[n - 1] + strcspn(text.v[n - 1], " (");
                 for (size_t k = 0; k < said.n; k++) if (where[k] == (long long)n) got = said.v[k];
                 if (*second) second++;
@@ -94,22 +107,36 @@ int main(int argc, char **argv) {
         told(printed, say("%s: it loses nothing, checked and printed in %.2f s", stem, t));
         if (!printed) { printf("%s%s\n", p.out, p.err); continue; }
         spit(say("%s/%s.inc", out, stem), p.out, p.out_n);
-        char *source = slurp(law, NULL), *c = say("%s/%s.c", folder, stem), *hand = slurp(c, NULL);
+        char *source = slurp(law, NULL), *host = say("%s/%s.c", folder, stem);
         int says_nested = matches(nested, source), says_closed = matches(closed, source);
-        if (hand) {
-            told(!matches(back, hand), say("%s: no way back is written by hand", stem));
-            const char *build[3] = {"o3", "o0", "true"}; char *digest[3] = {NULL, NULL, NULL}; int built = 1;
-            for (int b = 0; b < 3 && built; b++) {
-                char *exe = say("%s/%s-%s", out, stem, build[b]);
-                Ran made = b == 2 ? run(ARGV((char *)cc, "-O2", "-DGLEAN_TRUE", "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", out, "-I", folder, c, "-o", exe, "-lm"), (How){0})
-                                  : run(ARGV((char *)cc, b ? "-O0" : "-O3", "-std=c11", "-Wall", "-Wextra", "-Werror", "-I", out, "-I", folder, c, "-o", exe, "-lm"), (How){0});
-                if (made.code) { told(0, say("%s: %s failed to compile", stem, build[b])); printf("%s%s\n", made.out, made.err); built = 0; break; }
+        told(!is_file(host), say("%s: no host in c, and no way back written by hand", stem));
+        if (matches(goes, source)) {
+            programs++;
+            t = now_ms();
+            Ran m = run(ARGV((char *)glean, "--run", law), (How){0});
+            t = (now_ms() - t) / 1000;
+            List said = lines(strip(m.out)); int back = !m.code && said.n >= 2 && starts(said.v[said.n - 1], "the machine: ");
+            for (size_t i = 0; i + 1 < said.n; i++) back &= ends(said.v[i], ", returned");
+            told(back, say("%s: %zu %s out and back on the page and the bank in %.2f s", stem, said.n ? said.n - 1 : 0, said.n == 2 ? "journey" : "journeys", t));
+            if (!back) { printf("%s%s\n", m.out, m.err); continue; }
+            Buf went = {0}; for (size_t i = 0; i + 1 < said.n; i++) { if (i) add(&went, "\n"); add(&went, said.v[i]); }
+            Ran w = run(ARGV((char *)glean, "--whole", law), (How){0});
+            if (w.code || blank(w.out)) { told(0, say("%s: it was not said whole in c", stem)); printf("%s%s\n", w.out, w.err); continue; }
+            char *whole = say("%s/%s.c", out, stem); spit(whole, w.out, w.out_n);
+            const char *build[3] = {"o3", "o0", "true"}; int same = 1; long long asked = -1;
+            for (int k = 0; k < 3 && same; k++) {
+                char *exe = say("%s/%s-%s", out, stem, build[k]);
+                Ran made = k == 2 ? run(ARGV((char *)cc, "-O2", "-DGLEAN_TRUE", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-sign-compare", "-I", beside, whole, "-o", exe, "-lm"), (How){0})
+                                  : run(ARGV((char *)cc, k ? "-O0" : "-O3", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-sign-compare", "-I", beside, whole, "-o", exe, "-lm"), (How){0});
+                if (made.code) { told(0, say("%s: %s failed to compile", stem, build[k])); printf("%s%s\n", made.out, made.err); same = 0; break; }
                 Ran r = run(ARGV(exe), (How){0});
-                digest[b] = strip(r.out);
-                if (b == 2) { char *err = strip(r.err); told(!r.code && finds(witness, r.err) == 1 && finds(none_wrong, r.err) == 1, say("%s: %s", stem, *err ? err : "missing witness report")); }
-                else if (r.code) { told(0, say("%s: %s did not come back", stem, build[b])); built = 0; }
+                if (r.code || strcmp(strip(r.out), went.s)) { told(0, say("%s: %s does not say what the machine says", stem, build[k])); printf("the machine:\n%s\n%s:\n%s%s\n", went.s, build[k], r.out, r.err); same = 0; }
+                if (k == 2) asked = asked_of(r.err);
             }
-            if (built) told(digest[2] && !strcmp(digest[0], digest[1]) && !strcmp(digest[1], digest[2]) && *digest[0] && ends(digest[0], "returned"), say("%s: %s, one digest on three builds", stem, digest[0]));
+            if (!same) continue;
+            told(1, say("%s: %s%s, the machine and the printed c on three builds", stem, said.v[0], said.n > 2 ? say(" and %zu more", said.n - 2) : ""));
+            told(asked >= 0 && asked == asked_of(said.v[said.n - 1]), say("%s: %lld numbers were asked for and 0 of them were wrong, by the machine and by the printed c", stem, asked));
+            home++;
         }
         char *why; const J *seal = seal_of(glean, law, &why);
         if (!seal) { told(0, say("%s: seal failed (%s)", stem, head(why, 80))); continue; }
@@ -138,6 +165,7 @@ int main(int argc, char **argv) {
     }
     for (int k = 0; k < names; k++) if (!hits[k]) told(0, say("no law matching filter %s in %s", argv[k + 2], shown));
     if (!matched || (!good && !bad)) told(0, say("no law checks executed in %s", shown));
+    if (programs && programs == home && !bad) printf("machine: %d programs out and back on one page of 4096 bytes and one bank, each returned\n", programs);
     printf("%d passes and %d failures\n", good, bad);
     return bad > 0;
 }

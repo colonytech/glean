@@ -229,8 +229,10 @@ TOOL List found(const char *root, const char *pattern) {
 // ---------------------------------------------------------------- a command run and heard
 
 typedef struct { int code; char *out; size_t out_n; char *err; size_t err_n; } Ran;
-// where it runs, what it is handed, what its world is given ("K=V") or loses ("K"), how long it may take, and whether both its voices are one
-typedef struct { const char *cwd; const char *input; size_t input_n; const char **env; int seconds; int merged; } How;
+// where it runs, what it is handed, what its world is given ("K=V") or loses ("K"), how long it may take, whether both its voices are one,
+// and whether it is given no world at all
+typedef struct { const char *cwd; const char *input; size_t input_n; const char **env; int seconds; int merged; int bare; } How;
+extern char **environ;
 
 TOOL Ran run(char *const argv[], How how) {
     int in[2] = {-1, -1}, out[2], err[2];
@@ -241,6 +243,7 @@ TOOL Ran run(char *const argv[], How how) {
     if (pid < 0) die("fork: %s", strerror(errno));
     if (!pid) {
         if (how.cwd && chdir(how.cwd)) { fprintf(stderr, "%s: %s\n", how.cwd, strerror(errno)); _exit(127); }
+        if (how.bare) { static char *none[] = {NULL}; environ = none; }
         for (const char **e = how.env; e && *e; e++) {
             const char *eq = strchr(*e, '=');
             if (eq) setenv(keep(*e, (size_t)(eq - *e)), eq + 1, 1); else unsetenv(*e);

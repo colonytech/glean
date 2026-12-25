@@ -1,5 +1,6 @@
-/- a cursor and the nest it reaches. x and far have a place at every address: they are of the nest. the cursor holds how many
-   places are laid and what they come to, and it is the same sixteen bytes however far the nest goes. -/
+/-! a cursor and the nest it reaches. x and far have a place at every address: they are of the nest. the cursor holds how many
+places are laid and what they come to, and it is the same sixteen bytes however far the nest goes -/
+
 world heap nested where
   registers
     count[k < 1] : u64
@@ -7,24 +8,34 @@ world heap nested where
     x[v] : i64
     far[v] : i32
 
-/- a new place at the end -/
+/-- a new place at the end -/
 law lay(value) of heap {
   x[count[0]] += value
   count[0] += 1
 }
 
-/- every place moved by the same amount, and what they come to -/
+/-- every place moved by the same amount, and what they come to -/
 law shift(step) of heap {
   each v < count[0] { x[v] += step }
   each v < count[0] { sum[0] += x[v] }
 }
 
-/- each place carried to the place it names: where a place is, is a number like any other -/
+/-- each place carried to the place it names: where a place is, is a number like any other -/
 law carry(to) of heap {
   each v < count[0] { far[(x[v] & 1048575) + to] -= x[v] }
 }
 
-/- two places change places -/
+/-- two places change places -/
 law trade2(a, b) of heap {
   x[a] <-> x[b]
+}
+
+/-- three hundred thousand places are laid, moved and carried, a thousand pairs of them change places, and one changes places
+with a place a million million addresses away. read from its end, the journey gives every half of the nest back -/
+journey heaped {
+  each k < 300000 { lay(k * 2654435761 % 1000003 - 500000) }
+  shift(29)
+  carry(67)
+  each k < 1000 { trade2(k, 299999 - k) }
+  trade2(5, 1099511627776)
 }

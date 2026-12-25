@@ -91,7 +91,7 @@
           }
         },
         {
-          "match": "^\\s*(law|part)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "match": "^\\s*(law|part|journey)\\s+([A-Za-z_][A-Za-z0-9_]*)",
           "captures": {
             "1": {
               "name": "keyword.declaration.law.glean"
@@ -107,11 +107,11 @@
       "patterns": [
         {
           "name": "keyword.control.glean",
-          "match": "\\b(each|when|once|with|rungs|borrow|do|undo|where|let)\\b"
+          "match": "\\b(each|when|once|with|rungs|borrow|do|undo|where|let|times|round|back)\\b"
         },
         {
           "name": "keyword.other.glean",
-          "match": "\\b(world|closed|nested|registers|fns|tables|looks|law|part|of|is|all|makes|lent|struck|at|from|as|turn|trade|by)\\b"
+          "match": "\\b(world|closed|nested|registers|fns|tables|looks|law|part|journey|of|is|all|makes|lent|struck|at|from|as|turn|trade|by)\\b"
         }
       ]
     },

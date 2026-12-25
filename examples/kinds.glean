@@ -1,0 +1,71 @@
+/-! the kinds of number. a register holds eight, sixteen, thirty-two or sixty-four bits, counted with a sign or without one, or it
+goes round in numbers of its own. what a register says is thirty-two bits where it holds no more and sixty-four where it does, and
+when two numbers meet both are made the wider of the two, and the unsigned of the two where they are as wide. every way of meeting
+is done here on numbers as they come, and the machine and the printed c have to say the same of each -/
+
+world kinds closed where
+  registers
+    a[k < 1024] : i8
+    b[k < 1024] : u8
+    c[k < 1024] : i16
+    d[k < 1024] : u16
+    e[k < 1024] : i32
+    f[k < 1024] : u32
+    g[k < 1024] : i64
+    h[k < 1024] : u64
+    said[k < 1024, n < 50] : i64
+    lot[k < 1024] : 0 ..< 100        -- a hundred numbers from nothing
+    low[k < 1024] : -8 ..< 8         -- sixteen, from eight below nothing
+    six[k < 1024] : 0 ..< 64         -- sixty-four, which is six whole bits
+  fns
+    stir(z) = mull(z ^ shrl(z, 30), -4658895280553007687)
+    fold(z) = mull(z ^ shrl(z, 27), -7723592293110705685)
+    last(z) = z ^ shrl(z, 31)
+    coin(k) = last(fold(stir(mull(k + 1, -7046029254386353131))))        -- a number for every place, worked out from where it is
+
+law lays() of kinds { each k < 1024 { a[k] += coin(8 * k)  b[k] += coin(8 * k + 1)  c[k] += coin(8 * k + 2)  d[k] += coin(8 * k + 3)  e[k] += coin(8 * k + 4)  f[k] += coin(8 * k + 5)  g[k] += coin(8 * k + 6)  h[k] += coin(8 * k + 7) } }
+/-- two numbers meet, every way there is -/
+law meets() of kinds {
+  each k < 1024 {
+    said[k, 0] ^= a[k] + b[k]  said[k, 1] ^= a[k] * c[k]  said[k, 2] ^= e[k] + f[k]
+    said[k, 3] ^= e[k] - f[k]  said[k, 4] ^= f[k] * f[k]  said[k, 5] ^= e[k] < f[k]
+    said[k, 6] ^= a[k] < b[k]  said[k, 7] ^= g[k] < h[k]  said[k, 8] ^= e[k] < g[k]
+    said[k, 9] ^= f[k] < g[k]  said[k, 10] ^= f[k] >> 3  said[k, 11] ^= e[k] >> 3
+    said[k, 12] ^= g[k] >> 5  said[k, 13] ^= h[k] >> 5  said[k, 14] ^= f[k] << (k % 31)
+    said[k, 15] ^= (e[k] & 65535) << (k % 15)  said[k, 16] ^= h[k] << (k % 63)  said[k, 17] ^= -f[k]
+    said[k, 18] ^= ~f[k]  said[k, 19] ^= ~e[k]  said[k, 20] ^= !e[k]
+    said[k, 21] ^= -a[k]  said[k, 22] ^= e[k] / (b[k] | 1)  said[k, 23] ^= f[k] / (b[k] | 1)
+    said[k, 24] ^= g[k] / (c[k] | 1)  said[k, 25] ^= h[k] / (d[k] | 1)  said[k, 26] ^= e[k] % (b[k] | 1)
+    said[k, 27] ^= f[k] % (d[k] | 1)  said[k, 28] ^= g[k] % (c[k] | 1)  said[k, 29] ^= h[k] % 1000
+    said[k, 30] ^= k < 512 ? e[k] : f[k]  said[k, 31] ^= k < 512 ? a[k] : g[k]  said[k, 32] ^= (a[k] ^ b[k]) & c[k]
+    said[k, 33] ^= e[k] | h[k]  said[k, 34] ^= f[k] ^ g[k]  said[k, 35] ^= e[k] == f[k]
+    said[k, 36] ^= a[k] >= 0 && f[k] > 100  said[k, 37] ^= b[k] > 200 || e[k] < 0  said[k, 38] ^= (d[k] & 255) * d[k]
+    said[k, 39] ^= c[k] * 3 + d[k]  said[k, 40] ^= f[k] + 4294967295  said[k, 41] ^= f[k] - 1
+    said[k, 42] ^= h[k] + g[k]  said[k, 43] ^= mull(g[k], 3)  said[k, 44] ^= mulq(e[k], f[k])
+    said[k, 45] ^= shrl(g[k], k % 64)  said[k, 46] ^= e[k] > -1  said[k, 47] ^= f[k] > -1
+    let q = f[k] >> 7
+    when q > 1000 { said[k, 48] ^= q }
+    let p = a[k]
+    when p < 0 { said[k, 49] ^= p * b[k] }
+  }
+}
+/-- registers that go round in numbers of their own: a sum, a difference, the other side of nothing, and bits flipped -/
+law rounds() of kinds {
+  each k < 1024 {
+    lot[k] += k * 7  lot[k] -= k * 3  turn lot[k]  lot[k] += e[k] >> 12
+    low[k] += k  low[k] ^= k & 15  low[k] ^= 0 - k  turn low[k]  low[k] -= 5
+    six[k] += k * 5  six[k] ^= k  six[k] -= 1000  turn six[k]  six[k] ^= g[k]
+  }
+}
+/-- places change places, and trade what is left of them -/
+law swaps() of kinds {
+  each k < 512 { e[k] <-> e[k + 512]  a[k] <-> a[1023 - k]  h[k] <-> h[k + 512] }
+  each k < 1024 { trade g[k] by 1000, said[k, 0] by 7 }
+}
+
+journey met {
+  lays()
+  meets()
+  rounds()
+  swaps()
+}

@@ -45,3 +45,21 @@ law c2 of shut "shut *w" { a[1] += 1 }
 law c3() of shut { t[0] ^= a[0] }
 -- t[2] is past the 2 that were borrowed
 law c4() of shut { borrow t[2] { t[2] ^= a[0]  t[2] ^= a[0] } }
+
+law d1(k) of shut { a[0] += k }
+law e1 of small "small *w" { x[0] += 1 }
+law e2(k) of small { x[0] += k }
+-- far is not a law that is written here
+journey j1 { far(1) }
+-- d1 is given 2 numbers and takes 1
+journey j2 { d1(1, 2) }
+-- k is not a counter of this journey
+journey j3 { d1(k) }
+-- a journey is given numbers, and a is a register
+journey j4 { d1(a[0]) }
+-- e1 is given in c
+journey j5 { e1() }
+-- e2 is a law of small, which is open
+journey j6 { e2(1) }
+-- k is counted twice
+journey j7 { each k < 2 { each k < 2 { d1(k) } } }

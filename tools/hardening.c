@@ -58,6 +58,21 @@ int main(int argc, char **argv) {
     mkdirs(at_path(tmp, "bad_seal")); file("bad_seal/mini.glean", "world mini closed where\n  registers\n    a[k < 1] : u64\n");
     r = with("bad_seal", ARGV(glean, "--laws", at_path(tmp, "bad_seal"))); check(r.code != 0 && strstr(r.out, "incomplete seal"), "a seal that says too little should fail", r);
 
+    // the machine
+    const char *w4 = "world w closed where\n  registers\n    a[k < 4] : u32\n";
+    r = with(NULL, ARGV(glean, "--run", file("good.glean", say("%slaw up() of w { a[0] += 1 }\njourney j { round { up() back up() } }\n", w4))));
+    check(r.code == 0 && strstr(r.out, "j: 2 instructions") && strstr(r.out, ", returned"), "a journey that comes back should return", r);
+    r = with(NULL, ARGV(glean, "--run", file("lost.glean", say("%slaw up() of w { a[0] += 1 }\njourney j { round { up() } }\n", w4))));
+    check(r.code != 0 && strstr(r.out, "LOST") && strstr(r.err, "a round did not come back"), "a round that does not come back should be lost", r);
+    r = with(NULL, ARGV(glean, "--run", file("past.glean", say("%slaw puts(i) of w { a[i] += 1 }\njourney j { puts(4) }\n", w4))));
+    check(r.code != 0 && strstr(r.err, "is past the 4 that are laid"), "a place past what is laid should stop the machine", r);
+    r = with(NULL, ARGV(glean, "--run", file("nothing.glean", say("%slaw over(n) of w { a[0] += 7 / n }\njourney j { over(0) }\n", w4))));
+    check(r.code != 0 && strstr(r.err, "is divided by nothing"), "a number divided by nothing should stop the machine", r);
+    r = with(NULL, ARGV(glean, "--run", file("none.glean", say("%slaw up() of w { a[0] += 1 }\n", w4))));
+    check(r.code != 0 && strstr(r.err, "there is no journey in it"), "a program with no journey should not run", r);
+    r = with(NULL, ARGV(glean, "--run", file("gap.glean", "world w closed where\n  registers\n    a[k < 1] : u8\n    b[k < 1] : u64\nlaw up() of w { a[0] += 1 }\njourney j { up() }\n")));
+    check(r.code != 0 && strstr(r.err, "there is a gap before b"), "a world with a byte that is no register's should not be laid", r);
+
     // graph
     char *ok = graph("ok.json", node("{\"absent\": [\"nonexistent_file.xyz\"]}"));
     r = with(NULL, ARGV(glean, "--graph", ok)); check(r.code == 0 && strstr(r.out, "1 of 1 pass"), "a graph with one gate that holds should pass", r);

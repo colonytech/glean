@@ -35,7 +35,7 @@ law date of fall "fall *w, int64_t t" {
 }
 ```
 
-4,096 grains fall on a slope, strike, slide and lie still. nothing here says how they get up again, and they do, to the last bit: friction does not round a pace away, it trades digits with the heat. a law that would lose something does not compile, and says which line and why. one theorem stands for all the others.
+4,096 grains fall on a slope, strike, slide and lie still. nothing here says how they get up again, and they do, to the last bit: friction does not round a pace away, it trades digits with the heat. glean checks the form of the law at compile time. the [return theorem](docs/law.md#what-is-left-to-the-run) states the conditions on the values. we check those conditions in the running program.
 
 ```sh
 glean --law examples/fall.lean > fall.inc

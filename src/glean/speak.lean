@@ -79,7 +79,7 @@ def saying (p : Place) (f : String) (i : List String) : String :=
     | _, _ => match p.tables.find? (·.name == f) with | some t => fill t.place t.index i | none => s!"{f}({", ".intercalate i})"
 mutual
 def Ex.c (p : Place) (n : Said) (scalars : List (String × Nat) := []) (optMode : Bool := false) : Ex → String
-  | .num k => if k < 0 then s!"({k})" else if k < 2147483648 then toString k else s!"INT64_C({k})"
+  | .num k => if k < 0 then s!"({k})" else if k < 2147483648 then toString k else if k <= 9223372036854775807 then s!"INT64_C({k})" else s!"((int64_t)UINT64_C({k}))"
   | .var x => (n.lookup x).getD x
   | .at a i =>
       match scalars.lookup a, i with
@@ -1187,7 +1187,7 @@ def verifyOptVault (b : ByteArray) : Option (Nat × Nat) := Id.run do
   let dhi   := u64le b 40
   let hmac  := u32le b 48
   let flags := u32le b 52
-  if cnt == 0 || b.size < 64 + cnt.toNat * 16 then return none
+  if cnt == 0 || cnt > 1048576 || b.size != 64 + cnt.toNat * 16 then return none
   if headerMac32 magic dom ep cnt flags k0 k1 dlo dhi != hmac then return none
   let mut sumLo : UInt64 := 0
   let mut sumHi : UInt64 := 0

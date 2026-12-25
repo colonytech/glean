@@ -1071,20 +1071,34 @@ def bindOff (a : String) (e0 : Ex) (x : String) (acc : List (String × Int)) : O
     | none => some ((a, c) :: acc)
     | some c' => if c == c' then some acc else none
 
-/-- collect unique affine first-coordinate offsets for every register written by `s`. -/
-def St.collectOffs (x : String) (acc : List (String × Int)) : St → Option (List (String × Int))
+/-- registers written by `s`, excluding locally borrowed scratch wires (`lend a n`). -/
+def St.sharedWrites : St → List String
+  | .skip => []
+  | .act _ a _ _ => [a]
+  | .swap a _ b _ | .trade a _ _ b _ _ => [a, b]
+  | .seq s t => s.sharedWrites ++ t.sharedWrites
+  | .when _ s | .let _ _ s | .each _ _ _ s | .given _ _ _ _ s => s.sharedWrites
+  | .once _ a _ _ s => a :: s.sharedWrites
+  | .lend a _ s => s.sharedWrites.filter (· != a)
+
+/-- collect unique affine first-coordinate offsets for every non-local register written by `s`. -/
+def St.collectOffs (x : String) (locals : List String) (acc : List (String × Int)) : St → Option (List (String × Int))
   | .skip => some acc
-  | .act _ a i _ => match i with | e0 :: _ => bindOff a e0 x acc | [] => none
+  | .act _ a i _ =>
+      if locals.contains a then some acc
+      else match i with | e0 :: _ => bindOff a e0 x acc | [] => none
   | .swap a i b j | .trade a i _ b j _ =>
-    match i, j with
-    | e0 :: _, f0 :: _ => (bindOff a e0 x acc).bind (bindOff b f0 x)
-    | _, _ => none
-  | .seq s u => (s.collectOffs x acc).bind (u.collectOffs x)
-  | .when _ s => s.collectOffs x acc
-  | .let y _ s | .each _ y _ s => if y == x then none else s.collectOffs x acc
-  | .once _ a i _ s => match i with | e0 :: _ => (bindOff a e0 x acc).bind (s.collectOffs x) | [] => none
+      let stepA := if locals.contains a then some acc else match i with | e0 :: _ => bindOff a e0 x acc | [] => none
+      stepA.bind fun acc1 =>
+        if locals.contains b then some acc1 else match j with | f0 :: _ => bindOff b f0 x acc1 | [] => none
+  | .seq s u => (s.collectOffs x locals acc).bind (u.collectOffs x locals)
+  | .when _ s => s.collectOffs x locals acc
+  | .let y _ s | .each _ y _ s => if y == x then none else s.collectOffs x locals acc
+  | .once _ a i _ s =>
+      let stepA := if locals.contains a then some acc else match i with | e0 :: _ => bindOff a e0 x acc | [] => none
+      stepA.bind (s.collectOffs x locals)
   | .given .. => none
-  | .lend _ _ s => s.collectOffs x acc
+  | .lend a _ s => s.collectOffs x (a :: locals) acc
 
 mutual
 /-- whether `e` reads every written register `a ∈ W` strictly at its unique offset `offs[a]`. -/
@@ -1118,13 +1132,24 @@ def St.laneConfined (D : Decl) (x : String) (W : List String) (offs : List (Stri
   | .given .. => false
   | .lend _ _ s => s.laneConfined D x W offs
 
+/-- all locally borrowed wire names inside `s`. -/
+def St.borrowedNames : St → List String
+  | .skip | .act .. | .swap .. | .trade .. => []
+  | .seq s t => s.borrowedNames ++ t.borrowedNames
+  | .when _ s | .let _ _ s | .each _ _ _ s | .once _ _ _ _ s | .given _ _ _ _ s => s.borrowedNames
+  | .lend a _ s => a :: s.borrowedNames
+
 /-- decidable cross-iteration independence certificate for `each x < n { s }`.
     when `true`, every iteration `k` touches written registers strictly at disjoint coordinates
-    `k + c_a`, so SIMD vectorization and parallel GPU execution are sound. -/
+    `k + c_a` (with locally borrowed wires strictly disjoint from shared written registers),
+    so SIMD vectorization and parallel GPU execution are sound. -/
 def St.indep (D : Decl) (x : String) (s : St) : Bool :=
-  match s.collectOffs x [] with
+  let W := s.sharedWrites
+  let B := s.borrowedNames
+  if W.any fun a => B.contains a then false
+  else match s.collectOffs x [] [] with
   | none => false
-  | some offs => s.laneConfined D x s.writes offs
+  | some offs => s.laneConfined D x W offs
 
 /-- if every pair of iterations commutes, reverse `rounds` equals forward `rounds` identically. -/
 theorem rounds_comm_shift (f : Int → World → World)
@@ -1175,6 +1200,32 @@ theorem indep_certifies_wave_stencil :
     body.indep D "i" = true := by
   decide
 
+/-- positive control: parallel lane using thread-local `borrow t[2]` scratch wire is certified
+    independent by `St.indep` (unlocks pure-glean register-only SIMD & CUDA kernels). -/
+theorem indep_certifies_borrowed_lane :
+    let D : Decl := [
+      ⟨"a", ⟨0, 2^64⟩, ["i"], none, "uint64_t", "w->a[$i]"⟩,
+      ⟨"b", ⟨0, 2^64⟩, ["i"], none, "uint64_t", "w->b[$i]"⟩,
+      ⟨"t", ⟨0, 2^64⟩, ["k"], none, "uint64_t", "t[$k]"⟩
+    ]
+    let body : St := .lend "t" 2
+      (.seq (.act .flip "t" [.num 0] (.at "a" [.var "i"]))
+      (.seq (.act .flip "b" [.var "i"] (.at "t" [.num 0]))
+            (.act .flip "t" [.num 0] (.at "a" [.var "i"]))))
+    body.indep D "i" = true := by
+  decide
+
+/-- negative control: `St.indep` refuses a borrowed wire whose name shadows a shared written register. -/
+theorem indep_refuses_borrowed_shadow :
+    let D : Decl := [
+      ⟨"a", ⟨0, 2^64⟩, ["i"], none, "uint64_t", "w->a[$i]"⟩
+    ]
+    let body : St := .seq
+      (.act .flip "a" [.var "i"] (.num 1))
+      (.lend "a" 2 (.act .flip "a" [.num 0] (.num 2)))
+    body.indep D "i" = false := by
+  decide
+
 /-- decidable recognizer for pure additive rotor steps (`each i < n { a[i] += e }` with `a` absent from `e`). -/
 def St.isRotorStep (D : Decl) : St → Bool
   | .skip => true
@@ -1207,3 +1258,5 @@ end glean
 #print axioms glean.rounds_rev_eq_fwd
 #print axioms glean.indep_refuses_loop_carried
 #print axioms glean.indep_certifies_wave_stencil
+#print axioms glean.indep_certifies_borrowed_lane
+#print axioms glean.indep_refuses_borrowed_shadow

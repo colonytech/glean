@@ -1236,9 +1236,16 @@ def St.isRotorStep (D : Decl) : St → Bool
   | .each _ _ n s => s.isRotorStep D && apart s.writes n.reads
   | _ => false
 
+/-- a step whose writes are apart from `sh` leaves every shared immutable `N4` slab untouched -/
+theorem run_keeps_shared (D : Decl) (L : Looks) (sh : List String) (s : St)
+    (h : apart s.writes sh = true) (a : String) (ha : a ∈ sh) (r : Names) (t : Tables) (w : World) :
+    s.run D L r t w a = w a :=
+  run_keeps D L a s (apart_not h ha) r t w
+
 end glean
 
 #print axioms glean.returns
+#print axioms glean.run_keeps_shared
 #print axioms glean.back_back
 #print axioms glean.run_fits
 #print axioms glean.handed_still

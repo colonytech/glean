@@ -35,7 +35,7 @@ a register holds eight, sixteen, thirty-two or sixty-four bits, counted with a s
 
 when two numbers meet in `+ - * / % & | ^`, or are compared, both are first made the same: the wider of the two, and without a sign where either of that width is without one. a sum, a difference and a product go round in that width. a number moved by `<<` or `>>` keeps its own kind, a count past its width goes round the width, and `>>` brings the sign down with a number that has one. `&&`, `||`, `!` and the comparisons say 1 or 0. a number divided by nothing stops the machine, in words.
 
-these are the rules the printed c follows, said by glean itself. [`examples/kinds.glean`](../examples/kinds.glean) has every kind meet every other, fifty ways on 1,024 numbers each, and the machine and three builds of the printed c say the same line of it.
+these are the rules the printed c follows, stated in glean. [`examples/kinds.glean`](../examples/kinds.glean) has every kind meet every other, fifty ways on 1,024 numbers each, and the machine and three builds of the printed c say the same line of it.
 
 ## nested worlds
 
@@ -110,13 +110,13 @@ with the journey above, `glean --run wave.glean` takes it 20,000 dates out and b
 
 ## why it can be done at all
 
-two kinds of change have a way back whatever the machine does with its numbers. a register may be changed by what the register itself does not say: `v[i] += e` is undone by `v[i] -= e` as long as `e` does not read `v[i]`. and two registers may change places. every statement of the language is one of these, or a way of saying where, how often and when.
+two kinds of change have a way back whatever the machine does with its numbers. a register may be changed by what that register does not name: `v[i] += e` is undone by `v[i] -= e` as long as `e` does not read `v[i]`. and two registers may change places. every statement of the language is one of these, or a way of saying where, how often and when.
 
 so a law that would lose something is a law that breaks a rule you can read off its text, and it is refused where it stands.
 
 ```
 examples/refused.glean:16:27: error: this law would lose something
-  w->v[0] = (int32_t)((uint32_t)w->v[0] + (uint32_t)((w->v[0] * 3)));  v is changed by what v itself says, and nothing could bring it back
+  w->v[0] = (int32_t)((uint32_t)w->v[0] + (uint32_t)((w->v[0] * 3)));  v is changed by what v names, and nothing could bring it back
 ```
 
 one theorem, [`returns`](../src/glean/step.lean), stands for every law that is not refused. it does not ask what an expression is worth, only what it reads. it holds for the machine's own arithmetic, wherever a division rounds and wherever a product goes round.

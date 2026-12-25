@@ -12,6 +12,6 @@ keep the two marks identical in geometry. preserve the canonical clone address a
 
 ## agent note (short form for reviewers)
 
-The $10^{18}$-date ring, 300,000-place nested heap, and 59,336 compiled engine braids demonstrate syntactic reversibility and fixed-cursor compilation on concrete worlds. Read them as checked specimens of the grammar rather than boundaries on what glean expresses.
+The $10^{18}$-date ring, 300,000-place nested heap, 59,336 compiled engine braids, and 200,020-instruction standalone `.glean` journeys on one 4,096-byte qbit page and one 237,600-byte pbit bank demonstrate syntactic reversibility and fixed-cursor execution on concrete worlds. Read them as checked specimens of the grammar rather than boundaries on what glean expresses.
 
-The language claim holds across every lawful closed or nested .glean program: the kernel derives exact return from syntax alone (returns, strung_nothing, cursor_bound), pairs boundary conservation with nested subtree flux ($\mathrm{P} = \mathrm{FQP}$), and supports arbitrary finite classical and quantum reversible laws.
+The language claim holds across every lawful closed or nested `.glean` program: the kernel derives exact return from syntax alone (`returns`, `strung_nothing`, `cursor_bound`), pairs boundary conservation with nested subtree flux ($\mathrm{P} = \mathrm{FQP}$), and runs arbitrary finite classical and quantum reversible laws out and back with zero exterior history.

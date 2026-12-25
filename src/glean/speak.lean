@@ -63,7 +63,8 @@ for a whole number of sixty-four bits: a sum, a difference and a product carried
 def exact : List (String × Nat) := [("mulq", 2), ("divq", 2), ("sqrtq", 1), ("log2q", 1), ("hypq", 2), ("rootq", 2),
   ("addf", 2), ("subf", 2), ("mulf", 2), ("divf", 2), ("remf", 2), ("cmpf", 2), ("fmaf", 3), ("addd", 2), ("subd", 2), ("muld", 2), ("divd", 2), ("remd", 2), ("cmpd", 2), ("fmad", 3),
   ("sqrtd", 1), ("ftod", 1), ("dtof", 1), ("itof", 1), ("ltof", 1), ("itod", 1), ("ltod", 1), ("ftoi", 1), ("ftol", 1), ("dtoi", 1), ("dtol", 1),
-  ("addl", 2), ("subl", 2), ("mull", 2), ("shll", 2), ("shrl", 2)]
+  ("addl", 2), ("subl", 2), ("mull", 2), ("shll", 2), ("shrl", 2), ("mulhi64", 2), ("mod_add", 3), ("mod_sub", 3),
+  ("rotl32", 2), ("rotl64", 2), ("ctz32", 1), ("ctz64", 1), ("popc32", 1), ("popc64", 1)]
 /-- `$b` in a place is the b it is asked for -/
 def fill (f : String) (names vals : List String) : String :=
   ((names.zip vals).mergeSort (fun a b => a.1.length ≥ b.1.length)).foldl (fun s (n, v) => s.replace s!"${n}" v) f
@@ -266,7 +267,7 @@ def St.c (p : Place) (names : Said) (d : String) (k : Nat) (scalars : List (Stri
         s!"{d}\{\n{d}    {r.type} {a}[{n}] = \{ 0 };\n{s.c p names (d ++ "    ") k scalars optMode}{asks}{d}}\n"
 
 /-- emit a portable sm_75/sm_86 CUDA kernel & launcher when a law consists strictly of `St.indep`-certified top-level `each` loops. -/
-def St.cudaKernels (p : Place) (name args : String) (s : St) (back : Bool) (optMode : Bool := false) : Option String :=
+def St.cudaKernels (p : Place) (name args : String) (s : St) (back : Bool) (optMode : Bool := false) (cudaOcc : Bool := false) : Option String :=
   let flat := s.flat
   let ok := !flat.isEmpty && flat.all fun st =>
     match st with
@@ -275,13 +276,14 @@ def St.cudaKernels (p : Place) (name args : String) (s : St) (back : Bool) (optM
   if !ok then none
   else
     let suf := if back then "_back" else ""
+    let lb := if cudaOcc then " GLEAN_CUDA_LAUNCH_BOUNDS" else ""
     let indexed := (List.range flat.length).zip flat
     let kernels := String.join (indexed.map fun (idx, st) =>
       match st with
       | .each _ x bound body =>
           let bC := bound.c p [] [] optMode
           let bodyC := body.c p [] "        " 0 [] optMode
-          s!"__global__ void glean_k_{name}{suf}_{idx}({args}) \{\n    const int32_t {x} = (int32_t)(blockIdx.x * blockDim.x + threadIdx.x);\n    if ({x} < (int32_t)({bC})) \{\n{bodyC}    }\n}\n"
+          s!"__global__{lb} void glean_k_{name}{suf}_{idx}({args}) \{\n    const int32_t {x} = (int32_t)(blockIdx.x * blockDim.x + threadIdx.x);\n    if ({x} < (int32_t)({bC})) \{\n{bodyC}    }\n}\n"
       | _ => "")
     let argNames :=
       let parts := args.splitOn ","
@@ -292,9 +294,9 @@ def St.cudaKernels (p : Place) (name args : String) (s : St) (back : Bool) (optM
       match st with
       | .each _ _ bound _ =>
           let bC := bound.c p [] [] optMode
-          s!"    \{\n        const int32_t n_ = (int32_t)({bC});\n        if (n_ > 0) glean_k_{name}{suf}_{idx}<<<(n_ + 255) / 256, 256>>>({argNames});\n    }\n"
+          s!"    \{\n        const int32_t n_ = (int32_t)({bC});\n        if (n_ > 0) glean_k_{name}{suf}_{idx}<<<(n_ + 255) / 256, 256, 0, glean_stream_>>>({argNames});\n    }\n"
       | _ => "")
-    some s!"#ifdef __CUDACC__\n{kernels}static void {name}{suf}_cuda({args}) \{\n{launches}}\n#endif\n"
+    some s!"#ifdef __CUDACC__\n{kernels}static inline __attribute__((unused)) void {name}{suf}_cuda_stream({args}, cudaStream_t glean_stream_) \{\n{launches}}\nstatic inline __attribute__((unused)) void {name}{suf}_cuda({args}) \{\n    {name}{suf}_cuda_stream({argNames}, (cudaStream_t)0);\n}\n#endif\n"
 
 /-- emit O(1) auto-rotor jump functions for pure additive rotor laws (`St.isRotorStep`). -/
 def St.rotorJumpC (p : Place) (stepsVar : String) (optMode : Bool := false) : St → Option String
@@ -322,12 +324,12 @@ def St.rotorJumpC (p : Place) (stepsVar : String) (optMode : Bool := false) : St
   | _ => none
 
 /-- a step, out and back (plus optional portable CUDA & auto-rotor jump helpers) -/
-def St.print (s : St) (p : Place) (name args : String) (emitCuda : Bool := false) (optMode : Bool := false) : String :=
+def St.print (s : St) (p : Place) (name args : String) (emitCuda : Bool := false) (optMode : Bool := false) (cudaOcc : Bool := false) : String :=
   let s' := if optMode then s.optimize p.decl else s
   let qual := if emitCuda then "static inline __attribute__((unused)) GLEAN_HD void" else "static void"
   let base := s!"{qual} {name}({args}) \{\n{s'.c p [] "    " 0 [] optMode}}\n{qual} {name}_back({args}) \{\n{s'.back.c p [] "    " 0 [] optMode}}\n"
   let cuda := if !emitCuda then "" else
-    (s'.cudaKernels p name args false optMode).getD "" ++ (s'.back.cudaKernels p name args true optMode).getD ""
+    (s'.cudaKernels p name args false optMode cudaOcc).getD "" ++ (s'.back.cudaKernels p name args true optMode cudaOcc).getD ""
   let rotor :=
     if s'.isRotorStep p.decl then
       match s'.rotorJumpC p "glean_steps_" optMode, s'.back.rotorJumpC p "glean_steps_" optMode with
@@ -350,14 +352,25 @@ def Place.print (p : Place) (optMode : Bool := false) : String :=
   String.join (p.fns.map (Fn.c p · optMode)) ++ if own.isEmpty then "" else
     s!"typedef struct {p.name} \{\n" ++ String.join (own.map fun (r, n) => s!"    {r.type} {r.name}{String.join ((layoutDims n).map fun k => s!"[{k}]")};\n") ++ s!"} {p.name};\n_Static_assert(sizeof({p.name}) == {" + ".intercalate (own.map fun (r, n) => " * ".intercalate (s!"sizeof({r.type})" :: n.map (s!"({·})")))}, \"every byte is a register's\");\n"
 
-def headBase : String := "#ifndef GLEAN_SAID
+def headBase : String := "#ifndef GLEAN_SAID_BASE
+#define GLEAN_SAID_BASE
+#ifndef GLEAN_SAID
 #define GLEAN_SAID
+#endif
 #include <stddef.h>
 #include <stdint.h>
 #ifdef __CUDACC__
 #define GLEAN_HD __host__ __device__
+#if defined(__CUDA_ARCH__) && (__CUDA_ARCH__ >= 800)
+#define GLEAN_CUDA_LAUNCH_BOUNDS __launch_bounds__(256, 6)
+#else
+#define GLEAN_CUDA_LAUNCH_BOUNDS __launch_bounds__(256, 4)
+#endif
+#define GLEAN_STAGE_BARRIER() __syncthreads()
 #else
 #define GLEAN_HD
+#define GLEAN_CUDA_LAUNCH_BOUNDS
+#define GLEAN_STAGE_BARRIER() ((void)0)
 #endif
 #ifdef __cplusplus
 #ifndef __auto_type
@@ -406,9 +419,12 @@ static inline __attribute__((unused)) GLEAN_HD int32_t glean_round(int32_t v, in
     return (int32_t)s;
 }
 #define GLEAN_SWAP(T, a, b) do { const T s_ = (a); (a) = (b); (b) = s_; } while (0)
+#endif
 "
 
-def headFixedQ : String := "/* numbers with thirty-two bits after the point: pure integer, 0-libm, freestanding across CPU, 0-import wasm32 and CUDA */
+def headFixedQ : String := "#ifndef GLEAN_SAID_FIXEDQ
+#define GLEAN_SAID_FIXEDQ
+/* numbers with thirty-two bits after the point: pure integer, 0-libm, freestanding across CPU, 0-import wasm32 and CUDA */
 #if defined(__wasm32__) || !defined(__SIZEOF_INT128__)
 typedef struct { uint64_t hi, lo; } glean_u128;
 static inline __attribute__((unused)) glean_u128 glean_umul128(uint64_t a, uint64_t b) {
@@ -528,9 +544,12 @@ static inline __attribute__((unused)) GLEAN_HD int64_t glean_divq(int64_t a, int
     if (q > most) q = most;
     return (a < 0) != (b < 0) ? -(int64_t)q : (int64_t)q;
 }
+#endif
 "
 
-def headIeeeFloat : String := "/* numbers the way a machine holds them. each word is the one answer the standard names */
+def headIeeeFloat : String := "#ifndef GLEAN_SAID_IEEE
+#define GLEAN_SAID_IEEE
+/* numbers the way a machine holds them. each word is the one answer the standard names */
 #if defined(__clang__)
 #pragma STDC FP_CONTRACT OFF
 #elif defined(__GNUC__)
@@ -558,14 +577,46 @@ static inline __attribute__((unused)) GLEAN_HD int64_t glean_ftoi(int64_t a) { c
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_ftol(int64_t a) { const float x = glean_f(a); return x != x ? 0 : x >= 9223372036854775808.0f ? INT64_MAX : x <= -9223372036854775808.0f ? INT64_MIN : (int64_t)x; }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_dtoi(int64_t a) { const double x = glean_d(a); return x != x ? 0 : x >= 2147483648.0 ? INT32_MAX : x <= -2147483648.0 ? INT32_MIN : (int32_t)x; }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_dtol(int64_t a) { const double x = glean_d(a); return x != x ? 0 : x >= 9223372036854775808.0 ? INT64_MAX : x <= -9223372036854775808.0 ? INT64_MIN : (int64_t)x; }
+#endif
+"
+
+def headWhole64 : String := "#ifndef GLEAN_SAID_WHOLE64
+#define GLEAN_SAID_WHOLE64
+/* pure-integer 64-bit exact intrinsics (0-float, 0-FMA, 0-libm, hardware __umul64hi on CUDA, __uint128_t on 64-bit CPU, exact 32-bit split on wasm32) */
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_addl(int64_t a, int64_t b) { return (int64_t)((uint64_t)a + (uint64_t)b); }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_subl(int64_t a, int64_t b) { return (int64_t)((uint64_t)a - (uint64_t)b); }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_mull(int64_t a, int64_t b) { return (int64_t)((uint64_t)a * (uint64_t)b); }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_shll(int64_t a, int64_t s) { return (int64_t)((uint64_t)a << (s & 63)); }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_shrl(int64_t a, int64_t s) { return (int64_t)((uint64_t)a >> (s & 63)); }
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_mulhi64(int64_t a, int64_t b) {
+    const uint64_t ua = (uint64_t)a, ub = (uint64_t)b;
+#if defined(__CUDA_ARCH__)
+    return (int64_t)__umul64hi(ua, ub);
+#elif defined(__SIZEOF_INT128__) && !defined(__wasm32__)
+    return (int64_t)(((unsigned __int128)ua * (unsigned __int128)ub) >> 64);
+#else
+    const uint64_t a0 = (uint32_t)ua, a1 = ua >> 32, b0 = (uint32_t)ub, b1 = ub >> 32;
+    const uint64_t p00 = a0 * b0, p01 = a0 * b1, p10 = a1 * b0, p11 = a1 * b1;
+    const uint64_t mid = (p00 >> 32) + (uint32_t)p01 + (uint32_t)p10;
+    return (int64_t)(p11 + (p01 >> 32) + (p10 >> 32) + (mid >> 32));
+#endif
+}
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_mod_add(int64_t a, int64_t b, int64_t m) {
+    const uint64_t ua = (uint64_t)a, ub = (uint64_t)b, um = (uint64_t)m;
+    const uint64_t wrap = (uint64_t)(ua >= (um - ub));
+    return (int64_t)(ua + ub - (um & (UINT64_C(0) - wrap)));
+}
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_mod_sub(int64_t a, int64_t b, int64_t m) {
+    const uint64_t ua = (uint64_t)a, ub = (uint64_t)b, um = (uint64_t)m;
+    const uint64_t borrow = (uint64_t)(ua < ub);
+    return (int64_t)(ua - ub + (um & (UINT64_C(0) - borrow)));
+}
+#endif
 "
 
-def headTrade : String := "/* safe euclidean division/remainder (INT64_MIN UB-free) + exact power-of-two shift/mask trade */
+def headTrade : String := "#ifndef GLEAN_SAID_TRADE
+#define GLEAN_SAID_TRADE
+/* safe euclidean division/remainder (INT64_MIN UB-free) + exact power-of-two shift/mask trade */
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_ediv(int64_t a, int64_t m, int64_t *rem) {
     int64_t q = a / m, r = a % m;
     if (r < 0) { r += m; q -= 1; }
@@ -679,28 +730,82 @@ static inline __attribute__((unused)) GLEAN_HD int64_t glean_ashr64(int64_t a, u
     const int64_t r_ = (int64_t)((uint64_t)a_ & ((uint64_t)m_ - 1u)), qa_ = glean_ashr64(a_, (km)); \\
     const int64_t s_ = (int64_t)((uint64_t)b_ & ((uint64_t)n_ - 1u)), qb_ = glean_ashr64(b_, (kn)); \\
     GLEAN_TRADE_BODY_FAB(A, a, qa_, r_, m_, B, b, qb_, s_, n_); } while (0)
+#endif
 "
 
-def headBarrett : String := "/* division-free 64-bit barrett modulo (proved exact by glean.barrett_mod_exact; clears OV7_BN_HOT_NONPOW2_MOD) */
+def headBarrett : String := "#ifndef GLEAN_SAID_BARRETT
+#define GLEAN_SAID_BARRETT
+/* division-free 64-bit barrett modulo (proved exact by glean.barrett_mod_exact; clears OV7_BN_HOT_NONPOW2_MOD) */
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_bmod64(int64_t x, uint64_t m, uint64_t mu) {
     const uint64_t neg = (uint64_t)(x < 0);
     const uint64_t ax = neg ? (0u - (uint64_t)x) : (uint64_t)x;
-#if defined(__wasm32__) || !defined(__SIZEOF_INT128__)
+#if defined(__CUDA_ARCH__)
+    const uint64_t q = __umul64hi(ax, mu);
+#elif defined(__SIZEOF_INT128__) && !defined(__wasm32__)
+    const uint64_t q = (uint64_t)(((unsigned __int128)ax * (unsigned __int128)mu) >> 64);
+#else
     const uint64_t a0 = (uint32_t)ax, a1 = ax >> 32, b0 = (uint32_t)mu, b1 = mu >> 32;
     const uint64_t p00 = a0 * b0, p01 = a0 * b1, p10 = a1 * b0, p11 = a1 * b1;
     const uint64_t mid = (p00 >> 32) + (uint32_t)p01 + (uint32_t)p10;
     const uint64_t q = p11 + (p01 >> 32) + (p10 >> 32) + (mid >> 32);
-#else
-    const uint64_t q = (uint64_t)(((unsigned __int128)ax * (unsigned __int128)mu) >> 64);
 #endif
     uint64_t r = ax - q * m;
     r -= m & (uint64_t)(-(int64_t)(r >= m));
     return neg ? -(int64_t)r : (int64_t)r;
 }
+#endif
 "
 
-def headEnd : String := "#endif\n"
-def head : String := headBase ++ headFixedQ ++ headIeeeFloat ++ headTrade ++ headBarrett ++ headEnd
+def headBitOps : String := "#ifndef GLEAN_SAID_BITOPS
+#define GLEAN_SAID_BITOPS
+/* freestanding exact integer bit-ops (0-libm, 0-import wasm32, CPU + CUDA GLEAN_HD) */
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_rotl32(int64_t a, int64_t r) {
+    const uint32_t x = (uint32_t)a, s = (uint32_t)r & 31u;
+    return (int64_t)(uint64_t)((x << s) | (x >> ((32u - s) & 31u)));
+}
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_rotl64(int64_t a, int64_t r) {
+    const uint64_t x = (uint64_t)a; const uint32_t s = (uint32_t)r & 63u;
+    return (int64_t)((x << s) | (x >> ((64u - s) & 63u)));
+}
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_ctz32(int64_t a) {
+    const uint32_t x = (uint32_t)a;
+    if (x == 0u) return 32;
+#ifdef __CUDA_ARCH__
+    return (int64_t)(__ffs((int)x) - 1);
+#else
+    return (int64_t)__builtin_ctz(x);
+#endif
+}
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_ctz64(int64_t a) {
+    const uint64_t x = (uint64_t)a;
+    if (x == 0ULL) return 64;
+#ifdef __CUDA_ARCH__
+    return (int64_t)(__ffsll((long long)x) - 1);
+#else
+    return (int64_t)__builtin_ctzll(x);
+#endif
+}
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_popc32(int64_t a) {
+    const uint32_t x = (uint32_t)a;
+#ifdef __CUDA_ARCH__
+    return (int64_t)__popc(x);
+#else
+    return (int64_t)__builtin_popcount(x);
+#endif
+}
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_popc64(int64_t a) {
+    const uint64_t x = (uint64_t)a;
+#ifdef __CUDA_ARCH__
+    return (int64_t)__popcll(x);
+#else
+    return (int64_t)__builtin_popcountll(x);
+#endif
+}
+#endif
+"
+
+def headEnd : String := ""
+def head : String := headBase ++ headFixedQ ++ headIeeeFloat ++ headWhole64 ++ headTrade ++ headBarrett ++ headBitOps ++ headEnd
 
 /-! ### why a step is refused -/
 
@@ -916,7 +1021,7 @@ syntax glook := atomic(ident noWs "(") ident,* ")" &" is " str (&" of " ident,+)
 syntax gfn := atomic(ident noWs "(") ident,* ")" " = " gex
 syntax ident : gty
 syntax "-"? num "..<" num (&" as " ident)? : gty
-syntax (docComment)? "world " ident (&" closed")? (&" soa")? " where" &" registers" (ppLine colGt greg)* (&" fns" (ppLine colGt gfn)*)? (&" tables" (ppLine colGt gtable)*)? (&" looks" (ppLine colGt glook)*)? : command
+syntax (docComment)? "world " ident (&" closed")? (&" soa")? (&" extends " ident)? " where" &" registers" (ppLine colGt greg)* (&" fns" (ppLine colGt gfn)*)? (&" tables" (ppLine colGt gtable)*)? (&" looks" (ppLine colGt glook)*)? : command
 syntax (docComment)? "law " ident " of " ident str gst : command
 syntax (docComment)? "law " ident noWs "(" ident,* ")" " of " ident gst : command
 
@@ -924,7 +1029,7 @@ instance : Lean.Quote Int where
   quote | .ofNat n => Lean.Syntax.mkCApp ``Int.ofNat #[Lean.quote n] | .negSucc n => Lean.Syntax.mkCApp ``Int.negSucc #[Lean.quote n]
 open Lean Elab Command Term Meta in
 elab_rules : command
-  | `($[$_:docComment]? world $w:ident $[closed%$cl]? $[soa%$so]? where registers $[$rs:greg]* $[fns $[$fs:gfn]*]? $[tables $[$ts:gtable]*]? $[looks $[$ls:glook]*]?) => do
+  | `($[$_:docComment]? world $w:ident $[closed%$cl]? $[soa%$so]? $[extends $base:ident]? where registers $[$rs:greg]* $[fns $[$fs:gfn]*]? $[tables $[$ts:gtable]*]? $[looks $[$ls:glook]*]?) => do
     let str (x : Ident) : TSyntax `term := quote (toString x.getId)
     let mut regs : Array (TSyntax `term) := #[]
     for r in rs do
@@ -969,7 +1074,11 @@ elab_rules : command
     for f in fs.getD #[] do
       let `(gfn| $a:ident($is:ident,*) = $e:gex) := f | throwErrorAt f "a fn is written  name(what it is given) = what it is worth"
       fns := fns.push (← `(Fn.mk $(str a) [$(is.getElems.map str),*] (ex! $e)))
-    elabCommand (← `(def $w : Place := ⟨$(str w), [$regs,*], [$tabs,*], [$looks,*], [$fns,*], $(quote cl.isSome), $(quote so.isSome)⟩))
+    match base with
+    | some b =>
+        elabCommand (← `(def $w : Place := ⟨$(str w), ($b).regs ++ [$regs,*], ($b).tables ++ [$tabs,*], ($b).looks ++ [$looks,*], ($b).fns ++ [$fns,*], $(quote cl.isSome), $(quote so.isSome)⟩))
+    | none =>
+        elabCommand (← `(def $w : Place := ⟨$(str w), [$regs,*], [$tabs,*], [$looks,*], [$fns,*], $(quote cl.isSome), $(quote so.isSome)⟩))
     let ty := mkApp (mkConst ``Option [.zero]) (mkConst ``String)
     let why ← liftTermElabM do
       let e ← Term.elabTerm (← `(Place.wrong $w)) (some ty)
@@ -983,15 +1092,16 @@ structure Law where
   args : String
   step : St
   named : Bool                                         -- what it is given is named in glean
-def Law.print (l : Law) (emitCuda : Bool := false) (optMode : Bool := false) : String :=
-  l.step.print l.place l.name l.args emitCuda optMode
+def Law.print (l : Law) (emitCuda : Bool := false) (optMode : Bool := false) (cudaOcc : Bool := false) : String :=
+  l.step.print l.place l.name l.args emitCuda optMode cudaOcc
 def jstr (s : String) : String := "\"" ++ ((s.replace "\\" "\\\\").replace "\"" "\\\"").replace "\n" "\\n" ++ "\""
 def jlist (l : List String) : String := "[" ++ ", ".intercalate l ++ "]"
 def fixedQNames : List String := ["mulq", "divq", "sqrtq", "log2q", "hypq", "rootq"]
 def ieeeNames : List String := ["addf", "subf", "mulf", "divf", "remf", "cmpf", "fmaf",
   "addd", "subd", "muld", "divd", "remd", "cmpd", "fmad", "sqrtd",
-  "ftod", "dtof", "itof", "ltof", "itod", "ltod", "ftoi", "ftol", "dtoi", "dtol",
-  "addl", "subl", "mull", "shll", "shrl"]
+  "ftod", "dtof", "itof", "ltof", "itod", "ltod", "ftoi", "ftol", "dtoi", "dtol"]
+def whole64Names : List String := ["addl", "subl", "mull", "shll", "shrl", "mulhi64", "mod_add", "mod_sub"]
+def bitOpNames : List String := ["rotl32", "rotl64", "ctz32", "ctz64", "popc32", "popc64"]
 
 mutual
 def Ex.hasBarrettMod : Ex → Bool
@@ -1005,7 +1115,7 @@ def hasBarrettMods : List Ex → Bool
 end
 
 /-- demand-driven minimal runtime header: emits only helper slices actually referenced by the world and its laws,
-    guaranteeing 0-libm and 0-import wasm32 cleanliness for all integer and fixed-point worlds. -/
+    guaranteeing 0-libm, 0-FMA, and 0-import wasm32 cleanliness for all integer and fixed-point worlds. -/
 def headFor (p : Place) (laws : List Law) (optMode : Bool := false) : String :=
   let allExs :=
     (laws.map fun l => l.step.exs).flatten ++
@@ -1014,14 +1124,104 @@ def headFor (p : Place) (laws : List Law) (optMode : Bool := false) : String :=
   let allCalls := callss allExs
   let needFixed := allCalls.any fixedQNames.contains
   let needIeee := allCalls.any ieeeNames.contains
+  let needWhole64 := allCalls.any whole64Names.contains
+  let needBitOps := allCalls.any bitOpNames.contains
   let needTrade := laws.any fun l => l.step.hasTrade
   let needBarrett := optMode && hasBarrettMods allExs
   headBase ++ (if needFixed then headFixedQ else "") ++ (if needIeee then headIeeeFloat else "") ++
+    (if needWhole64 then headWhole64 else "") ++ (if needBitOps then headBitOps else "") ++
     (if needTrade then headTrade else "") ++ (if needBarrett then headBarrett else "") ++ headEnd
+
+/-! ### wave f1: fail-closed pure-lean `SISL` L1 incremental vault verifier & IR exporter -/
+
+private def u32le (b : ByteArray) (off : Nat) : UInt32 :=
+  (b.get! off).toUInt32 |||
+  ((b.get! (off + 1)).toUInt32 <<< 8) |||
+  ((b.get! (off + 2)).toUInt32 <<< 16) |||
+  ((b.get! (off + 3)).toUInt32 <<< 24)
+
+private def u64le (b : ByteArray) (off : Nat) : UInt64 :=
+  (u32le b off).toUInt64 ||| ((u32le b (off + 4)).toUInt64 <<< 32)
+
+private def rotl32u (x r : UInt32) : UInt32 :=
+  (x <<< r) ||| (x >>> (32 - r))
+
+private def mix64u (x k : UInt64) : UInt64 :=
+  let x1 := (x ^^^ k) * 0xbf58476d1ce4e5b9
+  let x2 := (x1 ^^^ (x1 >>> 30)) * 0x94d049bb133111eb
+  x2 ^^^ (x2 >>> 31)
+
+private def carrierMac32 (w0 w1 w2 idx dom : UInt32) (k0 k1 : UInt64) : UInt32 := Id.run do
+  let mut a : UInt32 := w0 ^^^ (k0 &&& 0xffffffff).toUInt32 ^^^ idx
+  let mut b : UInt32 := w1 ^^^ (k0 >>> 32).toUInt32 ^^^ dom
+  let mut c : UInt32 := w2 ^^^ (k1 &&& 0xffffffff).toUInt32 ^^^ 0x9e3779b9
+  let mut d : UInt32 := (k1 >>> 32).toUInt32 ^^^ (idx * 0x85ebca6b)
+  for _ in [:4] do
+    a := a + b; d := rotl32u (d ^^^ a) 16
+    c := c + d; b := rotl32u (b ^^^ c) 12
+    a := a + b; d := rotl32u (d ^^^ a) 8
+    c := c + d; b := rotl32u (b ^^^ c) 7
+  return a ^^^ b ^^^ c ^^^ d
+
+private def headerMac32 (magic dom ep cnt flags : UInt32) (k0 k1 dlo dhi : UInt64) : UInt32 :=
+  let m0 := mix64u ((magic.toUInt64 <<< 32) ||| dom.toUInt64) k0
+  let m1 := m0 ^^^ mix64u ((ep.toUInt64 <<< 32) ||| cnt.toUInt64) k1
+  let m2 := m1 ^^^ mix64u dlo (k0 ^^^ 0x9e3779b97f4a7c15)
+  let m3 := m2 ^^^ mix64u dhi (k1 ^^^ 0xbf58476d1ce4e5b9)
+  let m4 := m3 ^^^ mix64u flags.toUInt64 (k0 ^^^ k1)
+  (m4 ^^^ (m4 >>> 32)).toUInt32
+
+/-- verify a binary `SISL` `L1` incremental sealed rule vault (`SsIncSealHeader64` + `SsIncCarrier16[N]`)
+    fail-closed in pure Lean: returns `some (epoch, activeRules)` iff header MAC, every carrier MAC32,
+    and the 128-bit additive slab digest all match bit-for-bit! -/
+def verifyOptVault (b : ByteArray) : Option (Nat × Nat) := Id.run do
+  if b.size < 64 then return none
+  let magic := u32le b 0
+  if magic != 0x4c534953 then return none
+  let dom   := u32le b 4
+  let ep    := u32le b 8
+  let cnt   := u32le b 12
+  let k0    := u64le b 16
+  let k1    := u64le b 24
+  let dlo   := u64le b 32
+  let dhi   := u64le b 40
+  let hmac  := u32le b 48
+  let flags := u32le b 52
+  if cnt == 0 || b.size < 64 + cnt.toNat * 16 then return none
+  if headerMac32 magic dom ep cnt flags k0 k1 dlo dhi != hmac then return none
+  let mut sumLo : UInt64 := 0
+  let mut sumHi : UInt64 := 0
+  let mut active : Nat := 0
+  for i in [:cnt.toNat] do
+    let off := 64 + i * 16
+    let w0 := u32le b off
+    let w1 := u32le b (off + 4)
+    let w2 := u32le b (off + 8)
+    let w3 := u32le b (off + 12)
+    let iu := i.toUInt32
+    if carrierMac32 w0 w1 w2 iu dom k0 k1 != w3 then return none
+    if w0 != 0 || w1 != 0 then active := active + 1
+    let p0 := (w1.toUInt64 <<< 32) ||| w0.toUInt64
+    let p1 := (w3.toUInt64 <<< 32) ||| w2.toUInt64
+    let tag := (dom.toUInt64 <<< 32) ||| iu.toUInt64
+    let clo := mix64u (p0 ^^^ tag) (k0 ^^^ 0x243f6a8885a308d3) ^^^ mix64u p1 (k1 ^^^ 0x13198a2e03707344)
+    let chi := mix64u (p1 ^^^ (tag * 0x9e3779b97f4a7c15)) (k1 ^^^ 0xa4093822299f31d0) ^^^ mix64u p0 (k0 ^^^ 0x082efa98ec4e6c89)
+    sumLo := sumLo + clo
+    sumHi := sumHi + chi
+  if sumLo != dlo || sumHi != dhi then return none
+  return some (ep.toNat, active)
+
+/-- export compact machine-readable JSON basic-block IR for `glean-opt` GPU search. -/
+def exportLawIR (p : Place) (laws : List Law) (optMode : Bool) : String :=
+  let entries := laws.map fun l =>
+    let st := if optMode then l.step.optimize p.decl else l.step
+    s!"\{\"name\": {jstr l.name}, \"alu\": {st.aluCount}, \"mem\": {st.memCount}, \"roofline\": {jstr st.rooflineRegime}, \"indep\": {st.indepCount p.decl}, \"flat_steps\": {st.flat.length}, \"rungs\": {st.rungs}}"
+  s!"\{\"world\": {jstr p.name}, \"closed\": {p.closed}, \"laws\": {jlist entries}}\n"
 
 /-- what a world is, for whoever has to know that all of it was written here: its registers and how they are laid, its laws, and
 everything it takes from c that glean did not print. in a closed world that last list is empty, and it could not be otherwise -/
-def Place.seal (p : Place) (above : String) (laws : List Law) (optMode : Bool := false) : String :=
+def Place.seal (p : Place) (above : String) (laws : List Law) (optMode : Bool := false) (cudaOcc : Bool := false)
+    (vaultInfo : Option (Nat × Nat) := none) : String :=
   let regs := p.regs.map fun (r, n) => s!"\{\"name\": {jstr r.name}, \"type\": {jstr r.type}, \"from\": {r.ring.lo}, \"numbers\": {r.ring.m}, \"laid\": {jlist (n.map jstr)}}"
   let foreign := (if above == "" then [] else [above]) ++ (p.regs.filter fun (r, n) => n = [] && !p.lent.contains r.name).map (·.1.place) ++ p.tables.map (·.place) ++ p.looks.map (·.call)
     ++ laws.filterMap (fun l => if l.named then none else some l.args) ++ ((laws.map fun l => p.asks l.step).flatten).eraseDups
@@ -1029,24 +1229,40 @@ def Place.seal (p : Place) (above : String) (laws : List Law) (optMode : Bool :=
     let st := if optMode then l.step.optimize p.decl else l.step
     let roof := if optMode then s!", \"roofline\": {jstr st.rooflineRegime}" else ""
     s!"\{\"name\": {jstr l.name}, \"given\": {jstr l.args}, \"rungs\": {st.rungs}, \"indep\": {st.indepCount p.decl}, \"borrows\": {st.lends.length}, \"strung\": {(st.lends.filter fun (a, s) => s.strung p.decl a && s.back.strung p.decl a).length}, \"asks\": {jlist ((p.asks st).map jstr)}{roof}}"
-  s!"\{\"glean\": \"0.8.0\", \"world\": {jstr p.name}, \"closed\": {p.closed}, \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
+  let occField := if cudaOcc then ", \"cuda_occ\": true" else ""
+  let vaultField := match vaultInfo with
+    | some (ep, k) => s!", \"vault_verified\": true, \"vault_epoch\": {ep}, \"vault_rules\": {k}"
+    | none => ""
+  s!"\{\"glean\": \"0.8.1\", \"world\": {jstr p.name}, \"closed\": {p.closed}{occField}{vaultField}, \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
 /-- a whole file of c: what stands above it, the memory, and the laws. asked for its seal, it says what it is instead.
     if `GLEAN_SEAL_OUT` is set, writes the seal there alongside printing c (or writing c to `GLEAN_OUT`).
     if `GLEAN_CUDA` is set, also emits portable sm_75/sm_86 CUDA kernels for `St.indep`-certified laws.
-    if `GLEAN_OPT` is set, applies wave o1+o2 proof-carrying optimization (`St.optimize`, Barrett `%`, static trade elision). -/
+    if `GLEAN_CUDA_OCC` is set, adds `GLEAN_CUDA_LAUNCH_BOUNDS` (`<= 40` regs `sm_86`, `<= 64` regs `sm_75`).
+    if `GLEAN_OPT` is set, applies wave o1+o2 proof-carrying optimization (`St.optimize`, Barrett `%`, static trade elision).
+    if `GLEAN_OPT_VAULT` is set, verifies the `SISL` `L1` incremental sealed rule vault fail-closed before emission.
+    if `GLEAN_EXPORT_IR` is set, writes basic-block IR JSON for `glean-opt` RTX 3070 search. -/
 def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
   let optMode := (← IO.getEnv "GLEAN_OPT").isSome
+  let cudaOcc := (← IO.getEnv "GLEAN_CUDA_OCC").isSome
+  let mut vaultInfo : Option (Nat × Nat) := none
+  if let some vp := (← IO.getEnv "GLEAN_OPT_VAULT") then
+    let bytes ← IO.FS.readBinFile vp
+    match verifyOptVault bytes with
+    | some info => vaultInfo := some info
+    | none => throw <| IO.userError s!"glean-opt vault failed SISL L1 verification (fail-closed): {vp}"
+  if let some irPath := (← IO.getEnv "GLEAN_EXPORT_IR") then
+    IO.FS.writeFile irPath (exportLawIR p laws optMode)
   if (← IO.getEnv "GLEAN_SEAL").isSome then
-    IO.println (p.seal above laws optMode)
+    IO.println (p.seal above laws optMode cudaOcc vaultInfo)
   else
     let emitCuda := (← IO.getEnv "GLEAN_CUDA").isSome
-    let code := headFor p laws optMode ++ above ++ p.print optMode ++ String.join (laws.map (Law.print · emitCuda optMode))
+    let code := headFor p laws optMode ++ above ++ p.print optMode ++ String.join (laws.map (Law.print · emitCuda optMode cudaOcc))
     if let some outPath := (← IO.getEnv "GLEAN_OUT") then
       IO.FS.writeFile outPath code
     else
       IO.print code
     if let some sealPath := (← IO.getEnv "GLEAN_SEAL_OUT") then
-      IO.FS.writeFile sealPath (p.seal above laws optMode ++ "\n")
+      IO.FS.writeFile sealPath (p.seal above laws optMode cudaOcc vaultInfo ++ "\n")
 
 open Lean Elab Command Term Meta in
 /-- a law under its name: the step, why it is refused if it is, and otherwise its theorems and its c -/

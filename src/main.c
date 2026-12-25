@@ -30,8 +30,18 @@ int main(int argc, char **argv) {
             if (!strcmp(argv[start], "--opt")) {
                 setenv("GLEAN_OPT", "1", 1);
                 start += 1;
+            } else if (!strcmp(argv[start], "--cuda-occ")) {
+                setenv("GLEAN_CUDA_OCC", "1", 1);
+                start += 1;
             } else if (!strcmp(argv[start], "--seal-out") && start + 1 < argc) {
                 setenv("GLEAN_SEAL_OUT", argv[start + 1], 1);
+                start += 2;
+            } else if (!strcmp(argv[start], "--opt-vault") && start + 1 < argc) {
+                setenv("GLEAN_OPT", "1", 1);
+                setenv("GLEAN_OPT_VAULT", argv[start + 1], 1);
+                start += 2;
+            } else if (!strcmp(argv[start], "--export-ir") && start + 1 < argc) {
+                setenv("GLEAN_EXPORT_IR", argv[start + 1], 1);
                 start += 2;
             } else {
                 break;
@@ -46,11 +56,11 @@ int main(int argc, char **argv) {
         return lean_main(rem + 3, own);
     }
     if (argc > 1 && !strcmp(argv[1], "--glean-version")) {
-        puts("glean 0.8.0 / Lean 4.35.0");
+        puts("glean 0.8.1 / Lean 4.35.0");
         return 0;
     }
     if (argc > 1 && (!strcmp(argv[1], "-h") || !strcmp(argv[1], "--help"))) {
-        puts("glean 0.8.0\n  --law [--seal-out S] FILE        check a law and print it as c, out and back"
+        puts("glean 0.8.1\n  --law [--opt] [--cuda-occ] [--seal-out S] FILE  check a law and print it as c, out and back"
              "\n  --seal FILE                      check a law and say what its world is made of"
              "\n  --law-batch DIR [--seal] FILE... check and print a folder of laws sharing one header"
              "\n  --batch [-j N] [-D...] FILE...   check independent modules in input order"

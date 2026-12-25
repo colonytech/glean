@@ -86,6 +86,64 @@ theorem barrett_mod_exact (x m : Nat) (hm : 2 ≤ m) (hx : x < 2 ^ 63) :
     q * m ≤ x ∧ x - q * m < 2 * m :=
   barrett_mod_general x m (2 ^ 64) (by omega) (by decide) (by omega)
 
+/-- exactness of portable 32-bit split `mulhi64` (used on `wasm32`) against `(a * b) / 2^64`
+    (which lowers directly to `__umul64hi` on CUDA and `__uint128_t` multiply-high on `x86_64`/`aarch64`). -/
+theorem mulhi64_split_exact (a b : Nat) :
+    let B : Nat := 2 ^ 32
+    let a0 := a % B; let a1 := a / B
+    let b0 := b % B; let b1 := b / B
+    let p00 := a0 * b0; let p01 := a0 * b1; let p10 := a1 * b0; let p11 := a1 * b1
+    let mid := p00 / B + p01 % B + p10 % B
+    p11 + p01 / B + p10 / B + mid / B = (a * b) / (2 ^ 64) := by
+  intro B a0 a1 b0 b1 p00 p01 p10 p11 mid
+  have hB : B > 0 := by decide
+  have hB2 : B * B = 2 ^ 64 := by decide
+  have ha_eq : a = a1 * B + a0 := by
+    have := Nat.div_add_mod a B; rw [Nat.mul_comm] at this; exact this.symm
+  have hb_eq : b = b1 * B + b0 := by
+    have := Nat.div_add_mod b B; rw [Nat.mul_comm] at this; exact this.symm
+  have hp00 : p00 = (p00 / B) * B + p00 % B := by
+    have := Nat.div_add_mod p00 B; rw [Nat.mul_comm] at this; exact this.symm
+  have hp01 : p01 = (p01 / B) * B + p01 % B := by
+    have := Nat.div_add_mod p01 B; rw [Nat.mul_comm] at this; exact this.symm
+  have hp10 : p10 = (p10 / B) * B + p10 % B := by
+    have := Nat.div_add_mod p10 B; rw [Nat.mul_comm] at this; exact this.symm
+  have hmid : mid = (mid / B) * B + mid % B := by
+    have := Nat.div_add_mod mid B; rw [Nat.mul_comm] at this; exact this.symm
+  have hrem_lt : (mid % B) * B + p00 % B < B * B := by
+    have hm_lt : mid % B < B := Nat.mod_lt mid hB
+    have hp_lt : p00 % B < B := Nat.mod_lt p00 hB
+    have h1 : (mid % B + 1) * B ≤ B * B := Nat.mul_le_mul_right B hm_lt
+    rw [Nat.succ_mul] at h1
+    omega
+  have hab : a * b = (p11 + p01 / B + p10 / B + mid / B) * (B * B) + ((mid % B) * B + p00 % B) := by
+    calc a * b = (a1 * B + a0) * (b1 * B + b0) := by rw [← ha_eq, ← hb_eq]
+      _ = p11 * (B * B) + (p01 + p10) * B + p00 := by
+          simp only [p00, p01, p10, p11, Nat.mul_add, Nat.mul_left_comm, Nat.mul_comm]; omega
+      _ = p11 * (B * B) + ((p01 / B) * B + p01 % B + ((p10 / B) * B + p10 % B)) * B + ((p00 / B) * B + p00 % B) := by
+          rw [← hp01, ← hp10, ← hp00]
+      _ = (p11 + p01 / B + p10 / B) * (B * B) + mid * B + p00 % B := by
+          simp only [mid, Nat.mul_add, Nat.mul_assoc, Nat.mul_comm]; omega
+      _ = (p11 + p01 / B + p10 / B) * (B * B) + ((mid / B) * B + mid % B) * B + p00 % B := by
+          rw [← hmid]
+      _ = (p11 + p01 / B + p10 / B + mid / B) * (B * B) + ((mid % B) * B + p00 % B) := by
+          simp only [Nat.add_mul, Nat.mul_assoc]; omega
+  rw [← hB2, hab, Nat.mul_comm _ (B * B), Nat.mul_add_div (Nat.mul_pos hB hB), Nat.div_eq_of_lt hrem_lt, Nat.add_zero]
+
+/-- branchless runtime-modulus addition and subtraction on `[0, m)` (`glean_mod_add` / `glean_mod_sub`). -/
+def modAddNat (a b m : Nat) : Nat := if a + b ≥ m then a + b - m else a + b
+def modSubNat (a b m : Nat) : Nat := if a < b then a + m - b else a - b
+
+theorem mod_add_sub_inv (a b m : Nat) (ha : a < m) (hb : b < m) :
+    modSubNat (modAddNat a b m) b m = a := by
+  unfold modAddNat modSubNat
+  split <;> split <;> omega
+
+theorem mod_sub_add_inv (a b m : Nat) (ha : a < m) (hb : b < m) :
+    modAddNat (modSubNat a b m) b m = a := by
+  unfold modAddNat modSubNat
+  split <;> split <;> omega
+
 /-- barrett constant multiplier `floor(2^64 / m)` for non-power-of-two `m` in `[3, 2^31 - 1]`. -/
 def barrettMu (m : Int) : Option Nat :=
   if 3 ≤ m && m < 2 ^ 31 then
@@ -965,10 +1023,134 @@ theorem optimize_ok (D : Decl) (s : St) (h : s.ok D = true) : (s.optimize D).ok 
   · assumption
   · exact h
 
+/-! ### wave f5: d9 hankel / sl(2) O(log T) lifting, n3a i32 width narrowing, and signed z-lift crystals -/
+
+/-- exact 2x2 integer matrix for `SL(2, Z)` / `SO(2)` `D9` Hankel `O(log T)` recurrence lifting. -/
+structure Mat2 where
+  a : Int
+  b : Int
+  c : Int
+  d : Int
+deriving DecidableEq, Repr, Inhabited
+
+def Mat2.id : Mat2 := ⟨1, 0, 0, 1⟩
+def Mat2.det (m : Mat2) : Int := m.a * m.d - m.b * m.c
+def Mat2.mul (x y : Mat2) : Mat2 :=
+  ⟨x.a * y.a + x.b * y.c, x.a * y.b + x.b * y.d,
+   x.c * y.a + x.d * y.c, x.c * y.b + x.d * y.d⟩
+def Mat2.inv (m : Mat2) : Mat2 := ⟨m.d, -m.b, -m.c, m.a⟩
+
+def Mat2.pow (m : Mat2) : Nat → Mat2
+  | 0 => Mat2.id
+  | n + 1 => Mat2.mul m (m.pow n)
+
+/-- multiplicative determinant identity: `det(X * Y) = det(X) * det(Y)` over `Z`. -/
+theorem sl2_det_mul (x y : Mat2) : (x.mul y).det = x.det * y.det := by
+  unfold Mat2.mul Mat2.det
+  simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul]
+  have h1 : x.a * y.a * (x.c * y.b) = x.a * y.b * (x.c * y.a) := by
+    calc x.a * y.a * (x.c * y.b) = x.a * (y.a * (x.c * y.b)) := Int.mul_assoc ..
+      _ = x.a * ((x.c * y.b) * y.a) := by rw [Int.mul_comm y.a]
+      _ = x.a * (x.c * (y.b * y.a)) := by rw [Int.mul_assoc x.c]
+      _ = x.a * (y.b * (x.c * y.a)) := by rw [Int.mul_left_comm x.c y.b y.a]
+      _ = x.a * y.b * (x.c * y.a) := (Int.mul_assoc ..).symm
+  have h2 : x.b * y.c * (x.d * y.d) = x.b * y.d * (x.d * y.c) := by
+    calc x.b * y.c * (x.d * y.d) = x.b * (y.c * (x.d * y.d)) := Int.mul_assoc ..
+      _ = x.b * (y.c * (y.d * x.d)) := by rw [Int.mul_comm x.d y.d]
+      _ = x.b * (y.d * (y.c * x.d)) := by rw [Int.mul_left_comm y.c y.d x.d]
+      _ = x.b * (y.d * (x.d * y.c)) := by rw [Int.mul_comm y.c x.d]
+      _ = x.b * y.d * (x.d * y.c) := (Int.mul_assoc ..).symm
+  have h3 : x.a * y.a * (x.d * y.d) = x.a * x.d * (y.a * y.d) := by
+    calc x.a * y.a * (x.d * y.d) = x.a * (y.a * (x.d * y.d)) := Int.mul_assoc ..
+      _ = x.a * (x.d * (y.a * y.d)) := by rw [Int.mul_left_comm y.a x.d y.d]
+      _ = x.a * x.d * (y.a * y.d) := (Int.mul_assoc ..).symm
+  have h4 : x.b * y.c * (x.c * y.b) = x.b * x.c * (y.b * y.c) := by
+    calc x.b * y.c * (x.c * y.b) = x.b * (y.c * (x.c * y.b)) := Int.mul_assoc ..
+      _ = x.b * (x.c * (y.c * y.b)) := by rw [Int.mul_left_comm y.c x.c y.b]
+      _ = x.b * (x.c * (y.b * y.c)) := by rw [Int.mul_comm y.c y.b]
+      _ = x.b * x.c * (y.b * y.c) := (Int.mul_assoc ..).symm
+  have h5 : x.a * y.b * (x.d * y.c) = x.a * x.d * (y.b * y.c) := by
+    calc x.a * y.b * (x.d * y.c) = x.a * (y.b * (x.d * y.c)) := Int.mul_assoc ..
+      _ = x.a * (x.d * (y.b * y.c)) := by rw [Int.mul_left_comm y.b x.d y.c]
+      _ = x.a * x.d * (y.b * y.c) := (Int.mul_assoc ..).symm
+  have h6 : x.b * y.a * (x.c * y.d) = x.b * x.c * (y.a * y.d) := by
+    calc x.b * y.a * (x.c * y.d) = x.b * (y.a * (x.c * y.d)) := Int.mul_assoc ..
+      _ = x.b * (x.c * (y.a * y.d)) := by rw [Int.mul_left_comm y.a x.c y.d]
+      _ = x.b * x.c * (y.a * y.d) := (Int.mul_assoc ..).symm
+  have h6' : x.b * y.d * (x.c * y.a) = x.b * x.c * (y.a * y.d) := by
+    calc x.b * y.d * (x.c * y.a) = x.b * (y.d * (x.c * y.a)) := Int.mul_assoc ..
+      _ = x.b * (x.c * (y.d * y.a)) := by rw [Int.mul_left_comm y.d x.c y.a]
+      _ = x.b * (x.c * (y.a * y.d)) := by rw [Int.mul_comm y.d y.a]
+      _ = x.b * x.c * (y.a * y.d) := (Int.mul_assoc ..).symm
+  omega
+
+/-- exact division-free inverse for every unimodular `det == 1` `SL(2, Z)` matrix. -/
+theorem sl2_inv_left (m : Mat2) (hdet : m.det = 1) : m.inv.mul m = Mat2.id := by
+  unfold Mat2.inv Mat2.mul Mat2.id Mat2.det at *
+  dsimp only at *
+  congr 1
+  · have : m.d * m.a = m.a * m.d := Int.mul_comm ..; have : (-m.b) * m.c = -(m.b * m.c) := Int.neg_mul ..; omega
+  · have : m.d * m.b = m.b * m.d := Int.mul_comm ..; have : (-m.b) * m.d = -(m.b * m.d) := Int.neg_mul ..; omega
+  · have : (-m.c) * m.a = -(m.a * m.c) := by rw [Int.neg_mul, Int.mul_comm]
+    have : m.a * m.c = m.c * m.a := Int.mul_comm ..; omega
+  · have : (-m.c) * m.b = -(m.b * m.c) := by rw [Int.neg_mul, Int.mul_comm]
+    have : m.a * m.d = m.d * m.a := Int.mul_comm ..; omega
+
+/-- `det(A^n) = 1` whenever `det(A) = 1`, justifying exact `O(log T)` `rungs` rewinding. -/
+theorem sl2_pow_det (m : Mat2) (hdet : m.det = 1) : ∀ n : Nat, (m.pow n).det = 1
+  | 0 => rfl
+  | n + 1 => by simp only [Mat2.pow, sl2_det_mul, hdet, sl2_pow_det m hdet n, Int.one_mul]
+
+/-- `N3a` `int32_t` SIMD width-narrowing certificate (`2x` AVX2 lane density). -/
+def AbsVal.fitsI32 (a : AbsVal) : Bool :=
+  a.bounded && decide (-2 ^ 31 ≤ a.lo ∧ a.hi < 2 ^ 31)
+
+theorem narrow_i32_exact (D : Decl) (env : AbsEnv) (r : Names) (t : Tables) (w : World)
+    (ht : StdTables t) (hf : D.fits w) (he : env.holds r) (e : Ex)
+    (hfit : (e.absVal D env).fitsI32 = true) :
+    -2 ^ 31 ≤ e.val r t w ∧ e.val r t w < 2 ^ 31 := by
+  simp only [AbsVal.fitsI32, Bool.and_eq_true, decide_eq_true_eq] at hfit
+  have hs := abs_sound D env r t w ht hf he e hfit.1
+  omega
+
+/-- positive control: `i32` register velocity fits `int32_t` statically without widening to `int64_t`. -/
+theorem narrow_i32_lives_vel :
+    let D : Decl := [⟨"v", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->v[$i]"⟩]
+    ((Ex.at "v" [.var "i"]).absVal D []).fitsI32 = true := by
+  decide
+
+/-- exact signed Z-lift 2x2 fast bilinear multiplication (7 multiplies instead of 8, 0 FP, 0 FMA). -/
+theorem z_lift_2x2_exact (a00 a01 a10 a11 b00 b01 b10 b11 : Int) :
+    let m1 := (a00 + a11) * (b00 + b11)
+    let m2 := (a10 + a11) * b00
+    let m3 := a00 * (b01 - b11)
+    let m4 := a11 * (b10 - b00)
+    let m5 := (a00 + a01) * b11
+    let m6 := (a10 - a00) * (b00 + b01)
+    let m7 := (a01 - a11) * (b10 + b11)
+    (m1 + m4 - m5 + m7 = a00 * b00 + a01 * b10) ∧
+    (m3 + m5 = a00 * b01 + a01 * b11) ∧
+    (m2 + m4 = a10 * b00 + a11 * b10) ∧
+    (m1 - m2 + m3 + m6 = a10 * b01 + a11 * b11) := by
+  dsimp only
+  simp only [Int.add_mul, Int.mul_add, Int.sub_mul, Int.mul_sub]
+  omega
+
+/-- zero-LUT `(+8|-8)` bipolar projection identity: `((b & 1) * 16 - 8)` maps `0 -> -8, 1 -> +8`
+    with zero lookup table (`AP-4_HOT_LUT == 0`). -/
+theorem proj_pm8_exact (b : Nat) :
+    let v : Int := ((b % 2 : Nat) : Int) * 16 - 8
+    (b % 2 = 0 → v = -8) ∧ (b % 2 = 1 → v = 8) := by
+  dsimp only
+  constructor <;> intro h <;> rw [h] <;> decide
+
 end glean
 
 #print axioms glean.barrett_mod_general
 #print axioms glean.barrett_mod_exact
+#print axioms glean.mulhi64_split_exact
+#print axioms glean.mod_add_sub_inv
+#print axioms glean.mod_sub_add_inv
 #print axioms glean.opt_val
 #print axioms glean.opt_reads
 #print axioms glean.exEqSyn_eq
@@ -984,3 +1166,10 @@ end glean
 #print axioms glean.trade_fit_static
 #print axioms glean.trade_fit_fall_and_lives
 #print axioms glean.optimize_ok
+#print axioms glean.sl2_det_mul
+#print axioms glean.sl2_inv_left
+#print axioms glean.sl2_pow_det
+#print axioms glean.narrow_i32_exact
+#print axioms glean.narrow_i32_lives_vel
+#print axioms glean.z_lift_2x2_exact
+#print axioms glean.proj_pm8_exact

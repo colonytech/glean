@@ -63,7 +63,7 @@ seen.update(reports(compile_module(Path('src'), 'history')))
 state = json.loads(Path('architecture-lock.json').read_text())['law']['state']
 if hashlib.sha256(Path(state['file']).read_bytes()).hexdigest() != state['sha256']:
     raise SystemExit(f"{state['file']} is not the file of {state['from']} at {state['commit'][:7]}")
-parts = ('glean/step', 'qbit/state', 'glean/protocol', 'glean/speak')
+parts = ('glean/step', 'glean/opt', 'qbit/state', 'glean/protocol', 'glean/speak')
 for part in parts:
     seen.update(reports(compile_module(Path('src'), part)))
 missing = set(spec['required_theorems']) - seen
@@ -97,11 +97,12 @@ for path in (prefix / 'bin').iterdir():
         shutil.copy2(path, dest)
     else:
         link(path, dest)
-run(leanc, '-O2', '-Dmain=glean_main', '-c', c / 'glean.c', '-o', build / 'glean.o')
-run(os.environ.get('CC', 'cc'), '-O2', '-c', 'src/main.c', '-o', build / 'main.o')
+run(leanc, '-O3', '-Dmain=glean_main', '-c', c / 'glean.c', '-o', build / 'glean.o')
+run(os.environ.get('CC', 'cc'), '-O3', '-c', 'src/main.c', '-o', build / 'main.o')
 rpath = '@executable_path' if sys.platform == 'darwin' else '$ORIGIN'
-run(leanc, '-leanshared', '-O2', 'src/prefix.c', build / 'main.o', build / 'glean.o',
+run(leanc, '-leanshared', '-O3', 'src/prefix.c', build / 'main.o', build / 'glean.o',
     *(c / (x + '.c') for x in ('worker', 'history', 'model', 'cavity_core', 'jolt_spec', 'intent_header')),
+    '-lleanshared', '-lInit_shared',
     f'-Wl,-rpath,{rpath}/../lib', f'-Wl,-rpath,{rpath}/../lib/lean', '-o', out / 'bin/glean')
 link('glean', out / 'bin/lean')
 run(out / 'bin/glean', '--glean-version')

@@ -95,4 +95,81 @@ theorem header_exact {α : Type} (key : String) (slots : List (String × α))
 
 #print axioms header_exact
 
+/-- canonical import descriptor independent of header comments and whitespace. -/
+structure ImportEntry where
+  module : String
+  importAll : Bool
+  isExported : Bool
+  isMeta : Bool
+  deriving DecidableEq, Repr
+
+/-- canonical module header key: module-system flag plus canonical import list. -/
+abbrev ImportKey := Bool × List ImportEntry
+
+/-- lookup a cached post-import header snapshot by canonical import key. -/
+def selectImportHeader {α : Type} (key : ImportKey) : List (ImportKey × α) → Option (ImportKey × α)
+  | [] => none
+  | entry :: rest =>
+    if entry.1 = key then some entry else selectImportHeader key rest
+
+theorem import_header_exact {α : Type} (key : ImportKey) (slots : List (ImportKey × α))
+    (entry : ImportKey × α) (hit : selectImportHeader key slots = some entry) :
+    entry ∈ slots ∧ entry.1 = key := by
+  induction slots with
+  | nil => simp [selectImportHeader] at hit
+  | cons h t ih =>
+    simp only [selectImportHeader] at hit
+    split at hit
+    · rename_i eq
+      have hx := Option.some.inj hit
+      subst entry
+      exact ⟨List.mem_cons_self, eq⟩
+    · have ht := ih hit
+      exact ⟨List.mem_cons_of_mem _ ht.1, ht.2⟩
+
+/-- arbitrary revision jump implemented strictly via the reversible cavity transition `move`. -/
+def jump (s : Cursor) (target : Address) : Cursor :=
+  (move s.particle target).fwd s
+
+theorem jump_particle (s : Cursor) (target : Address) :
+    (jump s target).particle = target :=
+  follow s target
+
+theorem jump_confined (s : Cursor) (target : Address) (h : cavity_confined s) :
+    cavity_confined (jump s target) :=
+  confined s target h
+
+theorem jump_select {α : Type} (frames : Array α) (s : Cursor) (target : Address) :
+    frames[(jump s target).particle.w0.toNat]? = frames[target.w0.toNat]? :=
+  select_frame frames s target
+
+/-- exact-text session memo lookup; hash buckets may narrow candidates, exact equality decides. -/
+def selectMemo {α : Type} (text : String) : List (String × α) → Option α
+  | [] => none
+  | entry :: rest =>
+    if entry.1 = text then some entry.2 else selectMemo text rest
+
+theorem memo_exact {α : Type} (text : String) (entries : List (String × α))
+    (val : α) (hit : selectMemo text entries = some val) :
+    (text, val) ∈ entries := by
+  induction entries with
+  | nil => simp [selectMemo] at hit
+  | cons h t ih =>
+    simp only [selectMemo] at hit
+    split at hit
+    · rename_i eq
+      have hx := Option.some.inj hit
+      cases h with
+      | mk k v =>
+        dsimp only at eq hx
+        subst eq; subst hx
+        exact List.mem_cons_self
+    · exact List.mem_cons_of_mem _ (ih hit)
+
+#print axioms import_header_exact
+#print axioms jump_particle
+#print axioms jump_confined
+#print axioms jump_select
+#print axioms memo_exact
+
 end Glean

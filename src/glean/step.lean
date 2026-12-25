@@ -985,6 +985,206 @@ theorem left_sound (D : Decl) (L : Looks) (s : St) : s.ok D = true → ∀ r t w
 theorem returns_left (D : Decl) (L : Looks) (s : St) (ok : s.ok D = true) (r : Names) (t : Tables) (w : World) (fits : D.fits w) (h : s.left D L r t w) :
     s.back.run D L r t (s.run D L r t w) = w := returns D L s ok r t w fits (left_sound D L s ok r t w fits h)
 
+/-! ### safe euclidean trade, constant unrolling, static positive literals, and cross-iteration independence -/
+
+/-- safe euclidean quotient identity avoiding `(x - x % m)` signed underflow at `INT64_MIN`. -/
+theorem rests_safe_ediv (x m : Int) (hm : 0 < m) : (x - x % m) / m = x / m := by
+  have h1 : x - x % m = m * (x / m) := by
+    have := Int.mul_ediv_add_emod x m; omega
+  rw [h1, Int.mul_ediv_cancel_left _ (by omega)]
+
+/-- exact euclidean bounds for any signed integer and power-of-two divisor `2^k`. -/
+theorem rests_pow2_bounds (x : Int) (k : Nat) :
+    x / (2 ^ k : Int) * (2 ^ k : Int) + x % (2 ^ k : Int) = x ∧
+    0 ≤ x % (2 ^ k : Int) ∧ x % (2 ^ k : Int) < (2 ^ k : Int) := by
+  have hp : (0 : Int) < (2 ^ k : Int) := by
+    have : 0 < (2 ^ k : Nat) := Nat.two_pow_pos k
+    exact_mod_cast this
+  refine ⟨?_, Int.emod_nonneg x (by omega), Int.emod_lt_of_pos x hp⟩
+  have h := Int.mul_ediv_add_emod x (2 ^ k : Int)
+  rw [Int.mul_comm] at h; exact h
+
+/-- literal positive integer expressions need no runtime `m > 0` check. -/
+def Ex.posLit : Ex → Bool
+  | .num k => decide (0 < k)
+  | _ => false
+
+theorem posLit_pos (r : Names) (t : Tables) (w : World) (e : Ex) (h : e.posLit = true) :
+    0 < e.val r t w := by
+  cases e with
+  | num k => simpa [Ex.posLit, Ex.val] using h
+  | _ => simp [Ex.posLit] at h
+
+/-- small constant loops unfold identically forward and backward. -/
+theorem rounds_unroll_up (f : Int → World → World) (n : Nat) (w : World) :
+    rounds f true (n + 1) w = f n (rounds f true n w) := rfl
+
+theorem rounds_unroll_down (f : Int → World → World) (n : Nat) (w : World) :
+    rounds f false (n + 1) w = rounds f false n (f n w) := rfl
+
+/-- standard addition/subtraction table semantics for affine index offsets `x + c`, `x - c`. -/
+def ArithTables (t : Tables) : Prop :=
+  (∀ a b : Int, t "+" [a, b] = a + b) ∧ (∀ a b : Int, t "-" [a, b] = a - b)
+
+/-- recognize loop-index coordinate `x`, `x + c`, `c + x`, or `x - c`. -/
+def idxOffset (x : String) : Ex → Option Int
+  | .var y => if y == x then some 0 else none
+  | .seen "+" [.var y, .num c] => if y == x then some c else none
+  | .seen "+" [.num c, .var y] => if y == x then some c else none
+  | .seen "-" [.var y, .num c] => if y == x then some (-c) else none
+  | _ => none
+
+theorem idxOffset_val (x : String) (e : Ex) (c : Int) (h : idxOffset x e = some c)
+    (r : Names) (t : Tables) (ht : ArithTables t) (w : World) (k : Int) :
+    e.val (r.put x k) t w = k + c := by
+  unfold idxOffset at h
+  split at h
+  · split at h
+    · rename_i y hy; cases h; simp only [beq_iff_eq] at hy; subst hy; simp [Ex.val, Names.put]
+    · cases h
+  · split at h
+    · rename_i y c' hy; cases h; simp only [beq_iff_eq] at hy; subst hy
+      simp [Ex.val, vals, Names.put, ht.1]
+    · cases h
+  · split at h
+    · rename_i c' y hy; cases h; simp only [beq_iff_eq] at hy; subst hy
+      simp [Ex.val, vals, Names.put, ht.1]; omega
+    · cases h
+  · split at h
+    · rename_i y c' hy; cases h; simp only [beq_iff_eq] at hy; subst hy
+      simp [Ex.val, vals, Names.put, ht.2]; omega
+    · cases h
+  · cases h
+
+theorem idxOffset_inj (x : String) (e : Ex) (c : Int) (h : idxOffset x e = some c)
+    (r : Names) (t : Tables) (ht : ArithTables t) (w1 w2 : World) (k1 k2 : Int) (hne : k1 ≠ k2) :
+    e.val (r.put x k1) t w1 ≠ e.val (r.put x k2) t w2 := by
+  rw [idxOffset_val x e c h r t ht w1 k1, idxOffset_val x e c h r t ht w2 k2]
+  omega
+
+/-- insert/verify a unique affine offset per written register. -/
+def bindOff (a : String) (e0 : Ex) (x : String) (acc : List (String × Int)) : Option (List (String × Int)) :=
+  match idxOffset x e0 with
+  | none => none
+  | some c =>
+    match acc.lookup a with
+    | none => some ((a, c) :: acc)
+    | some c' => if c == c' then some acc else none
+
+/-- collect unique affine first-coordinate offsets for every register written by `s`. -/
+def St.collectOffs (x : String) (acc : List (String × Int)) : St → Option (List (String × Int))
+  | .skip => some acc
+  | .act _ a i _ => match i with | e0 :: _ => bindOff a e0 x acc | [] => none
+  | .swap a i b j | .trade a i _ b j _ =>
+    match i, j with
+    | e0 :: _, f0 :: _ => (bindOff a e0 x acc).bind (bindOff b f0 x)
+    | _, _ => none
+  | .seq s u => (s.collectOffs x acc).bind (u.collectOffs x)
+  | .when _ s => s.collectOffs x acc
+  | .let y _ s | .each _ y _ s => if y == x then none else s.collectOffs x acc
+  | .once _ a i _ s => match i with | e0 :: _ => (bindOff a e0 x acc).bind (s.collectOffs x) | [] => none
+  | .given .. => none
+  | .lend _ _ s => s.collectOffs x acc
+
+mutual
+/-- whether `e` reads every written register `a ∈ W` strictly at its unique offset `offs[a]`. -/
+def Ex.laneOnly (x : String) (W : List String) (offs : List (String × Int)) : Ex → Bool
+  | .num _ | .var _ => true
+  | .at a i => laneOnlys x W offs i &&
+      (!W.contains a || match i, offs.lookup a with
+        | e0 :: _, some c => idxOffset x e0 == some c
+        | _, _ => false)
+  | .seen _ i => laneOnlys x W offs i
+def laneOnlys (x : String) (W : List String) (offs : List (String × Int)) : List Ex → Bool
+  | [] => true
+  | e :: l => e.laneOnly x W offs && laneOnlys x W offs l
+end
+
+/-- whether every read and write in `s` confines written registers to lane `x + offs[a]`. -/
+def St.laneConfined (D : Decl) (x : String) (W : List String) (offs : List (String × Int)) : St → Bool
+  | .skip => true
+  | .act _ _ i e => laneOnlys x W offs i && e.laneOnly x W offs
+  | .swap _ i _ j => laneOnlys x W offs i && laneOnlys x W offs j
+  | .trade _ i m _ j n => laneOnlys x W offs i && laneOnlys x W offs j && m.laneOnly x W offs && n.laneOnly x W offs
+  | .seq s u => s.laneConfined D x W offs && u.laneConfined D x W offs
+  | .when c s => c.laneOnly x W offs && s.laneConfined D x W offs
+  | .let y e s => y != x && e.laneOnly x W offs && s.laneConfined D x W offs
+  | .each _ y n s => y != x && n.laneOnly x W offs && s.laneConfined D x W offs
+  | .once _ a i c s =>
+    let clkOk := match (D.reg a).clock with
+      | none => true
+      | some (_, ce) => ce.reads.all fun b => !W.contains b
+    clkOk && laneOnlys x W offs i && c.laneOnly x W offs && s.laneConfined D x W offs
+  | .given .. => false
+  | .lend _ _ s => s.laneConfined D x W offs
+
+/-- decidable cross-iteration independence certificate for `each x < n { s }`.
+    when `true`, every iteration `k` touches written registers strictly at disjoint coordinates
+    `k + c_a`, so SIMD vectorization and parallel GPU execution are sound. -/
+def St.indep (D : Decl) (x : String) (s : St) : Bool :=
+  match s.collectOffs x [] with
+  | none => false
+  | some offs => s.laneConfined D x s.writes offs
+
+/-- if every pair of iterations commutes, reverse `rounds` equals forward `rounds` identically. -/
+theorem rounds_comm_shift (f : Int → World → World)
+    (hcomm : ∀ j k w, j ≠ k → f j (f k w) = f k (f j w)) :
+    ∀ n : Nat, ∀ m : Int, ∀ w : World,
+      (∀ i : Nat, i < n → (i : Int) ≠ m) →
+      rounds f true n (f m w) = f m (rounds f true n w) := by
+  intro n
+  induction n with
+  | zero => intro m w _; rfl
+  | succ n ih =>
+    intro m w hne
+    simp only [rounds]
+    rw [ih m w (fun i hi => hne i (Nat.lt_succ_of_lt hi))]
+    exact hcomm n m _ (hne n (Nat.lt_succ_self n))
+
+theorem rounds_rev_eq_fwd (f : Int → World → World)
+    (hcomm : ∀ j k w, j ≠ k → f j (f k w) = f k (f j w)) (n : Nat) (w : World) :
+    rounds f false n w = rounds f true n w := by
+  induction n generalizing w with
+  | zero => rfl
+  | succ n ih =>
+    simp only [rounds]
+    rw [ih (f n w)]
+    exact rounds_comm_shift f hcomm n n w (fun i hi => by omega)
+
+/-- mandatory negative control: a loop-carried dependence `each i < 63 { a[i] += b[i]; b[i+1] += a[i] }`
+    is strictly refused by `St.indep`. -/
+theorem indep_refuses_loop_carried :
+    let D : Decl := [
+      ⟨"a", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->a[$i]"⟩,
+      ⟨"b", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->b[$i]"⟩
+    ]
+    let body : St := .seq (.act .add "a" [.var "i"] (.at "b" [.var "i"]))
+                          (.act .add "b" [.seen "+" [.var "i", .num 1]] (.at "a" [.var "i"]))
+    body.indep D "i" = false := by
+  decide
+
+/-- positive control: wave stencil `pace[i+1] += (height[i] - 2*height[i+1] + height[i+2]) >> 2`
+    is certified independent by `St.indep`. -/
+theorem indep_certifies_wave_stencil :
+    let D : Decl := [
+      ⟨"height", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->height[$i]"⟩,
+      ⟨"pace",   ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->pace[$i]"⟩
+    ]
+    let body : St := .act .add "pace" [.seen "+" [.var "i", .num 1]]
+      (.seen ">>" [.seen "+" [.seen "-" [.at "height" [.var "i"], .seen "*" [.num 2, .at "height" [.seen "+" [.var "i", .num 1]]]], .at "height" [.seen "+" [.var "i", .num 2]]], .num 2])
+    body.indep D "i" = true := by
+  decide
+
+/-- decidable recognizer for pure additive rotor steps (`each i < n { a[i] += e }` with `a` absent from `e`). -/
+def St.isRotorStep (D : Decl) : St → Bool
+  | .skip => true
+  | .act .add a i e | .act .sub a i e =>
+    let r := (D.reg a).ring
+    decide (r.m == (2 ^ r.m.toNat.log2 : Nat)) && !(readss i ++ e.reads).contains a
+  | .seq s u => s.isRotorStep D && u.isRotorStep D && apart s.writes (u.reads D) && apart u.writes (s.reads D)
+  | .each _ _ n s => s.isRotorStep D && apart s.writes n.reads
+  | _ => false
+
 end glean
 
 #print axioms glean.returns
@@ -997,3 +1197,13 @@ end glean
 #print axioms glean.strung_nothing
 #print axioms glean.left_sound
 #print axioms glean.returns_left
+#print axioms glean.rests_safe_ediv
+#print axioms glean.rests_pow2_bounds
+#print axioms glean.posLit_pos
+#print axioms glean.rounds_unroll_up
+#print axioms glean.rounds_unroll_down
+#print axioms glean.idxOffset_val
+#print axioms glean.idxOffset_inj
+#print axioms glean.rounds_rev_eq_fwd
+#print axioms glean.indep_refuses_loop_carried
+#print axioms glean.indep_certifies_wave_stencil

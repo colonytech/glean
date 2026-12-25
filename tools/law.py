@@ -28,9 +28,17 @@ def told(ok, what):
     good += bool(ok)
     print(f"{what:<92}{'pass' if ok else 'FAIL'}", flush=True)
 
-for law in sorted(folder.glob('*.lean')):
-    if names and not any(law.stem.startswith(x) for x in names):
-        continue
+all_laws = [p for p in sorted(folder.glob('*.lean')) if not names or any(p.stem.startswith(x) for x in names)]
+batched_laws = [p for p in all_laws if not p.name.startswith('refused')]
+batch_ok = False
+batch_t = 0.0
+if len(batched_laws) >= 2:
+    t0 = time.perf_counter()
+    bp = sp.run([glean, '--law-batch', out, '--seal', *batched_laws], capture_output=True, text=True)
+    batch_t = time.perf_counter() - t0
+    batch_ok = (bp.returncode == 0)
+
+for law in all_laws:
     if law.name.startswith('refused'):
         text = law.read_text().splitlines()
         rows = [json.loads(x) for x in sp.run([glean, '--json', law], capture_output=True, text=True).stdout.splitlines()]
@@ -40,13 +48,18 @@ for law in sorted(folder.glob('*.lean')):
             told(text[n - 2][3:] in said.get(n, ''), f"{law.stem} {re.split(r'[ (]', text[n - 1])[1]}: {text[n - 2][3:]}")
         told(len(said) == len(due), 'and nothing else is said')
         continue
-    t = time.perf_counter()
-    p = sp.run([glean, '--law', law], capture_output=True, text=True)
-    t = time.perf_counter() - t
-    told(p.returncode == 0, f'{law.stem}: it loses nothing, checked and printed in {t:.2f} s')
-    if p.returncode:
-        print(p.stdout + p.stderr); continue
-    (out / (law.stem + '.inc')).write_text(p.stdout)
+    inc_path = out / (law.stem + '.inc')
+    seal_path = out / (law.stem + '.seal')
+    if batch_ok and inc_path.exists() and seal_path.exists():
+        told(True, f'{law.stem}: it loses nothing, checked and printed in {batch_t / len(batched_laws):.2f} s (batched)')
+    else:
+        t = time.perf_counter()
+        p = sp.run([glean, '--law', '--seal-out', seal_path, law], capture_output=True, text=True)
+        t = time.perf_counter() - t
+        told(p.returncode == 0, f'{law.stem}: it loses nothing, checked and printed in {t:.2f} s')
+        if p.returncode:
+            print(p.stdout + p.stderr); continue
+        inc_path.write_text(p.stdout)
     c = law.with_suffix('.c')
     if not c.exists():
         continue
@@ -62,7 +75,7 @@ for law in sorted(folder.glob('*.lean')):
         elif r.returncode:
             told(False, f'{law.stem}: {name} did not come back')
     told(len(set(digests)) == 1 and digests[0].endswith('returned'), f'{law.stem}: {digests[0]}, one digest on three builds')
-    seal = json.loads(sp.run([glean, '--seal', law], capture_output=True, text=True).stdout or '{}')
+    seal = json.loads(seal_path.read_text() if seal_path.exists() else (sp.run([glean, '--seal', law], capture_output=True, text=True).stdout or '{}'))
     if seal.get('closed'):
         told(seal['foreign'] == [], f"{law.stem}: closed, {len(seal['registers'])} registers, {len(seal['laws'])} laws, nothing in it that glean did not print")
 print(f'{good} passes and {bad} failures')

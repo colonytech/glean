@@ -34,11 +34,12 @@ structure Fn where
 deriving Repr, Inhabited
 structure Place where
   name : String
-  regs : List (Reg × List String)                      -- with the sizes, where glean lays the memory out
+  regs : Layout                                          -- with the sizes, where glean lays the memory out
   tables : List Table
   looks : List Look
   fns : List Fn
   closed : Bool                                        -- all of it is written here: no table, no look, no place and no call that glean did not print
+  nested : Bool := false                                 -- closed cursor with a fixed boundary
 deriving Repr, Inhabited
 def Place.decl (p : Place) : Decl := p.regs.map (·.1)
 /-- a wire: it is nothing before it is borrowed and nothing after, so it is laid where it is borrowed and nowhere else -/
@@ -333,7 +334,9 @@ def Place.asks (p : Place) (s : St) : List String :=
   ((callss s.exs ++ callss (p.regs.filterMap fun (r, _) => r.clock.map (·.2)) ++ callss (p.fns.map (·.body))).filter (!written p ·)).eraseDups
 /-- why a world is not what it says it is -/
 def Place.wrong (p : Place) : Option String :=
-  match p.fns.find? (·.body.reads ≠ []) with
+  if p.nested && (!p.closed || !cursorFits p.regs) then
+    some s!"{p.name} needs a closed cursor of 1 to 4096 bytes with one or two places per register"
+  else match p.fns.find? (·.body.reads ≠ []) with
   | some f => some s!"{f.name} reads a register. a fn is worked out from numbers alone"
   | none =>
     if !p.closed then none
@@ -367,6 +370,7 @@ where
 /-- why a law is not of a closed world -/
 def Place.shut (p : Place) (s : St) (named : Bool) : Option String :=
   if !p.closed then none
+  else if p.nested && !s.lends.isEmpty then some s!"{p.name} is nested. use a scalar or child pair in its cursor for temporary work"
   else if !named then some s!"{p.name} is closed: a law of it names what it is given, as  law name(a, b) of {p.name}"
   else match s.asked.head? with
     | some f => some s!"{p.name} is closed, and {f} is a look. write what it finds as a law, do it and undo it"
@@ -477,7 +481,7 @@ syntax glook := atomic(ident noWs "(") ident,* ")" &" is " str (&" of " ident,+)
 syntax gfn := atomic(ident noWs "(") ident,* ")" " = " gex
 syntax ident : gty
 syntax "-"? num "..<" num (&" as " ident)? : gty
-syntax (docComment)? "world " ident (&" closed")? " where" &" registers" (ppLine colGt greg)* (&" fns" (ppLine colGt gfn)*)? (&" tables" (ppLine colGt gtable)*)? (&" looks" (ppLine colGt glook)*)? : command
+syntax (docComment)? "world " ident (&" closed")? (&" nested")? " where" &" registers" (ppLine colGt greg)* (&" fns" (ppLine colGt gfn)*)? (&" tables" (ppLine colGt gtable)*)? (&" looks" (ppLine colGt glook)*)? : command
 syntax (docComment)? "law " ident " of " ident str gst : command
 syntax (docComment)? "law " ident noWs "(" ident,* ")" " of " ident gst : command
 
@@ -485,16 +489,31 @@ instance : Lean.Quote Int where
   quote | .ofNat n => Lean.Syntax.mkCApp ``Int.ofNat #[Lean.quote n] | .negSucc n => Lean.Syntax.mkCApp ``Int.negSucc #[Lean.quote n]
 open Lean Elab Command Term Meta in
 elab_rules : command
-  | `($[$_:docComment]? world $w:ident $[closed%$cl]? where registers $[$rs:greg]* $[fns $[$fs:gfn]*]? $[tables $[$ts:gtable]*]? $[looks $[$ls:glook]*]?) => do
+  | `($[$_:docComment]? world $w:ident $[closed%$cl]? $[nested%$nw]? where registers $[$rs:greg]* $[fns $[$fs:gfn]*]? $[tables $[$ts:gtable]*]? $[looks $[$ls:glook]*]?) => do
     let str (x : Ident) : TSyntax `term := quote (toString x.getId)
+    if nw.isSome && cl.isSome then throwErrorAt w "nested already closes the world. write world name nested where"
     let mut regs : Array (TSyntax `term) := #[]
     for r in rs do
       let `(greg| $a:ident[$is:gsize,*] : $ty:gty $[is $pl:str]? $[lent%$ln]? $[$ck:gclock]?) := r | throwErrorAt r "a register is written  name[places] : numbers"
+      if nw.isSome then
+        if pl.isSome || ln.isSome then
+          throwErrorAt w s!"{a.getId} belongs to the nested cursor. declare it here as a scalar or child pair"
+        unless is.getElems.size == 1 do
+          throwErrorAt w s!"{a.getId} needs one index in a nested cursor"
+        unless (← match ty with
+          | `(gty| $_t:ident) => pure true
+          | _ => pure false) do
+          throwErrorAt w s!"{a.getId} needs a fixed machine type in a nested cursor"
       let mut names : Array (TSyntax `term) := #[]; let mut sizes : Array (TSyntax `term) := #[]; let mut plain := ""
       for i in is.getElems do
         let `(gsize| $x:ident $[< $n:gex]?) := i | throwErrorAt i "a place is a name, or a name and how many there are"
+        if nw.isSome then
+          let why := s!"{a.getId} needs the literal extent 1 or 2 in a nested cursor"
+          let some extent := n | throwErrorAt w why
+          let `(gex| $size:num) := extent | throwErrorAt w why
+          unless size.getNat == 1 || size.getNat == 2 do throwErrorAt w why
         names := names.push (str x); plain := plain ++ s!"[${x.getId}]"
-        if let some n := n then sizes := sizes.push (← `(Ex.c ⟨"", [], [], [], [], false⟩ [] (ex! $n)))
+        if let some n := n then sizes := sizes.push (← `(Ex.c ⟨"", [], [], [], [], false, false⟩ [] (ex! $n)))
       let (ring, type) ← match ty with
         | `(gty| $t:ident) => match machine (toString t.getId) with
           | some (g, c) => pure (← `(Ring.mk $(quote g.lo) $(quote g.m)), c)
@@ -526,12 +545,15 @@ elab_rules : command
     for f in fs.getD #[] do
       let `(gfn| $a:ident($is:ident,*) = $e:gex) := f | throwErrorAt f "a fn is written  name(what it is given) = what it is worth"
       fns := fns.push (← `(Fn.mk $(str a) [$(is.getElems.map str),*] (ex! $e)))
-    elabCommand (← `(def $w : Place := ⟨$(str w), [$regs,*], [$tabs,*], [$looks,*], [$fns,*], $(quote cl.isSome)⟩))
+    elabCommand (← `(def $w : Place := ⟨$(str w), [$regs,*], [$tabs,*], [$looks,*], [$fns,*], $(quote (cl.isSome || nw.isSome)), $(quote nw.isSome)⟩))
     let ty := mkApp (mkConst ``Option [.zero]) (mkConst ``String)
     let why ← liftTermElabM do
       let e ← Term.elabTerm (← `(Place.wrong $w)) (some ty)
       unsafe evalExpr (Option String) ty (← instantiateMVars e)
     if let some m := why then throwErrorAt w m
+    if nw.isSome then
+      elabCommand (← `(theorem $(mkIdentFrom w (w.getId ++ `cursor_fits)) :
+        cursorFits (Place.regs $w) = true := by decide +kernel))
 
 /-- what `law` writes under a name: the step, and its c -/
 structure Law where
@@ -550,11 +572,21 @@ def Place.seal (p : Place) (above : String) (laws : List Law) : String :=
   let foreign := (if above == "" then [] else [above]) ++ (p.regs.filter fun (r, n) => n = [] && !p.lent.contains r.name).map (·.1.place) ++ p.tables.map (·.place) ++ p.looks.map (·.call)
     ++ laws.filterMap (fun l => if l.named then none else some l.args) ++ ((laws.map fun l => p.asks l.step).flatten).eraseDups
   let said := laws.map fun l => s!"\{\"name\": {jstr l.name}, \"given\": {jstr l.args}, \"rungs\": {l.step.rungs}, \"borrows\": {l.step.lends.length}, \"strung\": {(l.step.lends.filter fun (a, s) => s.strung p.decl a && s.back.strung p.decl a).length}, \"asks\": {jlist ((p.asks l.step).map jstr)}}"
-  s!"\{\"glean\": \"0.8.0\", \"world\": {jstr p.name}, \"closed\": {p.closed}, \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
+  let layout := if p.nested then s!" \"nested\": true, \"cursor_bytes\": {cursorBytes p.regs}," else ""
+  s!"\{\"glean\": \"0.8.0\", \"world\": {jstr p.name}, \"closed\": {p.closed},{layout} \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
 /-- a whole file of c: what stands above it, the memory, and the laws. asked for its seal, it says what it is instead -/
 def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
+  if p.nested then
+    if let some m := p.wrong then throw (IO.userError m)
+    unless above.isEmpty do throw (IO.userError s!"{p.name} is nested. keep the C preamble empty")
+    for l in laws do
+      unless l.place.nested && l.place.name == p.name do
+        throw (IO.userError s!"{l.name} must belong to the nested world {p.name}")
+      if let some m := p.shut l.step l.named then throw (IO.userError m)
   if (← IO.getEnv "GLEAN_SEAL").isSome then IO.println (p.seal above laws)
-  else IO.print (head ++ above ++ p.print ++ String.join (laws.map Law.print))
+  else
+    let bound := if p.nested then s!"_Static_assert(sizeof({p.name}) <= 4096, \"nested cursor exceeds 4096 bytes\");\n" else ""
+    IO.print (head ++ above ++ p.print ++ bound ++ String.join (laws.map Law.print))
 
 open Lean Elab Command Term Meta in
 /-- a law under its name: the step, why it is refused if it is, and otherwise its theorems and its c -/

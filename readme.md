@@ -6,7 +6,19 @@
 
 # glean
 
-glean is a lean 4.35.0 toolchain in [softspace](https://git.colony.technology/softspace), and the language its laws are written in. write what happens from one date to the next. glean makes the way back, holds the proof that it returns, and prints both as c. or check a proof, rewind an edit and continue from either branch.
+**we write a reversible law once. glean proves the return and compiles both directions to c.**
+
+we use the same language for a classical register and a quantum program. [a law with its inverse acts as a gate](src/glean/protocol.lean) on nested coordinates at every finite depth. we can compose these gates, read the result at any address and run the complete program backward.
+
+in [qbit](https://github.com/colonytech/qbit) we use that law to run reversible quantum circuits on classical silicon. [pbit](https://github.com/colonytech/pbit) carries the instructions. the state nests in softerspace. the boundary stays fixed.
+
+## declare the boundary
+
+`world cursor nested where` puts the boundary in the language. the compiler checks the shape of each field, proves the cursor fits and prints its size in the seal. the [qbit program](https://github.com/colonytech/qbit/blob/main/nested/circuit.lean) uses nine words at every depth. the [language rule](docs/law.md#nested-worlds) applies to every nested world.
+
+[revertere harmonia](https://zenodo.org/records/25614284) gives the theory. the [internet-draft](https://datatracker.ietf.org/doc/html/draft-lmtlssss-glean) specifies the language foundation. the [program theorem and execution record](https://github.com/colonytech/qbit/blob/main/docs/recognition.md) connect the proof to a run on silicon.
+
+glean is also a lean 4.35.0 toolchain in [softspace](https://git.colony.technology/softspace). check a proof, rewind an edit and continue from either branch.
 
 ## write a law
 

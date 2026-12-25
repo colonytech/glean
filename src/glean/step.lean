@@ -217,6 +217,43 @@ def Decl.reads (D : Decl) (a : String) : List String := match (D.reg a).clock wi
 def Decl.names (D : Decl) (a : String) : List String := match (D.reg a).clock with | some (_, e) => e.names.filter (!(D.reg a).index.contains ·) | none => []
 def Decl.sees (D : Decl) (a : String) : List String := match (D.reg a).clock with | some (_, e) => e.sees | none => []
 
+/-! ### the boundary of a nested world
+
+A cursor has one place for a scalar or two for the children of a split.
+Only the cursor passes the boundary. Its size counts the declared registers.
+The generated C checks the actual layout against the same count.
+-/
+abbrev Layout := List (Reg × List String)
+
+def Reg.octets (r : Reg) : Nat :=
+  match r.type with
+  | "int8_t" | "uint8_t" => 1
+  | "int16_t" | "uint16_t" => 2
+  | "int32_t" | "uint32_t" => 4
+  | "int64_t" | "uint64_t" => 8
+  | _ => 0
+
+def cursorField (field : Reg × List String) : Bool :=
+  field.1.index.length == 1 && field.1.octets != 0 &&
+    (field.2 == ["1"] || field.2 == ["2"])
+
+def cursorBytes (fields : Layout) : Nat :=
+  (fields.map fun (r, sizes) => r.octets * (if sizes == ["2"] then 2 else 1)).sum
+
+def cursorFits (fields : Layout) : Bool :=
+  !fields.isEmpty && fields.all cursorField && decide (cursorBytes fields ≤ 4096)
+
+/-- An accepted cursor fits the boundary. Every register is a scalar or a child pair. -/
+theorem cursor_bound (fields : Layout) (ok : cursorFits fields = true) :
+    cursorBytes fields ≤ 4096 ∧
+    ∀ f ∈ fields, f.1.index.length = 1 ∧ (f.2 = ["1"] ∨ f.2 = ["2"]) := by
+  simp only [cursorFits, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
+  refine ⟨ok.2, ?_⟩
+  intro f mem
+  have h := ok.1.2 f mem
+  simp only [cursorField, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
+  exact ⟨h.1.1, h.2⟩
+
 /-! ### what may be done -/
 
 inductive St where
@@ -987,6 +1024,7 @@ theorem returns_left (D : Decl) (L : Looks) (s : St) (ok : s.ok D = true) (r : N
 
 end glean
 
+#print axioms glean.cursor_bound
 #print axioms glean.returns
 #print axioms glean.back_back
 #print axioms glean.run_fits

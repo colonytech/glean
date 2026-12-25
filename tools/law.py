@@ -63,6 +63,13 @@ for law in sorted(folder.glob('*.lean')):
             told(False, f'{law.stem}: {name} did not come back')
     told(len(set(digests)) == 1 and digests[0].endswith('returned'), f'{law.stem}: {digests[0]}, one digest on three builds')
     seal = json.loads(sp.run([glean, '--seal', law], capture_output=True, text=True).stdout or '{}')
+    if re.search(r'^world\s+\w+\s+nested\s+where\b', law.read_text(), re.M):
+        regs = seal.get('registers', [])
+        direct = all(r['laid'] in (['1'], ['2']) for r in regs)
+        size = sum(int(re.search(r'\d+', r['type'])[0]) // 8 * int(r['laid'][0])
+                   for r in regs) if direct else 0
+        told(seal.get('closed') and seal.get('nested') and 0 < size <= 4096
+             and seal.get('cursor_bytes') == size, f'{law.stem}: nested cursor, {size} bytes')
     if seal.get('closed'):
         told(seal['foreign'] == [], f"{law.stem}: closed, {len(seal['registers'])} registers, {len(seal['laws'])} laws, nothing in it that glean did not print")
 print(f'{good} passes and {bad} failures')

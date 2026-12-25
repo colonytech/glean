@@ -2,6 +2,36 @@
 
 a law says how a world changes from one date to the next. in softspace the way back is as much a part of a law as the way out. in c you write both, and nothing but care keeps them the same. in glean you write the way out. the way back is the same text read from its end, and the compiler holds the proof that it returns.
 
+## nested worlds
+
+we use `nested` to give a world the same boundary at every depth. the root selects the state. each split has two children. a law can act at any depth through the same cursor.
+
+```lean
+import glean.speak
+open glean
+
+/- one root and the two children at a split. the world stays the same size at every depth. -/
+world cursor nested where
+  registers
+    root[k < 1] : u64
+    child[k < 2] : u64
+
+law cross() of cursor {
+  root[0] ^= child[1]
+  child[0] <-> child[1]
+}
+
+def main : IO Unit := speak "" cursor [cross.c]
+```
+
+the declaration closes the world. each register has one index, a literal extent of 1 or 2 and a fixed machine type. all fields together must fit in 4,096 bytes. the [kernel theorem](../src/glean/step.lean) is `glean.cursor_bound`. the compiler checks the declaration and the emitted c checks its layout again. `glean --seal examples/cursor.lean` reports `nested`, `closed` and `cursor_bytes`. this cursor occupies 24 bytes.
+
+a scalar carries a root, a position or a value. a pair carries the children of a split. keep the descendants in the inner representation. [the rejected declarations](../examples/refused_worlds.lean) show how the compiler diagnoses an amplitude vector, a matrix, a variable extent or a reference outside the world. `make laws` checks the examples in both directions.
+
+we measure the cursor here. the program that owns the branches accounts for the branches, the arithmetic and the requested output. [qbit](https://github.com/colonytech/qbit/tree/main/nested) gives the complete c path from the declaration to the return.
+
+## indexed worlds
+
 ```lean
 import glean.speak
 open glean

@@ -36,3 +36,35 @@ world wide closed where
   registers
     a[i < 4] : i32
     t[k < 8] : i32 lent
+
+-- vector needs the literal extent 1 or 2 in a nested cursor
+world dense nested where
+  registers
+    vector[i < 128] : u64
+
+-- cells needs one index in a nested cursor
+world matrix nested where
+  registers
+    cells[i < 2, j < 2] : u64
+
+-- roots needs the literal extent 1 or 2 in a nested cursor
+world symbolic nested where
+  registers
+    roots[i < count] : u64
+
+-- side belongs to the nested cursor. declare it here as a scalar or child pair
+world borrowed nested where
+  registers
+    side[k] : u64 lent
+
+-- root belongs to the nested cursor. declare it here as a scalar or child pair
+world remote nested where
+  registers
+    root[k < 1] : u64 is "other->root[$k]"
+
+-- outside is closed: it has no tables and no looks
+world outside nested where
+  registers
+    root[k < 1] : u64
+  tables
+    value(k) is "U->value[$k]"

@@ -84,6 +84,16 @@
       "commit": "f524b4e6c3a31e868c44e4b85e6992ef7967fe14",
       "sha256": "ff7254cbfc729154a690120b08ea03eac8f7023a62f67e93b7f936014eb7155d"
     },
-    "graph": "graph.json"
+    "graph": "graph.json",
+    "nested": {
+      "keyword": "nested",
+      "theorem": "glean.cursor_bound",
+      "field_extents": [
+        1,
+        2
+      ],
+      "max_cursor_bytes": 4096,
+      "example": "examples/cursor.lean"
+    }
   }
 }

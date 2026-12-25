@@ -26,7 +26,27 @@
       "Glean.rewind_path",
       "Glean.path_confined",
       "Glean.select_frame",
-      "Glean.header_exact",
+      "Glean.header_exact"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "mandatory_native_symbols": [
+    "lean_main",
+    "glean_main",
+    "glean_prefix_bytes"
+  ],
+  "mandatory_generated_symbols": [
+    "l_Glean_move"
+  ],
+  "law": {
+    "kernel": "src/glean/step.lean",
+    "language": "src/glean/speak.lean",
+    "examples": "examples",
+    "required_theorems": [
       "Glean.Editor.restore_exact",
       "glean.returns",
       "glean.back_back",
@@ -51,22 +71,6 @@
       "qbit.coordinates.matrix_recovery",
       "qbit.coordinates.matrix_roundtrip"
     ],
-    "allowed_axioms": [
-      "propext",
-      "Classical.choice",
-      "Quot.sound"
-    ]
-  },
-  "mandatory_native_symbols": [
-    "lean_main",
-    "glean_main",
-    "l_Glean_move",
-    "glean_prefix_bytes"
-  ],
-  "law": {
-    "kernel": "src/glean/step.lean",
-    "language": "src/glean/speak.lean",
-    "examples": "examples",
     "order": [
       "model",
       "proof",

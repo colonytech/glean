@@ -10,7 +10,8 @@ import subprocess as sp
 
 here = Path(__file__).resolve().parents[1]
 os.chdir(here)
-spec = json.loads(Path('architecture-lock.json').read_text())['lean_spec']
+lock = json.loads(Path('architecture-lock.json').read_text())
+spec = lock['lean_spec']
 build = here / '.build'
 out = build / 'toolchain'
 lib = build / 'lean'
@@ -60,15 +61,19 @@ for filename in spec['required_files']:
     seen.update(reports(compile_module(Path(spec['root']), Path(filename).stem)))
 seen.update(reports(compile_module(Path('src'), 'history')))
 # the language stands on qbit's arbitrary state, held here byte for byte at its commit
-state = json.loads(Path('architecture-lock.json').read_text())['law']['state']
+state = lock['law']['state']
 if hashlib.sha256(Path(state['file']).read_bytes()).hexdigest() != state['sha256']:
     raise SystemExit(f"{state['file']} is not the file of {state['from']} at {state['commit'][:7]}")
 parts = ('glean/step', 'qbit/state', 'glean/protocol', 'glean/speak')
 for part in parts:
     seen.update(reports(compile_module(Path('src'), part)))
-missing = set(spec['required_theorems']) - seen
+required_theorems = set(spec['required_theorems']) | set(lock['law'].get('required_theorems', []))
+missing = required_theorems - seen
 if missing:
     raise SystemExit('missing axiom reports: ' + ', '.join(sorted(missing)))
+for sym in lock.get('mandatory_generated_symbols', []):
+    if sym not in (c / 'model.c').read_text():
+        raise SystemExit(f'missing generated symbol: {sym}')
 print(f'{len(seen)} axiom reports checked', flush=True)
 run(sys.executable, 'tools/worker.py', prefix, build / 'worker.lean')
 compile_module(build, 'worker')

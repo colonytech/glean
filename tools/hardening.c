@@ -35,7 +35,7 @@ static int stub(const char *mode, int argc, char **argv) {
 int main(int argc, char **argv) {
     if (getenv("GLEAN_STUB")) return stub(getenv("GLEAN_STUB"), argc, argv);
     self = real(argv[0]); mkdirs(".build"); tmp = tempdir(".build");
-    char *law = real(".build/tools/law"), *graphs = real(".build/tools/graph");
+    char *glean = real(".build/toolchain/bin/glean");
     Ran r;
 
     // the header the tools stand on
@@ -51,34 +51,34 @@ int main(int argc, char **argv) {
 
     // law
     char *empty = at_path(tmp, "empty"); mkdirs(empty);
-    r = with(NULL, ARGV(law, empty)); check(r.code != 0, "an empty folder should fail", r);
-    r = with(NULL, ARGV(law, "examples", "nonexistent_law_xyz")); check(r.code != 0, "a name that chooses no law should fail", r);
+    r = with(NULL, ARGV(glean, "--laws", empty)); check(r.code != 0, "an empty folder should fail", r);
+    r = with(NULL, ARGV(glean, "--laws", "examples", "nonexistent_law_xyz")); check(r.code != 0, "a name that chooses no law should fail", r);
     mkdirs(at_path(tmp, "refused_empty")); file("refused_empty/refused_empty.glean", "-- a file that expects nothing\n");
-    r = with("exit1", ARGV(law, at_path(tmp, "refused_empty"))); check(r.code != 0, "a refused file that expects nothing should fail", r);
+    r = with("exit1", ARGV(glean, "--laws", at_path(tmp, "refused_empty"))); check(r.code != 0, "a refused file that expects nothing should fail", r);
     mkdirs(at_path(tmp, "bad_seal")); file("bad_seal/mini.glean", "world mini closed where\n  registers\n    a[k < 1] : u64\n");
-    r = with("bad_seal", ARGV(law, at_path(tmp, "bad_seal"))); check(r.code != 0 && strstr(r.out, "incomplete seal"), "a seal that says too little should fail", r);
+    r = with("bad_seal", ARGV(glean, "--laws", at_path(tmp, "bad_seal"))); check(r.code != 0 && strstr(r.out, "incomplete seal"), "a seal that says too little should fail", r);
 
     // graph
     char *ok = graph("ok.json", node("{\"absent\": [\"nonexistent_file.xyz\"]}"));
-    r = with(NULL, ARGV(graphs, ok)); check(r.code == 0 && strstr(r.out, "1 of 1 pass"), "a graph with one gate that holds should pass", r);
-    r = with(NULL, ARGV(graphs, ok, "--only", "does_not_exist")); check(r.code == 2 && strstr(r.out, "unknown graph node"), "an unknown node in --only should fail", r);
-    r = with(NULL, ARGV(graphs, ok, "--only", "")); check(r.code == 2, "an empty --only should fail", r);
-    r = with(NULL, ARGV(graphs, graph("empty_nodes.json", "[]"), "--refuses")); check(r.code == 0, "a graph with no nodes should be refused", r);
-    r = with(NULL, ARGV(graphs, graph("empty_gate.json", node("[]")), "--refuses")); check(r.code == 0, "an empty list of gates should be refused", r);
-    r = with(NULL, ARGV(graphs, graph("empty_thm.json", node("{\"theorem\": \"dummy.lean\", \"names\": []}")), "--refuses")); check(r.code == 0, "a theorem gate with no names should be refused", r);
-    r = with(NULL, ARGV(graphs, graph("empty_pin.json", node("{\"pinned\": {}}")), "--refuses")); check(r.code == 0, "a pinned gate with no files should be refused", r);
+    r = with(NULL, ARGV(glean, "--graph", ok)); check(r.code == 0 && strstr(r.out, "1 of 1 pass"), "a graph with one gate that holds should pass", r);
+    r = with(NULL, ARGV(glean, "--graph", ok, "--only", "does_not_exist")); check(r.code == 2 && strstr(r.out, "unknown graph node"), "an unknown node in --only should fail", r);
+    r = with(NULL, ARGV(glean, "--graph", ok, "--only", "")); check(r.code == 2, "an empty --only should fail", r);
+    r = with(NULL, ARGV(glean, "--graph", graph("empty_nodes.json", "[]"), "--refuses")); check(r.code == 0, "a graph with no nodes should be refused", r);
+    r = with(NULL, ARGV(glean, "--graph", graph("empty_gate.json", node("[]")), "--refuses")); check(r.code == 0, "an empty list of gates should be refused", r);
+    r = with(NULL, ARGV(glean, "--graph", graph("empty_thm.json", node("{\"theorem\": \"dummy.lean\", \"names\": []}")), "--refuses")); check(r.code == 0, "a theorem gate with no names should be refused", r);
+    r = with(NULL, ARGV(glean, "--graph", graph("empty_pin.json", node("{\"pinned\": {}}")), "--refuses")); check(r.code == 0, "a pinned gate with no files should be refused", r);
     file("dummy.lean", "-- stub\n");
-    r = with("conflict", ARGV(graphs, graph("conflict.json", node("{\"theorem\": \"dummy.lean\", \"names\": [\"foo.thm\"]}"))));
+    r = with("conflict", ARGV(glean, "--graph", graph("conflict.json", node("{\"theorem\": \"dummy.lean\", \"names\": [\"foo.thm\"]}"))));
     check(r.code != 0 && strstr(r.out, "conflicting"), "axiom reports that disagree should fail", r);
     file("w.lean", "-- stub\n");
-    r = with("inc_seal", ARGV(graphs, graph("inc_seal.json", node("{\"seal\": \"w.lean\"}")))); check(r.code != 0 && strstr(r.out, "incomplete seal"), "a seal that says too little should fail in a graph", r);
-    r = with(NULL, ARGV(graphs, graph("typed.json", node("{\"run\": [\"make\", \"-e\", \"x\"], \"says\": \"x\"}")))); check(r.code == 2 && strstr(r.out, "nothing typed in its place"), "a gate that types its program should be refused", r);
+    r = with("inc_seal", ARGV(glean, "--graph", graph("inc_seal.json", node("{\"seal\": \"w.lean\"}")))); check(r.code != 0 && strstr(r.out, "incomplete seal"), "a seal that says too little should fail in a graph", r);
+    r = with(NULL, ARGV(glean, "--graph", graph("typed.json", node("{\"run\": [\"make\", \"-e\", \"x\"], \"says\": \"x\"}")))); check(r.code == 2 && strstr(r.out, "nothing typed in its place"), "a gate that types its program should be refused", r);
     const char *outside[] = {"python3", "node", "sh", "/bin/echo", NULL};
     for (const char **p = outside; *p; p++) {
-        r = with(NULL, ARGV(graphs, graph("outside.json", node(say("{\"run\": [\"%s\", \"x\"], \"says\": \"x\"}", *p)))));
+        r = with(NULL, ARGV(glean, "--graph", graph("outside.json", node(say("{\"run\": [\"%s\", \"x\"], \"says\": \"x\"}", *p)))));
         check(r.code == 2 && strstr(r.out, "is not a program of this repository"), say("a gate that runs %s should be refused", *p), r);
     }
-    r = with(NULL, ARGV(graphs, graph("looks.json", node("{\"run\": [\"make\", \"x\"], \"says\": \"(?=x)\"}")))); check(r.code == 2 && strstr(r.out, "is not a pattern this reads"), "a pattern that looks around should be refused", r);
+    r = with(NULL, ARGV(glean, "--graph", graph("looks.json", node("{\"run\": [\"make\", \"x\"], \"says\": \"(?=x)\"}")))); check(r.code == 2 && strstr(r.out, "is not a pattern this reads"), "a pattern that looks around should be refused", r);
 
     rmtree(tmp);
     printf("hardening: all %d fail-closed checks passed\n", checks);

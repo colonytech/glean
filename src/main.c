@@ -9,6 +9,14 @@
 #include <unistd.h>
 extern int lean_main(int, char **);
 extern int glean_main(int, char **);
+extern int glean_laws(int, char **);     // tools/law.c: every program of a folder through its phases
+extern int glean_graph(int, char **);    // tools/graph.c: what a graph has done, worked out
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+static const char *self(void) { static char p[4096], r[4096]; uint32_t n = sizeof p; return _NSGetExecutablePath(p, &n) ? NULL : realpath(p, r); }
+#else
+static const char *self(void) { static char r[4096]; ssize_t n = readlink("/proc/self/exe", r, sizeof r - 1); if (n < 0) return NULL; r[n] = 0; return r; }
+#endif
 
 static const char SETUP[] = "{\"name\": \"program\", \"isModule\": false, \"imports\": [{\"module\": \"glean.speak\", \"importAll\": false, \"isExported\": true, \"isMeta\": false}], "
                             "\"importArts\": {}, \"dynlibs\": [], \"plugins\": [], \"options\": {}}\n";
@@ -120,6 +128,11 @@ int main(int argc, char **argv) {
     if (argc > 1 && (!strcmp(argv[1], "--session") || !strcmp(argv[1], "--batch") ||
                      !strcmp(argv[1], "--compile-batch")))
         return glean_main(argc, argv);
+    if (argc > 1 && (!strcmp(argv[1], "--laws") || !strcmp(argv[1], "--graph"))) {
+        // the suite and the graph are glean's own, and the glean they ask is this one unless another is named
+        if (self()) setenv("GLEAN", self(), 0);
+        return argv[1][2] == 'l' ? glean_laws(argc - 1, argv + 1) : glean_graph(argc - 1, argv + 1);
+    }
     for (int i = 1; i < argc; i++)
         if (argv[i][0] != '-' && is_glean(argv[i])) return program(argc, argv, i);
     if (argc > 2 && (!strcmp(argv[1], "--law") || !strcmp(argv[1], "--seal"))) {
@@ -139,6 +152,8 @@ int main(int argc, char **argv) {
         puts("glean 0.9.0\n  FILE.glean         check a program: its worlds, its laws and its parts"
              "\n  --law FILE.glean   check it and print it as c, out and back"
              "\n  --seal FILE.glean  check it and say what its world is made of"
+             "\n  --laws FOLDER [NAME...]   every program of a folder through its phases"
+             "\n  --graph GRAPH.json [--write FILE.md] [--only ID,ID] [--refuses]   what a graph has done, worked out"
              "\n  --batch FILE...    check independent modules in input order"
              "\n  --compile-batch DIR FILE...   compile independent modules into a new directory"
              "\n  --session FILE     check and revisit revisions over JSON lines\n");

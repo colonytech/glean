@@ -5,18 +5,19 @@ all: build
 $(T)/%: tools/%.c tools/tool.h
 	@mkdir -p $(T)
 	@$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o $@ $<
-tools: $(T)/build $(T)/law $(T)/graph $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/bench $(T)/compile $(T)/paper $(T)/install
+G = .build/toolchain/bin/glean
+tools: $(T)/build $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/bench $(T)/compile $(T)/paper $(T)/install
 build: $(T)/build
 	$(T)/build
-laws: build $(T)/law
-	$(T)/law examples
+laws: build
+	$(G) --laws examples
 # one program through its phases, for a gate of the graph
-phases.%: $(T)/law
-	@$(T)/law examples $*
-graph: laws $(T)/graph
-	-@GLEAN=.build/toolchain/bin/glean $(T)/graph graph.json --write docs/graph.md > .build/graph.txt; cat .build/graph.txt
+phases.%:
+	@$(G) --laws examples $*
+graph: laws
+	-@$(G) --graph graph.json --write docs/graph.md > .build/graph.txt; cat .build/graph.txt
 	@! grep -E "^g([1-9]|1[0-3]) +open" .build/graph.txt     # what stood still stands. the nodes after g13 are open until they are true
-	$(T)/graph examples/said.json --refuses
+	$(G) --graph examples/said.json --refuses
 verify: graph $(T)/hardening $(T)/lang $(T)/journey $(T)/editor
 	$(T)/hardening
 	$(T)/lang

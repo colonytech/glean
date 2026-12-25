@@ -4,7 +4,7 @@ a law says how a world changes from one date to the next. in softspace the way b
 
 ## the file
 
-a program is a `.glean` file. it holds worlds, laws and parts, and nothing else. it has no header and no main: `glean` reads it as it stands, and what it prints is every law of the file in the order they are written. a step that is only done and undone inside a law is a part.
+a program is a `.glean` file. it holds worlds, laws and parts, and nothing else. it has no header and no main: `glean` reads it as it stands, with nothing beside it but glean, and what it prints is every law of the file in the order they are written. a step that is only done and undone inside a law is a part.
 
 ## nested worlds
 
@@ -207,7 +207,7 @@ what a law holds inside is never erased, so erasure is paid where something cros
 
 ## the graph
 
-`tools/graph.c` reads a graph of what is to be built. a node says what it does, what it needs, which theorems it stands on, what it erases at the boundary, what is measured of it, and its gate. it has no place to say that it is done, and a graph that gives it one is refused. what has passed is worked out from the files as they stand, every time, and a node passes only when its gate passes and everything it needs has passed. glean's own graph is `graph.json`, printed as [graph.md](graph.md).
+`glean --graph` reads a graph of what is to be built. a node says what it does, what it needs, which theorems it stands on, what it erases at the boundary, what is measured of it, and its gate. it has no place to say that it is done, and a graph that gives it one is refused. what has passed is worked out from the files as they stand, every time, and a node passes only when its gate passes and everything it needs has passed. glean's own graph is `graph.json`, printed as [graph.md](graph.md).
 
 ## what is left to the run
 
@@ -215,7 +215,7 @@ the theorem asks four things of the numbers: what two registers trade is counted
 
 ## the eight phases
 
-[leanonme](https://git.colony.technology/leanonme) sets the order in which a kernel is made: model, proof, three native builds, retire, positive, witness. a law goes through all of them without a step you could forget. [`tools/law.c`](../tools/law.c) runs them over a folder.
+[leanonme](https://git.colony.technology/leanonme) sets the order in which a kernel is made: model, proof, three native builds, retire, positive, witness. a law goes through all of them without a step you could forget. `glean --laws` runs them over a folder ([`tools/law.c`](../tools/law.c)).
 
 | phase | in a law |
 | :--- | :--- |

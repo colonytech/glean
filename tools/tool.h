@@ -2,8 +2,12 @@
 // a command run and heard, sha-256, json, patterns and the files a pattern finds. one header, and every tool is one file beside it.
 #ifndef GLEAN_TOOL_H
 #define GLEAN_TOOL_H
-#ifndef _GNU_SOURCE
-#define _GNU_SOURCE
+// posix as it stood in 2008, and no more: what is linked into glean has to find every name in the c library that lean carries
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE
 #endif
 #ifndef _DARWIN_C_SOURCE
 #define _DARWIN_C_SOURCE

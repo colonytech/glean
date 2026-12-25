@@ -143,7 +143,11 @@ int main(void) {
         if (strcmp(bins.v[i], "lake")) relink(from, to); else { if (is_link(to)) unlink(to); copy_file(from, to); }
     }
     must(ARGV(leanc, "-O2", "-Dmain=glean_main", "-c", at_path(c, "glean.c"), "-o", at_path(build, "glean.o")));
-    must(ARGV(getenv("CC") ? getenv("CC") : "cc", "-O2", "-c", "src/main.c", "-o", at_path(build, "main.o")));
+    char *cc = getenv("CC") ? getenv("CC") : "cc";
+    must(ARGV(cc, "-O2", "-c", "src/main.c", "-o", at_path(build, "main.o")));
+    // the suite and the graph stand inside glean: one command checks a program, runs a folder through its phases and works a graph out
+    must(ARGV(cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Dmain=glean_laws", "-c", "tools/law.c", "-o", at_path(build, "laws.o")));
+    must(ARGV(cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Dmain=glean_graph", "-c", "tools/graph.c", "-o", at_path(build, "graph.o")));
 #ifdef __APPLE__
     const char *here = "@executable_path";
 #else
@@ -151,7 +155,7 @@ int main(void) {
 #endif
     // the shared libraries are named after what needs them. on linux the driver names only lake's, which the linker drops as unasked for, so lean's own are named here
     List link = {0}; const char *units[] = {"worker", "history", "model", "cavity_core", "jolt_spec", "intent_header"};
-    push(&link, leanc); push(&link, "-O2"); push(&link, "src/prefix.c"); push(&link, at_path(build, "main.o")); push(&link, at_path(build, "glean.o"));
+    push(&link, leanc); push(&link, "-O2"); push(&link, "src/prefix.c"); push(&link, at_path(build, "main.o")); push(&link, at_path(build, "glean.o")); push(&link, at_path(build, "laws.o")); push(&link, at_path(build, "graph.o"));
     for (int i = 0; i < 6; i++) push(&link, say("%s/%s.c", c, units[i]));
     push(&link, "-leanshared");
 #ifndef __APPLE__

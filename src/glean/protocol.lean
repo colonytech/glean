@@ -155,6 +155,88 @@ theorem nest (D : Decl) (L : Looks) (r : Names) (t : Tables) (n : Nat) (s : addr
 theorem nest_runs (D : Decl) (L : Looks) (r : Names) (t : Tables) (n : Nat) (s : address n → St) (v : nested World n) :
     join n (gate n (fun w x => (s x).run D L r t (w x)) v) = fun x => (s x).run D L r t (join n v x) := evolve n _ v
 
+
+/-! ### phi-fibonacci-zeckendorf ladder and cyclic orbit injectivity -/
+
+/-- fibonacci numbers: fib 0 = 0, fib 1 = 1, fib 2 = 1, fib 3 = 2, ... -/
+def fib : Nat → Nat
+  | 0 => 0
+  | 1 => 1
+  | n + 2 => fib (n + 1) + fib n
+
+/-- a phi-ladder lifts when rung 1 is two steps and rung j + 2 composes rung j + 1 after rung j -/
+def fib_lifts (L : Nat → α → α) : Prop :=
+  (∀ a, L 1 a = L 0 (L 0 a)) ∧ (∀ j a, L (j + 2) a = L (j + 1) (L j a))
+
+/-- rung j of a phi-ladder equals fib (j + 2) steps of rung 0 -/
+theorem fib_rung (L : Nat → α → α) (h : fib_lifts L) : ∀ j a, L j a = times (L 0) (fib (j + 2)) a := by
+  intro j
+  induction j using Nat.strongRecOn with
+  | _ j ih =>
+    intro a
+    match j with
+    | 0 => simp [fib, times]
+    | 1 => simpa [fib, times] using h.1 a
+    | k + 2 =>
+      rw [h.2 k a, ih k (by omega) a, ih (k + 1) (by omega) _, ← times_add]
+      rfl
+
+/-- sum of fibonacci weights for a zeckendorf index list -/
+def zeck_sum : List Nat → Nat
+  | [] => 0
+  | j :: js => fib (j + 2) + zeck_sum js
+
+/-- cross along a list of fibonacci-zeckendorf rungs -/
+def fib_cross (L : Nat → α → α) (zs : List Nat) (a : α) : α := zs.foldl (fun b j => L j b) a
+
+/-- **phi-ladder.** crossing along zeckendorf indices zs equals walking zeck_sum zs steps -/
+theorem fib_ladder (L : Nat → α → α) (h : fib_lifts L) (zs : List Nat) (a : α) :
+    fib_cross L zs a = times (L 0) (zeck_sum zs) a := by
+  induction zs generalizing a with
+  | nil => simp [fib_cross, zeck_sum, times]
+  | cons j js ih =>
+    change fib_cross L js (L j a) = times (L 0) (fib (j + 2) + zeck_sum js) a
+    rw [ih (L j a), fib_rung L h j a, ← times_add, Nat.add_comm]
+
+/-- modular multiplication rung on Z/NZ fits the phi-ladder -/
+def mod_rung (N a j y : Nat) : Nat := (y * (a ^ fib (j + 2))) % N
+
+theorem mod_rung_fib_lifts (N a : Nat) : fib_lifts (mod_rung N a) := by
+  constructor
+  · intro y; unfold mod_rung
+    have hpow : a ^ fib 3 = a ^ fib 2 * a ^ fib 2 := by simp [fib, Nat.pow_succ, Nat.pow_zero]
+    rw [hpow, Nat.mod_mul_mod, Nat.mul_assoc]
+  · intro j y; unfold mod_rung
+    have hfib : fib (j + 4) = fib (j + 3) + fib (j + 2) := rfl
+    change (y * a ^ fib (j + 4)) % N = (((y * a ^ fib (j + 2)) % N) * a ^ fib (j + 3)) % N
+    rw [hfib, Nat.pow_add, Nat.mul_comm (a ^ fib (j + 3)) (a ^ fib (j + 2)), Nat.mod_mul_mod, Nat.mul_assoc]
+
+theorem modexp_fib_ladder (N a : Nat) (zs : List Nat) (y : Nat) :
+    fib_cross (mod_rung N a) zs y = times (mod_rung N a 0) (zeck_sum zs) y :=
+  fib_ladder (mod_rung N a) (mod_rung_fib_lifts N a) zs y
+
+/-- **sight orbit injectivity.** any lawful sight quotient separating a period-r orbit from its origin is injective on all r orbit points -/
+theorem sight_orbit_injective (π : G → Q) (F : G → G) (Fq : Q → Q) (D : G → Y) (Dq : Q → Y)
+    (h : ∀ g, π (F g) = Fq (π g)) (d : ∀ g, D g = Dq (π g)) (g₀ : G) (r : Nat)
+    (hp : times F r g₀ = g₀) (hs : ∀ k, 0 < k → k < r → D (times F k g₀) ≠ D g₀)
+    (i j : Nat) (hi : i < r) (hj : j < r) (heq : π (times F i g₀) = π (times F j g₀)) : i = j := by
+  match Nat.lt_trichotomy i j with
+  | Or.inl hlt =>
+    exfalso; let sh := r - j
+    have h1 : π (times F (sh + i) g₀) = π (times F (sh + j) g₀) := by
+      rw [times_add, times_add, sight π F Fq h sh (times F i g₀), sight π F Fq h sh (times F j g₀), heq]
+    have hjr : sh + j = r := by omega
+    rw [hjr, hp] at h1
+    exact hs (sh + i) (by omega) (by omega) (by rw [d, d, h1])
+  | Or.inr (Or.inl e) => exact e
+  | Or.inr (Or.inr hgt) =>
+    exfalso; let sh := r - i
+    have h1 : π (times F (sh + j) g₀) = π (times F (sh + i) g₀) := by
+      rw [times_add, times_add, sight π F Fq h sh (times F j g₀), sight π F Fq h sh (times F i g₀), heq]
+    have hir : sh + i = r := by omega
+    rw [hir, hp] at h1
+    exact hs (sh + j) (by omega) (by omega) (by rw [d, d, h1])
+
 end glean
 #print axioms glean.sight
 #print axioms glean.ladder
@@ -163,3 +245,9 @@ end glean
 #print axioms glean.rotor_crossed
 #print axioms glean.rotor_back
 #print axioms glean.nest
+
+#print axioms glean.fib_rung
+#print axioms glean.fib_ladder
+#print axioms glean.mod_rung_fib_lifts
+#print axioms glean.modexp_fib_ladder
+#print axioms glean.sight_orbit_injective

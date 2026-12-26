@@ -81,7 +81,7 @@ static char *speaks(const char *text, size_t n, int how) {
     }
     Text t = {0}; int spoken = 0;
     if (how && laws) {
-        const char *first = how == 1 ? "def main : IO Unit := glean.said [" : "def main : IO Unit := glean.speakAll [";
+        const char *first = how == 1 ? "glean_last% def main : IO Unit := glean.said [" : "glean_last% def main : IO Unit := glean.speakAll [";
         put(&t, first, strlen(first));
         for (int w = 0; w < worlds; w++) { if (w) put(&t, ", ", 2); put(&t, world[w], strlen(world[w])); }
         put(&t, "] [", 3);
@@ -95,7 +95,7 @@ static char *speaks(const char *text, size_t n, int how) {
     for (int w = 0; w < worlds; w++) {
         int any = 0; for (int l = 0; l < laws; l++) any |= of[l] == w;
         if (!any) continue;
-        const char *first = "def main : IO Unit := glean.speak \"\" ", *next = " *> glean.speak \"\" ";
+        const char *first = "glean_last% def main : IO Unit := glean.speak \"\" ", *next = " *> glean.speak \"\" ";
         put(&t, spoken ? next : first, strlen(spoken ? next : first)); spoken++;
         put(&t, world[w], strlen(world[w])); put(&t, " [", 2);
         for (int l = 0, first = 1; l < laws; l++) if (of[l] == w) { if (!first) put(&t, ", ", 2); first = 0; put(&t, law[l], strlen(law[l])); put(&t, ".c", 2); }
@@ -311,11 +311,11 @@ int main(int argc, char **argv) {
         return lean_main(argc + 1, own);
     }
     if (argc > 1 && !strcmp(argv[1], "--glean-version")) {
-        puts("glean 0.12.0 / Lean 4.35.0");
+        puts("glean 0.13.0 / Lean 4.35.0");
         return 0;
     }
     if (argc > 1 && (!strcmp(argv[1], "-h") || !strcmp(argv[1], "--help"))) {
-        puts("glean 0.12.0\n  FILE.glean         check a program: its worlds, its laws, its parts and its journeys"
+        puts("glean 0.13.0\n  FILE.glean         check a program: its worlds, its laws, its parts and its journeys"
              "\n  FOLDER             a program in several files: every .glean file in the folder and in the folders in it, in the order of the names"
              "\n  --run FILE.glean [JOURNEY...]   check it and go on its journeys, out and back, on the page and the bank"
              "\n      --light FILM --sound TAPE --touch GLASS   what stands for the device of each port the program stands on"

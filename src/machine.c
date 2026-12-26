@@ -410,10 +410,12 @@ static void s_trade(const Step *s, uint64_t *e) {
 }
 static void s_when(const Step *s, uint64_t *e) { if (s->a->f(s->a, e)) s->s[0]->f(s->s[0], e); }
 static void s_let(const Step *s, uint64_t *e) { e[s->slot] = s->a->f(s->a, e); s->s[0]->f(s->s[0], e); }
-static void s_each(const Step *s, uint64_t *e) {
-    const int32_t end = (int32_t)s->a->f(s->a, e);
-    if (s->up) for (int32_t x = 0; x < end; x++) { e[s->slot] = (uint64_t)(int64_t)x; s->s[0]->f(s->s[0], e); }
-    else for (int32_t x = end; x-- > 0;) { e[s->slot] = (uint64_t)(int64_t)x; s->s[0]->f(s->s[0], e); }
+static void s_each(const Step *s, uint64_t *e) {     // as far as the bound goes. a bound that has a sign and is below nothing counts nothing
+    const uint64_t n = conv(s->a->t, s->a->f(s->a, e));
+    if (s->a->t == U64 && n >> 63) stop("%s: each counts as far as 2^63 - 1 and no further", M.law);
+    const int64_t end = (int64_t)n;
+    if (s->up) for (int64_t x = 0; x < end; x++) { e[s->slot] = (uint64_t)x; s->s[0]->f(s->s[0], e); }
+    else for (int64_t x = end; x-- > 0;) { e[s->slot] = (uint64_t)x; s->s[0]->f(s->s[0], e); }
 }
 // a stamp: struck the first time its reason holds, by the moment its clock says. on the way back the strike is undone where there was one
 static void s_once(const Step *s, uint64_t *e) {
@@ -478,7 +480,7 @@ static const Step *st(Ctx *c, const J *j) {
     if (!strcmp(kind, "each")) {
         s->f = s_each; s->up = j->v[1]->k == J_TRUE; s->a = ex(c, j->v[3]);
         const int names = c->names, slots = c->slots; s->slot = slot(c, 1);
-        c->name[c->names++] = (Name){j->v[2]->s, s->slot, I32, NULL};
+        c->name[c->names++] = (Name){j->v[2]->s, s->slot, s->a->t == I32 ? I32 : I64, NULL};      // the name takes the width of its bound
         s->s[0] = st(c, j->v[4]); c->names = names; c->slots = slots;
         return s;
     }

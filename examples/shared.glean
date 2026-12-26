@@ -1,0 +1,51 @@
+/-! a part of no world.
+
+    a part is a step under a name. it is of no world: it is done in the world of the law that does it, and it is checked there, so
+    one part serves every world that has the registers it names. here one part is done in a world of sixty-four bits and in a world
+    of sixteen and thirty-two, as it stands and with its registers named again. -/
+
+/-- what the place and the word come to, laid on the wire -/
+part below { t[0] += place[0]  t[0] += word[0] }
+
+world tall closed where
+  registers
+    place[k < 1]  : i64
+    word[k < 1]   : i64
+    turned[k < 1] : i64
+    off[k < 1]    : i64                    -- what is found wrong, which is nothing
+    t[k] : i64 lent
+
+world low closed where
+  registers
+    place[k < 1]  : i16
+    word[k < 1]   : i16
+    turned[k < 1] : i32
+    off[k < 1]    : i32
+    t[k] : i32 lent
+
+law stands_tall(p, w, d) of tall { place[0] += p  word[0] += w  turned[0] += d }
+/-- the figure of the lyre, with the part done and undone around the one reading of the wire -/
+law figure_tall() of tall {
+  turned[0] -= word[0]
+  borrow t[1] { do below  turned[0] -= t[0]  undo below }
+  turned[0] -= place[0]
+}
+law reads_tall(p, w, d) of tall { off[0] ^= (place[0] ^ p) | (word[0] ^ w) | (turned[0] ^ d) }
+
+law stands_low(p, w, d) of low { place[0] += p  word[0] += w  turned[0] += d }
+/-- the same figure in the other world, by the same part with its two registers named for each other -/
+law figure_low() of low {
+  turned[0] -= word[0]
+  borrow t[1] { do below where place = word, word = place  turned[0] -= t[0]  undo below where place = word, word = place }
+  turned[0] -= place[0]
+}
+law reads_low(p, w, d) of low { off[0] ^= (place[0] ^ p) | (word[0] ^ w) | (turned[0] ^ d) }
+
+journey shared {
+  stands_tall(4, 29, 67)
+  figure_tall()
+  round { reads_tall(4, 29, 1) }
+  stands_low(4, 29, 67)
+  figure_low()
+  round { reads_low(4, 29, 1) }
+}

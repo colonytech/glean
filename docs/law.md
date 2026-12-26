@@ -8,6 +8,8 @@ a program is a `.glean` file. it holds worlds, laws, parts and journeys, and not
 
 a program may also be a folder. what stands in it is read in the order of the names as one text. a file whose name ends in `.glean` gives its text, a folder gives what stands in it the same way, and a name that begins with a full stop is passed over. what a file names is known in the files after it. `glean FOLDER` checks it, `glean --run FOLDER` goes on its journeys, and what the checker says of a place it says of the file the place is in.
 
+what is wrong with a program is said once, where it stands, and in the words a program is written in. a refusal quotes the statement as it is written. a law of a refused world, a journey of a refused law and a law that does a refused part are not checked, and nothing more is said of them. a world or a part that was never written is said so by its name.
+
 ## a journey
 
 ```glean
@@ -29,9 +31,9 @@ the machine makes no way back of its own. it is handed each law with the way bac
 
 ## the rules
 
-the line a journey says is made of where the worlds stand after each instruction, and where they stand follows from rules that fit on a page. a name has a key. a laid place that holds something comes to one word, made of the key of its world, where it is laid and what it holds. the nest comes to one root. after an instruction the cursor takes where everything stands as its root, counts, and adds what it sees. the rules are stated in the internet-draft of glean, [draft-lmtlssss-glean](https://datatracker.ietf.org/doc/draft-lmtlssss-glean/), with five journeys as its vectors. a crossing of touch is among the rules. the glass is brought in forty-eight bytes to an instruction, wherever it differs from what the register holds.
+the line a journey says is made of where the worlds stand after each instruction, and where they stand follows from rules that fit on a page. a name has a key. a laid place that holds something comes to one word, made of the key of its world, where it is laid and what it holds. the nest comes to one root. after an instruction the cursor takes where everything stands as its root, counts, and adds what it sees. the rules are stated in the internet-draft of glean, [draft-lmtlssss-glean](https://datatracker.ietf.org/doc/draft-lmtlssss-glean/), with seven journeys as its vectors. a crossing of touch is among the rules. the glass is brought in forty-eight bytes to an instruction, wherever it differs from what the register holds.
 
-[`tools/rules.c`](../tools/rules.c) uses none of the machine. it lays [`one`](../examples/one.glean), [`cursor`](../examples/cursor.glean), [`heap`](../examples/heap.glean), [`stage`](../examples/stage.glean) and [`bridge`](../examples/bridge) by hand, does their laws in plain steps, and works their lines out from the rules. stage and bridge stand on the ports, so each is worked twice, with nothing on touch and with the glass the draft gives. `make rules` holds each of the seven lines to the line the machine says. the draft is kept here, under [`docs/ietf`](ietf/draft-lmtlssss-glean-02.txt), and `make rules` also takes every whole program out of it as it is written, a folder file by file, and has the machine say the lines the draft states.
+[`tools/rules.c`](../tools/rules.c) uses none of the machine. it lays [`one`](../examples/one.glean), [`cursor`](../examples/cursor.glean), [`heap`](../examples/heap.glean), [`shared`](../examples/shared.glean), [`far`](../examples/far.glean), [`stage`](../examples/stage.glean) and [`bridge`](../examples/bridge) by hand, does their laws in plain steps, and works their lines out from the rules. stage and bridge stand on the ports, so each is worked twice, with nothing on touch and with the glass the draft gives. `make rules` holds each of the nine lines to the line the machine says. the draft is kept here, under [`docs/ietf`](ietf/draft-lmtlssss-glean-03.txt), and `make rules` also takes every whole program out of it as it is written, a folder file by file, and has the machine say the lines the draft states.
 
 ## alone
 
@@ -73,7 +75,7 @@ the settled lattice of liquidlight and the glass of softpoint stand on the same 
 
 ## numbers
 
-a register holds eight, sixteen, thirty-two or sixty-four bits, counted with a sign or without one (`i8` to `u64`), or it goes round in numbers of its own (`0 ..< 100`). read, it is a number of thirty-two bits where it holds no more and of sixty-four where it does, with its sign or without. a number written down is thirty-two bits with a sign where it fits them, and sixty-four where it does not. what a law or a fn is given is sixty-four bits with a sign, and so is what a fn is worth. the name of an `each` is thirty-two.
+a register holds eight, sixteen, thirty-two or sixty-four bits, counted with a sign or without one (`i8` to `u64`), or it goes round in numbers of its own (`0 ..< 100`). read, it is a number of thirty-two bits where it holds no more and of sixty-four where it does, with its sign or without. a number written down is thirty-two bits with a sign where it fits them, and sixty-four where it does not. what a law or a fn is given is sixty-four bits with a sign, and so is what a fn is worth. a register of eight or sixteen bits is read as thirty-two bits with a sign, whichever way it counts. the name of an `each` takes the width of its bound. it is thirty-two bits with a sign where the bound is that, and sixty-four with a sign otherwise, so a law counts as far as its bound goes. [`far`](../examples/far.glean) lays places of the nest across 2^31 and counts 2^31 + 2 of them, on the machine and in three builds of the printed c.
 
 when two numbers meet in `+ - * / % & | ^`, or are compared, both are first made the same: the wider of the two, and without a sign where either of that width is without one. a sum, a difference and a product go round in that width. a number moved by `<<` or `>>` keeps its own kind, a count past its width goes round the width, and `>>` brings the sign down with a number that has one. `&&`, `||`, `!` and the comparisons say 1 or 0. a number divided by nothing stops the machine, in words.
 
@@ -231,13 +233,13 @@ law looks(j) of ring { each k < 16 { held[k] += rung(who[k], j) } }
 
 a closed world has no tables, no looks and no place in memory that somebody else laid, and a law of it calls nothing that glean did not print. the machine inside glean runs closed worlds, and a journey is of closed worlds. an open world is for a law that is carried into a program written in c: its tables and its looks are that program's. each of these is refused where it stands, in words: `examples/refused.glean` and `examples/refused_worlds.glean` keep one of each.
 
-`glean --seal ring.glean` says what the world is made of: its registers and how they are laid, its fns, its laws, and a list of everything it takes from outside. for a closed world that list is empty, and there is no way of writing the world that makes it otherwise.
+`glean --seal ring.glean` says what the world is made of: its registers and how they are laid, its fns, its laws, and a list of everything it takes from outside. it says them as a program writes them, with a type such as `u32`, a size as a number of places, the state as a number of bytes, and what a law is given as its names. for a closed world that list is empty, and there is no way of writing the world that makes it otherwise.
 
 ## the braid
 
 three ordered places. the first two are left alone and each is used once on the third. what they say together is now on one place: it is read there, and the same steps taken backwards give the place back. any one of the three can be the one that is asked. this is theorem 1 of [ternary braiding of ordered dimensions](https://doi.org/10.5281/zenodo.25585728), and it is the one instruction a program is compiled to: a place takes what other places say, and they are left as they were.
 
-a wire is a register that is `lent`. it is nothing before it is borrowed and nothing after, so it is laid where it is borrowed and is no part of the world. a `part` is a step under a name. a law borrows wires, does a part, reads, and undoes the part:
+a wire is a register that is `lent`. it is nothing before it is borrowed and nothing after, so it is laid where it is borrowed and is no part of the world. a `part` is a step under a name. it is of no world. it is done in the world of the law that does it and checked there, so one part serves every world that has the registers it names, as they stand or named again with `where`. [`shared`](../examples/shared.glean) does one part in a world of sixty-four bits and in a world of sixteen and thirty-two. a part that asks a look names the world of the look, as `part name of world`. a law borrows wires, does a part, reads, and undoes the part:
 
 ```lean
 world braid closed where

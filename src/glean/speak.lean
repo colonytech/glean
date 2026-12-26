@@ -72,9 +72,34 @@ def machine : String → Option (Ring × String)
   | "i8" => some (⟨-2 ^ 7, 2 ^ 8⟩, "int8_t") | "i16" => some (⟨-2 ^ 15, 2 ^ 16⟩, "int16_t") | "i32" => some (⟨-2 ^ 31, 2 ^ 32⟩, "int32_t") | "i64" => some (⟨-2 ^ 63, 2 ^ 64⟩, "int64_t")
   | "u8" => some (⟨0, 2 ^ 8⟩, "uint8_t") | "u16" => some (⟨0, 2 ^ 16⟩, "uint16_t") | "u32" => some (⟨0, 2 ^ 32⟩, "uint32_t") | "u64" => some (⟨0, 2 ^ 64⟩, "uint64_t") | _ => none
 
-/-! ### in c -/
+/-! ### in glean -/
 
 def ops : List String := ["*", "/", "%", "+", "-", "<<", ">>", "<", "<=", ">", ">=", "==", "!=", "&", "^", "|", "&&", "||"]
+mutual
+/-- a number as a program writes it -/
+partial def Ex.said : Ex → String
+  | .num n => toString n | .var x => x
+  | .at a i => s!"{a}[{", ".intercalate (i.map Ex.said)}]"
+  | .seen f [a] => if f == "-" || f == "!" || f == "~" then s!"{f}{a.inner}" else s!"{f}({a.said})"
+  | .seen "?" [c, a, b] => s!"{c.inner} ? {a.inner} : {b.inner}"
+  | .seen f [a, b] => if ops.contains f then s!"{a.inner} {f} {b.inner}" else s!"{f}({a.said}, {b.said})"
+  | .seen f i => s!"{f}({", ".intercalate (i.map Ex.said)})"
+/-- and where it stands inside another, between brackets if it is made of two -/
+partial def Ex.inner : Ex → String
+  | .seen f i => if (ops.contains f && i.length == 2) || f == "?" then s!"({(Ex.seen f i).said})" else (Ex.seen f i).said
+  | e => e.said
+end
+/-- a change as a program writes it -/
+def Act.said (o : Act) (a : String) (i : List Ex) (e : Ex) : String :=
+  let at_ := s!"{a}[{", ".intercalate (i.map Ex.said)}]"
+  match o with | .add => s!"{at_} += {e.said}" | .sub => s!"{at_} -= {e.said}" | .flip => s!"{at_} ^= {e.said}" | .turn => s!"turn {at_}"
+/-- the type of a register as a program writes it -/
+def typeSaid : String → String
+  | "int8_t" => "i8" | "int16_t" => "i16" | "int32_t" => "i32" | "int64_t" => "i64"
+  | "uint8_t" => "u8" | "uint16_t" => "u16" | "uint32_t" => "u32" | "uint64_t" => "u64" | c => c
+
+/-! ### in c -/
+
 /-- for numbers with thirty-two bits after the point: their product, their quotient, a root, a logarithm, the long side of a corner and the root of a product, exact and printed here.
 for numbers the way a machine holds them, a single as its thirty-two bits with the sign carried up and a double as its sixty-four: a sum, a difference, a product, a quotient,
 what is left, which of two is more, a product and a sum made at once, a root, and each kind made from another. each is the one answer the standard names.
@@ -133,6 +158,8 @@ def bare (s : String) : String :=
   if l.head? == some '(' && go 0 l then String.ofList (l.drop 1).dropLast else s
 
 def Look.c (l : Look) (args : List String) : String := fill l.call l.index (args.map bare) ++ ";"
+/-- what the name of an each is kept in: thirty-two bits where its bound has thirty-two with a sign, and sixty-four otherwise -/
+def counts (bound : String) : String := s!"__typeof__(_Generic(+({bound}), int32_t: (int32_t)0, default: (int64_t)0))"
 def St.c (p : Place) (names : Said) (d : String) (k : Nat) : St → String
   | .skip => ""
   | .act o a i e => let r := p.decl.reg a; s!"{d}{r.change o (fill r.place r.index (cs p names i)) (e.c p names)}\n"
@@ -142,8 +169,8 @@ def St.c (p : Place) (names : Said) (d : String) (k : Nat) : St → String
   | .seq s t => s.c p names d k ++ t.c p names d k
   | .when c s => s!"{d}if ({bare (c.c p names)}) \{\n{s.c p names (d ++ "    ") k}{d}}\n"
   | .let x e s => s!"{d}\{\n{d}    const __auto_type {cname x} = {e.c p names};\n{s.c p names (d ++ "    ") k}{d}}\n"
-  | .each true x e s => s!"{d}for (int32_t {cname x} = 0, end{k} = (int32_t)({e.c p names}); {cname x} < end{k}; {cname x}++) \{\n{s.c p names (d ++ "    ") (k + 1)}{d}}\n"
-  | .each false x e s => s!"{d}for (int32_t {cname x} = (int32_t)({e.c p names}); {cname x}-- > 0;) \{\n{s.c p names (d ++ "    ") (k + 1)}{d}}\n"
+  | .each true x e s => s!"{d}for ({counts (e.c p names)} {cname x} = 0, end{k} = ({e.c p names}); {cname x} < end{k}; {cname x}++) \{\n{s.c p names (d ++ "    ") (k + 1)}{d}}\n"
+  | .each false x e s => s!"{d}for ({counts (e.c p names)} {cname x} = ({e.c p names}); {cname x}-- > 0;) \{\n{s.c p names (d ++ "    ") (k + 1)}{d}}\n"
   | .once out a i c s =>
       let r := p.decl.reg a; let at_ := fill r.place r.index (cs p names i); let z := p.decl.before a
       let now := match r.clock with | some (_, e) => e.c p (r.index.zip (cs p names i) ++ names) | none => "0"
@@ -312,7 +339,7 @@ where
 def St.loses (p : Place) : St → Option String
   | .skip => none
   | .act o a i e =>
-      let r := p.decl.reg a; let line := r.change o (fill r.place r.index (cs p [] i)) (e.c p [])
+      let r := p.decl.reg a; let line := o.said a i e
       if !(o.may r.ring) then some s!"{line}  {a} is not held in whole bits, so its bits can not be flipped"
       else if (readss i).contains a || !e.clear a i then some s!"{line}  {a} is changed by what {a} itself says, and nothing could bring it back"
       else none
@@ -323,9 +350,9 @@ def St.loses (p : Place) : St → Option String
       if a == b then some s!"{a} can not trade with itself"
       else if let some x := meets [a, b] (readss i ++ readss j ++ m.reads ++ n.reads) then some s!"{a} and {b} trade by what {x} says, and {x} is one of them" else none
   | .seq s t => (s.loses p).orElse fun _ => t.loses p | .lend _ _ s => s.loses p
-  | .when c s => (s.loses p).orElse fun _ => (meets s.writes c.reads).map fun x => s!"when {c.c p []}: {x} is changed inside, so the way back could not tell whether it was so"
-  | .let x e s => (s.loses p).orElse fun _ => (meets s.writes e.reads).map fun y => s!"let {x} = {e.c p []}: {y} is changed inside, so the way back would find another {x}"
-  | .each _ x n s => (s.loses p).orElse fun _ => (meets s.writes n.reads).map fun y => s!"each {x} < {n.c p []}: {y} is changed inside, so the way back would not know how many"
+  | .when c s => (s.loses p).orElse fun _ => (meets s.writes c.reads).map fun x => s!"when {c.said}: {x} is changed inside, so the way back could not tell whether it was so"
+  | .let x e s => (s.loses p).orElse fun _ => (meets s.writes e.reads).map fun y => s!"let {x} = {e.said}: {y} is changed inside, so the way back would find another {x}"
+  | .each _ x n s => (s.loses p).orElse fun _ => (meets s.writes n.reads).map fun y => s!"each {x} < {n.said}: {y} is changed inside, so the way back would not know how many"
   | .once _ a i _ s => (s.loses p).orElse fun _ =>
       if !p.decl.clocked a then some s!"{a} has no clock, so it can not be struck"
       else if s.writes.contains a then some s!"{a} is struck and then changed"
@@ -546,6 +573,34 @@ macro_rules
     | _, _ => `(St.back $q)
   | `(st! $p borrow $a[$n] $s) => `(St.lend $(quote (toString a.getId)) $n (st! $p $s))
 
+/-! ### what was refused
+
+a world, a law, a part or a journey that is refused is said so once, where it is declared. what is declared afterwards and needs
+it is not checked, and nothing more is said of it. -/
+
+open Lean Elab Command in
+def gone (x : Name) : CommandElabM Bool := return (← getOptions).getBool (`glean.gone ++ x)
+open Lean Elab Command in
+def goes (x : Name) : CommandElabM Unit := modifyScope fun s => { s with opts := (s.opts.setBool (`glean.gone ++ x) true).setBool `glean.refused true }
+open Lean Elab Command in
+/-- a declaration under its name. where it is refused its name is kept as gone -/
+def held (x : Name) (does : CommandElabM Unit) : CommandElabM Unit := do
+  try does catch e => goes x; throw e
+  if (← get).messages.hasErrors then goes x
+open Lean Elab Command in
+/-- whether a name is written here as a world, or as a step -/
+def isA (kind x : Name) : CommandElabM Bool := return match (← getEnv).find? x with | some c => c.type.isConstOf kind | none => false
+/-- the parts a step does and undoes -/
+partial def partsDone (stx : Lean.Syntax) : Array Lean.Ident :=
+  let here : Array Lean.Ident := match (⟨stx⟩ : Lean.TSyntax `gst) with
+    | `(gst| do $q:ident $[where $[$_ = $_],*]?) => #[q]
+    | `(gst| undo $q:ident $[where $[$_ = $_],*]?) => #[q]
+    | _ => #[]
+  stx.getArgs.foldl (fun l a => l ++ partsDone a) here
+/-- whether a step asks a look -/
+partial def asksLook (stx : Lean.Syntax) : Bool :=
+  (match (⟨stx⟩ : Lean.TSyntax `gst) with | `(gst| with $_:ident($_,*) $_:gst) => true | _ => false) || stx.getArgs.any asksLook
+
 syntax gsize := ident (" < " gex:51)?
 syntax gclock := &" struck" &" at " gex &" from " "-"? num
 syntax greg := atomic(ident noWs "[") gsize,* "]" " : " gty (&" is " str)? (&" lent")? (&" on " ident)? (gclock)?
@@ -566,7 +621,7 @@ instance : Lean.Quote Int where
   quote | .ofNat n => Lean.Syntax.mkCApp ``Int.ofNat #[Lean.quote n] | .negSucc n => Lean.Syntax.mkCApp ``Int.negSucc #[Lean.quote n]
 open Lean Elab Command Term Meta in
 elab_rules : command
-  | `($[$_:docComment]? world $w:ident $[closed%$cl]? $[nested%$nw]? where registers $[$rs:greg]* $[fns $[$fs:gfn]*]? $[tables $[$ts:gtable]*]? $[looks $[$ls:glook]*]?) => do
+  | `($[$_:docComment]? world $w:ident $[closed%$cl]? $[nested%$nw]? where registers $[$rs:greg]* $[fns $[$fs:gfn]*]? $[tables $[$ts:gtable]*]? $[looks $[$ls:glook]*]?) => held w.getId do
     let str (x : Ident) : TSyntax `term := quote (toString x.getId)
     if nw.isSome && cl.isSome then throwErrorAt w "nested already closes the world. write world name nested where"
     let mut regs : Array (TSyntax `term) := #[]
@@ -681,13 +736,17 @@ def jlist (l : List String) : String := "[" ++ ", ".intercalate l ++ "]"
 /-- what a world is, for whoever has to know that all of it was written here: its registers and how they are laid, its laws, and
 everything it takes from c that glean did not print. in a closed world that last list is empty, and it could not be otherwise -/
 def Place.seal (p : Place) (above : String) (laws : List Law) : String :=
-  let regs := p.regs.map fun (r, n) => s!"\{\"name\": {jstr r.name}, \"type\": {jstr r.type}, \"from\": {r.ring.lo}, \"numbers\": {r.ring.m}, \"laid\": {jlist (n.map jstr)}{match p.ports.lookup r.name with | some port => s!", \"on\": {jstr port}" | none => ""}}"
+  let size (k : String) : String := if k.isNat then k else jstr k
+  let regs := p.regs.map fun (r, n) => s!"\{\"name\": {jstr r.name}, \"type\": {jstr (typeSaid r.type)}, \"from\": {r.ring.lo}, \"numbers\": {r.ring.m}, \"laid\": {jlist (n.map size)}{match p.ports.lookup r.name with | some port => s!", \"on\": {jstr port}" | none => ""}}"
   let foreign := (if above == "" then [] else [above]) ++ (p.regs.filter fun (r, n) => n = [] && !p.lent.contains r.name && !p.nests.contains r.name).map (·.1.place) ++ p.tables.map (·.place) ++ p.looks.map (·.call)
     ++ laws.filterMap (fun l => if l.named then none else some l.args) ++ ((laws.map fun l => p.asks l.step).flatten).eraseDups
-  let said := laws.map fun l => s!"\{\"name\": {jstr l.name}, \"given\": {jstr l.args}, \"rungs\": {l.step.rungs}, \"borrows\": {l.step.lends.length}, \"strung\": {(l.step.lends.filter fun (a, s) => s.strung p.decl a && s.back.strung p.decl a).length}, \"asks\": {jlist ((p.asks l.step).map jstr)}}"
+  let said := laws.map fun l => s!"\{\"name\": {jstr l.name}, \"named\": {l.named}, \"given\": {jlist (l.params.map jstr)}, \"rungs\": {l.step.rungs}, \"borrows\": {l.step.lends.length}, \"strung\": {(l.step.lends.filter fun (a, s) => s.strung p.decl a && s.back.strung p.decl a).length}, \"asks\": {jlist ((p.asks l.step).map jstr)}}"
   let layout := if p.nested then s!" \"nested\": true, \"cursor_bytes\": {cursorBytes p.regs}, \"nest\": {jlist (p.nests.map jstr)},"
     else if !p.nests.isEmpty then s!" \"nest\": {jlist (p.nests.map jstr)}," else ""
-  s!"\{\"glean\": \"0.12.0\", \"world\": {jstr p.name}, \"closed\": {p.closed},{layout} \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
+  let own := p.regs.filter (·.2 ≠ [])
+  let wide (r : Reg) : Nat := (String.ofList (r.type.toList.filter Char.isDigit)).toNat! / 8
+  let bytes := if own.all (fun (_, n) => n.all String.isNat) then toString ((own.map fun (r, n) => wide r * (n.map String.toNat!).foldl (· * ·) 1).foldl (· + ·) 0) else jstr p.bytes
+  s!"\{\"glean\": \"0.13.0\", \"world\": {jstr p.name}, \"closed\": {p.closed},{layout} \"bytes\": {bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
 /-- a whole file of c: what stands above it, the memory, and the laws. asked for its seal, it says what it is instead -/
 def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
   if p.nested then
@@ -721,16 +780,32 @@ def lawCmd (n w : Ident) (args : TSyntax `term) (named : Bool) (params : Array S
   elabCommand (← `(theorem $(mkIdentFrom n (n.getId ++ `returns)) (L : Looks) (r : Names) (t : Tables) (v : World) (f : (Place.decl $w).fits v) (h : St.sound (Place.decl $w) L r t $n v) :
     St.run (Place.decl $w) L r t (St.back $n) (St.run (Place.decl $w) L r t $n v) = v := returns _ L $n $(mkIdentFrom n (n.getId ++ `loses_nothing)) r t v f h))
   elabCommand (← `(def $said : Law := ⟨$(quote (toString n.getId)), $w, $args, $n, $(quote named), $(quote params.toList)⟩))
-/-- a part: a step under a name, done and undone inside laws. it is checked in every law that does it -/
-syntax (docComment)? "part " ident " of " ident gst : command
+open Lean Elab Command in
+/-- whether a law or a part may be checked: its world and the parts it does are written here. one of them that was refused takes it
+along without a word, and one that was never written is said -/
+def stands (n : Ident) (w : Option Ident) (s : TSyntax `gst) : CommandElabM Bool := do
+  if let some w := w then
+    if (← gone w.getId) then goes n.getId; return false
+    unless (← isA ``Place w.getId) do goes n.getId; throwErrorAt w "{w.getId} is not a world that is written here"
+  for q in partsDone s.raw do
+    if (← gone q.getId) then goes n.getId; return false
+    unless (← isA ``St q.getId) do goes n.getId; throwErrorAt q "{q.getId} is not a part that is written here"
+  return true
+/-- a part: a step under a name, done and undone inside laws. it is of no world unless it asks a look, and it is checked in every
+law that does it, in the world of that law -/
+syntax (docComment)? "part " ident (" of " ident)? gst : command
 open Lean Elab Command in
 elab_rules : command
-  | `($[$_:docComment]? part $n:ident of $w:ident $s:gst) => do elabCommand (← `(def $n : St := st! $w $s))
+  | `($[$_:docComment]? part $n:ident $[of $w:ident]? $s:gst) => do
+    if w.isNone && asksLook s.raw then
+      goes n.getId; throwErrorAt n "{n.getId} asks a look, and a look is of a world. a part that asks one names its world, as  part {n.getId} of world"
+    if (← stands n w s) then held n.getId (do elabCommand (← `(def $n : St := st! $(w.getD (mkIdent `«no world»)) $s)))
 open Lean Elab Command in
 elab_rules : command
-  | `($[$_:docComment]? law $n:ident of $w:ident $args:str $s:gst) => lawCmd n w ⟨args.raw⟩ false #[] s
-  | `($[$_:docComment]? law $n:ident($ps:ident,*) of $w:ident $s:gst) =>
-    lawCmd n w (quote (s!"{w.getId} *w" ++ String.join (ps.getElems.toList.map fun p => s!", int64_t {cname (toString p.getId)}"))) true (ps.getElems.map fun p => toString p.getId) s
+  | `($[$_:docComment]? law $n:ident of $w:ident $args:str $s:gst) => do
+    if (← stands n w s) then held n.getId (lawCmd n w ⟨args.raw⟩ false #[] s)
+  | `($[$_:docComment]? law $n:ident($ps:ident,*) of $w:ident $s:gst) => do
+    if (← stands n w s) then held n.getId <| lawCmd n w (quote (s!"{w.getId} *w" ++ String.join (ps.getElems.toList.map fun p => s!", int64_t {cname (toString p.getId)}"))) true (ps.getElems.map fun p => toString p.getId) s
 
 /-! ### a journey
 
@@ -815,6 +890,10 @@ syntax (docComment)? "journey " ident "{" gjo* "}" : command
 open Lean Elab Command Term Meta in
 elab_rules : command
   | `($[$_:docComment]? journey $n:ident { $s:gjo* }) => do
+    for q in s do
+      for x in joLaws q do
+        if (← gone x.getId) then goes n.getId; return      -- a law of it was refused, and that was said where the law stands
+    held n.getId do
     let mut laws : Array Ident := #[]
     for q in s do
       for x in joLaws q do
@@ -832,12 +911,25 @@ elab_rules : command
         unless (← getEnv).contains (portKey (toString x.getId)) do
           throwErrorAt n s!"nothing here is on {x.getId}. a register stands on a port as  name[places] : numbers on {x.getId}"
 
+/-- every name a line writes -/
+partial def namesIn (stx : Lean.Syntax) : Array Lean.Name := match stx with | .ident _ _ x _ => #[x] | _ => stx.getArgs.foldl (fun l a => l ++ namesIn a) #[]
+/-- the last line of a program, which names its worlds, its laws and its journeys to be said, sealed or gone on. a program that was
+refused has none: what is wrong with it was said where it stands -/
+syntax "glean_last% " command : command
+open Lean Elab Command in
+elab_rules : command
+  | `(glean_last% $c:command) => do
+    if (← getOptions).getBool `glean.refused then return
+    for x in namesIn c.raw do
+      unless x == `main || x == `IO || x == `Unit || (`glean).isPrefixOf x || (← getEnv).contains x do return
+    elabCommand c
+
 /-! ### what the machine is handed
 
 a program as it was checked: its worlds with every register and how it is laid, its laws with the way back the kernel made of each,
 and its journeys. the machine reads this and nothing else, so it does a law's way back without making one. -/
 
-def version : String := "0.12.0"
+def version : String := "0.13.0"
 mutual
 def Ex.j : Ex → String
   | .num n => s!"[\"n\", \"{n}\"]" | .var x => s!"[\"v\", {jstr x}]"

@@ -3,9 +3,9 @@
 // the machine says one line of a journey: how many instructions it did and what it saw. that line is made of where the worlds
 // stand after each instruction, and where they stand is a matter of rules that fit on a page: the key of a name, the word a
 // place comes to, the root of the nest, the step of the cursor, and what a crossing of touch lays. the internet-draft of glean
-// states them. this tool uses none of the machine. it lays five small programs by hand, does their laws in plain steps written
+// states them. this tool uses none of the machine. it lays seven small programs by hand, does their laws in plain steps written
 // here, and works the line out from those rules. then it asks glean for the line of the same programs, and the two have to be the
-// same line. two of the five stand on the ports. they are worked with nothing on touch, and again with the glass the draft gives.
+// same line. two of the seven stand on the ports. they are worked with nothing on touch, and again with the glass the draft gives.
 //
 // the draft is kept beside the language, under docs/ietf. every whole program it writes is taken out of it as it stands and
 // handed to glean, a folder file by file, and each journey among them has to say the lines the draft states under it.
@@ -65,7 +65,7 @@ static W nest_root(int of, const char *name) {
     return mix(mix(mix(UINT64_C(0x082EFA98EC4E6C89), key(name)), depth), tree(of, 0, depth)) | 1;
 }
 
-// ---------------------------------------------------------------- five journeys, by hand
+// ---------------------------------------------------------------- seven journeys, by hand
 
 // one: place, word, turned and off, eight bytes each, at 0, 8, 16 and 24
 static struct { int64_t place, word, turned, off; } one;
@@ -240,6 +240,39 @@ static char *bridged(int with) {
     return say("crossed: %" PRIu64 " instructions, seen %016" PRIx64 ", returned", clock_, seen);
 }
 
+// shared: one part in two worlds. tall has place, word, turned and off, eight bytes each, at 0, 8, 16 and 24. low has place and word,
+// two bytes each, at 0 and 2, and turned and off, four bytes each, at 4 and 8. the part lays place and word on a wire
+static struct { int64_t place, word, turned, off; } tall;
+static struct { int16_t place, word; int32_t turned, off; } low;
+static W shared_stands(void) {
+    const W k = key("tall"), l = key("low");
+    return laid(k, 0, (W)tall.place) ^ laid(k, 8, (W)tall.word) ^ laid(k, 16, (W)tall.turned) ^ laid(k, 24, (W)tall.off)
+         ^ laid(l, 0, (uint16_t)low.place) ^ laid(l, 2, (uint16_t)low.word) ^ laid(l, 4, (uint32_t)low.turned) ^ laid(l, 8, (uint32_t)low.off);
+}
+static char *shared(void) {
+    memset(&tall, 0, sizeof tall); memset(&low, 0, sizeof low); begin();
+    tall.place += 4; tall.word += 29; tall.turned += 67; step(shared_stands());
+    { tall.turned -= tall.word; const int64_t wire = tall.place + tall.word; tall.turned -= wire; tall.turned -= tall.place; } step(shared_stands());
+    tall.off ^= (tall.place ^ 4) | (tall.word ^ 29) | (tall.turned ^ 1); step(shared_stands());
+    low.place = (int16_t)(low.place + 4); low.word = (int16_t)(low.word + 29); low.turned += 67; step(shared_stands());
+    { low.turned -= low.word; const int32_t wire = low.word + low.place; low.turned -= wire; low.turned -= low.place; } step(shared_stands());
+    low.off ^= (low.place ^ 4) | (low.word ^ 29) | (low.turned ^ 1); step(shared_stands());
+    return say("shared: %" PRIu64 " instructions, seen %016" PRIx64 ", returned", clock_, seen);
+}
+
+// far: sum, last and off in the cursor at 0, 8 and 16, and x in the nest. the first law lays four places across 2^31, and the second
+// counts 2^31 + 2 places and takes up the two past 2^31 - 1. what it comes to is worked out here without counting them
+static struct { int64_t sum, last, off; } far;
+static W far_stands(void) { const W k = key("far"); return laid(k, 0, (W)far.sum) ^ laid(k, 8, (W)far.last) ^ laid(k, 16, (W)far.off) ^ nest_root(X, "x"); }
+static char *passed(void) {
+    memset(&far, 0, sizeof far); places = 0; begin();
+    for (int64_t k = 0; k < 4; k++) *nest_place(X, (W)(INT64_C(2147483646) + k)) += (W)(k + 1);
+    step(far_stands());
+    far.sum += INT64_C(2147483648) + INT64_C(2147483649); far.last += 2; step(far_stands());
+    far.off ^= (far.sum ^ INT64_C(4294967297)) | (far.last ^ 2) | ((int64_t)nest_read(X, UINT64_C(2147483648)) ^ 3) | ((int64_t)nest_read(X, UINT64_C(2147483649)) ^ 4); step(far_stands());
+    return say("passed: %" PRIu64 " instructions, seen %016" PRIx64 ", returned", clock_, seen);
+}
+
 // the first line glean says of a program, with a glass on touch or with none
 static char *said_of(const char *glean, const char *program, const char *with) {
     Ran r = with ? run(ARGV((char *)glean, "--run", (char *)program, "--touch", (char *)with), (How){.seconds = 600}) : run(ARGV((char *)glean, "--run", (char *)program), (How){.seconds = 600});
@@ -283,18 +316,19 @@ static void drafted(const char *glean, const char *draft, const char *with) {
         if (name) rmtree(folder);
     }
     rmtree(tmp);
-    if (journeys < 5) die("rules: %s writes %zu journeys, and five are worked here", draft, journeys);
+    if (journeys < 7) die("rules: %s writes %zu journeys, and seven are worked here", draft, journeys);
 }
 
 int main(int argc, char **argv) {
     const char *glean = argc > 1 ? argv[1] : ".build/toolchain/bin/glean";
     if (!is_file(glean)) die("rules: build glean first");
     char *tmp = tempdir(".build"), *with = glass_file(tmp);
-    drafted(glean, "docs/ietf/draft-lmtlssss-glean-02.xml", with);
+    drafted(glean, "docs/ietf/draft-lmtlssss-glean-03.xml", with);
     struct { const char *program; char *line; const char *with; } all[] = {
         {"examples/one.glean", figured(), NULL}, {"examples/cursor.glean", crossed(), NULL}, {"examples/heap.glean", heaped(), NULL},
         {"examples/stage.glean", played(0), NULL}, {"examples/stage.glean", played(1), with},
-        {"examples/bridge", bridged(0), NULL}, {"examples/bridge", bridged(1), with}};
+        {"examples/bridge", bridged(0), NULL}, {"examples/bridge", bridged(1), with},
+        {"examples/shared.glean", shared(), NULL}, {"examples/far.glean", passed(), NULL}};
     const size_t n = sizeof all / sizeof all[0]; size_t journeys = 0;
     for (size_t i = 0; i < n; i++) {
         char *said = said_of(glean, all[i].program, all[i].with);

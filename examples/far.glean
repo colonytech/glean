@@ -1,0 +1,32 @@
+/-! each, past 2^31.
+
+    the name of an each takes the width of its bound. a bound of thirty-two bits with a sign gives a name of thirty-two, and any
+    other bound gives a name of sixty-four, so a law counts as far as its bound goes. the first law is given its bound, which has
+    sixty-four bits, and its addresses pass 2^31 without turning. the second counts every place below a bound written past 2^31,
+    and takes up the last two. -/
+
+world far nested where
+  registers
+    sum[k < 1]  : i64
+    last[k < 1] : i64
+    off[k < 1]  : i64                      -- what is found wrong, which is nothing
+    x[v]        : i64                      -- of the nest
+
+/-- n places of the nest from 2^31 - 2 on, each with its own number -/
+law lays(n) of far { each k < n { x[2147483646 + k] += k + 1 } }
+
+/-- 2^31 + 2 places are counted, and the two past 2^31 - 1 are added up -/
+law counts() of far {
+  each k < 2147483650 { when k > 2147483647 { sum[0] += k  last[0] += 1 } }
+}
+
+/-- nothing is written while the sum, the count and the two places past 2^31 are what they have to be -/
+law holds(s, n, a, b) of far {
+  off[0] ^= (sum[0] ^ s) | (last[0] ^ n) | (x[2147483648] ^ a) | (x[2147483649] ^ b)
+}
+
+journey passed {
+  lays(4)
+  counts()
+  round { holds(4294967297, 2, 3, 4) }
+}

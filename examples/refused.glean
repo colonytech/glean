@@ -63,3 +63,10 @@ journey j5 { e1() }
 journey j6 { e2(1) }
 -- k is counted twice
 journey j7 { each k < 2 { each k < 2 { d1(k) } } }
+
+-- nowhere is not a world that is written here
+law z1 of nowhere "nowhere *w" { v[0] += 1 }
+-- missing is not a part that is written here
+law z2 of small "small *w" { do missing }
+-- peeks asks a look, and a look is of a world
+part peeks { with pulls() { v[0] += pull(0) } }

@@ -87,7 +87,7 @@ int main(int argc, char **argv) {
         if (starts(laws.v[f], "refused")) {
             char *source = slurp(law, NULL); List text = lines(source ? source : ""); size_t dues = 0;
             Ran p = run(ARGV((char *)glean, "--json", law), (How){0});
-            for (size_t n = 2; n <= text.n; n++) if ((starts(text.v[n - 1], "law ") || starts(text.v[n - 1], "world ") || starts(text.v[n - 1], "journey ")) && starts(text.v[n - 2], "-- ")) dues++;
+            for (size_t n = 2; n <= text.n; n++) if ((starts(text.v[n - 1], "law ") || starts(text.v[n - 1], "world ") || starts(text.v[n - 1], "journey ") || starts(text.v[n - 1], "part ")) && starts(text.v[n - 2], "-- ")) dues++;
             if (!dues) { told(0, say("%s: refused file declares no expected error lines", stem)); continue; }
             if (!p.code) { told(0, say("%s: refused file exited 0 unexpectedly", stem)); continue; }
             List rows = lines(p.out), said = {0}; const char *wrong = NULL; size_t read = 0;
@@ -106,7 +106,7 @@ int main(int argc, char **argv) {
             }
             if (!wrong && !read) wrong = "incomplete diagnostic json (empty output)";
             if (wrong) { told(0, say("%s: %s", stem, wrong)); continue; }
-            for (size_t n = 2; n <= text.n; n++) if ((starts(text.v[n - 1], "law ") || starts(text.v[n - 1], "world ") || starts(text.v[n - 1], "journey ")) && starts(text.v[n - 2], "-- ")) {
+            for (size_t n = 2; n <= text.n; n++) if ((starts(text.v[n - 1], "law ") || starts(text.v[n - 1], "world ") || starts(text.v[n - 1], "journey ") || starts(text.v[n - 1], "part ")) && starts(text.v[n - 2], "-- ")) {
                 const char *words = text.v[n - 2] + 3, *got = "", *second = text.v[n - 1] + strcspn(text.v[n - 1], " (");
                 for (size_t k = 0; k < said.n; k++) if (where[k] == (long long)n) got = said.v[k];
                 if (*second) second++;
@@ -172,9 +172,9 @@ int main(int argc, char **argv) {
                 if (of_nest) { reached++; direct &= is(laid, J_ARR) && !laid->len && bits >= 0; }
                 else {
                     held++;
-                    int one = is(laid, J_ARR) && laid->len == 1 && str(laid->v[0]) && (!strcmp(laid->v[0]->s, "1") || !strcmp(laid->v[0]->s, "2"));
+                    int one = is(laid, J_ARR) && laid->len == 1 && is_whole(laid->v[0]) && (laid->v[0]->i == 1 || laid->v[0]->i == 2);
                     direct &= one && bits >= 0;
-                    if (one && bits >= 0) size += bits / 8 * (laid->v[0]->s[0] - '0');
+                    if (one && bits >= 0) size += bits / 8 * laid->v[0]->i;
                 }
             }
             if (!direct || !held) size = 0;

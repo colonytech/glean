@@ -156,6 +156,23 @@ int main(int argc, char **argv) {
         spit_text(deck, replaced(was, "    pitch[a]              : i64 ", "    pitch[a]              : u32 "));
         r = with(NULL, ARGV(g, root)); check(r.code != 0 && strstr(r.out, "pitch is of the nest, and it is kept as u32 in deck"), "a register of the nest kept two ways should be refused", r);
     }
+    // what is wrong is said once, where it stands and in the words a program is written in. the seal says a world the same way
+    {
+        char *g = real(glean);
+        char *twice = file("once.glean", "world a nested where\n  registers\n    n[k < 1] : u64\n    x[v] : i64\nworld b nested where\n  registers\n    m[k < 1] : u64\n    x[v] : u32\n"
+                                         "law la() of a { x[3] += 1  n[0] += 1 }\nlaw lb() of b { x[3] += 1  m[0] += 1 }\njourney j { la() lb() }\n");
+        r = with(NULL, ARGV(g, twice));
+        check(r.code != 0 && strstr(r.out, "x is of the nest, and it is kept as i64 in a") && count(r.out, "error") == 1, "a refused world should be said once, and its laws and its journeys not at all", r);
+        r = with(NULL, ARGV(g, "--run", twice));
+        check(r.code != 0 && count(r.out, "error") == 1 && !strstr(r.out, "instructions"), "a refused program should not be gone on, and should say nothing more", r);
+        r = with(NULL, ARGV(g, file("quoted.glean", "world q closed where\n  registers\n    a[k < 2] : i32\nlaw twice() of q { a[0] += a[0] * 3 }\n")));
+        check(r.code != 0 && strstr(r.out, "a[0] += a[0] * 3") && !strstr(r.out, "w->") && !strstr(r.out, "int32_t"), "a refusal should quote the statement as it is written", r);
+        r = with(NULL, ARGV(g, "--seal", file("sealed.glean", "world s closed where\n  registers\n    a[k < 3] : u16\n    b[k < 1] : i16\nlaw up(n) of s { a[0] += n }\n")));
+        check(r.code == 0 && strstr(r.out, "\"type\": \"u16\"") && strstr(r.out, "\"bytes\": 8,") && strstr(r.out, "\"laid\": [3]") && strstr(r.out, "\"given\": [\"n\"]") && !strstr(r.out, "_t\"") && !strstr(r.out, "sizeof"),
+              "a seal should say types, sizes and what a law is given as a program writes them", r);
+        r = with(NULL, ARGV(g, "--run", file("far_past.glean", "world p closed where\n  registers\n    n[k < 1] : u64\n    a[k < 1] : i64\nlaw sets() of p { n[0] -= 1 }\nlaw counts() of p { each k < n[0] { a[0] += 1 } }\njourney j { sets() counts() }\n")));
+        check(r.code != 0 && strstr(r.err, "each counts as far as 2^63 - 1"), "a count past 2^63 - 1 should stop the machine, in words", r);
+    }
     rmtree(tmp);
     printf("hardening: all %d fail-closed checks passed\n", checks);
     return 0;

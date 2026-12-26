@@ -249,158 +249,6 @@ def tradeC (r q : Reg) (aAt bAt mS nS : String) (m eN : Ex) (optMode : Bool := f
   | false, _, _ =>
       s!"GLEAN_TRADE({r.type}, {aAt}, {mS}, {q.type}, {bAt}, {nS});"
 
-def St.c (p : Place) (names : Said) (d : String) (k : Nat) (scalars : List (String × Nat) := []) (optMode : Bool := false) : St → String
-  | .skip => ""
-  | .act o a i e =>
-      let r := p.decl.reg a
-      s!"{d}{r.change o (placeAt p names scalars optMode a i) (e.c p names scalars optMode) optMode}\n"
-  | .swap a i b j =>
-      let r := p.decl.reg a
-      s!"{d}GLEAN_SWAP({r.type}, {placeAt p names scalars optMode a i}, {placeAt p names scalars optMode b j});\n"
-  | .trade a i m b j o =>
-      let r := p.decl.reg a; let q := p.decl.reg b
-      let line := tradeC r q (placeAt p names scalars optMode a i) (placeAt p names scalars optMode b j)
-        (m.c p names scalars optMode) (o.c p names scalars optMode) m o optMode
-      s!"{d}{line}\n"
-  | .seq s t => s.c p names d k scalars optMode ++ t.c p names d k scalars optMode
-  | .when c s => s!"{d}if ({bare (c.c p names scalars optMode)}) \{\n{s.c p names (d ++ "    ") k scalars optMode}{d}}\n"
-  | .let x e s =>
-      let cx := if x == "sh" && !p.shared.isEmpty then s!"glean_let_sh_{k}" else cname x
-      let names' := if cx == x then names else (x, cx) :: names
-      s!"{d}\{\n{d}    const __auto_type {cx} = {e.c p names scalars optMode};\n{s.c p names' (d ++ "    ") (k + 1) scalars optMode}{d}}\n"
-  | .each u x e s =>
-      let cx := cname x
-      let emitLoop : String :=
-        let indep := !p.nested && s.indep p.decl x
-        let simdOk := indep && !s.hasBranch
-        if simdOk then
-          -- By `glean.rounds_rev_eq_fwd`, cross-iteration independent loops commute identically in forward order,
-          -- unlocking canonical `#pragma omp simd` and forward hardware prefetching on both `fwd` and `back`.
-          s!"{d}\{\n{d}    const int32_t end{k} = (int32_t)({e.c p names scalars optMode});\n{d}    #ifdef _OPENMP\n{d}    #ifndef __CUDA_ARCH__\n{d}    #pragma omp simd\n{d}    #endif\n{d}    #endif\n{d}    for (int32_t {cx} = 0; {cx} < end{k}; {cx}++) \{\n{s.c p names (d ++ "        ") (k + 1) scalars optMode}{d}    }\n{d}}\n"
-        else if u then
-          s!"{d}for (int32_t {cx} = 0, end{k} = (int32_t)({e.c p names scalars optMode}); {cx} < end{k}; {cx}++) \{\n{s.c p names (d ++ "    ") (k + 1) scalars optMode}{d}}\n"
-        else
-          s!"{d}for (int32_t {cx} = (int32_t)({e.c p names scalars optMode}); {cx}-- > 0;) \{\n{s.c p names (d ++ "    ") (k + 1) scalars optMode}{d}}\n"
-      -- Unroll small constant inner leaf loops (`1 <= n <= 8`, proved exact by `rounds_unroll_*`).
-      match e with
-      | .num n =>
-          if n ≥ 1 && n ≤ 8 && !s.hasEach then
-            let idxs := if u then List.range n.toNat else (List.range n.toNat).reverse
-            String.join (idxs.map fun j => s.c p ((x, toString j) :: names) d (k + 1) scalars optMode)
-          else emitLoop
-      | _ => emitLoop
-  | .once out a i c s =>
-      let r := p.decl.reg a; let at_ := placeAt p names scalars optMode a i; let z := p.decl.before a
-      let now := match r.clock with | some (_, e) => e.c p (r.index.zip (cs p names scalars optMode i) ++ names) scalars optMode | none => "0"
-      if out then s!"{d}\{\n{d}    const int64_t now{k} = {now};\n{d}    glean_true(now{k} != {z} && ({r.type})now{k} == now{k} && {at_} != now{k});\n{d}    if ({at_} == {z} && {c.c p names scalars optMode}) \{\n{d}        {at_} = ({r.type})now{k};\n{s.c p names (d ++ "        ") (k + 1) scalars optMode}{d}    }\n{d}}\n"
-      else s!"{d}if ({at_} == ({r.type})({now})) \{\n{s.c p names (d ++ "    ") (k + 1) scalars optMode}{d}    {at_} = {z};\n{d}    glean_true({c.c p names scalars optMode});\n{d}} else glean_true(!({at_} == {z} && {c.c p names scalars optMode}));\n"
-  | .given f l _ ts s =>
-      let call := (p.look f).c (cs p names scalars optMode l)
-      let sum := " + ".intercalate (ts.filterMap fun t => (p.tables.find? (·.name == t)).bind fun t => if t.all == "" then none else some s!"glean_sum(&{t.all}, sizeof({t.all}))")
-      let body := s.c p names (d ++ "    ") (k + 1) scalars optMode
-      if sum == "" then s!"{d}\{\n{d}    {call}\n{body}{d}}\n"
-      else s!"{d}\{\n{d}    {call}\n#ifdef GLEAN_TRUE\n{d}    const uint64_t saw{k} = {sum};\n#endif\n{body}#ifdef GLEAN_TRUE\n{d}    {call}\n{d}    glean_true(saw{k} == {sum});\n#endif\n{d}}\n"
-  | .lend a n s => let r := p.decl.reg a
-      -- a strung borrowing gives back what it was lent as nothing by its form (`strung_nothing`), and its run is asked nothing
-      if n >= 1 && n <= 8 && s.constWire a n then
-        let decls := String.join ((List.range n).map fun j => s!"{d}    {r.type} {a}_{j} = 0;\n")
-        let asks := if s.strung p.decl a then "" else String.join ((List.range n).map fun j => s!"{d}    glean_true({a}_{j} == 0);\n")
-        s!"{d}\{\n{decls}{s.c p names (d ++ "    ") k ((a, n) :: scalars) optMode}{asks}{d}}\n"
-      else
-        let asks := if s.strung p.decl a then "" else String.join ((List.range n).map fun j => s!"{d}    glean_true({a}[{j}] == 0);\n")
-        s!"{d}\{\n{d}    {r.type} {a}[{n}] = \{ 0 };\n{s.c p names (d ++ "    ") k scalars optMode}{asks}{d}}\n"
-
-/-- emit a portable sm_75/sm_86 CUDA kernel & launcher when a law consists strictly of `St.indep`-certified top-level `each` loops. -/
-def St.cudaKernels (p : Place) (name args : String) (s : St) (back : Bool) (optMode : Bool := false) (cudaOcc : Bool := false) : Option String :=
-  if p.nested then none else
-  let flat := s.flat
-  let ok := !flat.isEmpty && flat.all fun st =>
-    match st with
-    | .each _ x _ body => body.indep p.decl x
-    | _ => false
-  if !ok then none
-  else
-    let suf := if back then "_back" else ""
-    let lb := if cudaOcc then " GLEAN_CUDA_LAUNCH_BOUNDS" else ""
-    let indexed := (List.range flat.length).zip flat
-    let kernels := String.join (indexed.map fun (idx, st) =>
-      match st with
-      | .each _ x bound body =>
-          let cx := cname x
-          let bC := bound.c p [] [] optMode
-          let bodyC := body.c p [] "        " 0 [] optMode
-          let shUnused := if !p.shared.isEmpty && ((args.splitOn "*sh").length > 1 || (args.splitOn " sh").length > 1) then "    (void)sh;\n" else ""
-          s!"__global__{lb} void glean_k_{name}{suf}_{idx}({args}) \{\n{shUnused}    const int32_t {cx} = (int32_t)(blockIdx.x * blockDim.x + threadIdx.x);\n    if ({cx} < (int32_t)({bC})) \{\n{bodyC}    }\n}\n"
-      | _ => "")
-    let argNames :=
-      let parts := args.splitOn ","
-      ", ".intercalate (parts.filterMap fun part =>
-        let toks := (part.replace "*" " ").splitOn " " |>.filter (!·.isEmpty)
-        toks.getLast?)
-    let launches := String.join (indexed.map fun (idx, st) =>
-      match st with
-      | .each _ _ bound _ =>
-          let bC := bound.c p [] [] optMode
-          s!"    \{\n        const int32_t n_ = (int32_t)({bC});\n        if (n_ > 0) glean_k_{name}{suf}_{idx}<<<(n_ + 255) / 256, 256, 0, glean_stream_>>>({argNames});\n    }\n"
-      | _ => "")
-    some s!"#ifdef __CUDACC__\n{kernels}static inline __attribute__((unused)) void {name}{suf}_cuda_stream({args}, cudaStream_t glean_stream_) \{\n{launches}}\nstatic inline __attribute__((unused)) void {name}{suf}_cuda({args}) \{\n    {name}{suf}_cuda_stream({argNames}, (cudaStream_t)0);\n}\n#endif\n"
-
-/-- emit O(1) auto-rotor jump functions for pure additive rotor laws (`St.isRotorStep`). -/
-def St.rotorJumpC (p : Place) (stepsVar : String) (optMode : Bool := false) : St → Option String
-  | .skip => some ""
-  | .act o a i e =>
-      match o with
-      | .add | .sub =>
-          let r := p.decl.reg a
-          let at_ := placeAt p [] [] optMode a i
-          let eS := e.c p [] [] optMode
-          let u := if r.type == "int64_t" || r.type == "uint64_t" then "uint64_t" else "uint32_t"
-          let opS := if o == .add then "+" else "-"
-          if whole r then some s!"        {at_} = ({r.type})(({u}){at_} {opS} ({u})({eS}) * ({u}){stepsVar});\n"
-          else none
-      | _ => none
-  | .each _ x bound body =>
-      let cx := cname x
-      match body.rotorJumpC p stepsVar optMode with
-      | some inner =>
-          some s!"    for (int32_t {cx} = 0, end0 = (int32_t)({bound.c p [] [] optMode}); {cx} < end0; {cx}++) \{\n{inner}    }\n"
-      | none => none
-  | .seq s t =>
-      match s.rotorJumpC p stepsVar optMode, t.rotorJumpC p stepsVar optMode with
-      | some a, some b => some (a ++ b)
-      | _, _ => none
-  | _ => none
-
-/-- a step, out and back (plus optional portable CUDA & auto-rotor jump helpers) -/
-def St.print (s : St) (p : Place) (name args : String) (emitCuda : Bool := false) (optMode : Bool := false) (cudaOcc : Bool := false) : String :=
-  let s' := if optMode then s.optimize p.decl else s
-  let qual := if emitCuda then "static inline __attribute__((unused)) GLEAN_HD void" else "static void"
-  let shUnused := if !p.shared.isEmpty && ((args.splitOn "*sh").length > 1 || (args.splitOn " sh").length > 1) then "    (void)sh;\n" else ""
-  let base := s!"{qual} {name}({args}) \{\n{shUnused}{s'.c p [] "    " 0 [] optMode}}\n{qual} {name}_back({args}) \{\n{shUnused}{s'.back.c p [] "    " 0 [] optMode}}\n"
-  let cuda := if !emitCuda then "" else
-    (s'.cudaKernels p name args false optMode cudaOcc).getD "" ++ (s'.back.cudaKernels p name args true optMode cudaOcc).getD ""
-  let rotor :=
-    if !p.nested && s'.isRotorStep p.decl then
-      match s'.rotorJumpC p "glean_steps_" optMode, s'.back.rotorJumpC p "glean_steps_" optMode with
-      | some fwd, some bwd =>
-          if fwd == "" then "" else
-            s!"static inline __attribute__((unused)) void {name}_jump({args}, int64_t glean_steps_) \{\n{fwd}}\nstatic inline __attribute__((unused)) void {name}_jump_back({args}, int64_t glean_steps_) \{\n{bwd}}\n"
-      | _, _ => ""
-    else ""
-  base ++ cuda ++ rotor
-
-/-- whether an expression operator is safe to hoist unconditionally (no short-circuiting or division trap). -/
-private def cseSafeOp (f : String) : Bool :=
-  !["?", "&&", "||", "/", "%"].contains f
-
-mutual
-private def cseSize : Ex → Nat
-  | .num _ | .var _ => 1
-  | .at _ i | .seen _ i => 1 + cseSizes i
-private def cseSizes : List Ex → Nat
-  | [] => 0 | e :: l => cseSize e + cseSizes l
-end
-
 mutual
 private def cseCount (target : Ex) : Ex → Nat
   | .num k => if (Ex.num k).eqSyn target then 1 else 0
@@ -418,7 +266,11 @@ end
 mutual
 private def cseCollect : Ex → List Ex
   | .seen f i =>
-      if cseSafeOp f then (.seen f i) :: cseCollects i else []
+      if cseSafeOp f then
+        let self := if (Ex.seen f i).isPureSafe then [Ex.seen f i] else []
+        self ++ cseCollects i
+      else []
+  | .at _ i => cseCollects i
   | _ => []
 private def cseCollects : List Ex → List Ex
   | [] => [] | e :: l => cseCollect e ++ cseCollects l
@@ -455,8 +307,8 @@ private def cseFreshName (used : List String) (cur : Ex) (startIdx : Nat) : Opti
         else some (nm, idx + 1)
   scan 64 startIdx
 
-/-- bottom-up DAG common-subexpression hoisting for pure `fns` (proved sound by `glean.cse_subst_val`).
-    eliminates exponential expression blowup (e.g., 8x `smix64` AST -> 4 linear SSA `const int64_t` lines). -/
+/-- bottom-up DAG common-subexpression hoisting for pure `fns` & statement expressions
+    (proved sound by `glean.cse_subst_val`). -/
 private def cseHoist (e : Ex) (used : List String) : List (String × Ex) × Ex :=
   let rec go (fuel : Nat) (cur : Ex) (idx : Nat) (binds : List (String × Ex)) : List (String × Ex) × Ex :=
     match fuel with
@@ -476,6 +328,403 @@ private def cseHoist (e : Ex) (used : List String) : List (String × Ex) × Ex :
                 go fuel' (cseReplace sub name cur) nextIdx ((name, sub) :: binds)
   go 24 e 0 []
 
+/-- choose `int32_t` vs `int64_t` for a hoisted CSE binding using kernel-proved `AbsVal.fitsI32`
+    guarded by `noWideI32Risk` across all downstream expressions (never overflows `i32 * i32`). -/
+private def cseEmitBinds (p : Place) (names : Said) (scalars : List (String × Nat)) (env : AbsEnv)
+    (binds : List (String × Ex)) (tailExs : List Ex) (pfx sep : String) : String × AbsEnv :=
+  let rec go (bs : List (String × Ex)) (curEnv : AbsEnv) (acc : String) : String × AbsEnv :=
+    match bs with
+    | [] => (acc, curEnv)
+    | (nm, ex) :: rest =>
+        let av := ex.absVal p.decl curEnv
+        let nextEnv := (nm, av) :: curEnv
+        let remExs := rest.map (·.2) ++ tailExs
+        let narrow := av.fitsI32 && remExs.all (fun e => e.noWideI32Risk nm p.decl nextEnv)
+        let decl := if narrow then
+          s!"{pfx}const int32_t {nm} = (int32_t)({bare (ex.c p names scalars true)});{sep}"
+        else
+          s!"{pfx}const int64_t {nm} = {bare (ex.c p names scalars true)};{sep}"
+        go rest nextEnv (acc ++ decl)
+  go binds env ""
+
+private def stAtomicExs : St → List Ex
+  | .act _ _ i e => e :: i
+  | .swap _ i _ j => i ++ j
+  | .trade _ i m _ j n => m :: n :: i ++ j
+  | _ => []
+
+private def isAtomicSt : St → Bool
+  | .act .. | .swap .. | .trade .. => true
+  | _ => false
+
+/-- collect pure CSE subexpressions shared `>= 2` times across a straight-line run of atomic statements,
+    strictly invariant w.r.t. every register written anywhere in the run (never crosses writes to reads!). -/
+private def cseHoistBlock (stmts : List St) (used : List String) (startIdx : Nat) : List (String × Ex) × List St :=
+  let allWrites := (stmts.map St.writes).flatten
+  let rec go (fuel idx : Nat) (cur : List St) (binds : List (String × Ex)) : List (String × Ex) × List St :=
+    match fuel with
+    | 0 => (binds.reverse, cur)
+    | fuel' + 1 =>
+        let exs := (cur.map stAtomicExs).flatten
+        let allCands := cseDedup ((exs.map cseCollect).flatten)
+        let cands := allCands.filter fun sub =>
+          cseSize sub >= 3 && apart allWrites sub.reads &&
+          (exs.foldl (fun n e => n + cseCount sub e) 0) >= 2
+        let best := cands.foldl (fun acc sub =>
+          match acc with
+          | none => some sub
+          | some b => if cseSize sub < cseSize b then some sub else some b) none
+        match best with
+        | none => (binds.reverse, cur)
+        | some sub =>
+            let usedNow := used ++ binds.map (·.1) ++ (cur.map St.allNames).flatten
+            let rec pick (tries j : Nat) : Option (String × Nat) :=
+              match tries with
+              | 0 => none
+              | t + 1 =>
+                  let nm := s!"_glean_bc{j}"
+                  if usedNow.contains nm then pick t (j + 1) else some (nm, j + 1)
+            match pick 64 idx with
+            | none => (binds.reverse, cur)
+            | some (nm, nextIdx) =>
+                let cur' := cur.map (fun st => st.substEx sub nm)
+                go fuel' nextIdx cur' ((nm, sub) :: binds)
+  go 8 startIdx stmts []
+
+/-- split flat statements into maximal straight-line runs of atomic statements vs non-atomic statements. -/
+private def splitAtomicRuns : List St → List (Bool × List St)
+  | [] => []
+  | s :: rest =>
+      if isAtomicSt s then
+        match splitAtomicRuns rest with
+        | (true, run) :: tail => (true, s :: run) :: tail
+        | other => (true, [s]) :: other
+      else (false, [s]) :: splitAtomicRuns rest
+
+mutual
+def St.cAtom (p : Place) (names : Said) (d : String) (scalars : List (String × Nat)) (optMode : Bool) (env : AbsEnv) : St → String
+  | .act o a i e =>
+      let r := p.decl.reg a
+      let at_ := placeAt p names scalars optMode a i
+      if !optMode then
+        s!"{d}{r.change o at_ (e.c p names scalars false) false}\n"
+      else
+        let used := names.map (·.1) ++ names.map (·.2) ++ e.names ++ namess i ++ [a]
+        let (binds, finalEx) := cseHoist e used
+        if binds.isEmpty then
+          s!"{d}{r.change o at_ (e.c p names scalars true) true}\n"
+        else
+          let (decls, _) := cseEmitBinds p names scalars env binds [finalEx] s!"{d}    " "\n"
+          s!"{d}\{\n{decls}{d}    {r.change o at_ (finalEx.c p names scalars true) true}\n{d}}\n"
+  | .swap a i b j =>
+      let r := p.decl.reg a
+      s!"{d}GLEAN_SWAP({r.type}, {placeAt p names scalars optMode a i}, {placeAt p names scalars optMode b j});\n"
+  | .trade a i m b j o =>
+      let r := p.decl.reg a; let q := p.decl.reg b
+      let line := tradeC r q (placeAt p names scalars optMode a i) (placeAt p names scalars optMode b j)
+        (m.c p names scalars optMode) (o.c p names scalars optMode) m o optMode
+      s!"{d}{line}\n"
+  | _ => ""
+end
+
+partial def St.c (p : Place) (names : Said) (d : String) (k : Nat) (scalars : List (String × Nat) := []) (optMode : Bool := false) (env : AbsEnv := []) : St → String
+  | .skip => ""
+  | .act o a i e => St.cAtom p names d scalars optMode env (.act o a i e)
+  | .swap a i b j => St.cAtom p names d scalars optMode env (.swap a i b j)
+  | .trade a i m b j o => St.cAtom p names d scalars optMode env (.trade a i m b j o)
+  | .seq s t =>
+      if !optMode then
+        s.c p names d k scalars false env ++ t.c p names d k scalars false env
+      else
+        let flat := (St.seq s t).flat
+        let runs := splitAtomicRuns flat
+        let emitRun (idx : Nat) (isAtom : Bool) (sts : List St) : String :=
+          if isAtom && sts.length >= 2 then
+            let used := names.map (·.1) ++ names.map (·.2)
+            let (binds, sts') := cseHoistBlock sts used (k * 8 + idx)
+            if binds.isEmpty then
+              String.join (sts.map fun st => st.c p names d (k + idx) scalars true env)
+            else
+              let tailExs := (sts'.map stAtomicExs).flatten
+              let (decls, env') := cseEmitBinds p names scalars env binds tailExs s!"{d}    " "\n"
+              let body := String.join (sts'.map fun st => St.cAtom p names (d ++ "    ") scalars true env' st)
+              s!"{d}\{\n{decls}{body}{d}}\n"
+          else
+            String.join (sts.map fun st => st.c p names d (k + idx) scalars true env)
+        String.join (((List.range runs.length).zip runs).map fun (idx, (isAtom, sts)) => emitRun idx isAtom sts)
+  | .when c s => s!"{d}if ({bare (c.c p names scalars optMode)}) \{\n{s.c p names (d ++ "    ") k scalars optMode env}{d}}\n"
+  | .let x e s =>
+      let cx := if x == "sh" && !p.shared.isEmpty then s!"glean_let_sh_{k}" else cname x
+      let names' := if cx == x then names else (x, cx) :: names
+      let av := e.absVal p.decl env
+      let env' := (x, av) :: env
+      let narrowI32 := optMode && av.fitsI32 && s.noWideI32Risk x p.decl env'
+      let declLine :=
+        if narrowI32 then s!"{d}    const int32_t {cx} = (int32_t)({e.c p names scalars optMode});\n"
+        else s!"{d}    const __auto_type {cx} = {e.c p names scalars optMode};\n"
+      s!"{d}\{\n{declLine}{s.c p names' (d ++ "    ") (k + 1) scalars optMode env'}{d}}\n"
+  | .each u x e s =>
+      let cx := cname x
+      let envLoop := (x, AbsVal.loopIdx (e.absVal p.decl env)) :: env
+      let emitLoop : String :=
+        let indep := !p.nested && s.indep p.decl x
+        let simdOk := indep && !s.hasBranch
+        if simdOk then
+          -- By `glean.rounds_rev_eq_fwd`, cross-iteration independent loops commute identically in forward order,
+          -- unlocking canonical `#pragma omp simd` and forward hardware prefetching on both `fwd` and `back`.
+          s!"{d}\{\n{d}    const int32_t end{k} = (int32_t)({e.c p names scalars optMode});\n{d}    #ifdef _OPENMP\n{d}    #ifndef __CUDA_ARCH__\n{d}    #pragma omp simd\n{d}    #endif\n{d}    #endif\n{d}    for (int32_t {cx} = 0; {cx} < end{k}; {cx}++) \{\n{s.c p names (d ++ "        ") (k + 1) scalars optMode envLoop}{d}    }\n{d}}\n"
+        else if u then
+          s!"{d}for (int32_t {cx} = 0, end{k} = (int32_t)({e.c p names scalars optMode}); {cx} < end{k}; {cx}++) \{\n{s.c p names (d ++ "    ") (k + 1) scalars optMode envLoop}{d}}\n"
+        else
+          s!"{d}for (int32_t {cx} = (int32_t)({e.c p names scalars optMode}); {cx}-- > 0;) \{\n{s.c p names (d ++ "    ") (k + 1) scalars optMode envLoop}{d}}\n"
+      -- Unroll small constant inner leaf loops (`1 <= n <= 8`, proved exact by `rounds_unroll_*`).
+      match e with
+      | .num n =>
+          if n ≥ 1 && n ≤ 8 && !s.hasEach then
+            let idxs := if u then List.range n.toNat else (List.range n.toNat).reverse
+            String.join (idxs.map fun j => s.c p ((x, toString j) :: names) d (k + 1) scalars optMode ((x, AbsVal.const (Int.ofNat j)) :: env))
+          else emitLoop
+      | _ => emitLoop
+  | .once out a i c s =>
+      let r := p.decl.reg a; let at_ := placeAt p names scalars optMode a i; let z := p.decl.before a
+      let now := match r.clock with | some (_, e) => e.c p (r.index.zip (cs p names scalars optMode i) ++ names) scalars optMode | none => "0"
+      if out then s!"{d}\{\n{d}    const int64_t now{k} = {now};\n{d}    glean_true(now{k} != {z} && ({r.type})now{k} == now{k} && {at_} != now{k});\n{d}    if ({at_} == {z} && {c.c p names scalars optMode}) \{\n{d}        {at_} = ({r.type})now{k};\n{s.c p names (d ++ "        ") (k + 1) scalars optMode env}{d}    }\n{d}}\n"
+      else s!"{d}if ({at_} == ({r.type})({now})) \{\n{s.c p names (d ++ "    ") (k + 1) scalars optMode env}{d}    {at_} = {z};\n{d}    glean_true({c.c p names scalars optMode});\n{d}} else glean_true(!({at_} == {z} && {c.c p names scalars optMode}));\n"
+  | .given f l _ ts s =>
+      let call := (p.look f).c (cs p names scalars optMode l)
+      let sum := " + ".intercalate (ts.filterMap fun t => (p.tables.find? (·.name == t)).bind fun t => if t.all == "" then none else some s!"glean_sum(&{t.all}, sizeof({t.all}))")
+      let body := s.c p names (d ++ "    ") (k + 1) scalars optMode env
+      if sum == "" then s!"{d}\{\n{d}    {call}\n{body}{d}}\n"
+      else s!"{d}\{\n{d}    {call}\n#ifdef GLEAN_TRUE\n{d}    const uint64_t saw{k} = {sum};\n#endif\n{body}#ifdef GLEAN_TRUE\n{d}    {call}\n{d}    glean_true(saw{k} == {sum});\n#endif\n{d}}\n"
+  | .lend a n s => let r := p.decl.reg a
+      -- a strung borrowing gives back what it was lent as nothing by its form (`strung_nothing`), and its run is asked nothing
+      if n >= 1 && n <= 8 && s.constWire a n then
+        let decls := String.join ((List.range n).map fun j => s!"{d}    {r.type} {a}_{j} = 0;\n")
+        let asks := if s.strung p.decl a then "" else String.join ((List.range n).map fun j => s!"{d}    glean_true({a}_{j} == 0);\n")
+        s!"{d}\{\n{decls}{s.c p names (d ++ "    ") k ((a, n) :: scalars) optMode env}{asks}{d}}\n"
+      else
+        let asks := if s.strung p.decl a then "" else String.join ((List.range n).map fun j => s!"{d}    glean_true({a}[{j}] == 0);\n")
+        s!"{d}\{\n{d}    {r.type} {a}[{n}] = \{ 0 };\n{s.c p names (d ++ "    ") k scalars optMode env}{asks}{d}}\n"
+
+/-- unwrap outer LICM-hoisted `.let` bindings around a CUDA-eligible statement. -/
+private def unwrapCudaLets : St → List (String × Ex) × St
+  | .let x e s => let (bs, inner) := unwrapCudaLets s; ((x, e) :: bs, inner)
+  | s => ([], s)
+
+/-- extract a single CUDA `indep` stage `(lets, loopVar, bound, body)` if eligible. -/
+private def cudaStageOf (p : Place) (st : St) : Option (List (String × Ex) × String × Ex × St) :=
+  let (bs, inner) := unwrapCudaLets st
+  match inner with
+  | .each _ x bound body =>
+      if body.indep p.decl x then some (bs, x, bound, body) else none
+  | _ => none
+
+/-- group consecutive CUDA stages with matching compile-time small bound `1 <= N <= 256`
+    into a single fused CTA kernel separated by `GLEAN_STAGE_BARRIER()` (`__syncthreads()`). -/
+private def groupCudaStages (stages : List (List (String × Ex) × String × Ex × St)) :
+    List (Option Int × List (List (String × Ex) × String × Ex × St)) :=
+  let smallN (b : Ex) : Option Int :=
+    match b with | .num n => if 1 ≤ n && n ≤ 256 then some n else none | _ => none
+  let rec go : List (List (String × Ex) × String × Ex × St) → List (Option Int × List (List (String × Ex) × String × Ex × St))
+    | [] => []
+    | st :: rest =>
+        match smallN st.2.2.1, go rest with
+        | some n, (some m, grp) :: tail =>
+            if n == m then (some n, st :: grp) :: tail
+            else (some n, [st]) :: (some m, grp) :: tail
+        | sn, other => (sn, [st]) :: other
+  go stages
+
+/-- emit CUDA let prelude bindings inside a kernel stage, tracking `AbsEnv`. -/
+private def emitCudaLets (p : Place) (bs : List (String × Ex)) (d : String) (optMode : Bool) (env : AbsEnv) :
+    String × Said × AbsEnv :=
+  let rec go (l : List (String × Ex)) (idx : Nat) (names : Said) (curEnv : AbsEnv) (acc : String) :
+      String × Said × AbsEnv :=
+    match l with
+    | [] => (acc, names, curEnv)
+    | (x, e) :: rest =>
+        let cx := if x == "sh" && !p.shared.isEmpty then s!"glean_let_sh_{idx}" else cname x
+        let names' := if cx == x then names else (x, cx) :: names
+        let av := e.absVal p.decl curEnv
+        let nextEnv := (x, av) :: curEnv
+        let decl := if optMode && av.fitsI32 then
+          s!"{d}const int32_t {cx} = (int32_t)({e.c p names [] optMode});\n"
+        else
+          s!"{d}const __auto_type {cx} = {e.c p names [] optMode};\n"
+        go rest (idx + 1) names' nextEnv (acc ++ decl)
+  go bs 0 [] env ""
+
+/-- emit a single CUDA stage body with warp-convergent hardware `when` vacuum skip (`__any_sync`)
+    when the loop body is a top-level `.when c inner`. -/
+private def emitCudaStageBody (p : Place) (bs : List (String × Ex)) (x : String) (tidExpr boundC : String)
+    (body : St) (d : String) (optMode : Bool) : String :=
+  let cx := cname x
+  let (letDecls, letNames, letEnv) := emitCudaLets p bs d optMode []
+  let loopEnv := (x, AbsVal.loopIdx (Ex.num 256 |>.absVal p.decl letEnv)) :: letEnv
+  match body.flat with
+  | [.when cond inner] =>
+      let condC := bare (cond.c p letNames [] optMode)
+      let innerC := inner.c p letNames (d ++ "            ") 0 [] optMode loopEnv
+      s!"{d}\{\n{letDecls}{d}    const int32_t {cx} = {tidExpr};\n{d}    const int glean_c_ = ({cx} < (int32_t)({boundC})) && (int)({condC});\n{d}    if (__any_sync(0xffffffffu, glean_c_)) \{\n{d}        if (glean_c_) \{\n{innerC}{d}        }\n{d}    }\n{d}}\n"
+  | _ =>
+      let bodyC := body.c p letNames (d ++ "        ") 0 [] optMode loopEnv
+      s!"{d}\{\n{letDecls}{d}    const int32_t {cx} = {tidExpr};\n{d}    if ({cx} < (int32_t)({boundC})) \{\n{bodyC}{d}    }\n{d}}\n"
+
+/-- emit portable sm_75/sm_86 CUDA kernels & launchers for `St.indep`-certified laws,
+    automatically fusing `>= 2` consecutive small-bound (`1 <= N <= 256`) stages into ONE single-CTA
+    kernel with `GLEAN_STAGE_BARRIER()` (`__syncthreads()`) and warp-uniform `when` vacuum skip (`__any_sync`). -/
+def St.cudaKernels (p : Place) (name args : String) (s : St) (back : Bool) (optMode : Bool := false) (cudaOcc : Bool := false) : Option String :=
+  if p.nested then none else
+  let (outerLets, core) := unwrapCudaLets s
+  let flat := core.flat
+  let stagesOpt := flat.map (cudaStageOf p)
+  if flat.isEmpty || stagesOpt.any Option.isNone then none
+  else
+    let stages := stagesOpt.filterMap id
+    let groups := groupCudaStages stages
+    let suf := if back then "_back" else ""
+    let lb := if cudaOcc then " GLEAN_CUDA_LAUNCH_BOUNDS" else ""
+    let shUnused := if !p.shared.isEmpty && ((args.splitOn "*sh").length > 1 || (args.splitOn " sh").length > 1) then "    (void)sh;\n" else ""
+    let (outerDecls, _, _) := emitCudaLets p outerLets "    " optMode []
+    let indexed := (List.range groups.length).zip groups
+    let kernels := String.join (indexed.map fun (gidx, (fusedN, grp)) =>
+      match fusedN, grp with
+      | some n, _ :: _ :: _ =>
+          -- Multi-stage fused single-CTA kernel (`1 <= N <= 256`): 1 launch, stages separated by `__syncthreads()`.
+          let stageBlocks := grp.map fun (bs, x, _, body) =>
+            emitCudaStageBody p bs x "(int32_t)threadIdx.x" (toString n) body "    " optMode
+          let joined := "    GLEAN_STAGE_BARRIER();\n".intercalate stageBlocks
+          s!"__global__{lb} void glean_k_{name}{suf}_{gidx}({args}) \{\n{shUnused}{outerDecls}{joined}}\n"
+      | _, [(bs, x, bound, body)] =>
+          let bC := bound.c p [] [] optMode
+          let stageCode := emitCudaStageBody p bs x "(glean_base_ + (int32_t)threadIdx.x)" "glean_n_" body "        " optMode
+          s!"__global__{lb} void glean_k_{name}{suf}_{gidx}({args}) \{\n{shUnused}{outerDecls}    const int32_t glean_n_ = (int32_t)({bC});\n    for (int32_t glean_base_ = (int32_t)(blockIdx.x * blockDim.x); glean_base_ < glean_n_; glean_base_ += (int32_t)(gridDim.x * blockDim.x)) \{\n{stageCode}    }\n}\n"
+      | _, _ => "")
+    let argNames :=
+      let parts := args.splitOn ","
+      ", ".intercalate (parts.filterMap fun part =>
+        let toks := (part.replace "*" " ").splitOn " " |>.filter (!·.isEmpty)
+        toks.getLast?)
+    let launches := String.join (indexed.map fun (gidx, (fusedN, grp)) =>
+      match fusedN, grp with
+      | some _, _ :: _ :: _ =>
+          s!"    glean_k_{name}{suf}_{gidx}<<<1, 256, 0, glean_stream_>>>({argNames});\n"
+      | _, [(_, _, bound, _)] =>
+          let bC := bound.c p [] [] optMode
+          s!"    \{\n        const int32_t n_ = (int32_t)({bC});\n        if (n_ > 0) \{ const int32_t g_ = (n_ + 255) / 256; glean_k_{name}{suf}_{gidx}<<<g_ < 65535 ? g_ : 65535, 256, 0, glean_stream_>>>({argNames}); }\n    }\n"
+      | _, _ => "")
+    some s!"#ifdef __CUDACC__\n{kernels}static inline __attribute__((unused)) void {name}{suf}_cuda_stream({args}, cudaStream_t glean_stream_) \{\n{launches}}\nstatic inline __attribute__((unused)) void {name}{suf}_cuda({args}) \{\n    {name}{suf}_cuda_stream({argNames}, (cudaStream_t)0);\n}\n#endif\n"
+
+/-- emit O(1) auto-rotor jump functions for pure additive rotor laws (`St.isRotorStep`). -/
+def St.rotorJumpC (p : Place) (stepsVar : String) (optMode : Bool := false) : St → Option String
+  | .skip => some ""
+  | .act o a i e =>
+      match o with
+      | .add | .sub =>
+          let r := p.decl.reg a
+          let at_ := placeAt p [] [] optMode a i
+          let eS := e.c p [] [] optMode
+          let u := if r.type == "int64_t" || r.type == "uint64_t" then "uint64_t" else "uint32_t"
+          let opS := if o == .add then "+" else "-"
+          if whole r then some s!"        {at_} = ({r.type})(({u}){at_} {opS} ({u})({eS}) * ({u}){stepsVar});\n"
+          else none
+      | _ => none
+  | .each _ x bound body =>
+      let cx := cname x
+      match body.rotorJumpC p stepsVar optMode with
+      | some inner =>
+          some s!"    for (int32_t {cx} = 0, end0 = (int32_t)({bound.c p [] [] optMode}); {cx} < end0; {cx}++) \{\n{inner}    }\n"
+      | none => none
+  | .seq s t =>
+      match s.rotorJumpC p stepsVar optMode, t.rotorJumpC p stepsVar optMode with
+      | some a, some b => some (a ++ b)
+      | _, _ => none
+  | _ => none
+
+/-- emit O(log T) `SL(2, Z)` `Mat2.pow` jump body for coupled 2-register unimodular linear recurrences
+    (backed by `sl2_det_mul`, `sl2_inv_left`, `sl2_pow_det`, `sl2_apply_pow`). -/
+def St.sl2JumpC (p : Place) (stepsVar : String) (optMode : Bool := false) (s : St) : Option String :=
+  match s.flat with
+  | [.each _ x bound body] =>
+      match body.sl2Step p.decl with
+      | some (a, i, b, j, m) =>
+          let ra := p.decl.reg a
+          let u := if ra.type == "int64_t" || ra.type == "uint64_t" then "uint64_t" else "uint32_t"
+          let cx := cname x
+          let aAt := placeAt p [] [] optMode a i
+          let bAt := placeAt p [] [] optMode b j
+          let bC := bound.c p [] [] optMode
+          some (
+            s!"    uint64_t g_n_ = ({stepsVar} > 0) ? (uint64_t){stepsVar} : 0u;\n" ++
+            s!"    {u} r00 = 1u, r01 = 0u, r10 = 0u, r11 = 1u;\n" ++
+            s!"    {u} m00 = ({u})(int64_t)({m.a}), m01 = ({u})(int64_t)({m.b}), m10 = ({u})(int64_t)({m.c}), m11 = ({u})(int64_t)({m.d});\n" ++
+            s!"    while (g_n_ > 0u) \{\n" ++
+            s!"        if (g_n_ & 1u) \{\n" ++
+            s!"            const {u} t00 = ({u})(r00 * m00 + r01 * m10), t01 = ({u})(r00 * m01 + r01 * m11);\n" ++
+            s!"            const {u} t10 = ({u})(r10 * m00 + r11 * m10), t11 = ({u})(r10 * m01 + r11 * m11);\n" ++
+            s!"            r00 = t00; r01 = t01; r10 = t10; r11 = t11;\n" ++
+            s!"        }\n" ++
+            s!"        const {u} n00 = ({u})(m00 * m00 + m01 * m10), n01 = ({u})(m00 * m01 + m01 * m11);\n" ++
+            s!"        const {u} n10 = ({u})(m10 * m00 + m11 * m10), n11 = ({u})(m10 * m01 + m11 * m11);\n" ++
+            s!"        m00 = n00; m01 = n01; m10 = n10; m11 = n11;\n" ++
+            s!"        g_n_ >>= 1;\n" ++
+            s!"    }\n" ++
+            s!"    for (int32_t {cx} = 0, end0 = (int32_t)({bC}); {cx} < end0; {cx}++) \{\n" ++
+            s!"        const {u} va_ = ({u}){aAt}, vb_ = ({u}){bAt};\n" ++
+            s!"        {aAt} = ({ra.type})(r00 * va_ + r01 * vb_);\n" ++
+            s!"        {bAt} = ({ra.type})(r10 * va_ + r11 * vb_);\n" ++
+            s!"    }\n")
+      | none => none
+  | _ =>
+      match s.sl2Step p.decl with
+      | some (a, i, b, j, m) =>
+          let ra := p.decl.reg a
+          let u := if ra.type == "int64_t" || ra.type == "uint64_t" then "uint64_t" else "uint32_t"
+          let aAt := placeAt p [] [] optMode a i
+          let bAt := placeAt p [] [] optMode b j
+          some (
+            s!"    uint64_t g_n_ = ({stepsVar} > 0) ? (uint64_t){stepsVar} : 0u;\n" ++
+            s!"    {u} r00 = 1u, r01 = 0u, r10 = 0u, r11 = 1u;\n" ++
+            s!"    {u} m00 = ({u})(int64_t)({m.a}), m01 = ({u})(int64_t)({m.b}), m10 = ({u})(int64_t)({m.c}), m11 = ({u})(int64_t)({m.d});\n" ++
+            s!"    while (g_n_ > 0u) \{\n" ++
+            s!"        if (g_n_ & 1u) \{\n" ++
+            s!"            const {u} t00 = ({u})(r00 * m00 + r01 * m10), t01 = ({u})(r00 * m01 + r01 * m11);\n" ++
+            s!"            const {u} t10 = ({u})(r10 * m00 + r11 * m10), t11 = ({u})(r10 * m01 + r11 * m11);\n" ++
+            s!"            r00 = t00; r01 = t01; r10 = t10; r11 = t11;\n" ++
+            s!"        }\n" ++
+            s!"        const {u} n00 = ({u})(m00 * m00 + m01 * m10), n01 = ({u})(m00 * m01 + m01 * m11);\n" ++
+            s!"        const {u} n10 = ({u})(m10 * m00 + m11 * m10), n11 = ({u})(m10 * m01 + m11 * m11);\n" ++
+            s!"        m00 = n00; m01 = n01; m10 = n10; m11 = n11;\n" ++
+            s!"        g_n_ >>= 1;\n" ++
+            s!"    }\n" ++
+            s!"    const {u} va_ = ({u}){aAt}, vb_ = ({u}){bAt};\n" ++
+            s!"    {aAt} = ({ra.type})(r00 * va_ + r01 * vb_);\n" ++
+            s!"    {bAt} = ({ra.type})(r10 * va_ + r11 * vb_);\n")
+      | none => none
+
+/-- a step, out and back (plus optional portable CUDA & auto-rotor / O(log T) SL(2,Z) jump helpers) -/
+def St.print (s : St) (p : Place) (name args : String) (emitCuda : Bool := false) (optMode : Bool := false) (cudaOcc : Bool := false) : String :=
+  let s' := if optMode then s.optimize p.decl else s
+  let qual := if emitCuda then "static inline __attribute__((unused)) GLEAN_HD void" else "static void"
+  let shUnused := if !p.shared.isEmpty && ((args.splitOn "*sh").length > 1 || (args.splitOn " sh").length > 1) then "    (void)sh;\n" else ""
+  let base := s!"{qual} {name}({args}) \{\n{shUnused}{s'.c p [] "    " 0 [] optMode []}}\n{qual} {name}_back({args}) \{\n{shUnused}{s'.back.c p [] "    " 0 [] optMode []}}\n"
+  let cuda := if !emitCuda then "" else
+    (s'.cudaKernels p name args false optMode cudaOcc).getD "" ++ (s'.back.cudaKernels p name args true optMode cudaOcc).getD ""
+  let rotor :=
+    if !p.nested && s'.isRotorStep p.decl then
+      match s'.rotorJumpC p "glean_steps_" optMode, s'.back.rotorJumpC p "glean_steps_" optMode with
+      | some fwd, some bwd =>
+          if fwd == "" then "" else
+            s!"static inline __attribute__((unused)) void {name}_jump({args}, int64_t glean_steps_) \{\n{fwd}}\nstatic inline __attribute__((unused)) void {name}_jump_back({args}, int64_t glean_steps_) \{\n{bwd}}\n"
+      | _, _ => ""
+    else if !p.nested then
+      match s'.sl2JumpC p "glean_steps_" optMode, s'.back.sl2JumpC p "glean_steps_" optMode with
+      | some fwd, some bwd =>
+          s!"static inline __attribute__((unused)) void {name}_jump({args}, int64_t glean_steps_) \{\n{fwd}}\nstatic inline __attribute__((unused)) void {name}_jump_back({args}, int64_t glean_steps_) \{\n{bwd}}\n"
+      | _, _ => ""
+    else ""
+  base ++ cuda ++ rotor
+
 def Fn.c (p : Place) (f : Fn) (optMode : Bool := false) : String :=
   let body := if optMode then f.body.opt else f.body
   let sig := s!"static inline __attribute__((unused)) GLEAN_HD int64_t {f.name}({if f.args.isEmpty then "void" else ", ".intercalate (f.args.map fun a => s!"int64_t {cname a}")})"
@@ -486,7 +735,7 @@ def Fn.c (p : Place) (f : Fn) (optMode : Bool := false) : String :=
     if binds.isEmpty then
       s!"{sig} \{ return {bare (finalEx.c p [] [] true)}; }\n"
     else
-      let lets := String.join (binds.map fun (nm, ex) => s!"const int64_t {nm} = {bare (ex.c p [] [] true)}; ")
+      let (lets, _) := cseEmitBinds p [] [] [] binds [finalEx] "" " "
       s!"{sig} \{ {lets}return {bare (finalEx.c p [] [] true)}; }\n"
 /-- the bytes of a world, as c counts them -/
 def Place.bytes (p : Place) : String := " + ".intercalate ((p.regs.filter (·.2 ≠ [])).map fun (r, n) => " * ".intercalate (s!"sizeof({r.type})" :: n.map (s!"({·})")))
@@ -594,13 +843,28 @@ static inline __attribute__((unused)) glean_u128 glean_uadd128(glean_u128 a, gle
 static inline __attribute__((unused)) int glean_ugt128(glean_u128 a, glean_u128 b) { return a.hi != b.hi ? a.hi > b.hi : a.lo > b.lo; }
 static inline __attribute__((unused)) int glean_ule128(glean_u128 a, glean_u128 b) { return !glean_ugt128(a, b); }
 static inline __attribute__((unused)) uint64_t glean_div128(uint64_t hi, uint64_t lo, uint64_t d) {
-    uint64_t q = 0, r = hi;
-    for (int i = 63; i >= 0; i--) {
-        const uint64_t carry = r >> 63;
-        r = (r << 1) | ((lo >> i) & 1u);
-        if (carry || r >= d) { r -= d; q |= UINT64_C(1) << i; }
+    if (d == 0u) return 0u;
+    if (hi == 0u) return lo / d;
+    const int s = __builtin_clzll(d);
+    const uint64_t vn = d << s;
+    const uint64_t vn1 = vn >> 32, vn0 = (uint32_t)vn;
+    const uint64_t un32 = s ? ((hi << s) | (lo >> (64 - s))) : hi;
+    const uint64_t un10 = lo << s;
+    const uint64_t un1 = un10 >> 32, un0 = (uint32_t)un10;
+    uint64_t q1 = un32 / vn1;
+    uint64_t rhat = un32 - q1 * vn1;
+    while (q1 >= (UINT64_C(1) << 32) || q1 * vn0 > (rhat << 32) + un1) {
+        q1--; rhat += vn1;
+        if (rhat >= (UINT64_C(1) << 32)) break;
     }
-    return q;
+    const uint64_t un21 = (un32 << 32) + un1 - q1 * vn;
+    uint64_t q0 = un21 / vn1;
+    rhat = un21 - q0 * vn1;
+    while (q0 >= (UINT64_C(1) << 32) || q0 * vn0 > (rhat << 32) + un0) {
+        q0--; rhat += vn1;
+        if (rhat >= (UINT64_C(1) << 32)) break;
+    }
+    return (q1 << 32) | q0;
 }
 static inline __attribute__((unused)) int64_t glean_mulq(int64_t a, int64_t b) {
     const uint64_t ua = a < 0 ? 0 - (uint64_t)a : (uint64_t)a, ub = b < 0 ? 0 - (uint64_t)b : (uint64_t)b;
@@ -639,14 +903,6 @@ static inline __attribute__((unused)) int64_t glean_rootq(int64_t a, int64_t b) 
     const glean_u128 p = glean_umul128(a < 0 ? 0 - (uint64_t)a : (uint64_t)a, b < 0 ? 0 - (uint64_t)b : (uint64_t)b);
     return (int64_t)glean_root128_parts(p.hi, p.lo);
 }
-static inline __attribute__((unused)) int64_t glean_log2q(int64_t a) {
-    if (a <= 0) return -(INT64_C(64) << 32);
-    const int e = 63 - __builtin_clzll((uint64_t)a);
-    int64_t r = (int64_t)(e - 32) * (INT64_C(1) << 32);
-    uint64_t m = e >= 32 ? (uint64_t)a >> (e - 32) : (uint64_t)a << (32 - e);
-    for (int i = 31; i >= 12; i--) { const glean_u128 p = glean_umul128(m, m); m = (p.hi << 32) | (p.lo >> 32); if (m >= (UINT64_C(2) << 32)) { m >>= 1; r |= INT64_C(1) << i; } }
-    return r;
-}
 #else
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_mulq(int64_t a, int64_t b) { return (int64_t)(((__int128)a * b) >> 32); }
 static inline __attribute__((unused)) GLEAN_HD uint64_t glean_div128(uint64_t hi, uint64_t lo, uint64_t d) {
@@ -683,15 +939,30 @@ static inline __attribute__((unused)) GLEAN_HD int64_t glean_rootq(int64_t a, in
     if (a == 0 || b == 0 || (a < 0) != (b < 0)) return 0;
     return (int64_t)glean_root128((unsigned __int128)(a < 0 ? 0 - (uint64_t)a : (uint64_t)a) * (b < 0 ? 0 - (uint64_t)b : (uint64_t)b));
 }
+#endif
+/* fast branchless zero-LUT Q32.32 log2 via t=(x-1)/(x+1) in pure 64-bit integer arithmetic (0 LUT, 0 FP, 0 FMA, 0 libm, bit-exact across CPU/wasm32/CUDA) */
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_log2q(int64_t a) {
     if (a <= 0) return -(INT64_C(64) << 32);
+#ifdef __CUDA_ARCH__
+    const int e = 63 - __clzll((long long)a);
+#else
     const int e = 63 - __builtin_clzll((uint64_t)a);
-    int64_t r = (int64_t)(e - 32) * (INT64_C(1) << 32);
-    uint64_t m = e >= 32 ? (uint64_t)a >> (e - 32) : (uint64_t)a << (32 - e);
-    for (int i = 31; i >= 12; i--) { m = (uint64_t)(((unsigned __int128)m * m) >> 32); if (m >= (UINT64_C(2) << 32)) { m >>= 1; r |= INT64_C(1) << i; } }
-    return r;
-}
 #endif
+    const int64_t r = (int64_t)(e - 32) * (INT64_C(1) << 32);
+    const uint64_t m = e >= 32 ? (uint64_t)a >> (e - 32) : (uint64_t)a << (32 - e);
+    const uint64_t t = ((m - (UINT64_C(1) << 32)) << 32) / (m + (UINT64_C(1) << 32));
+    const uint64_t t2 = (t * t) >> 32;
+    uint64_t p = UINT64_C(238320308);
+    p = UINT64_C(281651274) + ((p * t2) >> 32);
+    p = UINT64_C(344240445) + ((p * t2) >> 32);
+    p = UINT64_C(442594858) + ((p * t2) >> 32);
+    p = UINT64_C(619632802) + ((p * t2) >> 32);
+    p = UINT64_C(1032721336) + ((p * t2) >> 32);
+    p = UINT64_C(3098164009) + ((p * t2) >> 32);
+    uint64_t frac = (p * t) >> 30;
+    if (frac >= (UINT64_C(1) << 32)) frac = (UINT64_C(1) << 32) - 1u;
+    return r | (int64_t)frac;
+}
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_divq(int64_t a, int64_t b) {
     const uint64_t ua = a < 0 ? 0 - (uint64_t)a : (uint64_t)a, ub = b < 0 ? 0 - (uint64_t)b : (uint64_t)b, most = UINT64_MAX >> 1;
     if (b == 0) return 0;
@@ -939,11 +1210,27 @@ static inline __attribute__((unused)) GLEAN_HD int64_t glean_rotr32(int64_t a, i
 }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_rotl64(int64_t a, int64_t r) {
     const uint64_t x = (uint64_t)a; const uint32_t s = (uint32_t)r & 63u;
+#ifdef __CUDA_ARCH__
+    const uint32_t lo = (uint32_t)x, hi = (uint32_t)(x >> 32);
+    const uint32_t a0 = (s & 32u) ? hi : lo, b0 = (s & 32u) ? lo : hi;
+    const uint32_t out_hi = __funnelshift_l(a0, b0, s);
+    const uint32_t out_lo = __funnelshift_l(b0, a0, s);
+    return (int64_t)(((uint64_t)out_hi << 32) | (uint64_t)out_lo);
+#else
     return (int64_t)((x << s) | (x >> ((64u - s) & 63u)));
+#endif
 }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_rotr64(int64_t a, int64_t r) {
     const uint64_t x = (uint64_t)a; const uint32_t s = (uint32_t)r & 63u;
+#ifdef __CUDA_ARCH__
+    const uint32_t lo = (uint32_t)x, hi = (uint32_t)(x >> 32);
+    const uint32_t a0 = (s & 32u) ? hi : lo, b0 = (s & 32u) ? lo : hi;
+    const uint32_t out_lo = __funnelshift_r(a0, b0, s);
+    const uint32_t out_hi = __funnelshift_r(b0, a0, s);
+    return (int64_t)(((uint64_t)out_hi << 32) | (uint64_t)out_lo);
+#else
     return (int64_t)((x >> s) | (x << ((64u - s) & 63u)));
+#endif
 }
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_clz32(int64_t a) {
     const uint32_t x = (uint32_t)a;
@@ -964,7 +1251,7 @@ static inline __attribute__((unused)) GLEAN_HD int64_t glean_clz64(int64_t a) {
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_ctz32(int64_t a) {
     const uint32_t x = (uint32_t)a;
 #ifdef __CUDA_ARCH__
-    return x == 0u ? 32 : (int64_t)(__ffs((int)x) - 1);
+    return (int64_t)__clz((int)__brev(x));
 #else
     return x == 0u ? 32 : (int64_t)__builtin_ctz(x);
 #endif
@@ -972,7 +1259,7 @@ static inline __attribute__((unused)) GLEAN_HD int64_t glean_ctz32(int64_t a) {
 static inline __attribute__((unused)) GLEAN_HD int64_t glean_ctz64(int64_t a) {
     const uint64_t x = (uint64_t)a;
 #ifdef __CUDA_ARCH__
-    return x == 0ULL ? 64 : (int64_t)(__ffsll((long long)x) - 1);
+    return (int64_t)__clzll((long long)__brevll(x));
 #else
     return x == 0ULL ? 64 : (int64_t)__builtin_ctzll(x);
 #endif

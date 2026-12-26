@@ -279,6 +279,33 @@ def StdTables (t : Tables) : Prop :=
 
 theorem StdTables.arith {t : Tables} (h : StdTables t) : ArithTables t := ⟨h.1, h.2.1⟩
 
+/-- extended integer, bitwise, shift, comparison, and ternary table semantics for expression optimization (`Ex.opt`). -/
+structure BitTables (t : Tables) : Prop where
+  std     : StdTables t
+  xorR0   : ∀ a : Int, t "^" [a, 0] = a
+  xorL0   : ∀ a : Int, t "^" [0, a] = a
+  xorSelf : ∀ a : Int, t "^" [a, a] = 0
+  andR0   : ∀ a : Int, t "&" [a, 0] = 0
+  andL0   : ∀ a : Int, t "&" [0, a] = 0
+  andSelf : ∀ a : Int, t "&" [a, a] = a
+  orR0    : ∀ a : Int, t "|" [a, 0] = a
+  orL0    : ∀ a : Int, t "|" [0, a] = a
+  orSelf  : ∀ a : Int, t "|" [a, a] = a
+  shl0    : ∀ a : Int, t "<<" [a, 0] = a
+  shr0    : ∀ a : Int, t ">>" [a, 0] = a
+  andFold : ∀ a b : Int, 0 ≤ a → 0 ≤ b → a < 2 ^ 63 → b < 2 ^ 63 → t "&" [a, b] = Int.ofNat (a.toNat &&& b.toNat)
+  orFold  : ∀ a b : Int, 0 ≤ a → 0 ≤ b → a < 2 ^ 63 → b < 2 ^ 63 → t "|" [a, b] = Int.ofNat (a.toNat ||| b.toNat)
+  xorFold : ∀ a b : Int, 0 ≤ a → 0 ≤ b → a < 2 ^ 63 → b < 2 ^ 63 → t "^" [a, b] = Int.ofNat (a.toNat ^^^ b.toNat)
+  shlFold : ∀ a b : Int, 0 ≤ a → 0 ≤ b → b ≤ 62 → a * (2 ^ b.toNat : Int) < 2 ^ 63 → t "<<" [a, b] = a * (2 ^ b.toNat : Int)
+  shrFold : ∀ a b : Int, 0 ≤ a → 0 ≤ b → b ≤ 62 → t ">>" [a, b] = a / (2 ^ b.toNat : Int)
+  ltFold  : ∀ a b : Int, t "<"  [a, b] = if a < b then 1 else 0
+  leFold  : ∀ a b : Int, t "<=" [a, b] = if a ≤ b then 1 else 0
+  gtFold  : ∀ a b : Int, t ">"  [a, b] = if a > b then 1 else 0
+  geFold  : ∀ a b : Int, t ">=" [a, b] = if a ≥ b then 1 else 0
+  eqFold  : ∀ a b : Int, t "==" [a, b] = if a == b then 1 else 0
+  neFold  : ∀ a b : Int, t "!=" [a, b] = if a != b then 1 else 0
+  tern    : ∀ c a b : Int, t "?" [c, a, b] = if c ≠ 0 then a else b
+
 /-! ### barrett division-free modulo identity (eliminates hot non-pow2 `%`) -/
 
 /-- general barrett quotient bound for any base `B > 0`, modulus `m > 0`, and `x < B`:
@@ -496,6 +523,317 @@ theorem rotl32_funnel_exact (x s : Nat) (hx : x < 2 ^ 32) (hs : s < 32) :
     rw [hdiv, hmod, Nat.add_assoc, Nat.mul_comm (x / 2 ^ (32 - s)) (2 ^ 32),
         Nat.mul_add_mod, Nat.mod_eq_of_lt hlt2]
 
+/-- 32-bit CUDA PTX funnel-shift left/right models (`__funnelshift_l` / `__funnelshift_r`). -/
+def funnelL32 (lo hi k : Nat) : Nat := ((hi * 2 ^ 32 + lo) * 2 ^ (k % 32) / 2 ^ 32) % 2 ^ 32
+def funnelR32 (lo hi k : Nat) : Nat := ((hi * 2 ^ 32 + lo) / 2 ^ (k % 32)) % 2 ^ 32
+
+private theorem funnelL32_pair (a b k : Nat) (ha : a < 2 ^ 32) (hb : b < 2 ^ 32) (hk : k < 32) :
+    funnelL32 a b k * 2 ^ 32 + funnelL32 b a k =
+      if k = 0 then b * 2 ^ 32 + a
+      else ((b * 2 ^ 32 + a) % 2 ^ (64 - k)) * 2 ^ k + (b * 2 ^ 32 + a) / 2 ^ (64 - k) := by
+  have hkmod : k % 32 = k := Nat.mod_eq_of_lt hk
+  unfold funnelL32
+  rw [hkmod]
+  by_cases hk0 : k = 0
+  · subst hk0
+    have h1 : (b * 2 ^ 32 + a) / 2 ^ 32 = b := by
+      rw [Nat.mul_comm b (2 ^ 32), Nat.mul_add_div (by decide : 0 < 2 ^ 32), Nat.div_eq_of_lt ha, Nat.add_zero]
+    have h2 : (a * 2 ^ 32 + b) / 2 ^ 32 = a := by
+      rw [Nat.mul_comm a (2 ^ 32), Nat.mul_add_div (by decide : 0 < 2 ^ 32), Nat.div_eq_of_lt hb, Nat.add_zero]
+    simp [h1, h2, Nat.mod_eq_of_lt hb, Nat.mod_eq_of_lt ha]
+  · simp only [hk0, ite_false]
+    have hpow32 : 2 ^ 32 = 2 ^ (32 - k) * 2 ^ k := by rw [← Nat.pow_add]; congr 1; omega
+    have hpow64 : 2 ^ (64 - k) = 2 ^ (32 - k) * 2 ^ 32 := by rw [← Nat.pow_add]; congr 1; omega
+    have hpk : 0 < 2 ^ k := Nat.pow_pos (by decide)
+    have hpr : 0 < 2 ^ (32 - k) := Nat.pow_pos (by decide)
+    have h32 : 0 < 2 ^ 32 := by decide
+    have hmul_div : ∀ u v : Nat, u < 2 ^ 32 → v < 2 ^ 32 →
+        ((u * 2 ^ 32 + v) * 2 ^ k / 2 ^ 32) % 2 ^ 32 = (u % 2 ^ (32 - k)) * 2 ^ k + v / 2 ^ (32 - k) := by
+      intro u v hu hv
+      have hdv : 2 ^ (32 - k) * (v / 2 ^ (32 - k)) + v % 2 ^ (32 - k) = v := Nat.div_add_mod v (2 ^ (32 - k))
+      have hv_mul : v * 2 ^ k = (v / 2 ^ (32 - k)) * 2 ^ 32 + (v % 2 ^ (32 - k)) * 2 ^ k := by
+        calc v * 2 ^ k
+            = (2 ^ (32 - k) * (v / 2 ^ (32 - k)) + v % 2 ^ (32 - k)) * 2 ^ k := by rw [hdv]
+          _ = 2 ^ (32 - k) * (v / 2 ^ (32 - k)) * 2 ^ k + (v % 2 ^ (32 - k)) * 2 ^ k := Nat.add_mul ..
+          _ = (v / 2 ^ (32 - k)) * (2 ^ (32 - k) * 2 ^ k) + (v % 2 ^ (32 - k)) * 2 ^ k := by
+                rw [Nat.mul_comm (2 ^ (32 - k)), Nat.mul_assoc]
+          _ = (v / 2 ^ (32 - k)) * 2 ^ 32 + (v % 2 ^ (32 - k)) * 2 ^ k := by rw [← hpow32]
+      have hv_rem : (v % 2 ^ (32 - k)) * 2 ^ k < 2 ^ 32 := by
+        rw [hpow32]; exact Nat.mul_lt_mul_of_pos_right (Nat.mod_lt v hpr) hpk
+      have hdiv_eq : (u * 2 ^ 32 + v) * 2 ^ k / 2 ^ 32 = u * 2 ^ k + v / 2 ^ (32 - k) := by
+        rw [Nat.add_mul, Nat.mul_assoc u (2 ^ 32), Nat.mul_comm (2 ^ 32) (2 ^ k), ← Nat.mul_assoc,
+            hv_mul, ← Nat.add_assoc, ← Nat.add_mul, Nat.mul_comm _ (2 ^ 32),
+            Nat.mul_add_div h32, Nat.div_eq_of_lt hv_rem, Nat.add_zero]
+      have hdu : 2 ^ (32 - k) * (u / 2 ^ (32 - k)) + u % 2 ^ (32 - k) = u := Nat.div_add_mod u (2 ^ (32 - k))
+      have hu_mul : u * 2 ^ k = (u / 2 ^ (32 - k)) * 2 ^ 32 + (u % 2 ^ (32 - k)) * 2 ^ k := by
+        calc u * 2 ^ k
+            = (2 ^ (32 - k) * (u / 2 ^ (32 - k)) + u % 2 ^ (32 - k)) * 2 ^ k := by rw [hdu]
+          _ = 2 ^ (32 - k) * (u / 2 ^ (32 - k)) * 2 ^ k + (u % 2 ^ (32 - k)) * 2 ^ k := Nat.add_mul ..
+          _ = (u / 2 ^ (32 - k)) * (2 ^ (32 - k) * 2 ^ k) + (u % 2 ^ (32 - k)) * 2 ^ k := by
+                rw [Nat.mul_comm (2 ^ (32 - k)), Nat.mul_assoc]
+          _ = (u / 2 ^ (32 - k)) * 2 ^ 32 + (u % 2 ^ (32 - k)) * 2 ^ k := by rw [← hpow32]
+      have hlt_v : v / 2 ^ (32 - k) < 2 ^ k := by
+        rw [Nat.div_lt_iff_lt_mul hpr, Nat.mul_comm, ← hpow32]; exact hv
+      have hlt_sum : (u % 2 ^ (32 - k)) * 2 ^ k + v / 2 ^ (32 - k) < 2 ^ 32 := by
+        have hm : u % 2 ^ (32 - k) + 1 ≤ 2 ^ (32 - k) := Nat.mod_lt u hpr
+        have hle : (u % 2 ^ (32 - k) + 1) * 2 ^ k ≤ 2 ^ (32 - k) * 2 ^ k := Nat.mul_le_mul_right _ hm
+        rw [Nat.succ_mul, ← hpow32] at hle; omega
+      rw [hdiv_eq, hu_mul, Nat.add_assoc, Nat.mul_comm (u / 2 ^ (32 - k)) (2 ^ 32),
+          Nat.mul_add_mod, Nat.mod_eq_of_lt hlt_sum]
+    rw [hmul_div b a hb ha, hmul_div a b ha hb]
+    have hdb : 2 ^ (32 - k) * (b / 2 ^ (32 - k)) + b % 2 ^ (32 - k) = b := Nat.div_add_mod b (2 ^ (32 - k))
+    have hda : 2 ^ (32 - k) * (a / 2 ^ (32 - k)) + a % 2 ^ (32 - k) = a := Nat.div_add_mod a (2 ^ (32 - k))
+    have hbig : b * 2 ^ 32 + a = (b / 2 ^ (32 - k)) * 2 ^ (64 - k) + ((b % 2 ^ (32 - k)) * 2 ^ 32 + a) := by
+      calc b * 2 ^ 32 + a
+          = (2 ^ (32 - k) * (b / 2 ^ (32 - k)) + b % 2 ^ (32 - k)) * 2 ^ 32 + a := by rw [hdb]
+        _ = (b / 2 ^ (32 - k)) * (2 ^ (32 - k) * 2 ^ 32) + ((b % 2 ^ (32 - k)) * 2 ^ 32 + a) := by
+              rw [Nat.add_mul, Nat.mul_comm (2 ^ (32 - k)), Nat.mul_assoc, Nat.add_assoc]
+        _ = (b / 2 ^ (32 - k)) * 2 ^ (64 - k) + ((b % 2 ^ (32 - k)) * 2 ^ 32 + a) := by rw [← hpow64]
+    have hrem_lt : (b % 2 ^ (32 - k)) * 2 ^ 32 + a < 2 ^ (64 - k) := by
+      have hm : b % 2 ^ (32 - k) + 1 ≤ 2 ^ (32 - k) := Nat.mod_lt b hpr
+      have hle : (b % 2 ^ (32 - k) + 1) * 2 ^ 32 ≤ 2 ^ (32 - k) * 2 ^ 32 := Nat.mul_le_mul_right _ hm
+      rw [Nat.succ_mul, ← hpow64] at hle; omega
+    have hdiv64 : (b * 2 ^ 32 + a) / 2 ^ (64 - k) = b / 2 ^ (32 - k) := by
+      rw [hbig, Nat.mul_comm _ (2 ^ (64 - k)), Nat.mul_add_div (Nat.pow_pos (by decide)),
+          Nat.div_eq_of_lt hrem_lt, Nat.add_zero]
+    have hmod64 : (b * 2 ^ 32 + a) % 2 ^ (64 - k) = (b % 2 ^ (32 - k)) * 2 ^ 32 + a := by
+      rw [hbig, Nat.mul_comm _ (2 ^ (64 - k)), Nat.mul_add_mod, Nat.mod_eq_of_lt hrem_lt]
+    rw [hdiv64, hmod64]
+    have ha_mul : a * 2 ^ k = (a / 2 ^ (32 - k)) * 2 ^ 32 + (a % 2 ^ (32 - k)) * 2 ^ k := by
+      calc a * 2 ^ k
+          = (2 ^ (32 - k) * (a / 2 ^ (32 - k)) + a % 2 ^ (32 - k)) * 2 ^ k := by rw [hda]
+        _ = 2 ^ (32 - k) * (a / 2 ^ (32 - k)) * 2 ^ k + (a % 2 ^ (32 - k)) * 2 ^ k := Nat.add_mul ..
+        _ = (a / 2 ^ (32 - k)) * (2 ^ (32 - k) * 2 ^ k) + (a % 2 ^ (32 - k)) * 2 ^ k := by
+              rw [Nat.mul_comm (2 ^ (32 - k)), Nat.mul_assoc]
+        _ = (a / 2 ^ (32 - k)) * 2 ^ 32 + (a % 2 ^ (32 - k)) * 2 ^ k := by rw [← hpow32]
+    rw [Nat.add_mul, Nat.add_mul, ha_mul]
+    have hcomm : (b % 2 ^ (32 - k)) * 2 ^ k * 2 ^ 32 = (b % 2 ^ (32 - k)) * 2 ^ 32 * 2 ^ k := by
+      rw [Nat.mul_assoc, Nat.mul_comm (2 ^ k) (2 ^ 32), ← Nat.mul_assoc]
+    rw [hcomm]
+    ac_rfl
+
+/-- exactness of 2-instruction CUDA PTX `__funnelshift_l` 64-bit rotate-left (with branchless `(lo, hi)` swap
+    for `s ≥ 32`) against portable 64-bit rotate-left for every `x < 2^64` and `s < 64`. -/
+theorem rotl64_funnel_exact (x s : Nat) (hx : x < 2 ^ 64) (hs : s < 64) :
+    let lo := x % 2 ^ 32
+    let hi := x / 2 ^ 32
+    let a := if s < 32 then lo else hi
+    let b := if s < 32 then hi else lo
+    funnelL32 a b s * 2 ^ 32 + funnelL32 b a s =
+      if s = 0 then x else (x % 2 ^ (64 - s)) * 2 ^ s + x / 2 ^ (64 - s) := by
+  intro lo hi a b
+  have hlo : lo < 2 ^ 32 := Nat.mod_lt x (by decide)
+  have hhi : hi < 2 ^ 32 := by
+    have : 2 ^ 64 = 2 ^ 32 * 2 ^ 32 := by decide
+    rw [Nat.div_lt_iff_lt_mul (by decide : 0 < 2 ^ 32), ← this]; exact hx
+  have hx_eq : hi * 2 ^ 32 + lo = x := by
+    have := Nat.div_add_mod x (2 ^ 32); rw [Nat.mul_comm] at this; exact this
+  by_cases hs32 : s < 32
+  · have ha : a = lo := by simp [a, hs32]
+    have hb : b = hi := by simp [b, hs32]
+    rw [ha, hb, funnelL32_pair lo hi s hlo hhi hs32, hx_eq]
+  · have hs_ne : s ≠ 0 := by omega
+    have ha : a = hi := by simp [a, hs32]
+    have hb : b = lo := by simp [b, hs32]
+    have hk : s - 32 < 32 := by omega
+    have hsmod : s % 32 = s - 32 := by omega
+    have hfl1 : funnelL32 hi lo s = funnelL32 hi lo (s - 32) := by
+      unfold funnelL32; rw [hsmod, Nat.mod_eq_of_lt hk]
+    have hfl2 : funnelL32 lo hi s = funnelL32 lo hi (s - 32) := by
+      unfold funnelL32; rw [hsmod, Nat.mod_eq_of_lt hk]
+    rw [ha, hb, hfl1, hfl2, funnelL32_pair hi lo (s - 32) hhi hlo hk]
+    simp only [hs_ne, ite_false]
+    by_cases hs32eq : s = 32
+    · subst hs32eq
+      simp only [Nat.sub_self, ite_true]
+      have : 64 - 32 = 32 := rfl
+      rw [this]
+    · have hk0 : s - 32 ≠ 0 := by omega
+      simp only [hk0, ite_false]
+      generalize hk_eq : s - 32 = k at hk hk0 ⊢
+      have h64s : 64 - s = 32 - k := by omega
+      have hs_eq : s = 32 + k := by omega
+      have hpow_64k : 2 ^ (64 - k) = 2 ^ (32 - k) * 2 ^ 32 := by rw [← Nat.pow_add]; congr 1; omega
+      have hpow_32 : 2 ^ 32 = 2 ^ (32 - k) * 2 ^ k := by rw [← Nat.pow_add]; congr 1; omega
+      have hpow_s : 2 ^ s = 2 ^ 32 * 2 ^ k := by rw [hs_eq, Nat.pow_add]
+      have hpr : 0 < 2 ^ (32 - k) := Nat.pow_pos (by decide)
+      have hdlo : 2 ^ (32 - k) * (lo / 2 ^ (32 - k)) + lo % 2 ^ (32 - k) = lo := Nat.div_add_mod lo (2 ^ (32 - k))
+      have hswap_big : lo * 2 ^ 32 + hi = (lo / 2 ^ (32 - k)) * 2 ^ (64 - k) + ((lo % 2 ^ (32 - k)) * 2 ^ 32 + hi) := by
+        calc lo * 2 ^ 32 + hi
+            = (2 ^ (32 - k) * (lo / 2 ^ (32 - k)) + lo % 2 ^ (32 - k)) * 2 ^ 32 + hi := by rw [hdlo]
+          _ = (lo / 2 ^ (32 - k)) * (2 ^ (32 - k) * 2 ^ 32) + ((lo % 2 ^ (32 - k)) * 2 ^ 32 + hi) := by
+                rw [Nat.add_mul, Nat.mul_comm (2 ^ (32 - k)), Nat.mul_assoc, Nat.add_assoc]
+          _ = (lo / 2 ^ (32 - k)) * 2 ^ (64 - k) + ((lo % 2 ^ (32 - k)) * 2 ^ 32 + hi) := by rw [← hpow_64k]
+      have hrem_lt : (lo % 2 ^ (32 - k)) * 2 ^ 32 + hi < 2 ^ (64 - k) := by
+        have hm : lo % 2 ^ (32 - k) + 1 ≤ 2 ^ (32 - k) := Nat.mod_lt lo hpr
+        have hle : (lo % 2 ^ (32 - k) + 1) * 2 ^ 32 ≤ 2 ^ (32 - k) * 2 ^ 32 := Nat.mul_le_mul_right _ hm
+        rw [Nat.succ_mul, ← hpow_64k] at hle; omega
+      have hdiv_lhs : (lo * 2 ^ 32 + hi) / 2 ^ (64 - k) = lo / 2 ^ (32 - k) := by
+        rw [hswap_big, Nat.mul_comm _ (2 ^ (64 - k)), Nat.mul_add_div (Nat.pow_pos (by decide)),
+            Nat.div_eq_of_lt hrem_lt, Nat.add_zero]
+      have hmod_lhs : (lo * 2 ^ 32 + hi) % 2 ^ (64 - k) = (lo % 2 ^ (32 - k)) * 2 ^ 32 + hi := by
+        rw [hswap_big, Nat.mul_comm _ (2 ^ (64 - k)), Nat.mul_add_mod, Nat.mod_eq_of_lt hrem_lt]
+      have hx_split : x = (hi * 2 ^ k + lo / 2 ^ (32 - k)) * 2 ^ (32 - k) + lo % 2 ^ (32 - k) := by
+        rw [← hx_eq, Nat.add_mul, Nat.mul_assoc, Nat.mul_comm (2 ^ k) (2 ^ (32 - k)), ← hpow_32]
+        have hlo_eq : lo / 2 ^ (32 - k) * 2 ^ (32 - k) + lo % 2 ^ (32 - k) = lo := by
+          rw [Nat.mul_comm]; exact hdlo
+        rw [Nat.add_assoc, hlo_eq]
+      have hdiv_rhs : x / 2 ^ (64 - s) = hi * 2 ^ k + lo / 2 ^ (32 - k) := by
+        rw [h64s, hx_split, Nat.mul_comm _ (2 ^ (32 - k)), Nat.mul_add_div hpr,
+            Nat.div_eq_of_lt (Nat.mod_lt lo hpr), Nat.add_zero]
+      have hmod_rhs : x % 2 ^ (64 - s) = lo % 2 ^ (32 - k) := by
+        rw [h64s, hx_split, Nat.mul_comm _ (2 ^ (32 - k)), Nat.mul_add_mod,
+            Nat.mod_eq_of_lt (Nat.mod_lt lo hpr)]
+      rw [hdiv_lhs, hmod_lhs, hdiv_rhs, hmod_rhs, hpow_s, Nat.add_mul, Nat.mul_assoc]
+      ac_rfl
+
+private theorem funnelR32_pair (a b k : Nat) (ha : a < 2 ^ 32) (hb : b < 2 ^ 32) (hk : k < 32) :
+    funnelR32 b a k * 2 ^ 32 + funnelR32 a b k =
+      if k = 0 then b * 2 ^ 32 + a
+      else (b * 2 ^ 32 + a) / 2 ^ k + ((b * 2 ^ 32 + a) % 2 ^ k) * 2 ^ (64 - k) := by
+  have hkmod : k % 32 = k := Nat.mod_eq_of_lt hk
+  unfold funnelR32
+  rw [hkmod]
+  by_cases hk0 : k = 0
+  · subst hk0
+    have h1 : (b * 2 ^ 32 + a) % 2 ^ 32 = a := by
+      rw [Nat.mul_comm b (2 ^ 32), Nat.mul_add_mod, Nat.mod_eq_of_lt ha]
+    have h2 : (a * 2 ^ 32 + b) % 2 ^ 32 = b := by
+      rw [Nat.mul_comm a (2 ^ 32), Nat.mul_add_mod, Nat.mod_eq_of_lt hb]
+    simp [h1, h2]
+  · simp only [hk0, ite_false]
+    have hpow32 : 2 ^ 32 = 2 ^ k * 2 ^ (32 - k) := by rw [← Nat.pow_add]; congr 1; omega
+    have hpow64 : 2 ^ (64 - k) = 2 ^ (32 - k) * 2 ^ 32 := by rw [← Nat.pow_add]; congr 1; omega
+    have hpk : 0 < 2 ^ k := Nat.pow_pos (by decide)
+    have hpr : 0 < 2 ^ (32 - k) := Nat.pow_pos (by decide)
+    have hdiv_pair : ∀ u v : Nat, u < 2 ^ 32 → v < 2 ^ 32 →
+        ((u * 2 ^ 32 + v) / 2 ^ k) % 2 ^ 32 = (u % 2 ^ k) * 2 ^ (32 - k) + v / 2 ^ k := by
+      intro u v hu hv
+      have hdv : 2 ^ k * (v / 2 ^ k) + v % 2 ^ k = v := Nat.div_add_mod v (2 ^ k)
+      have hsplit : u * 2 ^ 32 + v = (u * 2 ^ (32 - k) + v / 2 ^ k) * 2 ^ k + v % 2 ^ k := by
+        rw [hpow32, Nat.add_mul]
+        have h1 : u * (2 ^ k * 2 ^ (32 - k)) = u * 2 ^ (32 - k) * 2 ^ k := by
+          rw [Nat.mul_assoc, Nat.mul_comm (2 ^ k), ← Nat.mul_assoc]
+        have h2 : v / 2 ^ k * 2 ^ k = 2 ^ k * (v / 2 ^ k) := Nat.mul_comm ..
+        omega
+      have hdiv_eq : (u * 2 ^ 32 + v) / 2 ^ k = u * 2 ^ (32 - k) + v / 2 ^ k := by
+        rw [hsplit, Nat.mul_comm _ (2 ^ k), Nat.mul_add_div hpk, Nat.div_eq_of_lt (Nat.mod_lt v hpk), Nat.add_zero]
+      have hdu : 2 ^ k * (u / 2 ^ k) + u % 2 ^ k = u := Nat.div_add_mod u (2 ^ k)
+      have hu_mul : u * 2 ^ (32 - k) = (u / 2 ^ k) * 2 ^ 32 + (u % 2 ^ k) * 2 ^ (32 - k) := by
+        calc u * 2 ^ (32 - k)
+            = (2 ^ k * (u / 2 ^ k) + u % 2 ^ k) * 2 ^ (32 - k) := by rw [hdu]
+          _ = 2 ^ k * (u / 2 ^ k) * 2 ^ (32 - k) + (u % 2 ^ k) * 2 ^ (32 - k) := Nat.add_mul ..
+          _ = (u / 2 ^ k) * (2 ^ k * 2 ^ (32 - k)) + (u % 2 ^ k) * 2 ^ (32 - k) := by
+                rw [Nat.mul_comm (2 ^ k), Nat.mul_assoc]
+          _ = (u / 2 ^ k) * 2 ^ 32 + (u % 2 ^ k) * 2 ^ (32 - k) := by rw [← hpow32]
+      have hlt_v : v / 2 ^ k < 2 ^ (32 - k) := by
+        rw [Nat.div_lt_iff_lt_mul hpk, Nat.mul_comm, ← hpow32]; exact hv
+      have hlt_sum : (u % 2 ^ k) * 2 ^ (32 - k) + v / 2 ^ k < 2 ^ 32 := by
+        have hm : u % 2 ^ k + 1 ≤ 2 ^ k := Nat.mod_lt u hpk
+        have hle : (u % 2 ^ k + 1) * 2 ^ (32 - k) ≤ 2 ^ k * 2 ^ (32 - k) := Nat.mul_le_mul_right _ hm
+        rw [Nat.succ_mul, ← hpow32] at hle; omega
+      rw [hdiv_eq, hu_mul, Nat.add_assoc, Nat.mul_comm (u / 2 ^ k) (2 ^ 32),
+          Nat.mul_add_mod, Nat.mod_eq_of_lt hlt_sum]
+    rw [hdiv_pair a b ha hb, hdiv_pair b a hb ha]
+    have hda : 2 ^ k * (a / 2 ^ k) + a % 2 ^ k = a := Nat.div_add_mod a (2 ^ k)
+    have hdb : 2 ^ k * (b / 2 ^ k) + b % 2 ^ k = b := Nat.div_add_mod b (2 ^ k)
+    have hbig : b * 2 ^ 32 + a = (b * 2 ^ (32 - k) + a / 2 ^ k) * 2 ^ k + a % 2 ^ k := by
+      rw [hpow32, Nat.add_mul]
+      have h1 : b * (2 ^ k * 2 ^ (32 - k)) = b * 2 ^ (32 - k) * 2 ^ k := by
+        rw [Nat.mul_assoc, Nat.mul_comm (2 ^ k), ← Nat.mul_assoc]
+      have h2 : a / 2 ^ k * 2 ^ k = 2 ^ k * (a / 2 ^ k) := Nat.mul_comm ..
+      omega
+    have hdiv64 : (b * 2 ^ 32 + a) / 2 ^ k = b * 2 ^ (32 - k) + a / 2 ^ k := by
+      rw [hbig, Nat.mul_comm _ (2 ^ k), Nat.mul_add_div hpk, Nat.div_eq_of_lt (Nat.mod_lt a hpk), Nat.add_zero]
+    have hmod64 : (b * 2 ^ 32 + a) % 2 ^ k = a % 2 ^ k := by
+      rw [hbig, Nat.mul_comm _ (2 ^ k), Nat.mul_add_mod, Nat.mod_eq_of_lt (Nat.mod_lt a hpk)]
+    have hb_mul : b * 2 ^ (32 - k) = (b / 2 ^ k) * 2 ^ 32 + (b % 2 ^ k) * 2 ^ (32 - k) := by
+      calc b * 2 ^ (32 - k)
+          = (2 ^ k * (b / 2 ^ k) + b % 2 ^ k) * 2 ^ (32 - k) := by rw [hdb]
+        _ = 2 ^ k * (b / 2 ^ k) * 2 ^ (32 - k) + (b % 2 ^ k) * 2 ^ (32 - k) := Nat.add_mul ..
+        _ = (b / 2 ^ k) * (2 ^ k * 2 ^ (32 - k)) + (b % 2 ^ k) * 2 ^ (32 - k) := by
+              rw [Nat.mul_comm (2 ^ k), Nat.mul_assoc]
+        _ = (b / 2 ^ k) * 2 ^ 32 + (b % 2 ^ k) * 2 ^ (32 - k) := by rw [← hpow32]
+    rw [hdiv64, hmod64, hb_mul, hpow64, Nat.add_mul, Nat.mul_assoc]
+    ac_rfl
+
+/-- exactness of 2-instruction CUDA PTX `__funnelshift_r` 64-bit rotate-right (with branchless `(lo, hi)` swap
+    for `s ≥ 32`) against portable 64-bit rotate-right for every `x < 2^64` and `s < 64`. -/
+theorem rotr64_funnel_exact (x s : Nat) (hx : x < 2 ^ 64) (hs : s < 64) :
+    let lo := x % 2 ^ 32
+    let hi := x / 2 ^ 32
+    let a := if s < 32 then lo else hi
+    let b := if s < 32 then hi else lo
+    funnelR32 b a s * 2 ^ 32 + funnelR32 a b s =
+      if s = 0 then x else x / 2 ^ s + (x % 2 ^ s) * 2 ^ (64 - s) := by
+  intro lo hi a b
+  have hlo : lo < 2 ^ 32 := Nat.mod_lt x (by decide)
+  have hhi : hi < 2 ^ 32 := by
+    have : 2 ^ 64 = 2 ^ 32 * 2 ^ 32 := by decide
+    rw [Nat.div_lt_iff_lt_mul (by decide : 0 < 2 ^ 32), ← this]; exact hx
+  have hx_eq : hi * 2 ^ 32 + lo = x := by
+    have := Nat.div_add_mod x (2 ^ 32); rw [Nat.mul_comm] at this; exact this
+  by_cases hs32 : s < 32
+  · have ha : a = lo := by simp [a, hs32]
+    have hb : b = hi := by simp [b, hs32]
+    rw [ha, hb, funnelR32_pair lo hi s hlo hhi hs32, hx_eq]
+  · have hs_ne : s ≠ 0 := by omega
+    have ha : a = hi := by simp [a, hs32]
+    have hb : b = lo := by simp [b, hs32]
+    have hk : s - 32 < 32 := by omega
+    have hsmod : s % 32 = s - 32 := by omega
+    have hfr1 : funnelR32 lo hi s = funnelR32 lo hi (s - 32) := by
+      unfold funnelR32; rw [hsmod, Nat.mod_eq_of_lt hk]
+    have hfr2 : funnelR32 hi lo s = funnelR32 hi lo (s - 32) := by
+      unfold funnelR32; rw [hsmod, Nat.mod_eq_of_lt hk]
+    rw [ha, hb, hfr1, hfr2, funnelR32_pair hi lo (s - 32) hhi hlo hk]
+    simp only [hs_ne, ite_false]
+    by_cases hs32eq : s = 32
+    · subst hs32eq
+      simp only [Nat.sub_self, ite_true]
+      have : 64 - 32 = 32 := rfl
+      rw [this, Nat.add_comm]
+    · have hk0 : s - 32 ≠ 0 := by omega
+      simp only [hk0, ite_false]
+      generalize hk_eq : s - 32 = k at hk hk0 ⊢
+      have h64s : 64 - s = 32 - k := by omega
+      have hs_eq : s = 32 + k := by omega
+      have hpow_32 : 2 ^ 32 = 2 ^ k * 2 ^ (32 - k) := by rw [← Nat.pow_add]; congr 1; omega
+      have hpow_s : 2 ^ s = 2 ^ k * 2 ^ 32 := by rw [hs_eq, Nat.add_comm, Nat.pow_add]
+      have hpow_64k : 2 ^ (64 - k) = 2 ^ (32 - k) * 2 ^ 32 := by rw [← Nat.pow_add]; congr 1; omega
+      have hpk : 0 < 2 ^ k := Nat.pow_pos (by decide)
+      have hdhi : 2 ^ k * (hi / 2 ^ k) + hi % 2 ^ k = hi := Nat.div_add_mod hi (2 ^ k)
+      have hswap_big : lo * 2 ^ 32 + hi = (lo * 2 ^ (32 - k) + hi / 2 ^ k) * 2 ^ k + hi % 2 ^ k := by
+        rw [hpow_32, Nat.add_mul]
+        have h1 : lo * (2 ^ k * 2 ^ (32 - k)) = lo * 2 ^ (32 - k) * 2 ^ k := by
+          rw [Nat.mul_assoc, Nat.mul_comm (2 ^ k), ← Nat.mul_assoc]
+        have h2 : hi / 2 ^ k * 2 ^ k = 2 ^ k * (hi / 2 ^ k) := Nat.mul_comm ..
+        omega
+      have hdiv_lhs : (lo * 2 ^ 32 + hi) / 2 ^ k = lo * 2 ^ (32 - k) + hi / 2 ^ k := by
+        rw [hswap_big, Nat.mul_comm _ (2 ^ k), Nat.mul_add_div hpk, Nat.div_eq_of_lt (Nat.mod_lt hi hpk), Nat.add_zero]
+      have hmod_lhs : (lo * 2 ^ 32 + hi) % 2 ^ k = hi % 2 ^ k := by
+        rw [hswap_big, Nat.mul_comm _ (2 ^ k), Nat.mul_add_mod, Nat.mod_eq_of_lt (Nat.mod_lt hi hpk)]
+      have hx_split : x = (hi / 2 ^ k) * 2 ^ s + ((hi % 2 ^ k) * 2 ^ 32 + lo) := by
+        calc x = hi * 2 ^ 32 + lo := hx_eq.symm
+          _ = (2 ^ k * (hi / 2 ^ k) + hi % 2 ^ k) * 2 ^ 32 + lo := by rw [hdhi]
+          _ = (hi / 2 ^ k) * (2 ^ k * 2 ^ 32) + ((hi % 2 ^ k) * 2 ^ 32 + lo) := by
+                rw [Nat.add_mul, Nat.mul_comm (2 ^ k), Nat.mul_assoc, Nat.add_assoc]
+          _ = (hi / 2 ^ k) * 2 ^ s + ((hi % 2 ^ k) * 2 ^ 32 + lo) := by rw [← hpow_s]
+      have hrem_lt : (hi % 2 ^ k) * 2 ^ 32 + lo < 2 ^ s := by
+        have hm : hi % 2 ^ k + 1 ≤ 2 ^ k := Nat.mod_lt hi hpk
+        have hle : (hi % 2 ^ k + 1) * 2 ^ 32 ≤ 2 ^ k * 2 ^ 32 := Nat.mul_le_mul_right _ hm
+        rw [Nat.succ_mul, ← hpow_s] at hle; omega
+      have hdiv_rhs : x / 2 ^ s = hi / 2 ^ k := by
+        rw [hx_split, Nat.mul_comm _ (2 ^ s), Nat.mul_add_div (Nat.pow_pos (by decide)),
+            Nat.div_eq_of_lt hrem_lt, Nat.add_zero]
+      have hmod_rhs : x % 2 ^ s = (hi % 2 ^ k) * 2 ^ 32 + lo := by
+        rw [hx_split, Nat.mul_comm _ (2 ^ s), Nat.mul_add_mod, Nat.mod_eq_of_lt hrem_lt]
+      rw [hdiv_lhs, hmod_lhs, hdiv_rhs, hmod_rhs, h64s, hpow_64k, Nat.add_mul]
+      have hcomm : (hi % 2 ^ k) * 2 ^ 32 * 2 ^ (32 - k) = (hi % 2 ^ k) * (2 ^ (32 - k) * 2 ^ 32) := by
+        rw [Nat.mul_assoc, Nat.mul_comm (2 ^ 32) (2 ^ (32 - k))]
+      rw [hcomm]
+      ac_rfl
+
 /-- barrett constant multiplier `floor(2^64 / m)` for non-power-of-two `m` in `[3, 2^31 - 1]`. -/
 def barrettMu (m : Int) : Option Nat :=
   if 3 ≤ m && m < 2 ^ 31 then
@@ -649,7 +987,45 @@ def optSeen (f : String) : List Ex → Ex
       | "*", .num 1, y => y
       | "*", _, .num 0 => .num 0
       | "*", .num 0, _ => .num 0
+      | "^", .num x, .num y =>
+          if 0 ≤ x && 0 ≤ y && x < 2 ^ 63 && y < 2 ^ 63 then .num (Int.ofNat (x.toNat ^^^ y.toNat))
+          else if y == 0 then .num x else if x == 0 then .num y else if x == y then .num 0 else .seen "^" [.num x, .num y]
+      | "^", x, .num 0 => x
+      | "^", .num 0, y => y
+      | "^", x, y => if x.eqSyn y then .num 0 else .seen "^" [x, y]
+      | "&", .num x, .num y =>
+          if 0 ≤ x && 0 ≤ y && x < 2 ^ 63 && y < 2 ^ 63 then .num (Int.ofNat (x.toNat &&& y.toNat))
+          else if y == 0 || x == 0 then .num 0 else if x == y then .num x else .seen "&" [.num x, .num y]
+      | "&", _, .num 0 => .num 0
+      | "&", .num 0, _ => .num 0
+      | "&", x, y => if x.eqSyn y then x else .seen "&" [x, y]
+      | "|", .num x, .num y =>
+          if 0 ≤ x && 0 ≤ y && x < 2 ^ 63 && y < 2 ^ 63 then .num (Int.ofNat (x.toNat ||| y.toNat))
+          else if y == 0 then .num x else if x == 0 then .num y else if x == y then .num x else .seen "|" [.num x, .num y]
+      | "|", x, .num 0 => x
+      | "|", .num 0, y => y
+      | "|", x, y => if x.eqSyn y then x else .seen "|" [x, y]
+      | "<<", .num x, .num y =>
+          if 0 ≤ x && 0 ≤ y && y ≤ 62 && x * (2 ^ y.toNat : Int) < 2 ^ 63 then .num (x * (2 ^ y.toNat : Int))
+          else if y == 0 then .num x else .seen "<<" [.num x, .num y]
+      | "<<", x, .num 0 => x
+      | ">>", .num x, .num y =>
+          if 0 ≤ x && 0 ≤ y && y ≤ 62 then .num (x / (2 ^ y.toNat : Int))
+          else if y == 0 then .num x else .seen ">>" [.num x, .num y]
+      | ">>", x, .num 0 => x
+      | "<",  .num x, .num y => .num (if x < y then 1 else 0)
+      | "<=", .num x, .num y => .num (if x ≤ y then 1 else 0)
+      | ">",  .num x, .num y => .num (if x > y then 1 else 0)
+      | ">=", .num x, .num y => .num (if x ≥ y then 1 else 0)
+      | "==", .num x, .num y => .num (if x == y then 1 else 0)
+      | "!=", .num x, .num y => .num (if x != y then 1 else 0)
       | f, a, b => .seen f [a, b]
+  | [c, a, b] =>
+      if f == "?" then
+        match c with
+        | .num k => if k != 0 then a else b
+        | _ => if a.eqSyn b then a else .seen "?" [c, a, b]
+      else .seen f [c, a, b]
   | l => .seen f l
 
 mutual
@@ -663,7 +1039,7 @@ def opts : List Ex → List Ex
   | e :: l => e.opt :: opts l
 end
 
-theorem optSeen_val (r : Names) (t : Tables) (ht : StdTables t) (w : World) (f : String) (l : List Ex) :
+theorem optSeen_val (r : Names) (t : Tables) (ht : BitTables t) (w : World) (f : String) (l : List Ex) :
     (optSeen f l).val r t w = t f (vals r t w l) := by
   cases l with
   | nil => rfl
@@ -675,7 +1051,7 @@ theorem optSeen_val (r : Names) (t : Tables) (ht : StdTables t) (w : World) (f :
       · subst hf
         simp only [beq_self_eq_true, ite_true]
         cases a with
-        | num n => simp [Ex.val, vals, ht.2.2.2]
+        | num n => simp [Ex.val, vals, ht.std.2.2.2]
         | var _ | «at» _ _ => rfl
         | seen g args =>
           by_cases hg : g = "-"
@@ -684,7 +1060,7 @@ theorem optSeen_val (r : Names) (t : Tables) (ht : StdTables t) (w : World) (f :
             | nil => rfl
             | cons x rest =>
               cases rest with
-              | nil => simp [Ex.val, vals, ht.2.2.2]
+              | nil => simp [Ex.val, vals, ht.std.2.2.2]
               | cons _ _ => rfl
           · simp [hg, Ex.val, vals]
       · simp [hf, Ex.val, vals]
@@ -693,29 +1069,128 @@ theorem optSeen_val (r : Names) (t : Tables) (ht : StdTables t) (w : World) (f :
       | nil =>
         simp only [optSeen]
         split <;> simp only [Ex.val, vals]
-        · rw [ht.1]
-        · rw [ht.1]; omega
-        · rw [ht.1]; omega
-        · rw [ht.2.1]
-        · rw [ht.2.1]; omega
+        · rw [ht.std.1]
+        · rw [ht.std.1]; omega
+        · rw [ht.std.1]; omega
+        · rw [ht.std.2.1]
+        · rw [ht.std.2.1]; omega
         · split
-          · next heq => rw [exEqSyn_eq _ _ heq, ht.2.1]; simp [Ex.val]
+          · next heq => rw [exEqSyn_eq _ _ heq, ht.std.2.1]; simp [Ex.val]
           · rfl
-        · rw [ht.2.2.1]
-        · rw [ht.2.2.1]; simp
-        · rw [ht.2.2.1]; simp
-        · rw [ht.2.2.1]; simp
-        · rw [ht.2.2.1]; simp
-      | cons _ _ => rfl
+        · rw [ht.std.2.2.1]
+        · rw [ht.std.2.2.1]; simp
+        · rw [ht.std.2.2.1]; simp
+        · rw [ht.std.2.2.1]; simp
+        · rw [ht.std.2.2.1]; simp
+        · next x y =>
+          split
+          · next h =>
+            simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+            rw [ht.xorFold x y h.1.1.1 h.1.1.2 h.1.2 h.2]; rfl
+          · split
+            · next hy => simp only [beq_iff_eq] at hy; subst hy; rw [ht.xorR0]; rfl
+            · split
+              · next hx => simp only [beq_iff_eq] at hx; subst hx; rw [ht.xorL0]; rfl
+              · split
+                · next hxy => simp only [beq_iff_eq] at hxy; subst hxy; rw [ht.xorSelf]; rfl
+                · rfl
+        · rw [ht.xorR0]
+        · rw [ht.xorL0]
+        · split
+          · next heq => rw [exEqSyn_eq _ _ heq, ht.xorSelf]; rfl
+          · rfl
+        · next x y =>
+          split
+          · next h =>
+            simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+            rw [ht.andFold x y h.1.1.1 h.1.1.2 h.1.2 h.2]; rfl
+          · split
+            · next h0 =>
+              simp only [Bool.or_eq_true, beq_iff_eq] at h0
+              rcases h0 with rfl | rfl
+              · rw [ht.andR0]; rfl
+              · rw [ht.andL0]; rfl
+            · split
+              · next hxy => simp only [beq_iff_eq] at hxy; subst hxy; rw [ht.andSelf]; rfl
+              · rfl
+        · rw [ht.andR0]
+        · rw [ht.andL0]
+        · split
+          · next heq => rw [exEqSyn_eq _ _ heq, ht.andSelf]
+          · rfl
+        · next x y =>
+          split
+          · next h =>
+            simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+            rw [ht.orFold x y h.1.1.1 h.1.1.2 h.1.2 h.2]; rfl
+          · split
+            · next hy => simp only [beq_iff_eq] at hy; subst hy; rw [ht.orR0]; rfl
+            · split
+              · next hx => simp only [beq_iff_eq] at hx; subst hx; rw [ht.orL0]; rfl
+              · split
+                · next hxy => simp only [beq_iff_eq] at hxy; subst hxy; rw [ht.orSelf]; rfl
+                · rfl
+        · rw [ht.orR0]
+        · rw [ht.orL0]
+        · split
+          · next heq => rw [exEqSyn_eq _ _ heq, ht.orSelf]
+          · rfl
+        · next x y =>
+          split
+          · next h =>
+            simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+            rw [ht.shlFold x y h.1.1.1 h.1.1.2 h.1.2 h.2]; rfl
+          · split
+            · next hy => simp only [beq_iff_eq] at hy; subst hy; rw [ht.shl0]; rfl
+            · rfl
+        · rw [ht.shl0]
+        · next x y =>
+          split
+          · next h =>
+            simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+            rw [ht.shrFold x y h.1.1 h.1.2 h.2]; rfl
+          · split
+            · next hy => simp only [beq_iff_eq] at hy; subst hy; rw [ht.shr0]; rfl
+            · rfl
+        · rw [ht.shr0]
+        · rw [ht.ltFold]
+        · rw [ht.leFold]
+        · rw [ht.gtFold]
+        · rw [ht.geFold]
+        · rw [ht.eqFold]
+        · rw [ht.neFold]
+      | cons c rest3 =>
+        cases rest3 with
+        | nil =>
+          unfold optSeen
+          by_cases hf : f = "?"
+          · subst hf
+            simp only [beq_self_eq_true, ite_true]
+            cases a with
+            | num k =>
+              dsimp only
+              by_cases hk : k = 0
+              · subst hk; simp [Ex.val, vals, ht.tern]
+              · have hne : (k != 0) = true := by simp [hk]
+                simp [hne, hk, Ex.val, vals, ht.tern]
+            | var _ | «at» _ _ | seen _ _ =>
+              dsimp only
+              by_cases heq : b.eqSyn c = true
+              · simp only [heq, ite_true]
+                rw [exEqSyn_eq b c heq, vals, vals, vals, vals, ht.tern]
+                simp
+              · simp [heq, Ex.val, vals]
+          · simp [hf, Ex.val, vals]
+        | cons _ _ => rfl
 
 mutual
-theorem opt_val (r : Names) (t : Tables) (ht : StdTables t) (w : World) : (e : Ex) →
+theorem opt_val (r : Names) (t : Tables) (ht : BitTables t) (w : World) : (e : Ex) →
     e.opt.val r t w = e.val r t w
   | .num _ => rfl
   | .var _ => rfl
   | .at a i => by simp only [Ex.opt, Ex.val, opts_val r t ht w i]
   | .seen f i => by simp only [Ex.opt, Ex.val, optSeen_val r t ht w f (opts i), opts_val r t ht w i]
-theorem opts_val (r : Names) (t : Tables) (ht : StdTables t) (w : World) : (l : List Ex) →
+theorem opts_val (r : Names) (t : Tables) (ht : BitTables t) (w : World) : (l : List Ex) →
     vals r t w (opts l) = vals r t w l
   | [] => rfl
   | e :: l => by simp only [opts, vals, opt_val r t ht w e, opts_val r t ht w l]
@@ -764,8 +1239,93 @@ theorem optSeen_reads (f : String) (l : List Ex) (x : String) :
         · exact List.mem_append_right _ h
         · simp [Ex.reads] at h
         · simp [Ex.reads] at h
+        · split at h
+          · simp [Ex.reads] at h
+          · split at h
+            · simp [Ex.reads] at h
+            · split at h
+              · simp [Ex.reads] at h
+              · split at h
+                · simp [Ex.reads] at h
+                · simp only [Ex.reads, readss, List.append_nil] at h; exact h
+        · exact List.mem_append_left _ h
+        · exact List.mem_append_right _ h
+        · split at h
+          · simp [Ex.reads] at h
+          · simp only [Ex.reads, readss, List.append_nil] at h; exact h
+        · split at h
+          · simp [Ex.reads] at h
+          · split at h
+            · simp [Ex.reads] at h
+            · split at h
+              · simp [Ex.reads] at h
+              · simp only [Ex.reads, readss, List.append_nil] at h; exact h
+        · simp [Ex.reads] at h
+        · simp [Ex.reads] at h
+        · split at h
+          · exact List.mem_append_left _ h
+          · simp only [Ex.reads, readss, List.append_nil] at h; exact h
+        · split at h
+          · simp [Ex.reads] at h
+          · split at h
+            · simp [Ex.reads] at h
+            · split at h
+              · simp [Ex.reads] at h
+              · split at h
+                · simp [Ex.reads] at h
+                · simp only [Ex.reads, readss, List.append_nil] at h; exact h
+        · exact List.mem_append_left _ h
+        · exact List.mem_append_right _ h
+        · split at h
+          · exact List.mem_append_left _ h
+          · simp only [Ex.reads, readss, List.append_nil] at h; exact h
+        · split at h
+          · simp [Ex.reads] at h
+          · split at h
+            · simp [Ex.reads] at h
+            · simp only [Ex.reads, readss, List.append_nil] at h; exact h
+        · exact List.mem_append_left _ h
+        · split at h
+          · simp [Ex.reads] at h
+          · split at h
+            · simp [Ex.reads] at h
+            · simp only [Ex.reads, readss, List.append_nil] at h; exact h
+        · exact List.mem_append_left _ h
+        · simp [Ex.reads] at h
+        · simp [Ex.reads] at h
+        · simp [Ex.reads] at h
+        · simp [Ex.reads] at h
+        · simp [Ex.reads] at h
+        · simp [Ex.reads] at h
         · simp only [Ex.reads, readss, List.append_nil] at h; exact h
-      | cons _ _ => intro h; exact h
+      | cons c rest3 =>
+        cases rest3 with
+        | nil =>
+          unfold optSeen
+          by_cases hf : f = "?"
+          · subst hf
+            simp only [beq_self_eq_true, ite_true]
+            cases a with
+            | num k =>
+              dsimp only
+              intro h
+              simp only [readss, Ex.reads, List.nil_append, List.append_nil]
+              by_cases hk : (k != 0) = true
+              · simp [hk] at h
+                exact List.mem_append_left _ h
+              · simp [hk] at h
+                exact List.mem_append_right _ h
+            | var _ | «at» _ _ | seen _ _ =>
+              dsimp only
+              intro h
+              by_cases heq : b.eqSyn c = true
+              · simp [heq] at h
+                simp only [readss, List.append_nil]
+                exact List.mem_append_right _ (List.mem_append_left _ h)
+              · simp [heq, Ex.reads, readss] at h ⊢
+                exact h
+          · intro h; simp [hf, Ex.reads] at h; exact h
+        | cons _ _ => intro h; exact h
 
 mutual
 theorem opt_reads : (e : Ex) → ∀ x ∈ e.opt.reads, x ∈ e.reads
@@ -888,7 +1448,14 @@ theorem cancelList_equiv (D : Decl) (L : Looks) (r : Names) (t : Tables) (l : Li
     runs D L r t (cancelList l) w = runs D L r t l w :=
   cancelAcc_equiv D L r t l [] w (fun _ h => nomatch h) hok hfits hsnd
 
-/-- groupoid cancellation pass over `St`: removes `skip`, dead `when 0` / `each 0`, and adjacent `s; s.back` pairs. -/
+/-- build a clean sequence from a list without trailing `.skip` on singletons. -/
+def stOfList : List St → St
+  | [] => .skip
+  | [s] => s
+  | s :: l => .seq s (stOfList l)
+
+/-- groupoid cancellation pass over `St`: removes `skip`, dead `when 0` / live `when k (k != 0)` / `each 0`,
+    and adjacent `s; s.back` pairs. -/
 def St.cancel : St → St
   | .skip => .skip
   | .act o a i e => .act o a i e
@@ -896,8 +1463,8 @@ def St.cancel : St → St
   | .trade a i m b j n => .trade a i m b j n
   | .seq s t =>
       let l := cancelList (s.cancel.flat ++ t.cancel.flat)
-      St.all l
-  | .when (.num 0) _ => .skip
+      stOfList l
+  | .when (.num k) s => if k == 0 then .skip else s.cancel
   | .when c s =>
       match s.cancel with
       | .skip => .skip
@@ -917,6 +1484,14 @@ def St.cancel : St → St
       match s.cancel with
       | .skip => .skip
       | s' => .lend a n s'
+
+theorem when_const_cancel_run (D : Decl) (L : Looks) (r : Names) (t : Tables) (k : Int) (s : St) (w : World) :
+    (St.when (.num k) s).run D L r t w = if k == 0 then w else s.run D L r t w := by
+  simp only [St.run, Ex.val]
+  by_cases hk : k = 0
+  · subst hk; simp
+  · have hbe : (k == 0) = false := by simp [hk]
+    simp [hk, hbe]
 
 /-! ### 3-adic ultrametric loop fusion (`St.fuseLoops`) -/
 
@@ -1045,19 +1620,33 @@ def St.fuseBorrows : St → St
   | .lend a n s => .lend a n s.fuseBorrows
   | s => s
 
-/-- lift a time-invariant pure additive loop `each t < T { a[i] += e }` (where `t` is absent from `i, e` and
-    `a` is whole/power-of-two) into O(1) `a[i] += e * T` for non-negative `T`. -/
+/-- lift time-invariant pure additive loops (`each t < N { a[i] += e }`) and O(1) XOR loops
+    (`each t < N { a[i] ^= e }`) for both literal and symbolic `N`. -/
 def St.liftRotor (D : Decl) : St → St
-  | .each u x (.num k) (.act o a i e) =>
-      if k ≥ 0 && (o == .add || o == .sub) && !(namess i ++ e.names).contains x &&
-         !(readss i ++ e.reads).contains a &&
-         (D.reg a).ring.m == (2 ^ (D.reg a).ring.m.toNat.log2 : Nat) then
-        .act o a i (.seen "*" [e, .num k])
-      else .each u x (.num k) (.act o a i e)
+  | .each u x n s =>
+      match s.flat with
+      | [.act o a i e] =>
+          let invOk := !(namess i ++ e.names).contains x &&
+                       !(readss i ++ e.reads).contains a &&
+                       !n.reads.contains a &&
+                       (D.reg a).ring.m == (2 ^ (D.reg a).ring.m.toNat.log2 : Nat)
+          if !invOk then .each u x n (s.liftRotor D)
+          else match n, o with
+          | .num k, .add | .num k, .sub =>
+              if k ≤ 0 then .skip
+              else .act o a i (.seen "*" [e, .num k])
+          | .num k, .flip =>
+              if k ≤ 0 || k % 2 == 0 then .skip
+              else .act .flip a i e
+          | _, .add | _, .sub =>
+              .when (.seen ">" [n, .num 0]) (.act o a i (.seen "*" [e, n]))
+          | _, .flip =>
+              .when (.seen "&&" [.seen ">" [n, .num 0], .seen "&" [n, .num 1]]) (.act .flip a i e)
+          | _, _ => .each u x n (s.liftRotor D)
+      | _ => .each u x n (s.liftRotor D)
   | .seq s t => .seq (s.liftRotor D) (t.liftRotor D)
   | .when c s => .when c (s.liftRotor D)
   | .let x e s => .let x e (s.liftRotor D)
-  | .each u x n s => .each u x n (s.liftRotor D)
   | .once o a i c s => .once o a i c (s.liftRotor D)
   | .given f l R ts s => .given f l R ts (s.liftRotor D)
   | .lend a n s => .lend a n (s.liftRotor D)
@@ -1079,6 +1668,25 @@ theorem add_rounds_mul (t : Ring) (v e : Int) (hv : t.fit v = v) :
       have hcast : ((n + 1 : Nat) : Int) = (n : Int) + 1 := by omega
       rw [hcast, Int.mul_add, Int.mul_one]
     omega
+
+/-- O(1) XOR-loop collapse theorem: `n` repeated XOR steps `a ^= e` equal a single XOR iff `n` is odd. -/
+theorem xor_rounds_parity (t : Ring) (v e : Int) (hm : Act.flip.may t = true) (hv : t.fit v = v) :
+    ∀ n : Nat,
+      rounds (fun _ w => w.put "a" [] (Act.flip.on t (w "a" []) e)) true n (fun _ _ => v) "a" [] =
+        if n % 2 = 1 then Act.flip.on t v e else v := by
+  intro n
+  induction n with
+  | zero => simp [rounds]
+  | succ n ih =>
+    simp only [rounds, put_same]
+    rw [ih]
+    by_cases hp : n % 2 = 1
+    · have hp' : (n + 1) % 2 ≠ 1 := by omega
+      simp only [hp, ite_true, hp', ite_false]
+      have hret := act_returns t .flip v e hm hv
+      simpa [Act.back] using hret
+    · have hp' : (n + 1) % 2 = 1 := by omega
+      simp only [hp, ite_false, hp', ite_true]
 
 /-! ### wave o2: n3a known-bits & outward-safe interval analysis (`AbsVal`) -/
 
@@ -1120,6 +1728,11 @@ def AbsVal.sub (a b : AbsVal) : AbsVal :=
 
 def AbsVal.neg (a : AbsVal) : AbsVal :=
   if a.bounded then ⟨-a.hi, -a.lo, true, 0, 0⟩ else AbsVal.top
+
+/-- outward-safe range for a loop counter `0 ≤ x < bound` (`int32_t`). -/
+def AbsVal.loopIdx (boundVal : AbsVal) : AbsVal :=
+  if boundVal.bounded && 0 < boundVal.hi then ⟨0, boundVal.hi - 1, true, 0, 0⟩
+  else ⟨0, 2 ^ 31 - 1, true, 0, 0⟩
 
 def AbsVal.mul (a b : AbsVal) : AbsVal :=
   if a.bounded && b.bounded then
@@ -1385,147 +1998,213 @@ def St.optEx : St → St
   | .given f l R ts s => .given f (opts l) R ts s.optEx
   | .lend a n s => .lend a n s.optEx
 
-/-- full wave o1+o2 proof-carrying optimization pipeline (`--law --opt`).
-    preserves `St.ok` by checking `out.ok D` (fail-closed fallback to `s` if anything ever failed). -/
-def St.optimize (D : Decl) (s : St) : St :=
-  let s1 := s.optEx
-  let s2 := s1.fuseBorrows
-  let s3 := s2.cancel
-  let s4 := s3.fuseLoops D
-  let s5 := s4.liftRotor D
-  let s6 := s5.cancel
-  if s6.ok D then s6 else s
+/-! ### wave g02: safe non-negative strength reduction (`x * 2^k → x << k`), statement-body `St.licm`, and `SL(2, Z)` -/
 
-theorem optimize_ok (D : Decl) (s : St) (h : s.ok D = true) : (s.optimize D).ok D = true := by
-  unfold St.optimize
-  dsimp only
-  split
-  · assumption
-  · exact h
+/-- exact power-of-two shift exponent `k ∈ [1, 30]` for safe non-negative strength reduction. -/
+def pow2Shift30 : Ex → Option Nat
+  | .num k =>
+      if k > 1 && k ≤ 2 ^ 30 then
+        let n := k.toNat
+        let s := n.log2
+        if s ≥ 1 && s ≤ 30 && (2 ^ s : Nat) == n then some s else none
+      else none
+  | _ => none
 
-/-! ### wave f5: d9 hankel / sl(2) O(log T) lifting, n3a i32 width narrowing, and signed z-lift crystals -/
+private theorem pow2Shift30_eq (e : Ex) (k : Nat) (h : pow2Shift30 e = some k) :
+    e = .num (2 ^ k : Int) ∧ 1 ≤ k ∧ k ≤ 30 := by
+  unfold pow2Shift30 at h
+  cases e with
+  | num v =>
+    simp only at h
+    split at h
+    · rename_i hrange
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hrange
+      split at h
+      · rename_i hok
+        simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hok
+        cases h
+        refine ⟨?_, hok.1.1, hok.1.2⟩
+        congr 1
+        have hvn : (v.toNat : Int) = v := by omega
+        have hpow : ((2 ^ v.toNat.log2 : Nat) : Int) = (v.toNat : Int) := by exact_mod_cast hok.2
+        have hcast : ((2 ^ v.toNat.log2 : Nat) : Int) = (2 ^ v.toNat.log2 : Int) := by norm_cast
+        omega
+      · cases h
+    · cases h
+  | _ => cases h
 
-/-- exact 2x2 integer matrix for `SL(2, Z)` / `SO(2)` `D9` Hankel `O(log T)` recurrence lifting. -/
-structure Mat2 where
-  a : Int
-  b : Int
-  c : Int
-  d : Int
-deriving DecidableEq, Repr, Inhabited
+/-- `AbsVal`-guarded non-negative multiply-by-power-of-two strength reduction:
+    only rewrites `x * 2^k` (or `2^k * x`) to `x << k` when `k ∈ [1..30]`, `0 ≤ x`, and `x * 2^k < 2^31`,
+    guaranteeing zero negative left-shift or signed overflow UB in C11. -/
+def optAbsMul (D : Decl) (env : AbsEnv) (a b : Ex) : Ex :=
+  match pow2Shift30 b with
+  | some k =>
+      let av := a.absVal D env
+      if av.bounded && decide (0 ≤ av.lo ∧ av.hi * (2 ^ k : Int) < 2 ^ 31) then
+        .seen "<<" [a, .num (k : Int)]
+      else .seen "*" [a, b]
+  | none =>
+      match pow2Shift30 a with
+      | some k =>
+          let bv := b.absVal D env
+          if bv.bounded && decide (0 ≤ bv.lo ∧ bv.hi * (2 ^ k : Int) < 2 ^ 31) then
+            .seen "<<" [b, .num (k : Int)]
+          else .seen "*" [a, b]
+      | none => .seen "*" [a, b]
 
-def Mat2.id : Mat2 := ⟨1, 0, 0, 1⟩
-def Mat2.det (m : Mat2) : Int := m.a * m.d - m.b * m.c
-def Mat2.mul (x y : Mat2) : Mat2 :=
-  ⟨x.a * y.a + x.b * y.c, x.a * y.b + x.b * y.d,
-   x.c * y.a + x.d * y.c, x.c * y.b + x.d * y.d⟩
-def Mat2.inv (m : Mat2) : Mat2 := ⟨m.d, -m.b, -m.c, m.a⟩
-
-def Mat2.pow (m : Mat2) : Nat → Mat2
-  | 0 => Mat2.id
-  | n + 1 => Mat2.mul m (m.pow n)
-
-/-- multiplicative determinant identity: `det(X * Y) = det(X) * det(Y)` over `Z`. -/
-theorem sl2_det_mul (x y : Mat2) : (x.mul y).det = x.det * y.det := by
-  unfold Mat2.mul Mat2.det
-  simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul]
-  have h1 : x.a * y.a * (x.c * y.b) = x.a * y.b * (x.c * y.a) := by
-    calc x.a * y.a * (x.c * y.b) = x.a * (y.a * (x.c * y.b)) := Int.mul_assoc ..
-      _ = x.a * ((x.c * y.b) * y.a) := by rw [Int.mul_comm y.a]
-      _ = x.a * (x.c * (y.b * y.a)) := by rw [Int.mul_assoc x.c]
-      _ = x.a * (y.b * (x.c * y.a)) := by rw [Int.mul_left_comm x.c y.b y.a]
-      _ = x.a * y.b * (x.c * y.a) := (Int.mul_assoc ..).symm
-  have h2 : x.b * y.c * (x.d * y.d) = x.b * y.d * (x.d * y.c) := by
-    calc x.b * y.c * (x.d * y.d) = x.b * (y.c * (x.d * y.d)) := Int.mul_assoc ..
-      _ = x.b * (y.c * (y.d * x.d)) := by rw [Int.mul_comm x.d y.d]
-      _ = x.b * (y.d * (y.c * x.d)) := by rw [Int.mul_left_comm y.c y.d x.d]
-      _ = x.b * (y.d * (x.d * y.c)) := by rw [Int.mul_comm y.c x.d]
-      _ = x.b * y.d * (x.d * y.c) := (Int.mul_assoc ..).symm
-  have h3 : x.a * y.a * (x.d * y.d) = x.a * x.d * (y.a * y.d) := by
-    calc x.a * y.a * (x.d * y.d) = x.a * (y.a * (x.d * y.d)) := Int.mul_assoc ..
-      _ = x.a * (x.d * (y.a * y.d)) := by rw [Int.mul_left_comm y.a x.d y.d]
-      _ = x.a * x.d * (y.a * y.d) := (Int.mul_assoc ..).symm
-  have h4 : x.b * y.c * (x.c * y.b) = x.b * x.c * (y.b * y.c) := by
-    calc x.b * y.c * (x.c * y.b) = x.b * (y.c * (x.c * y.b)) := Int.mul_assoc ..
-      _ = x.b * (x.c * (y.c * y.b)) := by rw [Int.mul_left_comm y.c x.c y.b]
-      _ = x.b * (x.c * (y.b * y.c)) := by rw [Int.mul_comm y.c y.b]
-      _ = x.b * x.c * (y.b * y.c) := (Int.mul_assoc ..).symm
-  have h5 : x.a * y.b * (x.d * y.c) = x.a * x.d * (y.b * y.c) := by
-    calc x.a * y.b * (x.d * y.c) = x.a * (y.b * (x.d * y.c)) := Int.mul_assoc ..
-      _ = x.a * (x.d * (y.b * y.c)) := by rw [Int.mul_left_comm y.b x.d y.c]
-      _ = x.a * x.d * (y.b * y.c) := (Int.mul_assoc ..).symm
-  have h6 : x.b * y.a * (x.c * y.d) = x.b * x.c * (y.a * y.d) := by
-    calc x.b * y.a * (x.c * y.d) = x.b * (y.a * (x.c * y.d)) := Int.mul_assoc ..
-      _ = x.b * (x.c * (y.a * y.d)) := by rw [Int.mul_left_comm y.a x.c y.d]
-      _ = x.b * x.c * (y.a * y.d) := (Int.mul_assoc ..).symm
-  have h6' : x.b * y.d * (x.c * y.a) = x.b * x.c * (y.a * y.d) := by
-    calc x.b * y.d * (x.c * y.a) = x.b * (y.d * (x.c * y.a)) := Int.mul_assoc ..
-      _ = x.b * (x.c * (y.d * y.a)) := by rw [Int.mul_left_comm y.d x.c y.a]
-      _ = x.b * (x.c * (y.a * y.d)) := by rw [Int.mul_comm y.d y.a]
-      _ = x.b * x.c * (y.a * y.d) := (Int.mul_assoc ..).symm
-  omega
-
-/-- exact division-free inverse for every unimodular `det == 1` `SL(2, Z)` matrix. -/
-theorem sl2_inv_left (m : Mat2) (hdet : m.det = 1) : m.inv.mul m = Mat2.id := by
-  unfold Mat2.inv Mat2.mul Mat2.id Mat2.det at *
-  dsimp only at *
-  congr 1
-  · have : m.d * m.a = m.a * m.d := Int.mul_comm ..; have : (-m.b) * m.c = -(m.b * m.c) := Int.neg_mul ..; omega
-  · have : m.d * m.b = m.b * m.d := Int.mul_comm ..; have : (-m.b) * m.d = -(m.b * m.d) := Int.neg_mul ..; omega
-  · have : (-m.c) * m.a = -(m.a * m.c) := by rw [Int.neg_mul, Int.mul_comm]
-    have : m.a * m.c = m.c * m.a := Int.mul_comm ..; omega
-  · have : (-m.c) * m.b = -(m.b * m.c) := by rw [Int.neg_mul, Int.mul_comm]
-    have : m.a * m.d = m.d * m.a := Int.mul_comm ..; omega
-
-/-- `det(A^n) = 1` whenever `det(A) = 1`, justifying exact `O(log T)` `rungs` rewinding. -/
-theorem sl2_pow_det (m : Mat2) (hdet : m.det = 1) : ∀ n : Nat, (m.pow n).det = 1
-  | 0 => rfl
-  | n + 1 => by simp only [Mat2.pow, sl2_det_mul, hdet, sl2_pow_det m hdet n, Int.one_mul]
-
-/-- `N3a` `int32_t` SIMD width-narrowing certificate (`2x` AVX2 lane density). -/
-def AbsVal.fitsI32 (a : AbsVal) : Bool :=
-  a.bounded && decide (-2 ^ 31 ≤ a.lo ∧ a.hi < 2 ^ 31)
-
-theorem narrow_i32_exact (D : Decl) (env : AbsEnv) (r : Names) (t : Tables) (w : World)
-    (ht : StdTables t) (hf : D.fits w) (he : env.holds r) (e : Ex)
-    (hfit : (e.absVal D env).fitsI32 = true) :
-    -2 ^ 31 ≤ e.val r t w ∧ e.val r t w < 2 ^ 31 := by
-  simp only [AbsVal.fitsI32, Bool.and_eq_true, decide_eq_true_eq] at hfit
-  have hs := abs_sound D env r t w ht hf he e hfit.1
-  omega
-
-/-- positive control: `i32` register velocity fits `int32_t` statically without widening to `int64_t`. -/
-theorem narrow_i32_lives_vel :
-    let D : Decl := [⟨"v", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->v[$i]"⟩]
-    ((Ex.at "v" [.var "i"]).absVal D []).fitsI32 = true := by
-  decide
-
-/-- exact signed Z-lift 2x2 fast bilinear multiplication (7 multiplies instead of 8, 0 FP, 0 FMA). -/
-theorem z_lift_2x2_exact (a00 a01 a10 a11 b00 b01 b10 b11 : Int) :
-    let m1 := (a00 + a11) * (b00 + b11)
-    let m2 := (a10 + a11) * b00
-    let m3 := a00 * (b01 - b11)
-    let m4 := a11 * (b10 - b00)
-    let m5 := (a00 + a01) * b11
-    let m6 := (a10 - a00) * (b00 + b01)
-    let m7 := (a01 - a11) * (b10 + b11)
-    (m1 + m4 - m5 + m7 = a00 * b00 + a01 * b10) ∧
-    (m3 + m5 = a00 * b01 + a01 * b11) ∧
-    (m2 + m4 = a10 * b00 + a11 * b10) ∧
-    (m1 - m2 + m3 + m6 = a10 * b01 + a11 * b11) := by
-  dsimp only
-  simp only [Int.add_mul, Int.mul_add, Int.sub_mul, Int.mul_sub]
-  omega
-
-/-- zero-LUT `(+8|-8)` bipolar projection identity: `((b & 1) * 16 - 8)` maps `0 -> -8, 1 -> +8`
-    with zero lookup table (`AP-4_HOT_LUT == 0`). -/
-theorem proj_pm8_exact (b : Nat) :
-    let v : Int := ((b % 2 : Nat) : Int) * 16 - 8
-    (b % 2 = 0 → v = -8) ∧ (b % 2 = 1 → v = 8) := by
-  dsimp only
-  constructor <;> intro h <;> rw [h] <;> decide
+def optAbsSeen (D : Decl) (env : AbsEnv) (f : String) : List Ex → Ex
+  | [a, b] => if f == "*" then optAbsMul D env a b else .seen f [a, b]
+  | l => .seen f l
 
 mutual
-/-- pure expression variable-presence check for DAG CSE hoisting (`Fn.c`). -/
+def Ex.optAbs (D : Decl) (env : AbsEnv) : Ex → Ex
+  | .num n => .num n
+  | .var x => .var x
+  | .at a i => .at a (optAbss D env i)
+  | .seen f i => optAbsSeen D env f (optAbss D env i)
+def optAbss (D : Decl) (env : AbsEnv) : List Ex → List Ex
+  | [] => []
+  | e :: l => e.optAbs D env :: optAbss D env l
+end
+
+theorem optAbsMul_val (D : Decl) (env : AbsEnv) (r : Names) (t : Tables) (w : World)
+    (ht : BitTables t) (hf : D.fits w) (he : env.holds r) (a b : Ex) :
+    (optAbsMul D env a b).val r t w = t "*" [a.val r t w, b.val r t w] := by
+  unfold optAbsMul
+  cases hpb : pow2Shift30 b with
+  | some k =>
+    rcases pow2Shift30_eq b k hpb with ⟨rfl, hk1, hk30⟩
+    simp only
+    split
+    · next hcond =>
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
+      have hav := abs_sound D env r t w ht.std hf he a hcond.1
+      have hmul_lt : a.val r t w * (2 ^ k : Int) < 2 ^ 63 := by
+        have hpos : (0 : Int) ≤ (2 ^ k : Int) := by
+          have : (0 : Nat) ≤ 2 ^ k := Nat.zero_le _; exact_mod_cast this
+        have hle := Int.mul_le_mul_of_nonneg_right hav.2 hpos
+        omega
+      simp only [Ex.val, vals]
+      rw [ht.shlFold (a.val r t w) (k : Int) (by omega) (by omega) (by omega) (by simpa using hmul_lt),
+          ht.std.2.2.1]
+      simp
+    · rfl
+  | none =>
+    simp only
+    cases hpa : pow2Shift30 a with
+    | some k =>
+      rcases pow2Shift30_eq a k hpa with ⟨rfl, hk1, hk30⟩
+      simp only
+      split
+      · next hcond =>
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at hcond
+        have hbv := abs_sound D env r t w ht.std hf he b hcond.1
+        have hmul_lt : b.val r t w * (2 ^ k : Int) < 2 ^ 63 := by
+          have hpos : (0 : Int) ≤ (2 ^ k : Int) := by
+            have : (0 : Nat) ≤ 2 ^ k := Nat.zero_le _; exact_mod_cast this
+          have hle := Int.mul_le_mul_of_nonneg_right hbv.2 hpos
+          omega
+        simp only [Ex.val, vals]
+        rw [ht.shlFold (b.val r t w) (k : Int) (by omega) (by omega) (by omega) (by simpa using hmul_lt),
+            ht.std.2.2.1, Int.mul_comm]
+        simp
+      · rfl
+    | none => rfl
+
+theorem optAbsSeen_val (D : Decl) (env : AbsEnv) (r : Names) (t : Tables) (w : World)
+    (ht : BitTables t) (hf : D.fits w) (he : env.holds r) (f : String) (l : List Ex) :
+    (optAbsSeen D env f l).val r t w = t f (vals r t w l) := by
+  cases l with
+  | nil => rfl
+  | cons a rest =>
+    cases rest with
+    | nil => rfl
+    | cons b rest2 =>
+      cases rest2 with
+      | nil =>
+        unfold optAbsSeen
+        by_cases hm : f = "*"
+        · subst hm; simp only [beq_self_eq_true, ite_true]
+          exact optAbsMul_val D env r t w ht hf he a b
+        · simp [hm, Ex.val, vals]
+      | cons _ _ => rfl
+
+mutual
+theorem optAbs_val (D : Decl) (env : AbsEnv) (r : Names) (t : Tables) (w : World)
+    (ht : BitTables t) (hf : D.fits w) (he : env.holds r) : (e : Ex) →
+    (e.optAbs D env).val r t w = e.val r t w
+  | .num _ => rfl
+  | .var _ => rfl
+  | .at a i => by simp only [Ex.optAbs, Ex.val, optAbss_val D env r t w ht hf he i]
+  | .seen f i => by
+      simp only [Ex.optAbs, Ex.val, optAbsSeen_val D env r t w ht hf he f (optAbss D env i),
+                 optAbss_val D env r t w ht hf he i]
+theorem optAbss_val (D : Decl) (env : AbsEnv) (r : Names) (t : Tables) (w : World)
+    (ht : BitTables t) (hf : D.fits w) (he : env.holds r) : (l : List Ex) →
+    vals r t w (optAbss D env l) = vals r t w l
+  | [] => rfl
+  | e :: l => by simp only [optAbss, vals, optAbs_val D env r t w ht hf he e, optAbss_val D env r t w ht hf he l]
+end
+
+/-- positive control: non-negative index `i * 4` (`0 ≤ i < 1024`) strength-reduces to `i << 2`. -/
+theorem optAbs_rewrites_nonneg_mul_pow2 :
+    let env : AbsEnv := [("i", ⟨0, 1023, true, 0, 0⟩)]
+    (Ex.seen "*" [.var "i", .num 4]).optAbs [] env = Ex.seen "<<" [.var "i", .num 2] := by
+  rfl
+
+/-- negative control: signed `i32` register `height[i] * 2` MUST NOT rewrite to `height[i] << 1` (prevents C11 UB). -/
+theorem optAbs_refuses_neg_shift :
+    let D : Decl := [⟨"height", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->height[$i]"⟩]
+    (Ex.seen "*" [.num 2, .at "height" [.var "i"]]).optAbs D [] = Ex.seen "*" [.num 2, .at "height" [.var "i"]] := by
+  rfl
+
+/-- apply `Ex.optAbs` recursively over `St`, tracking `AbsEnv` across `St.let` and `St.each`. -/
+def St.optExAbs (D : Decl) (env : AbsEnv) : St → St
+  | .skip => .skip
+  | .act o a i e => .act o a (optAbss D env i) (e.optAbs D env)
+  | .swap a i b j => .swap a (optAbss D env i) b (optAbss D env j)
+  | .trade a i m b j n => .trade a (optAbss D env i) (m.optAbs D env) b (optAbss D env j) (n.optAbs D env)
+  | .seq s t => .seq (s.optExAbs D env) (t.optExAbs D env)
+  | .when c s => .when (c.optAbs D env) (s.optExAbs D env)
+  | .let x e s =>
+      let e' := e.optAbs D env
+      .let x e' (s.optExAbs D ((x, e'.absVal D env) :: env))
+  | .each u x n s =>
+      let n' := n.optAbs D env
+      let xv := AbsVal.loopIdx (n'.absVal D env)
+      .each u x n' (s.optExAbs D ((x, xv) :: env))
+  | .once o a i c s => .once o a (optAbss D env i) (c.optAbs D env) (s.optExAbs D env)
+  | .given f l R ts s => .given f (optAbss D env l) R ts (s.optExAbs D env)
+  | .lend a n s => .lend a n (s.optExAbs D env)
+
+/-! ### pure expression CSE & kernel-proved statement-body LICM (`St.licm`) -/
+
+/-- whether an expression operator is safe to hoist unconditionally (no short-circuiting or division trap). -/
+def cseSafeOp (f : String) : Bool :=
+  !["?", "&&", "||", "/", "%"].contains f
+
+mutual
+/-- whether an expression and all its subexpressions use only trap-free pure operators. -/
+def Ex.isPureSafe : Ex → Bool
+  | .num _ | .var _ => true
+  | .at _ i => isPureSafes i
+  | .seen f i => cseSafeOp f && isPureSafes i
+def isPureSafes : List Ex → Bool
+  | [] => true
+  | e :: l => e.isPureSafe && isPureSafes l
+end
+
+mutual
+def cseSize : Ex → Nat
+  | .num _ | .var _ => 1
+  | .at _ i | .seen _ i => 1 + cseSizes i
+def cseSizes : List Ex → Nat
+  | [] => 0
+  | e :: l => cseSize e + cseSizes l
+end
+
+mutual
+/-- pure expression variable-presence check for DAG CSE hoisting (`Fn.c`) and `St.licm`. -/
 def Ex.hasVar (x : String) : Ex → Bool
   | .num _ => false
   | .var y => x == y
@@ -1536,7 +2215,7 @@ def hasVars (x : String) : List Ex → Bool
 end
 
 mutual
-/-- pure subexpression substitution for DAG CSE hoisting (`Fn.c`). -/
+/-- pure subexpression substitution for DAG CSE hoisting (`Fn.c`) and `St.licm`. -/
 def Ex.substEx (e target : Ex) (x : String) : Ex :=
   if e.eqSyn target then .var x
   else match e with
@@ -1600,6 +2279,977 @@ theorem cse_substs_val (target : Ex) (x : String) (r : Names) (t : Tables) (w : 
                  cse_substs_val target x r t w rest hfree.2]
 end
 
+mutual
+private theorem not_mem_names_of_hasVar_false (x : String) : (e : Ex) → e.hasVar x = false → x ∉ e.names
+  | .num _, _, h => nomatch h
+  | .var y, hy, h => by
+      simp only [Ex.names, List.mem_singleton] at h
+      subst h; simp [Ex.hasVar] at hy
+  | .at _ i, h, m | .seen _ i, h, m => not_mem_namess_of_hasVars_false x i h m
+private theorem not_mem_namess_of_hasVars_false (x : String) : (l : List Ex) → hasVars x l = false → x ∉ namess l
+  | [], _, h => nomatch h
+  | e :: rest, h, m => by
+      simp only [hasVars, Bool.or_eq_false_iff] at h
+      simp only [namess, List.mem_append] at m
+      exact m.elim (not_mem_names_of_hasVar_false x e h.1) (not_mem_namess_of_hasVars_false x rest h.2)
+end
+
+/-- whether variable name `x` appears anywhere (free or bound) in statement `s`. -/
+def St.hasVar (x : String) : St → Bool
+  | .skip => false
+  | .act _ _ i e => hasVars x i || e.hasVar x
+  | .swap _ i _ j => hasVars x i || hasVars x j
+  | .trade _ i m _ j n => hasVars x i || m.hasVar x || hasVars x j || n.hasVar x
+  | .seq s t => s.hasVar x || t.hasVar x
+  | .when c s => c.hasVar x || s.hasVar x
+  | .let y e s => (x == y) || e.hasVar x || s.hasVar x
+  | .each _ y n s => (x == y) || n.hasVar x || s.hasVar x
+  | .once _ _ i c s => hasVars x i || c.hasVar x || s.hasVar x
+  | .given _ l _ _ s => hasVars x l || s.hasVar x
+  | .lend _ _ s => s.hasVar x
+
+/-- collect all variable names appearing anywhere in statement `s`. -/
+def St.allNames : St → List String
+  | .skip => []
+  | .act _ _ i e => namess i ++ e.names
+  | .swap _ i _ j => namess i ++ namess j
+  | .trade _ i m _ j n => namess i ++ m.names ++ namess j ++ n.names
+  | .seq s t => s.allNames ++ t.allNames
+  | .when c s => c.names ++ s.allNames
+  | .let y e s => y :: e.names ++ s.allNames
+  | .each _ y n s => y :: n.names ++ s.allNames
+  | .once _ _ i c s => namess i ++ c.names ++ s.allNames
+  | .given _ l _ _ s => namess l ++ s.allNames
+  | .lend _ _ s => s.allNames
+
+/-- all non-index variable names referenced by any register clock in `D`. -/
+def Decl.allClockNames (D : Decl) : List String :=
+  (D.map fun r => D.names r.name).flatten
+
+/-- whether statement `s` contains no `.given` look and no `.once` clock referencing `nm`. -/
+def St.licmSafe (D : Decl) (nm : String) : St → Bool
+  | .skip | .act .. | .swap .. | .trade .. => true
+  | .seq s t => s.licmSafe D nm && t.licmSafe D nm
+  | .when _ s | .let _ _ s | .each _ _ _ s | .lend _ _ s => s.licmSafe D nm
+  | .once _ a _ _ s => !(D.names a).contains nm && s.licmSafe D nm
+  | .given .. => false
+
+/-- substitute pure loop-invariant expression `target` with hoisted variable `nm` inside `s`,
+    respecting inner variable binders (`let` / `each`) and skipping `.given` blocks. -/
+def St.substEx (target : Ex) (nm : String) : St → St
+  | .skip => .skip
+  | .act o a i e => .act o a (substExs i target nm) (e.substEx target nm)
+  | .swap a i b j => .swap a (substExs i target nm) b (substExs j target nm)
+  | .trade a i m b j n => .trade a (substExs i target nm) (m.substEx target nm) b (substExs j target nm) (n.substEx target nm)
+  | .seq s t => .seq (s.substEx target nm) (t.substEx target nm)
+  | .when c s => .when (c.substEx target nm) (s.substEx target nm)
+  | .let y e s =>
+      let e' := e.substEx target nm
+      if y == nm || target.names.contains y then .let y e' s
+      else .let y e' (s.substEx target nm)
+  | .each u y n s =>
+      let n' := n.substEx target nm
+      if y == nm || target.names.contains y then .each u y n' s
+      else .each u y n' (s.substEx target nm)
+  | .once o a i c s => .once o a (substExs i target nm) (c.substEx target nm) (s.substEx target nm)
+  | .given f l R ts s => .given f l R ts s
+  | .lend a n s => .lend a n (s.substEx target nm)
+
+private theorem names_put_comm (r : Names) (x y : String) (u v : Int) (hne : x ≠ y) :
+    (r.put x u).put y v = (r.put y v).put x u := by
+  funext z
+  simp only [Names.put]
+  by_cases h1 : z = y
+  · subst h1; simp [hne.symm]
+  · simp [h1]
+
+private theorem names_put_same (r : Names) (x : String) (u v : Int) :
+    (r.put x u).put x v = r.put x v := by
+  funext z
+  simp only [Names.put]
+  by_cases h1 : z = x <;> simp [h1]
+
+private theorem names_puts_comm (r : Names) (nm : String) (v : Int) :
+    ∀ (xs : List String) (is : List Int), nm ∉ xs →
+      (r.put nm v).puts xs is = (r.puts xs is).put nm v
+  | [], _, _ => rfl
+  | y :: xs, [], h => by
+      simp only [List.mem_cons, not_or] at h
+      simp only [Names.puts]
+      rw [names_put_comm r nm y v 0 h.1, names_puts_comm (r.put y 0) nm v xs [] h.2]
+  | y :: xs, u :: is, h => by
+      simp only [List.mem_cons, not_or] at h
+      simp only [Names.puts]
+      rw [names_put_comm r nm y v u h.1, names_puts_comm (r.put y u) nm v xs is h.2]
+
+private theorem names_puts_eq_at (xs : List String) (is : List Int) (r1 r2 : Names) (y : String)
+    (h : y ∈ xs ∨ r1 y = r2 y) : r1.puts xs is y = r2.puts xs is y := by
+  induction xs generalizing is r1 r2 with
+  | nil =>
+    rcases h with hmem | heq
+    · cases hmem
+    · exact heq
+  | cons x xs ih =>
+    cases is with
+    | nil =>
+      simp only [Names.puts]
+      by_cases hyx : y = x
+      · subst hyx
+        exact ih [] (r1.put y 0) (r2.put y 0) (Or.inr (by simp [Names.put]))
+      · have h' : y ∈ xs ∨ (r1.put x 0) y = (r2.put x 0) y := by
+          rcases h with hmem | heq
+          · rcases List.mem_cons.mp hmem with rfl | htail
+            · exact absurd rfl hyx
+            · exact Or.inl htail
+          · exact Or.inr (by simp [Names.put, hyx, heq])
+        exact ih [] (r1.put x 0) (r2.put x 0) h'
+    | cons u us =>
+      simp only [Names.puts]
+      by_cases hyx : y = x
+      · subst hyx
+        exact ih us (r1.put y u) (r2.put y u) (Or.inr (by simp [Names.put]))
+      · have h' : y ∈ xs ∨ (r1.put x u) y = (r2.put x u) y := by
+          rcases h with hmem | heq
+          · rcases List.mem_cons.mp hmem with rfl | htail
+            · exact absurd rfl hyx
+            · exact Or.inl htail
+          · exact Or.inr (by simp [Names.put, hyx, heq])
+        exact ih us (r1.put x u) (r2.put x u) h'
+
+private theorem decl_now_put_fresh (D : Decl) (r : Names) (t : Tables) (w : World) (a nm : String)
+    (v : Int) (p : List Int) (hfresh : (D.names a).contains nm = false) :
+    D.now (r.put nm v) t w a p = D.now r t w a p := by
+  unfold Decl.now
+  cases hclk : (D.reg a).clock with
+  | none => rfl
+  | some pair =>
+    rcases pair with ⟨z, ce⟩
+    dsimp only
+    apply val_same _ _ _ _ _ _ ce (fun _ _ => rfl) _ (fun _ _ => rfl)
+    intro y hy
+    apply names_puts_eq_at
+    by_cases hmem : y ∈ (D.reg a).index
+    · exact Or.inl hmem
+    · right
+      have hy_ne_nm : y ≠ nm := by
+        intro heq; subst heq
+        unfold Decl.names at hfresh
+        rw [hclk] at hfresh
+        have hnotc : (D.reg a).index.contains y = false := by
+          cases hc : (D.reg a).index.contains y
+          · rfl
+          · exact absurd (List.contains_iff_mem.mp hc) hmem
+        have hfilt : y ∈ ce.names.filter (fun z => !(D.reg a).index.contains z) := by
+          simp only [List.mem_filter, Bool.not_eq_true']
+          exact ⟨hy, hnotc⟩
+        have hc := List.contains_iff_mem.mpr hfilt
+        rw [hc] at hfresh
+        cases hfresh
+      simp [Names.put, hy_ne_nm]
+
+private theorem run_put_fresh_names (D : Decl) (L : Looks) (t : Tables) (nm : String) (v : Int) :
+    (s : St) → ∀ (r : Names) (w : World),
+      s.hasVar nm = false → s.licmSafe D nm = true →
+      s.run D L (r.put nm v) t w = s.run D L r t w
+  | .skip, _, _, _, _ => rfl
+  | .act o a i e, r, w, hv, _ => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.run]
+      have hi : vals (r.put nm v) t w i = vals r t w i :=
+        vals_same r (r.put nm v) t t w w i (fun _ _ => rfl)
+          (fun y hy => by
+            have hne : y ≠ nm := fun h => not_mem_namess_of_hasVars_false nm i hv.1 (h ▸ hy)
+            simp [Names.put, hne]) (fun _ _ => rfl)
+      have he : e.val (r.put nm v) t w = e.val r t w :=
+        val_same r (r.put nm v) t t w w e (fun _ _ => rfl)
+          (fun y hy => by
+            have hne : y ≠ nm := fun h => not_mem_names_of_hasVar_false nm e hv.2 (h ▸ hy)
+            simp [Names.put, hne]) (fun _ _ => rfl)
+      rw [hi, he]
+  | .swap a i b j, r, w, hv, _ => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.run]
+      have hi : vals (r.put nm v) t w i = vals r t w i :=
+        vals_same r (r.put nm v) t t w w i (fun _ _ => rfl)
+          (fun y hy => by
+            have hne : y ≠ nm := fun h => not_mem_namess_of_hasVars_false nm i hv.1 (h ▸ hy)
+            simp [Names.put, hne]) (fun _ _ => rfl)
+      have hj : vals (r.put nm v) t w j = vals r t w j :=
+        vals_same r (r.put nm v) t t w w j (fun _ _ => rfl)
+          (fun y hy => by
+            have hne : y ≠ nm := fun h => not_mem_namess_of_hasVars_false nm j hv.2 (h ▸ hy)
+            simp [Names.put, hne]) (fun _ _ => rfl)
+      rw [hi, hj]
+  | .trade a i m b j n, r, w, hv, _ => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.run]
+      have hi : vals (r.put nm v) t w i = vals r t w i :=
+        vals_same r (r.put nm v) t t w w i (fun _ _ => rfl)
+          (fun y hy => by
+            have hne : y ≠ nm := fun h => not_mem_namess_of_hasVars_false nm i hv.1.1.1 (h ▸ hy)
+            simp [Names.put, hne]) (fun _ _ => rfl)
+      have hm : m.val (r.put nm v) t w = m.val r t w :=
+        val_same r (r.put nm v) t t w w m (fun _ _ => rfl)
+          (fun y hy => by
+            have hne : y ≠ nm := fun h => not_mem_names_of_hasVar_false nm m hv.1.1.2 (h ▸ hy)
+            simp [Names.put, hne]) (fun _ _ => rfl)
+      have hj : vals (r.put nm v) t w j = vals r t w j :=
+        vals_same r (r.put nm v) t t w w j (fun _ _ => rfl)
+          (fun y hy => by
+            have hne : y ≠ nm := fun h => not_mem_namess_of_hasVars_false nm j hv.1.2 (h ▸ hy)
+            simp [Names.put, hne]) (fun _ _ => rfl)
+      have hn : n.val (r.put nm v) t w = n.val r t w :=
+        val_same r (r.put nm v) t t w w n (fun _ _ => rfl)
+          (fun y hy => by
+            have hne : y ≠ nm := fun h => not_mem_names_of_hasVar_false nm n hv.2 (h ▸ hy)
+            simp [Names.put, hne]) (fun _ _ => rfl)
+      rw [hi, hm, hj, hn]
+  | .seq s u, r, w, hv, hs => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.licmSafe, Bool.and_eq_true] at hs
+      simp only [St.run]
+      rw [run_put_fresh_names D L t nm v s r w hv.1 hs.1,
+          run_put_fresh_names D L t nm v u r _ hv.2 hs.2]
+  | .when c s, r, w, hv, hs => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.licmSafe] at hs
+      simp only [St.run]
+      have hc : c.val (r.put nm v) t w = c.val r t w :=
+        val_same r (r.put nm v) t t w w c (fun _ _ => rfl)
+          (fun y hy => by
+            have hne : y ≠ nm := fun h => not_mem_names_of_hasVar_false nm c hv.1 (h ▸ hy)
+            simp [Names.put, hne]) (fun _ _ => rfl)
+      rw [hc]
+      split
+      · exact run_put_fresh_names D L t nm v s r w hv.2 hs
+      · rfl
+  | .let y e s, r, w, hv, hs => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.licmSafe] at hs
+      simp only [St.run]
+      have hne : nm ≠ y := by intro heq; subst heq; simp at hv
+      have he : e.val (r.put nm v) t w = e.val r t w :=
+        val_same r (r.put nm v) t t w w e (fun _ _ => rfl)
+          (fun z hz => by
+            have hzn : z ≠ nm := fun h => not_mem_names_of_hasVar_false nm e hv.1.2 (h ▸ hz)
+            simp [Names.put, hzn]) (fun _ _ => rfl)
+      rw [he, names_put_comm r nm y v _ hne]
+      exact run_put_fresh_names D L t nm v s (r.put y _) w hv.2 hs
+  | .each u y n s, r, w, hv, hs => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.licmSafe] at hs
+      simp only [St.run]
+      have hne : nm ≠ y := by intro heq; subst heq; simp at hv
+      have hn : n.val (r.put nm v) t w = n.val r t w :=
+        val_same r (r.put nm v) t t w w n (fun _ _ => rfl)
+          (fun z hz => by
+            have hzn : z ≠ nm := fun h => not_mem_names_of_hasVar_false nm n hv.1.2 (h ▸ hz)
+            simp [Names.put, hzn]) (fun _ _ => rfl)
+      rw [hn]
+      have hstep : ∀ k w', s.run D L ((r.put nm v).put y k) t w' = s.run D L (r.put y k) t w' := by
+        intro k w'
+        rw [names_put_comm r nm y v k hne]
+        exact run_put_fresh_names D L t nm v s (r.put y k) w' hv.2 hs
+      have hfun : (fun k w' => s.run D L ((r.put nm v).put y k) t w') = (fun k w' => s.run D L (r.put y k) t w') := by
+        funext k w'; exact hstep k w'
+      rw [hfun]
+  | .once out a i c s, r, w, hv, hs => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.licmSafe, Bool.and_eq_true, Bool.not_eq_true'] at hs
+      have hi : vals (r.put nm v) t w i = vals r t w i :=
+        vals_same r (r.put nm v) t t w w i (fun _ _ => rfl)
+          (fun y hy => by
+            have hne : y ≠ nm := fun h => not_mem_namess_of_hasVars_false nm i hv.1.1 (h ▸ hy)
+            simp [Names.put, hne]) (fun _ _ => rfl)
+      have hc : c.val (r.put nm v) t w = c.val r t w :=
+        val_same r (r.put nm v) t t w w c (fun _ _ => rfl)
+          (fun y hy => by
+            have hne : y ≠ nm := fun h => not_mem_names_of_hasVar_false nm c hv.1.2 (h ▸ hy)
+            simp [Names.put, hne]) (fun _ _ => rfl)
+      cases out with
+      | true =>
+        simp only [St.run, hi, hc, decl_now_put_fresh D r t w a nm v _ hs.1]
+        split
+        · exact run_put_fresh_names D L t nm v s r _ hv.2 hs.2
+        · rfl
+      | false =>
+        simp only [St.run, hi, decl_now_put_fresh D r t w a nm v _ hs.1]
+        split
+        · rw [run_put_fresh_names D L t nm v s r w hv.2 hs.2]
+        · rfl
+  | .given .., _, _, _, hs => by simp [St.licmSafe] at hs
+  | .lend _ _ s, r, w, hv, hs =>
+      run_put_fresh_names D L t nm v s r w hv hs
+
+/-- statement substitution soundness: if `target` is read-disjoint from `s.writes` and `nm` is fresh,
+    running `s.substEx target nm` under `r.put nm (target.val r t w)` produces the exact same world as `s.run`. -/
+theorem substSt_run (D : Decl) (L : Looks) (t : Tables) (target : Ex) (nm : String) :
+    (s : St) → ∀ (r : Names) (w : World),
+      s.hasVar nm = false →
+      s.licmSafe D nm = true →
+      apart s.writes target.reads = true →
+      (s.substEx target nm).run D L (r.put nm (target.val r t w)) t w = s.run D L r t w
+  | .skip, _, _, _, _, _ => rfl
+  | .act o a i e, r, w, hv, _, _ => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.substEx, St.run]
+      rw [cse_substs_val target nm r t w i hv.1, cse_subst_val target nm r t w e hv.2]
+  | .swap a i b j, r, w, hv, _, _ => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.substEx, St.run]
+      rw [cse_substs_val target nm r t w i hv.1, cse_substs_val target nm r t w j hv.2]
+  | .trade a i m b j n, r, w, hv, _, _ => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.substEx, St.run]
+      rw [cse_substs_val target nm r t w i hv.1.1.1, cse_subst_val target nm r t w m hv.1.1.2,
+          cse_substs_val target nm r t w j hv.1.2, cse_subst_val target nm r t w n hv.2]
+  | .seq s u, r, w, hv, hs, hap => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.licmSafe, Bool.and_eq_true] at hs
+      simp only [St.writes, apart, List.all_append, Bool.and_eq_true] at hap
+      simp only [St.substEx, St.run]
+      have h1 := substSt_run D L t target nm s r w hv.1 hs.1 hap.1
+      rw [h1]
+      have hval : target.val r t (s.run D L r t w) = target.val r t w :=
+        val_same r r t t w (s.run D L r t w) target
+          (fun a ha => run_keeps D L a s (apart_not hap.1 ha) r t w)
+          (fun _ _ => rfl) (fun _ _ => rfl)
+      rw [← hval]
+      exact substSt_run D L t target nm u r (s.run D L r t w) hv.2 hs.2 hap.2
+  | .when c s, r, w, hv, hs, hap => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.licmSafe] at hs
+      simp only [St.writes] at hap
+      simp only [St.substEx, St.run]
+      rw [cse_subst_val target nm r t w c hv.1]
+      split
+      · exact substSt_run D L t target nm s r w hv.2 hs hap
+      · rfl
+  | .let y e s, r, w, hv, hs, hap => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.licmSafe] at hs
+      simp only [St.writes] at hap
+      simp only [St.substEx]
+      have hne : nm ≠ y := by intro heq; subst heq; simp at hv
+      split
+      · next hsh =>
+        simp only [St.run]
+        rw [cse_subst_val target nm r t w e hv.1.2, names_put_comm r nm y _ _ hne]
+        exact run_put_fresh_names D L t nm _ s (r.put y _) w hv.2 hs
+      · next hno =>
+        simp only [Bool.or_eq_true, beq_iff_eq, not_or] at hno
+        simp only [St.run]
+        rw [cse_subst_val target nm r t w e hv.1.2, names_put_comm r nm y _ _ hne]
+        have hval : target.val (r.put y (e.val r t w)) t w = target.val r t w :=
+          val_same r (r.put y _) t t w w target (fun _ _ => rfl)
+            (fun z hz => by
+              have hzy : z ≠ y := by
+                intro heq; subst heq
+                exact hno.2 (List.contains_iff_mem.mpr hz)
+              simp [Names.put, hzy]) (fun _ _ => rfl)
+        rw [← hval]
+        exact substSt_run D L t target nm s (r.put y _) w hv.2 hs hap
+  | .each u y n s, r, w, hv, hs, hap => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.licmSafe] at hs
+      simp only [St.writes] at hap
+      simp only [St.substEx]
+      have hne : nm ≠ y := by intro heq; subst heq; simp at hv
+      split
+      · next hsh =>
+        simp only [St.run]
+        rw [cse_subst_val target nm r t w n hv.1.2]
+        have hstep : ∀ k w', s.run D L ((r.put nm (target.val r t w)).put y k) t w' = s.run D L (r.put y k) t w' := by
+          intro k w'
+          rw [names_put_comm r nm y _ k hne]
+          exact run_put_fresh_names D L t nm _ s (r.put y k) w' hv.2 hs
+        have hfun : (fun k w' => s.run D L ((r.put nm (target.val r t w)).put y k) t w') = (fun k w' => s.run D L (r.put y k) t w') := by
+          funext k w'; exact hstep k w'
+        rw [hfun]
+      · next hno =>
+        simp only [Bool.or_eq_true, beq_iff_eq, not_or] at hno
+        simp only [St.run]
+        rw [cse_subst_val target nm r t w n hv.1.2]
+        have hinv : ∀ (m : Nat) (w0 : World),
+            (∀ a ∈ target.reads, w0 a = w a) →
+            rounds (fun k v => (s.substEx target nm).run D L ((r.put nm (target.val r t w)).put y k) t v) u m w0 =
+            rounds (fun k v => s.run D L (r.put y k) t v) u m w0 := by
+          intro m
+          induction m with
+          | zero => intro w0 _; cases u <;> rfl
+          | succ m ihm =>
+            intro w0 hw0
+            have hstep1 : ∀ k v, (∀ a ∈ target.reads, v a = w a) →
+                (s.substEx target nm).run D L ((r.put nm (target.val r t w)).put y k) t v =
+                s.run D L (r.put y k) t v := by
+              intro k v hv'
+              rw [names_put_comm r nm y _ k hne]
+              have hval : target.val (r.put y k) t v = target.val r t w :=
+                val_same r (r.put y k) t t w v target hv'
+                  (fun z hz => by
+                    have hzy : z ≠ y := by
+                      intro heq; subst heq
+                      exact hno.2 (List.contains_iff_mem.mpr hz)
+                    simp [Names.put, hzy]) (fun _ _ => rfl)
+              rw [← hval]
+              exact substSt_run D L t target nm s (r.put y k) v hv.2 hs hap
+            have hkeep : ∀ k v, (∀ a ∈ target.reads, v a = w a) →
+                ∀ a ∈ target.reads, s.run D L (r.put y k) t v a = w a := by
+              intro k v hv' a ha
+              rw [run_keeps D L a s (apart_not hap ha) (r.put y k) t v, hv' a ha]
+            cases u with
+            | true =>
+              simp only [rounds]
+              rw [ihm w0 hw0]
+              have hkeepm : ∀ a ∈ target.reads, rounds (fun k v => s.run D L (r.put y k) t v) true m w0 a = w a :=
+                rounds_keep (P := fun v => ∀ a ∈ target.reads, v a = w a) _ hkeep true m w0 hw0
+              exact hstep1 m _ hkeepm
+            | false =>
+              simp only [rounds]
+              rw [hstep1 m w0 hw0]
+              exact ihm _ (hkeep m w0 hw0)
+        exact hinv (n.val r t w).toNat w (fun _ _ => rfl)
+  | .once out a i c s, r, w, hv, hs, hap => by
+      simp only [St.hasVar, Bool.or_eq_false_iff] at hv
+      simp only [St.licmSafe, Bool.and_eq_true, Bool.not_eq_true'] at hs
+      simp only [St.writes, apart, List.all_cons, Bool.and_eq_true, Bool.not_eq_true'] at hap
+      cases out with
+      | true =>
+        simp only [St.substEx, St.run]
+        rw [cse_substs_val target nm r t w i hv.1.1, cse_subst_val target nm r t w c hv.1.2,
+            decl_now_put_fresh D r t w a nm _ _ hs.1]
+        split
+        · have ha_notin : a ∉ target.reads := by
+            intro hmem
+            have hc := List.contains_iff_mem.mpr hmem
+            rw [hc] at hap
+            simp at hap
+          have hval : target.val r t (w.put a (vals r t w i) (D.now r t w a (vals r t w i))) = target.val r t w :=
+            val_same r r t t w _ target
+              (fun b hb => put_other w a _ _ b (fun heq => ha_notin (heq ▸ hb)))
+              (fun _ _ => rfl) (fun _ _ => rfl)
+          rw [← hval]
+          exact substSt_run D L t target nm s r _ hv.2 hs.2 hap.2
+        · rfl
+      | false =>
+        simp only [St.substEx, St.run]
+        rw [cse_substs_val target nm r t w i hv.1.1, decl_now_put_fresh D r t w a nm _ _ hs.1]
+        split
+        · rw [substSt_run D L t target nm s r w hv.2 hs.2 hap.2]
+        · rfl
+  | .given .., _, _, _, hs, _ => by simp [St.licmSafe] at hs
+  | .lend _ _ s, r, w, hv, hs, hap =>
+      substSt_run D L t target nm s r w hv hs hap
+
+/-- kernel soundness theorem for statement-body LICM hoisting:
+    hoisting a loop-invariant expression `target` outside `each u x n { s }` into `let nm = target; each u x n { s[target := nm] }`
+    is bit-for-bit equivalent to `each u x n { s }` for EVERY world `w`, environment `r`, tables `t`, and looks `L`. -/
+theorem licm_hoist_run (D : Decl) (L : Looks) (r : Names) (t : Tables) (w : World)
+    (u : Bool) (x nm : String) (n target : Ex) (s : St)
+    (hne : nm ≠ x) (hfreeN : n.hasVar nm = false) (hfreeS : s.hasVar nm = false)
+    (hsafe : s.licmSafe D nm = true) (hinvX : target.names.contains x = false)
+    (hap : apart s.writes target.reads = true) :
+    (St.let nm target (.each u x n (s.substEx target nm))).run D L r t w =
+    (St.each u x n s).run D L r t w := by
+  simp only [St.run]
+  have hn : n.val (r.put nm (target.val r t w)) t w = n.val r t w :=
+    val_same r (r.put nm _) t t w w n (fun _ _ => rfl)
+      (fun y hy => by
+        have hyn : y ≠ nm := fun h => not_mem_names_of_hasVar_false nm n hfreeN (h ▸ hy)
+        simp [Names.put, hyn]) (fun _ _ => rfl)
+  rw [hn]
+  have hinv : ∀ (m : Nat) (w0 : World),
+      (∀ a ∈ target.reads, w0 a = w a) →
+      rounds (fun k v => (s.substEx target nm).run D L ((r.put nm (target.val r t w)).put x k) t v) u m w0 =
+      rounds (fun k v => s.run D L (r.put x k) t v) u m w0 := by
+    intro m
+    induction m with
+    | zero => intro w0 _; cases u <;> rfl
+    | succ m ihm =>
+      intro w0 hw0
+      have hstep : ∀ k v, (∀ a ∈ target.reads, v a = w a) →
+          (s.substEx target nm).run D L ((r.put nm (target.val r t w)).put x k) t v =
+          s.run D L (r.put x k) t v := by
+        intro k v hv
+        rw [names_put_comm r nm x _ k hne]
+        have hval : target.val (r.put x k) t v = target.val r t w :=
+          val_same r (r.put x k) t t w v target hv
+            (fun z hz => by
+              have hzx : z ≠ x := by
+                intro heq; subst heq
+                have hc := List.contains_iff_mem.mpr hz
+                rw [hc] at hinvX
+                cases hinvX
+              simp [Names.put, hzx]) (fun _ _ => rfl)
+        rw [← hval]
+        exact substSt_run D L t target nm s (r.put x k) v hfreeS hsafe hap
+      have hkeep : ∀ k v, (∀ a ∈ target.reads, v a = w a) →
+          ∀ a ∈ target.reads, s.run D L (r.put x k) t v a = w a := by
+        intro k v hv a ha
+        rw [run_keeps D L a s (apart_not hap ha) (r.put x k) t v, hv a ha]
+      cases u with
+      | true =>
+        simp only [rounds]
+        rw [ihm w0 hw0]
+        exact hstep m _ (rounds_keep (P := fun v => ∀ a ∈ target.reads, v a = w a) _ hkeep true m w0 hw0)
+      | false =>
+        simp only [rounds]
+        rw [hstep m w0 hw0]
+        exact ihm _ (hkeep m w0 hw0)
+  exact hinv (n.val r t w).toNat w (fun _ _ => rfl)
+
+mutual
+private def licmCollectEx (boundVars : List String) (writes borrowed : List String) (allowMem : Bool) : Ex → List Ex
+  | .seen f i =>
+      let e := Ex.seen f i
+      let self :=
+        if e.isPureSafe && cseSize e ≥ 3 &&
+           e.names.all (fun y => !boundVars.contains y) &&
+           apart writes e.reads && apart borrowed e.reads &&
+           (allowMem || e.reads.isEmpty) then [e]
+        else []
+      if cseSafeOp f then self ++ licmCollectExs boundVars writes borrowed allowMem i else []
+  | .at _ i => licmCollectExs boundVars writes borrowed allowMem i
+  | _ => []
+private def licmCollectExs (boundVars : List String) (writes borrowed : List String) (allowMem : Bool) : List Ex → List Ex
+  | [] => []
+  | e :: l => licmCollectEx boundVars writes borrowed allowMem e ++ licmCollectExs boundVars writes borrowed allowMem l
+end
+
+private def licmCollectSt (boundVars writes borrowed : List String) (allowMem : Bool) : St → List Ex
+  | .skip => []
+  | .act _ _ i e => licmCollectExs boundVars writes borrowed allowMem i ++ licmCollectEx boundVars writes borrowed allowMem e
+  | .swap _ i _ j => licmCollectExs boundVars writes borrowed allowMem i ++ licmCollectExs boundVars writes borrowed allowMem j
+  | .trade _ i m _ j n =>
+      licmCollectExs boundVars writes borrowed allowMem i ++ licmCollectEx boundVars writes borrowed allowMem m ++
+      licmCollectExs boundVars writes borrowed allowMem j ++ licmCollectEx boundVars writes borrowed allowMem n
+  | .seq s t => licmCollectSt boundVars writes borrowed allowMem s ++ licmCollectSt boundVars writes borrowed allowMem t
+  | .let y e s =>
+      licmCollectEx boundVars writes borrowed allowMem e ++
+      licmCollectSt (y :: boundVars) writes borrowed allowMem s
+  | .each _ y n s =>
+      licmCollectEx boundVars writes borrowed allowMem n ++
+      licmCollectSt (y :: boundVars) writes borrowed allowMem s
+  | .lend a _ s => licmCollectSt boundVars writes (a :: borrowed) allowMem s
+  | .when .. | .once .. | .given .. => []
+
+private def licmFreshName (used : List String) (startIdx : Nat) : Option (String × Nat) :=
+  let rec scan (tries idx : Nat) : Option (String × Nat) :=
+    match tries with
+    | 0 => none
+    | t + 1 =>
+        let nm := s!"_glean_licm{idx}"
+        if used.contains nm then scan t (idx + 1) else some (nm, idx + 1)
+  scan 64 startIdx
+
+private def licmHoistLoopGo (D : Decl) (u : Bool) (x : String) (n : Ex) (allowMem : Bool) :
+    Nat → Nat → St → List (String × Ex) → St
+  | 0, _, cur, binds => binds.foldl (fun acc (nm, e) => .let nm e acc) (.each u x n cur)
+  | fuel' + 1, idx, cur, binds =>
+      let cands := licmCollectSt [x] cur.writes cur.borrowedNames allowMem cur
+      let best := cands.foldl (fun acc e =>
+        match acc with
+        | none => some e
+        | some b => if cseSize e > cseSize b then some e else some b) none
+      match best with
+      | none => binds.foldl (fun acc (nm, e) => .let nm e acc) (.each u x n cur)
+      | some target =>
+          let used := x :: n.names ++ cur.allNames ++ D.allClockNames ++ binds.map (·.1)
+          match licmFreshName used idx with
+          | none => binds.foldl (fun acc (nm, e) => .let nm e acc) (.each u x n cur)
+          | some (nm, nextIdx) =>
+              if cur.licmSafe D nm && !n.hasVar nm && !cur.hasVar nm then
+                let cur' := cur.substEx target nm
+                if cur'.ok D && apart cur'.writes target.reads then
+                  licmHoistLoopGo D u x n allowMem fuel' nextIdx cur' ((nm, target) :: binds)
+                else binds.foldl (fun acc (nm, e) => .let nm e acc) (.each u x n cur)
+              else binds.foldl (fun acc (nm, e) => .let nm e acc) (.each u x n cur)
+
+private def licmHoistLoop (D : Decl) (u : Bool) (x : String) (n : Ex) (s : St) : St :=
+  let allowMem := match n with | .num k => decide (0 < k) | _ => false
+  licmHoistLoopGo D u x n allowMem 8 0 s []
+
+/-- statement-body loop-invariant code motion (`St.licm`): hoists pure, loop-invariant,
+    unmutated subexpressions out of `each u x n { s }` into `let _glean_licm* = e; each ...`. -/
+def St.licm (D : Decl) : St → St
+  | .each u x n s =>
+      let s' := s.licm D
+      let cand := licmHoistLoop D u x n s'
+      if cand.ok D then cand else .each u x n s'
+  | .seq s t => .seq (s.licm D) (t.licm D)
+  | .when c s => .when c (s.licm D)
+  | .let x e s => .let x e (s.licm D)
+  | .once o a i c s => .once o a i c (s.licm D)
+  | .given f l R ts s => .given f l R ts s
+  | .lend a n s => .lend a n (s.licm D)
+  | s => s
+
+private theorem substEx_writes (target : Ex) (nm : String) : (u : St) → (u.substEx target nm).writes = u.writes
+  | .skip | .act .. | .swap .. | .trade .. | .given .. => rfl
+  | .seq a b => by simp [St.substEx, St.writes, substEx_writes target nm a, substEx_writes target nm b]
+  | .when _ a => by simp [St.substEx, St.writes, substEx_writes target nm a]
+  | .let _ _ a => by simp only [St.substEx]; split <;> simp [St.writes, substEx_writes target nm a]
+  | .each _ _ _ a => by simp only [St.substEx]; split <;> simp [St.writes, substEx_writes target nm a]
+  | .once _ _ _ _ a => by simp [St.substEx, St.writes, substEx_writes target nm a]
+  | .lend _ _ a => by simp [St.substEx, St.writes, substEx_writes target nm a]
+
+private theorem foldl_let_writes (bs : List (String × Ex)) (acc : St) :
+    (bs.foldl (fun a (nm, e) => St.let nm e a) acc).writes = acc.writes := by
+  induction bs generalizing acc with
+  | nil => rfl
+  | cons b bs ih => simp only [List.foldl, ih, St.writes]
+
+private theorem licmHoistLoopGo_writes (D : Decl) (u : Bool) (x : String) (n : Ex) (allowMem : Bool) :
+    ∀ (fuel idx : Nat) (cur : St) (bs : List (String × Ex)),
+      (licmHoistLoopGo D u x n allowMem fuel idx cur bs).writes = cur.writes
+  | 0, _, cur, bs => by simp [licmHoistLoopGo, foldl_let_writes, St.writes]
+  | fuel + 1, idx, cur, bs => by
+      unfold licmHoistLoopGo
+      dsimp only
+      split
+      · simp [foldl_let_writes, St.writes]
+      · split
+        · simp [foldl_let_writes, St.writes]
+        · split
+          · split
+            · rw [licmHoistLoopGo_writes D u x n allowMem fuel, substEx_writes]
+            · simp [foldl_let_writes, St.writes]
+          · simp [foldl_let_writes, St.writes]
+
+private theorem licm_writes (D : Decl) : (s : St) → (s.licm D).writes = s.writes
+  | .skip | .act .. | .swap .. | .trade .. | .given .. => rfl
+  | .seq a b => by simp [St.licm, St.writes, licm_writes D a, licm_writes D b]
+  | .when _ a | .let _ _ a | .once _ _ _ _ a | .lend _ _ a => by simp [St.licm, St.writes, licm_writes D a]
+  | .each u x n a => by
+      simp only [St.licm]
+      split
+      · unfold licmHoistLoop; rw [licmHoistLoopGo_writes, licm_writes D a]; rfl
+      · simp [St.writes, licm_writes D a]
+
+theorem licm_ok (D : Decl) : (s : St) → s.ok D = true → (s.licm D).ok D = true
+  | .skip, h | .act .., h | .swap .., h | .trade .., h | .given .., h => h
+  | .seq s t, h => by
+      simp only [St.ok, Bool.and_eq_true] at h
+      simp only [St.licm, St.ok, Bool.and_eq_true]
+      exact ⟨licm_ok D s h.1, licm_ok D t h.2⟩
+  | .when c s, h => by
+      simp only [St.ok, Bool.and_eq_true] at h
+      simp only [St.licm, St.ok, Bool.and_eq_true, licm_writes]
+      exact ⟨licm_ok D s h.1, h.2⟩
+  | .let x e s, h => by
+      simp only [St.ok, Bool.and_eq_true] at h
+      simp only [St.licm, St.ok, Bool.and_eq_true, licm_writes]
+      exact ⟨licm_ok D s h.1, h.2⟩
+  | .each u x n s, h => by
+      simp only [St.ok, Bool.and_eq_true] at h
+      simp only [St.licm]
+      split
+      · assumption
+      · simp only [St.ok, Bool.and_eq_true, licm_writes]
+        exact ⟨licm_ok D s h.1, h.2⟩
+  | .once o a i c s, h => by
+      simp only [St.ok, Bool.and_eq_true] at h
+      simp only [St.licm, St.ok, Bool.and_eq_true, licm_writes]
+      exact ⟨⟨⟨⟨licm_ok D s h.1.1.1.1, h.1.1.1.2⟩, h.1.1.2⟩, h.1.2⟩, h.2⟩
+  | .lend a n s, h => licm_ok D s h
+
+/-- positive control: `St.licm` hoists loop-invariant `(n * 7 + k)` outside `each i < 64`. -/
+theorem licm_hoists_invariant :
+    let D : Decl := [⟨"a", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->a[$i]"⟩]
+    let inv := Ex.seen "+" [.seen "*" [.var "n", .num 7], .var "k"]
+    let loop := St.each true "i" (.num 64) (.act .add "a" [.var "i"] inv)
+    loop.licm D = St.let "_glean_licm0" inv (.each true "i" (.num 64) (.act .add "a" [.var "i"] (.var "_glean_licm0"))) := by
+  decide
+
+/-- negative control: `St.licm` strictly refuses hoisting loop-variant `(i * 3 + 1)`. -/
+theorem licm_refuses_loop_variant :
+    let D : Decl := [⟨"a", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->a[$i]"⟩]
+    let loop := St.each true "i" (.num 64) (.act .add "a" [.var "i"] (.seen "+" [.seen "*" [.var "i", .num 3], .num 1]))
+    loop.licm D = loop := by
+  decide
+
+/-- negative control: `St.licm` strictly refuses hoisting loop-mutated `(b[0] * 3 + 1)` when `b` is written inside the loop. -/
+theorem licm_refuses_loop_mutated :
+    let D : Decl := [
+      ⟨"a", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->a[$i]"⟩,
+      ⟨"b", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->b[$i]"⟩
+    ]
+    let loop := St.each true "i" (.num 64)
+      (.seq (.act .add "b" [.var "i"] (.num 1))
+            (.act .add "a" [.var "i"] (.seen "+" [.seen "*" [.at "b" [.num 0], .num 3], .num 1])))
+    loop.licm D = loop := by
+  decide
+
+/-- full wave o1+o2+g02 proof-carrying optimization pipeline (`--law --opt`).
+    preserves `St.ok` by checking `out.ok D` (fail-closed fallback to `s` if anything ever failed). -/
+def St.optimize (D : Decl) (s : St) : St :=
+  let s1 := s.optEx
+  let s2 := s1.fuseBorrows
+  let s3 := s2.cancel
+  let s4 := s3.fuseLoops D
+  let s5 := s4.liftRotor D
+  let s6 := s5.licm D
+  let s7 := s6.optExAbs D []
+  let s8 := s7.cancel
+  if s8.ok D then s8 else s
+
+theorem optimize_ok (D : Decl) (s : St) (h : s.ok D = true) : (s.optimize D).ok D = true := by
+  unfold St.optimize
+  dsimp only
+  split
+  · assumption
+  · exact h
+
+/-! ### wave f5: d9 hankel / sl(2) O(log T) lifting, n3a i32 width narrowing, and signed z-lift crystals -/
+
+/-- exact 2x2 integer matrix for `SL(2, Z)` / `SO(2)` `D9` Hankel `O(log T)` recurrence lifting. -/
+structure Mat2 where
+  a : Int
+  b : Int
+  c : Int
+  d : Int
+deriving DecidableEq, Repr, Inhabited
+
+def Mat2.id : Mat2 := ⟨1, 0, 0, 1⟩
+def Mat2.det (m : Mat2) : Int := m.a * m.d - m.b * m.c
+def Mat2.mul (x y : Mat2) : Mat2 :=
+  ⟨x.a * y.a + x.b * y.c, x.a * y.b + x.b * y.d,
+   x.c * y.a + x.d * y.c, x.c * y.b + x.d * y.d⟩
+def Mat2.inv (m : Mat2) : Mat2 := ⟨m.d, -m.b, -m.c, m.a⟩
+def Mat2.apply (m : Mat2) (v : Int × Int) : Int × Int :=
+  (m.a * v.1 + m.b * v.2, m.c * v.1 + m.d * v.2)
+
+def Mat2.pow (m : Mat2) : Nat → Mat2
+  | 0 => Mat2.id
+  | n + 1 => Mat2.mul m (m.pow n)
+
+/-- multiplicative determinant identity: `det(X * Y) = det(X) * det(Y)` over `Z`. -/
+theorem sl2_det_mul (x y : Mat2) : (x.mul y).det = x.det * y.det := by
+  unfold Mat2.mul Mat2.det
+  simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.sub_mul]
+  have h1 : x.a * y.a * (x.c * y.b) = x.a * y.b * (x.c * y.a) := by
+    calc x.a * y.a * (x.c * y.b) = x.a * (y.a * (x.c * y.b)) := Int.mul_assoc ..
+      _ = x.a * ((x.c * y.b) * y.a) := by rw [Int.mul_comm y.a]
+      _ = x.a * (x.c * (y.b * y.a)) := by rw [Int.mul_assoc x.c]
+      _ = x.a * (y.b * (x.c * y.a)) := by rw [Int.mul_left_comm x.c y.b y.a]
+      _ = x.a * y.b * (x.c * y.a) := (Int.mul_assoc ..).symm
+  have h2 : x.b * y.c * (x.d * y.d) = x.b * y.d * (x.d * y.c) := by
+    calc x.b * y.c * (x.d * y.d) = x.b * (y.c * (x.d * y.d)) := Int.mul_assoc ..
+      _ = x.b * (y.c * (y.d * x.d)) := by rw [Int.mul_comm x.d y.d]
+      _ = x.b * (y.d * (y.c * x.d)) := by rw [Int.mul_left_comm y.c y.d x.d]
+      _ = x.b * (y.d * (x.d * y.c)) := by rw [Int.mul_comm y.c x.d]
+      _ = x.b * y.d * (x.d * y.c) := (Int.mul_assoc ..).symm
+  have h3 : x.a * y.a * (x.d * y.d) = x.a * x.d * (y.a * y.d) := by
+    calc x.a * y.a * (x.d * y.d) = x.a * (y.a * (x.d * y.d)) := Int.mul_assoc ..
+      _ = x.a * (x.d * (y.a * y.d)) := by rw [Int.mul_left_comm y.a x.d y.d]
+      _ = x.a * x.d * (y.a * y.d) := (Int.mul_assoc ..).symm
+  have h4 : x.b * y.c * (x.c * y.b) = x.b * x.c * (y.b * y.c) := by
+    calc x.b * y.c * (x.c * y.b) = x.b * (y.c * (x.c * y.b)) := Int.mul_assoc ..
+      _ = x.b * (x.c * (y.c * y.b)) := by rw [Int.mul_left_comm y.c x.c y.b]
+      _ = x.b * (x.c * (y.b * y.c)) := by rw [Int.mul_comm y.c y.b]
+      _ = x.b * x.c * (y.b * y.c) := (Int.mul_assoc ..).symm
+  have h5 : x.a * y.b * (x.d * y.c) = x.a * x.d * (y.b * y.c) := by
+    calc x.a * y.b * (x.d * y.c) = x.a * (y.b * (x.d * y.c)) := Int.mul_assoc ..
+      _ = x.a * (x.d * (y.b * y.c)) := by rw [Int.mul_left_comm y.b x.d y.c]
+      _ = x.a * x.d * (y.b * y.c) := (Int.mul_assoc ..).symm
+  have h6 : x.b * y.a * (x.c * y.d) = x.b * x.c * (y.a * y.d) := by
+    calc x.b * y.a * (x.c * y.d) = x.b * (y.a * (x.c * y.d)) := Int.mul_assoc ..
+      _ = x.b * (x.c * (y.a * y.d)) := by rw [Int.mul_left_comm y.a x.c y.d]
+      _ = x.b * x.c * (y.a * y.d) := (Int.mul_assoc ..).symm
+  have h6' : x.b * y.d * (x.c * y.a) = x.b * x.c * (y.a * y.d) := by
+    calc x.b * y.d * (x.c * y.a) = x.b * (y.d * (x.c * y.a)) := Int.mul_assoc ..
+      _ = x.b * (x.c * (y.d * y.a)) := by rw [Int.mul_left_comm y.d x.c y.a]
+      _ = x.b * (x.c * (y.a * y.d)) := by rw [Int.mul_comm y.d y.a]
+      _ = x.b * x.c * (y.a * y.d) := (Int.mul_assoc ..).symm
+  omega
+
+/-- exact division-free inverse for every unimodular `det == 1` `SL(2, Z)` matrix. -/
+theorem sl2_inv_left (m : Mat2) (hdet : m.det = 1) : m.inv.mul m = Mat2.id := by
+  unfold Mat2.inv Mat2.mul Mat2.id Mat2.det at *
+  dsimp only at *
+  congr 1
+  · have : m.d * m.a = m.a * m.d := Int.mul_comm ..; have : (-m.b) * m.c = -(m.b * m.c) := Int.neg_mul ..; omega
+  · have : m.d * m.b = m.b * m.d := Int.mul_comm ..; have : (-m.b) * m.d = -(m.b * m.d) := Int.neg_mul ..; omega
+  · have : (-m.c) * m.a = -(m.a * m.c) := by rw [Int.neg_mul, Int.mul_comm]
+    have : m.a * m.c = m.c * m.a := Int.mul_comm ..; omega
+  · have : (-m.c) * m.b = -(m.b * m.c) := by rw [Int.neg_mul, Int.mul_comm]
+    have : m.a * m.d = m.d * m.a := Int.mul_comm ..; omega
+
+/-- `det(A^n) = 1` whenever `det(A) = 1`, justifying exact `O(log T)` `rungs` rewinding. -/
+theorem sl2_pow_det (m : Mat2) (hdet : m.det = 1) : ∀ n : Nat, (m.pow n).det = 1
+  | 0 => rfl
+  | n + 1 => by simp only [Mat2.pow, sl2_det_mul, hdet, sl2_pow_det m hdet n, Int.one_mul]
+
+/-- matrix action compatibility: `(X * Y) · v = X · (Y · v)` over `Z^2`. -/
+theorem sl2_apply_mul (x y : Mat2) (v : Int × Int) :
+    (x.mul y).apply v = x.apply (y.apply v) := by
+  unfold Mat2.mul Mat2.apply
+  dsimp only
+  ext <;> simp only [Int.add_mul, Int.mul_add, Int.mul_assoc] <;> omega
+
+/-- `O(log T)` matrix power matches `n`-fold linear recurrence iteration exactly over `Z^2`. -/
+theorem sl2_apply_pow (m : Mat2) : ∀ (n : Nat) (v : Int × Int),
+    (m.pow n).apply v = Nat.repeat m.apply n v
+  | 0, v => by simp [Mat2.pow, Mat2.id, Mat2.apply, Nat.repeat]
+  | n + 1, v => by
+      simp only [Mat2.pow, Nat.repeat, sl2_apply_mul, sl2_apply_pow m n v]
+
+/-- parse a scaled register reference `k * r[idx]`, `r[idx] * k`, `-r[idx]`, or `r[idx]`. -/
+private def sl2ScaleOf (r : String) (idx : List Ex) : Ex → Option Int
+  | .at b j => if b == r && exListEqSyn j idx then some 1 else none
+  | .seen "-" [.at b j] => if b == r && exListEqSyn j idx then some (-1) else none
+  | .seen "*" [.num k, .at b j] | .seen "*" [.at b j, .num k] =>
+      if b == r && exListEqSyn j idx then some k else none
+  | _ => none
+
+/-- recognize a coupled 2-register unimodular (`det == 1`) `SL(2, Z)` shear sequence on two distinct
+    equal-width whole registers `(a[i], b[j])`, returning `(a, i, b, j, M)`. -/
+def St.sl2Step (D : Decl) (s : St) : Option (String × List Ex × String × List Ex × Mat2) :=
+  let flat := s.flat
+  if flat.length < 2 then none
+  else
+    let rec findPair (l : List St) (p1 p2 : Option (String × List Ex)) : Option ((String × List Ex) × (String × List Ex)) :=
+      match l with
+      | [] => match p1, p2 with | some x, some y => some (x, y) | _, _ => none
+      | .act o a i _ :: rest =>
+          if o != .add && o != .sub then none
+          else match p1, p2 with
+          | none, _ => findPair rest (some (a, i)) p2
+          | some (a1, i1), none =>
+              if a == a1 && exListEqSyn i i1 then findPair rest p1 none
+              else if a != a1 then findPair rest p1 (some (a, i))
+              else none
+          | some (a1, i1), some (a2, i2) =>
+              if (a == a1 && exListEqSyn i i1) || (a == a2 && exListEqSyn i i2) then findPair rest p1 p2
+              else none
+      | _ => none
+    match findPair flat none none with
+    | none => none
+    | some ((a, i), (b, j)) =>
+        let ra := D.reg a; let rb := D.reg b
+        let wholePow := ra.ring == rb.ring && ra.type == rb.type &&
+          (ra.type == "int32_t" || ra.type == "uint32_t" || ra.type == "int64_t" || ra.type == "uint64_t") &&
+          (ra.ring.m == 2 ^ 32 || ra.ring.m == 2 ^ 64)
+        if !wholePow then none
+        else
+          let matOpt := flat.foldl (fun acc st =>
+            acc.bind fun m =>
+              match st with
+              | .act o reg idx e =>
+                  let sgn : Int := if o == .add then 1 else -1
+                  if reg == a && exListEqSyn idx i then
+                    (sl2ScaleOf b j e).map fun k => (Mat2.mk 1 (sgn * k) 0 1).mul m
+                  else if reg == b && exListEqSyn idx j then
+                    (sl2ScaleOf a i e).map fun k => (Mat2.mk 1 0 (sgn * k) 1).mul m
+                  else none
+              | _ => none) (some Mat2.id)
+          match matOpt with
+          | some m => if m.det == 1 && m != Mat2.id then some (a, i, b, j, m) else none
+          | none => none
+
+/-- positive control: Fibonacci unimodular shear `a[0] += b[0]; b[0] += a[0]` yields `[[1, 1], [1, 2]]` (`det = 1`). -/
+theorem sl2_recognizes_fib :
+    let D : Decl := [
+      ⟨"a", ⟨0, 2^64⟩, ["i"], none, "uint64_t", "w->a[$i]"⟩,
+      ⟨"b", ⟨0, 2^64⟩, ["i"], none, "uint64_t", "w->b[$i]"⟩
+    ]
+    let fib := St.seq (.act .add "a" [.num 0] (.at "b" [.num 0])) (.act .add "b" [.num 0] (.at "a" [.num 0]))
+    fib.sl2Step D = some ("a", [.num 0], "b", [.num 0], ⟨1, 1, 1, 2⟩) := by
+  rfl
+
+/-- negative control: nonlinear recurrence `a[0] += b[0] * b[0]; b[0] += a[0]` is refused by `St.sl2Step`. -/
+theorem sl2_refuses_nonlinear :
+    let D : Decl := [
+      ⟨"a", ⟨0, 2^64⟩, ["i"], none, "uint64_t", "w->a[$i]"⟩,
+      ⟨"b", ⟨0, 2^64⟩, ["i"], none, "uint64_t", "w->b[$i]"⟩
+    ]
+    let nl := St.seq (.act .add "a" [.num 0] (.seen "*" [.at "b" [.num 0], .at "b" [.num 0]]))
+                     (.act .add "b" [.num 0] (.at "a" [.num 0]))
+    nl.sl2Step D = none := by
+  decide
+
+/-- `N3a` `int32_t` SIMD width-narrowing certificate (`2x` AVX2 lane density). -/
+def AbsVal.fitsI32 (a : AbsVal) : Bool :=
+  a.bounded && decide (-2 ^ 31 ≤ a.lo ∧ a.hi < 2 ^ 31)
+
+theorem narrow_i32_exact (D : Decl) (env : AbsEnv) (r : Names) (t : Tables) (w : World)
+    (ht : StdTables t) (hf : D.fits w) (he : env.holds r) (e : Ex)
+    (hfit : (e.absVal D env).fitsI32 = true) :
+    -2 ^ 31 ≤ e.val r t w ∧ e.val r t w < 2 ^ 31 := by
+  simp only [AbsVal.fitsI32, Bool.and_eq_true, decide_eq_true_eq] at hfit
+  have hs := abs_sound D env r t w ht hf he e hfit.1
+  omega
+
+/-- positive control: `i32` register velocity fits `int32_t` statically without widening to `int64_t`. -/
+theorem narrow_i32_lives_vel :
+    let D : Decl := [⟨"v", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->v[$i]"⟩]
+    ((Ex.at "v" [.var "i"]).absVal D []).fitsI32 = true := by
+  decide
+
+/-- negative control: `i32 * i32` MUST NOT report `fitsI32 = true` (stays `int64_t`, preventing C11 signed overflow UB). -/
+theorem narrow_i32_refuses_mul :
+    let D : Decl := [
+      ⟨"a", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->a[$i]"⟩,
+      ⟨"b", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->b[$i]"⟩
+    ]
+    ((Ex.seen "*" [.at "a" [.var "i"], .at "b" [.var "i"]]).absVal D []).fitsI32 = false := by
+  decide
+
+mutual
+/-- whether narrowing variable `x` to `const int32_t` cannot introduce C11 32-bit signed overflow UB in `e`:
+    any arithmetic op directly using `x` must itself satisfy `fitsI32 = true`. -/
+def Ex.noWideI32Risk (x : String) (D : Decl) (env : AbsEnv) : Ex → Bool
+  | .num _ | .var _ => true
+  | .at _ i => noWideI32Risks x D env i
+  | .seen f i =>
+      let isArith := ["+", "-", "*", "<<", "/", "%"].contains f
+      let directVar := i.any fun sub => match sub with | .var y => y == x | _ => false
+      let okHere := if isArith && directVar then ((Ex.seen f i).absVal D env).fitsI32 else true
+      okHere && noWideI32Risks x D env i
+def noWideI32Risks (x : String) (D : Decl) (env : AbsEnv) : List Ex → Bool
+  | [] => true
+  | e :: l => e.noWideI32Risk x D env && noWideI32Risks x D env l
+end
+
+/-- statement-level check that binding `x` as `const int32_t` introduces zero 32-bit signed overflow risk. -/
+def St.noWideI32Risk (x : String) (D : Decl) (env : AbsEnv) : St → Bool
+  | .skip => true
+  | .act _ _ i e => noWideI32Risks x D env i && e.noWideI32Risk x D env
+  | .swap _ i _ j => noWideI32Risks x D env i && noWideI32Risks x D env j
+  | .trade _ i m _ j n => noWideI32Risks x D env i && noWideI32Risks x D env j && m.noWideI32Risk x D env && n.noWideI32Risk x D env
+  | .seq s t => s.noWideI32Risk x D env && t.noWideI32Risk x D env
+  | .when c s => c.noWideI32Risk x D env && s.noWideI32Risk x D env
+  | .let y e s => e.noWideI32Risk x D env && (if y == x then true else s.noWideI32Risk x D ((y, e.absVal D env) :: env))
+  | .each _ y n s => n.noWideI32Risk x D env && (if y == x then true else s.noWideI32Risk x D ((y, AbsVal.loopIdx (n.absVal D env)) :: env))
+  | .once _ _ i c s => noWideI32Risks x D env i && c.noWideI32Risk x D env && s.noWideI32Risk x D env
+  | .given _ l _ _ s => noWideI32Risks x D env l && s.noWideI32Risk x D env
+  | .lend _ _ s => s.noWideI32Risk x D env
+
+/-- exact signed Z-lift 2x2 fast bilinear multiplication (7 multiplies instead of 8, 0 FP, 0 FMA). -/
+theorem z_lift_2x2_exact (a00 a01 a10 a11 b00 b01 b10 b11 : Int) :
+    let m1 := (a00 + a11) * (b00 + b11)
+    let m2 := (a10 + a11) * b00
+    let m3 := a00 * (b01 - b11)
+    let m4 := a11 * (b10 - b00)
+    let m5 := (a00 + a01) * b11
+    let m6 := (a10 - a00) * (b00 + b01)
+    let m7 := (a01 - a11) * (b10 + b11)
+    (m1 + m4 - m5 + m7 = a00 * b00 + a01 * b10) ∧
+    (m3 + m5 = a00 * b01 + a01 * b11) ∧
+    (m2 + m4 = a10 * b00 + a11 * b10) ∧
+    (m1 - m2 + m3 + m6 = a10 * b01 + a11 * b11) := by
+  dsimp only
+  simp only [Int.add_mul, Int.mul_add, Int.sub_mul, Int.mul_sub]
+  omega
+
+/-- zero-LUT `(+8|-8)` bipolar projection identity: `((b & 1) * 16 - 8)` maps `0 -> -8, 1 -> +8`
+    with zero lookup table (`AP-4_HOT_LUT == 0`). -/
+theorem proj_pm8_exact (b : Nat) :
+    let v : Int := ((b % 2 : Nat) : Int) * 16 - 8
+    (b % 2 = 0 → v = -8) ∧ (b % 2 = 1 → v = 8) := by
+  dsimp only
+  constructor <;> intro h <;> rw [h] <;> decide
+
 end glean
 
 #print axioms glean.barrett_mod_general
@@ -1609,26 +3259,43 @@ end glean
 #print axioms glean.mod_sub_add_inv
 #print axioms glean.rotr32_funnel_exact
 #print axioms glean.rotl32_funnel_exact
+#print axioms glean.rotl64_funnel_exact
+#print axioms glean.rotr64_funnel_exact
 #print axioms glean.opt_val
 #print axioms glean.opt_reads
+#print axioms glean.optAbs_val
+#print axioms glean.optAbs_rewrites_nonneg_mul_pow2
+#print axioms glean.optAbs_refuses_neg_shift
 #print axioms glean.exEqSyn_eq
 #print axioms glean.eqSyn_eq
 #print axioms glean.cancelList_sub
 #print axioms glean.cancelList_equiv
+#print axioms glean.when_const_cancel_run
 #print axioms glean.rounds_fuse_up
 #print axioms glean.rounds_fuse_down
 #print axioms glean.fuse_refuses_wave_stencil
 #print axioms glean.fuse_certifies_lives
 #print axioms glean.add_rounds_mul
+#print axioms glean.xor_rounds_parity
 #print axioms glean.abs_sound
 #print axioms glean.trade_fit_static
 #print axioms glean.trade_fit_fall_and_lives
+#print axioms glean.licm_hoist_run
+#print axioms glean.licm_ok
+#print axioms glean.licm_hoists_invariant
+#print axioms glean.licm_refuses_loop_variant
+#print axioms glean.licm_refuses_loop_mutated
 #print axioms glean.optimize_ok
 #print axioms glean.sl2_det_mul
 #print axioms glean.sl2_inv_left
 #print axioms glean.sl2_pow_det
+#print axioms glean.sl2_apply_mul
+#print axioms glean.sl2_apply_pow
+#print axioms glean.sl2_recognizes_fib
+#print axioms glean.sl2_refuses_nonlinear
 #print axioms glean.narrow_i32_exact
 #print axioms glean.narrow_i32_lives_vel
+#print axioms glean.narrow_i32_refuses_mul
 #print axioms glean.z_lift_2x2_exact
 #print axioms glean.proj_pm8_exact
 #print axioms glean.cse_subst_val

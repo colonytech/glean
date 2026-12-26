@@ -2,12 +2,13 @@
 //
 // the machine says one line of a journey: how many instructions it did and what it saw. that line is made of where the worlds
 // stand after each instruction, and where they stand is a matter of rules that fit on a page: the key of a name, the word a
-// place comes to, the root of the nest, and the step of the cursor. the internet-draft of glean states them. this tool uses none
-// of the machine. it lays three small worlds by hand, does their laws in plain steps written here, and works the line out
-// from those rules. then it asks glean for the line of the same three programs, and the two have to be the same line.
+// place comes to, the root of the nest, the step of the cursor, and what a crossing of touch lays. the internet-draft of glean
+// states them. this tool uses none of the machine. it lays five small programs by hand, does their laws in plain steps written
+// here, and works the line out from those rules. then it asks glean for the line of the same programs, and the two have to be the
+// same line. two of the five stand on the ports. they are worked with nothing on touch, and again with the glass the draft gives.
 //
 // the draft is kept beside the language, under docs/ietf. every whole program it writes is taken out of it as it stands and
-// handed to glean, and each journey among them has to say the line the draft states under it.
+// handed to glean, a folder file by file, and each journey among them has to say the lines the draft states under it.
 #include "tool.h"
 #include <inttypes.h>
 
@@ -23,47 +24,48 @@ static W root, clock_, seen;
 static void begin(void) { root = clock_ = seen = 0; }
 static void step(W stands) { root = stands; clock_++; seen += mix(mix(1, root), clock_); }
 
-// ---------------------------------------------------------------- the nest: one register, places at any address
+// ---------------------------------------------------------------- the nest: its registers, with places at any address
 
-enum { PLACES = 256 };
-static struct { W at, is; } nest[PLACES]; static size_t places;
-static W *nest_place(W at) {
-    for (size_t i = 0; i < places; i++) if (nest[i].at == at) return &nest[i].is;
+enum { PLACES = 1024, X = 0, POST, SHADE, PITCH };
+static struct { int of; W at, is; } nest[PLACES]; static size_t places;
+static W *nest_place(int of, W at) {
+    for (size_t i = 0; i < places; i++) if (nest[i].of == of && nest[i].at == at) return &nest[i].is;
     if (places == PLACES) die("rules: the nest of this tool holds %d places", PLACES);
-    nest[places].at = at; nest[places].is = 0;
+    nest[places].of = of; nest[places].at = at; nest[places].is = 0;
     return &nest[places++].is;
 }
+static W nest_read(int of, W at) { for (size_t i = 0; i < places; i++) if (nest[i].of == of && nest[i].at == at) return nest[i].is; return 0; }
 // a block of eight places: nothing where all eight are nothing
-static W block(W b) {
+static W block(int of, W b) {
     W w[8] = {0}, any = 0;
-    for (size_t i = 0; i < places; i++) if (nest[i].at >> 3 == b) { w[nest[i].at & 7] = nest[i].is; any |= nest[i].is; }
+    for (size_t i = 0; i < places; i++) if (nest[i].of == of && nest[i].at >> 3 == b) { w[nest[i].at & 7] = nest[i].is; any |= nest[i].is; }
     if (!any) return 0;
     W h = UINT64_C(0x243F6A8885A308D3);
     for (int i = 0; i < 8; i++) h = mix(h, w[i]);
     return h | 1;
 }
-static int holds(W from, unsigned depth) {       // whether any place under a tree holds something
-    for (size_t i = 0; i < places; i++) if (nest[i].is && (nest[i].at >> 3) >> depth == from >> depth) return 1;
+static int holds(int of, W from, unsigned depth) {       // whether any place under a tree holds something
+    for (size_t i = 0; i < places; i++) if (nest[i].of == of && nest[i].is && (nest[i].at >> 3) >> depth == from >> depth) return 1;
     return 0;
 }
 // a tree of blocks: its two halves, or nothing where both are nothing
-static W tree(W from, unsigned depth) {
-    if (!holds(from, depth)) return 0;
-    if (!depth) return block(from);
-    const W lo = tree(from, depth - 1), hi = tree(from + (UINT64_C(1) << (depth - 1)), depth - 1);
+static W tree(int of, W from, unsigned depth) {
+    if (!holds(of, from, depth)) return 0;
+    if (!depth) return block(of, from);
+    const W lo = tree(of, from, depth - 1), hi = tree(of, from + (UINT64_C(1) << (depth - 1)), depth - 1);
     return lo || hi ? mix(mix(UINT64_C(0x13198A2E03707344), lo), hi) | 1 : 0;
 }
 // what a register of the nest brings to the root: nothing where it holds nothing
-static W nest_root(const char *name) {
+static W nest_root(int of, const char *name) {
     W far = 0; int any = 0;
-    for (size_t i = 0; i < places; i++) if (nest[i].is) { any = 1; if (nest[i].at >> 3 > far) far = nest[i].at >> 3; }
+    for (size_t i = 0; i < places; i++) if (nest[i].of == of && nest[i].is) { any = 1; if (nest[i].at >> 3 > far) far = nest[i].at >> 3; }
     if (!any) return 0;
     unsigned depth = 0;
     while (depth < 61 && far >> depth) depth++;
-    return mix(mix(mix(UINT64_C(0x082EFA98EC4E6C89), key(name)), depth), tree(0, depth)) | 1;
+    return mix(mix(mix(UINT64_C(0x082EFA98EC4E6C89), key(name)), depth), tree(of, 0, depth)) | 1;
 }
 
-// ---------------------------------------------------------------- three journeys, by hand
+// ---------------------------------------------------------------- five journeys, by hand
 
 // one: place, word, turned and off, eight bytes each, at 0, 8, 16 and 24
 static struct { int64_t place, word, turned, off; } one;
@@ -98,61 +100,209 @@ static char *crossed(void) {
 
 // heap: count and sum in the cursor at 0 and 8, and x in the nest
 static struct { W count; int64_t sum; } heap;
-static W heap_stands(void) { const W k = key("heap"); return laid(k, 0, heap.count) ^ laid(k, 8, (W)heap.sum) ^ nest_root("x"); }
-static void lay(int64_t value) { *nest_place(heap.count) += (W)value; heap.count++; }
+static W heap_stands(void) { const W k = key("heap"); return laid(k, 0, heap.count) ^ laid(k, 8, (W)heap.sum) ^ nest_root(X, "x"); }
+static void lay(int64_t value) { *nest_place(X, heap.count) += (W)value; heap.count++; }
 static char *heaped(void) {
     memset(&heap, 0, sizeof heap); places = 0; begin();
     for (int64_t k = 0; k < 100; k++) { lay(k * k - 50); step(heap_stands()); }
-    for (W v = 0; v < heap.count; v++) heap.sum += (int64_t)*nest_place(v);
+    for (W v = 0; v < heap.count; v++) heap.sum += (int64_t)nest_read(X, v);
     step(heap_stands());
-    *nest_place(UINT64_C(1099511627776)) ^= (heap.count ^ 100) | ((W)heap.sum ^ 323350); step(heap_stands());
+    *nest_place(X, UINT64_C(1099511627776)) ^= (heap.count ^ 100) | ((W)heap.sum ^ 323350); step(heap_stands());
     lay(-1); step(heap_stands());
     return say("heaped: %" PRIu64 " instructions, seen %016" PRIx64 ", returned", clock_, seen);
 }
 
+// ---------------------------------------------------------------- touch: the glass of the draft, and what a crossing lays
+
+enum { POINTS = 16, WORDS = 4, DATES = 64 };
+// plane d of the glass. point f is nothing before date f. from then it is down for twenty-four dates, moving, and stays where it
+// last was. its third word is its name, and its fourth is odd while it is down
+static void glass(int64_t d, int32_t p[POINTS][WORDS]) {
+    memset(p, 0, sizeof(int32_t) * POINTS * WORDS);
+    for (int32_t f = 0; f < POINTS && d >= 0; f++) {
+        if (d < f) continue;
+        const int down = d < f + 24; const int32_t t = down ? (int32_t)d - f : 23;
+        p[f][0] = f == 13 ? 256 * (20 - 3 * t) : f == 14 ? 256 * (110 + 2 * t) + 128 : 256 * (5 + 7 * f + 3 * t) + 16 * f + 5 * t;
+        p[f][1] = f == 15 ? 256 * (60 + t) : 256 * (2 + 4 * f + t) + 9 * t;
+        p[f][2] = 100 + f;
+        p[f][3] = 640 + 65536 * f + (down ? 1 : 2);
+    }
+}
+// a crossing of touch on the way out. the register is brought to the plane of the date: it is taken in spans of forty-eight bytes,
+// twelve places, and wherever a span differs from the plane one instruction lays the difference and the cursor steps
+static void touch(int32_t at[POINTS][WORDS], int64_t d, int with, W (*stands)(void)) {
+    int32_t to[POINTS][WORDS]; glass(with ? d : -1, to);
+    int32_t *a = &at[0][0], *b = &to[0][0];
+    for (int from = 0; from < POINTS * WORDS; from += 12) {
+        const int till = from + 12 < POINTS * WORDS ? from + 12 : POINTS * WORDS;
+        int differs = 0; for (int i = from; i < till; i++) differs |= a[i] != b[i];
+        if (!differs) continue;
+        for (int i = from; i < till; i++) a[i] ^= a[i] ^ b[i];
+        step(stands());
+    }
+}
+static char *glass_file(const char *dir) {       // the planes of the glass as a device holds them, least significant byte first
+    Buf b = {0};
+    for (int64_t d = 0; d < DATES; d++) {
+        int32_t p[POINTS][WORDS]; glass(d, p);
+        for (int f = 0; f < POINTS; f++) for (int k = 0; k < WORDS; k++) for (int i = 0; i < 4; i++) { const char c = (char)((uint32_t)p[f][k] >> (8 * i)); put(&b, &c, 1); }
+    }
+    char *file = at_path(dir, "glass.planes"); spit(file, b.s, b.n);
+    return file;
+}
+
+// stage: the light at 0, the glass at 36864, the air at 37120 and off at 40320
+static struct { uint32_t light[72][128]; int32_t glass[POINTS][WORDS]; int16_t air[800][2]; int64_t off; } stage;
+static W stage_stands(void) {
+    const W k = key("stage"); W all = laid(k, 40320, (W)stage.off);
+    for (W y = 0; y < 72; y++) for (W x = 0; x < 128; x++) all ^= laid(k, 4 * (y * 128 + x), stage.light[y][x]);
+    for (W f = 0; f < POINTS; f++) for (W j = 0; j < WORDS; j++) all ^= laid(k, 36864 + 4 * (f * WORDS + j), (uint32_t)stage.glass[f][j]);
+    for (W i = 0; i < 800; i++) for (W c = 0; c < 2; c++) all ^= laid(k, 37120 + 2 * (i * 2 + c), (uint16_t)stage.air[i][c]);
+    return all;
+}
+static void leave(void) {
+    for (int f = 0; f < POINTS; f++) {
+        const int32_t x = stage.glass[f][0], y = stage.glass[f][1];
+        if ((stage.glass[f][3] & 1) == 1 && x >= 0 && y >= 0 && (x >> 8) < 128 && (y >> 8) < 72) stage.light[y >> 8][x >> 8] ^= UINT32_C(1023) << (10 * (f % 3));
+    }
+}
+static void sing(int64_t t, int way) {
+    for (int f = 0; f < POINTS; f++) {
+        const int32_t y = stage.glass[f][1];
+        if ((stage.glass[f][3] & 1) != 1 || y < 0 || (y >> 8) >= 72) continue;
+        const int64_t half = 24 + (y >> 8);
+        for (int64_t k = 0; k < 800; k++) stage.air[k][f % 2] = (int16_t)(stage.air[k][f % 2] + way * ((((t * 800 + k) / half) & 1) == 1 ? 1200 : -1200));
+    }
+}
+static char *played(int with) {
+    memset(&stage, 0, sizeof stage); begin();
+    for (int64_t t = 0; t < 48; t++) {
+        touch(stage.glass, t, with, stage_stands);
+        leave(); step(stage_stands());
+        sing(t, 1); step(stage_stands());
+        sing(t, -1); step(stage_stands());
+        stage.off ^= stage.air[t][0] | stage.air[t][1]; step(stage_stands());
+        stage.off ^= stage.air[799 - t][0] | stage.air[799 - t][1]; step(stage_stands());
+    }
+    return say("played: %" PRIu64 " instructions, seen %016" PRIx64 ", returned", clock_, seen);
+}
+
+// bridge: two worlds and one nest. deck has the light at 0, the glass at 9216, the air at 9472 and off at 10272. mind has met at 0.
+// post, shade and pitch are of the nest, and both worlds reach them
+static struct { uint32_t light[36][64]; int32_t glass[POINTS][WORDS]; int16_t air[400]; int64_t off; } deck;
+static int64_t met;
+static W bridge_stands(void) {
+    const W k = key("deck"); W all = laid(k, 10272, (W)deck.off) ^ laid(key("mind"), 0, (W)met);
+    for (W y = 0; y < 36; y++) for (W x = 0; x < 64; x++) all ^= laid(k, 4 * (y * 64 + x), deck.light[y][x]);
+    for (W f = 0; f < POINTS; f++) for (W j = 0; j < WORDS; j++) all ^= laid(k, 9216 + 4 * (f * WORDS + j), (uint32_t)deck.glass[f][j]);
+    for (W i = 0; i < 400; i++) all ^= laid(k, 9472 + 2 * i, (uint16_t)deck.air[i]);
+    return all ^ nest_root(POST, "post") ^ nest_root(SHADE, "shade") ^ nest_root(PITCH, "pitch");
+}
+static void hand(int f, int64_t way) {
+    if ((deck.glass[f][3] & 1) != 1) return;
+    *nest_place(POST, 3 * (W)f) += (W)way;
+    *nest_place(POST, 3 * (W)f + 1) += (W)(way * (deck.glass[f][0] >> 8));
+    *nest_place(POST, 3 * (W)f + 2) += (W)(way * (deck.glass[f][1] >> 8));
+}
+static void think(int f, int64_t way) {
+    const int64_t there = (int64_t)nest_read(POST, 3 * (W)f), x = (int64_t)nest_read(POST, 3 * (W)f + 1), y = (int64_t)nest_read(POST, 3 * (W)f + 2);
+    if (there != 1 || x < 0 || x >= 64 || y < 0 || y >= 36) return;
+    *nest_place(SHADE, (W)((y >> 2) * 16 + (x >> 2))) += (W)(way * 61 * (f + 1));
+    *nest_place(PITCH, 0) += (W)(way * (20 + y));
+    met += way;
+}
+static void paint(void) {
+    for (int y = 0; y < 36; y++) for (int x = 0; x < 64; x++) {
+        const int64_t v = (int64_t)nest_read(SHADE, (W)((y >> 2) * 16 + (x >> 2)));
+        deck.light[y][x] ^= (uint32_t)((v & 1023) | ((v * 5) & 1023) << 10 | ((v * 11) & 1023) << 20);
+    }
+}
+static void sounds(int64_t t, int way) {
+    const int64_t h = (int64_t)nest_read(PITCH, 0);
+    for (int64_t k = 0; k < 400; k++) deck.air[k] = (int16_t)(deck.air[k] + way * (h == 0 ? 0 : (((t * 400 + k) / h) & 1) == 1 ? 900 : -900));
+}
+static void empty(W a) { deck.off ^= (int64_t)(nest_read(POST, a) | nest_read(SHADE, a) | nest_read(PITCH, a)); }
+static char *bridged(int with) {
+    memset(&deck, 0, sizeof deck); met = 0; places = 0; begin();
+    for (int64_t t = 0; t < 32; t++) {
+        touch(deck.glass, t, with, bridge_stands);
+        for (int f = 0; f < POINTS; f++) { hand(f, 1); step(bridge_stands()); }
+        for (int f = 0; f < POINTS; f++) { think(f, 1); step(bridge_stands()); }
+        paint(); step(bridge_stands());
+        sounds(t, 1); step(bridge_stands());
+        sounds(t, -1); step(bridge_stands());
+        paint(); step(bridge_stands());
+        for (int f = 0; f < POINTS; f++) { think(15 - f, -1); step(bridge_stands()); }
+        for (int f = 0; f < POINTS; f++) { hand(15 - f, -1); step(bridge_stands()); }
+        for (W a = 0; a < 48; a++) { empty(a); step(bridge_stands()); }
+        empty(143); step(bridge_stands());
+    }
+    return say("crossed: %" PRIu64 " instructions, seen %016" PRIx64 ", returned", clock_, seen);
+}
+
+// the first line glean says of a program, with a glass on touch or with none
+static char *said_of(const char *glean, const char *program, const char *with) {
+    Ran r = with ? run(ARGV((char *)glean, "--run", (char *)program, "--touch", (char *)with), (How){.seconds = 600}) : run(ARGV((char *)glean, "--run", (char *)program), (How){.seconds = 600});
+    List said = lines(r.out);
+    return r.code || !said.n ? say("nothing (%s)", strip(r.err)) : said.v[0];
+}
 // the programs the draft writes, as it writes them: a journey says the line that stands under it, and a program with no journey is
-// checked. the laws and worlds it lists to be refused are not whole programs, and the suite refuses them where they are kept
-static void drafted(const char *glean, const char *draft) {
-    static const char open_[] = "<sourcecode type=\"glean\"><![CDATA[\n", line_[] = "<sourcecode type=\"text\"><![CDATA[\n", shut[] = "]]></sourcecode>";
-    char *text = slurp(draft, NULL), *tmp = tempdir(".build");
-    size_t journeys = 0;
+// checked. a program in several files is written file by file, each under its name, and its journey stands in the last. a program
+// that stands on touch says two lines: one with nothing on touch, and under it one with the glass. the laws and worlds the draft
+// lists to be refused are not whole programs, and the suite refuses them where they are kept
+static void drafted(const char *glean, const char *draft, const char *with) {
+    static const char open_[] = "<sourcecode type=\"glean\"", named[] = " name=\"", begins[] = "><![CDATA[\n", line_[] = "<sourcecode type=\"text\"><![CDATA[\n", shut[] = "]]></sourcecode>";
+    char *text = slurp(draft, NULL), *tmp = tempdir(".build"), *folder = at_path(tmp, "drafted");
+    size_t journeys = 0; int touched = 0;
     for (char *p = strstr(text, open_); p; p = strstr(p + 1, open_)) {
-        char *from = p + sizeof open_ - 1, *to = strstr(from, shut);
+        char *q = p + sizeof open_ - 1, *name = NULL;
+        if (starts(q, named)) { q += sizeof named - 1; name = keep(q, strcspn(q, "\"")); q += strlen(name) + 1; }
+        if (!starts(q, begins)) die("rules: %s has a program that does not begin", draft);
+        char *from = q + sizeof begins - 1, *to = strstr(from, shut);
         if (!to) die("rules: %s has a program that does not end", draft);
         char *program = keep(from, (size_t)(to - from));
         if (strstr(program, "-- rule ")) continue;
         char *file = at_path(tmp, "drafted.glean");
-        spit_text(file, program);
-        if (!strstr(program, "\njourney ")) {
+        const int goes = starts(program, "journey ") || strstr(program, "\njourney ");
+        if (name) { mkdirs(folder); file = folder; spit_text(at_path(folder, name), program); touched |= !!strstr(program, " on touch"); if (!goes) continue; }
+        else { spit_text(file, program); touched = !!strstr(program, " on touch"); }
+        if (!goes) {
             Ran r = run(ARGV((char *)glean, file), (How){.seconds = 600});
             if (r.code) die("rules: a program of %s is refused\n%s%s", draft, r.out, r.err);
             continue;
         }
-        char *next = strstr(to, line_);
-        if (!next) die("rules: %s states no line under a journey", draft);
-        next += sizeof line_ - 1;
-        char *stated = keep(next, strcspn(next, "\n"));
-        Ran r = run(ARGV((char *)glean, "--run", file), (How){.seconds = 600});
-        List said = lines(r.out);
-        if (r.code || !said.n || strcmp(said.v[0], stated)) die("rules: %s\n  the draft states  %s\n  the machine says %s", draft, stated, said.n ? said.v[0] : r.err);
-        journeys++;
+        char *next = to;
+        for (int k = 0; k <= touched; k++) {
+            next = strstr(next, line_);
+            if (!next) die("rules: %s states no line under a journey", draft);
+            next += sizeof line_ - 1;
+            char *stated = keep(next, strcspn(next, "\n")), *said = said_of(glean, file, k ? with : NULL);
+            if (strcmp(said, stated)) die("rules: %s\n  the draft states  %s\n  the machine says %s", draft, stated, said);
+        }
+        journeys++; touched = 0;
+        if (name) rmtree(folder);
     }
     rmtree(tmp);
-    if (journeys < 3) die("rules: %s writes %zu journeys, and three are worked here", draft, journeys);
+    if (journeys < 5) die("rules: %s writes %zu journeys, and five are worked here", draft, journeys);
 }
 
 int main(int argc, char **argv) {
     const char *glean = argc > 1 ? argv[1] : ".build/toolchain/bin/glean";
     if (!is_file(glean)) die("rules: build glean first");
-    drafted(glean, "docs/ietf/draft-lmtlssss-glean-01.xml");
-    struct { const char *file; char *line; } all[] = {{"examples/one.glean", figured()}, {"examples/cursor.glean", crossed()}, {"examples/heap.glean", heaped()}};
-    const size_t n = sizeof all / sizeof all[0];
+    char *tmp = tempdir(".build"), *with = glass_file(tmp);
+    drafted(glean, "docs/ietf/draft-lmtlssss-glean-02.xml", with);
+    struct { const char *program; char *line; const char *with; } all[] = {
+        {"examples/one.glean", figured(), NULL}, {"examples/cursor.glean", crossed(), NULL}, {"examples/heap.glean", heaped(), NULL},
+        {"examples/stage.glean", played(0), NULL}, {"examples/stage.glean", played(1), with},
+        {"examples/bridge", bridged(0), NULL}, {"examples/bridge", bridged(1), with}};
+    const size_t n = sizeof all / sizeof all[0]; size_t journeys = 0;
     for (size_t i = 0; i < n; i++) {
-        Ran r = run(ARGV((char *)glean, "--run", (char *)all[i].file), (How){.seconds = 600});
-        if (r.code) die("rules: %s did not come back\n%s%s", all[i].file, r.out, r.err);
-        List said = lines(r.out);
-        if (!said.n || strcmp(said.v[0], all[i].line)) die("rules: %s\n  the rules say    %s\n  the machine says %s", all[i].file, all[i].line, said.n ? said.v[0] : "nothing");
+        char *said = said_of(glean, all[i].program, all[i].with);
+        if (strcmp(said, all[i].line)) die("rules: %s%s\n  the rules say    %s\n  the machine says %s", all[i].program, all[i].with ? " with the glass" : "", all[i].line, said);
+        journeys += !all[i].with;
     }
-    printf("rules: %zu journeys worked from the rules alone, each says the line the machine says\n", n);
+    rmtree(tmp);
+    printf("rules: stage and bridge are worked with nothing on touch and with the glass of the draft, %zu lines in all\n", n);
+    printf("rules: %zu journeys worked from the rules alone, each says the line the machine says\n", journeys);
     return 0;
 }

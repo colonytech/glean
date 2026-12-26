@@ -432,7 +432,7 @@
   {
    "id": "g23",
    "of": "its own language",
-   "does": "the line a journey says follows from rules that fit on a page: the key of a name, where a world stands, the root of the nest and the step of the cursor. three journeys worked by hand from those rules alone say the line the machine says",
+   "does": "the line a journey says follows from rules that fit on a page: the key of a name, where a world stands, the root of the nest, the step of the cursor and what a crossing of touch lays. five journeys worked by hand from those rules alone say the lines the machine says, two of them with a glass on touch as well",
    "needs": [
     "g14"
    ],
@@ -440,7 +440,7 @@
     "glean.returns"
    ],
    "erases": "0 bits",
-   "measures": "one closed world, one nested cursor and one nest, each worked without the machine",
+   "measures": "one closed world, one nested cursor, one nest, a stage on the three ports and two worlds that reach one nest, each worked without the machine",
    "gate": {
     "run": [
      "make",

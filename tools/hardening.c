@@ -71,7 +71,9 @@ int main(int argc, char **argv) {
     r = with(NULL, ARGV(glean, "--run", file("none.glean", say("%slaw up() of w { a[0] += 1 }\n", w4))));
     check(r.code != 0 && strstr(r.err, "there is no journey in it"), "a program with no journey should not run", r);
     r = with(NULL, ARGV(glean, "--run", file("gap.glean", "world w closed where\n  registers\n    a[k < 1] : u8\n    b[k < 1] : u64\nlaw up() of w { a[0] += 1 }\njourney j { up() }\n")));
-    check(r.code != 0 && strstr(r.err, "there is a gap before b"), "a world with a byte that is no register's should not be laid", r);
+    check(r.code != 0 && strstr(r.out, "there is a gap before b"), "a world with a byte that is no register's should not be run", r);
+    r = with(NULL, ARGV(glean, at_path(tmp, "gap.glean")));
+    check(r.code != 0 && strstr(r.out, "there is a gap before b"), "a world with a byte that is no register's should be refused where it is declared", r);
 
     // graph
     char *ok = graph("ok.json", node("{\"absent\": [\"nonexistent_file.xyz\"]}"));

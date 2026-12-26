@@ -1,0 +1,46 @@
+/-! the figure of the lyre: 4, 29 and 67. the word is taken from what is turned, the place is laid on the word and taken off again,
+and what is left of 67 is 1. the same figure with a lent wire, strung between a braid and its way back, leaves the same -/
+
+world one closed where
+  registers
+    place[k < 1]  : i64
+    word[k < 1]   : i64
+    turned[k < 1] : i64
+    off[k < 1]    : i64             -- what is found wrong, which is nothing
+    t[k] : i64 lent
+
+part down of one { place[0] += word[0] }
+law figure() of one {
+  turned[0] -= word[0]
+  do down
+  turned[0] -= place[0]
+  undo down
+  turned[0] -= place[0]
+}
+part below of one { t[0] += place[0]  t[0] += word[0] }
+law figure_lent() of one {
+  turned[0] -= word[0]
+  borrow t[1] { do below  turned[0] -= t[0]  undo below }
+  turned[0] -= place[0]
+}
+/-- the three numbers of the figure -/
+law stands(p, w, d) of one {
+  place[0] += p
+  word[0] += w
+  turned[0] += d
+}
+/-- nothing is written while place, word and turned are p, w and d -/
+law reads(p, w, d) of one { off[0] ^= (place[0] ^ p) | (word[0] ^ w) | (turned[0] ^ d) }
+
+/-- the figure out and read, back and read again. then the lent figure out and read, and taken back by its way back while the
+    plain figure brings it out again: the two are one figure. this is the first journey the internet-draft works by hand -/
+journey figured {
+  stands(4, 29, 67)
+  figure()
+  round { reads(4, 29, 1) }
+  back figure()
+  round { reads(4, 29, 67) }
+  figure_lent()
+  round { reads(4, 29, 1) }
+  round { back figure_lent()  figure() }
+}

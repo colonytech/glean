@@ -173,11 +173,11 @@ int main(int argc, char **argv) {
         return lean_main(argc + 1, own);
     }
     if (argc > 1 && !strcmp(argv[1], "--glean-version")) {
-        puts("glean 0.10.0 / Lean 4.35.0");
+        puts("glean 0.10.1 / Lean 4.35.0");
         return 0;
     }
     if (argc > 1 && (!strcmp(argv[1], "-h") || !strcmp(argv[1], "--help"))) {
-        puts("glean 0.10.0\n  FILE.glean         check a program: its worlds, its laws, its parts and its journeys"
+        puts("glean 0.10.1\n  FILE.glean         check a program: its worlds, its laws, its parts and its journeys"
              "\n  --run FILE.glean [JOURNEY...]   check it and go on its journeys, out and back, on the page and the bank"
              "\n  --law FILE.glean   check it and print its laws as c, out and back"
              "\n  --whole FILE.glean check it and say all of it as one program in c"

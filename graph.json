@@ -420,6 +420,27 @@
    }
   },
   {
+   "id": "g23",
+   "of": "its own language",
+   "does": "the line a journey says follows from rules that fit on a page: the key of a name, where a world stands, the root of the nest and the step of the cursor. three journeys worked by hand from those rules alone say the line the machine says",
+   "needs": [
+    "g14"
+   ],
+   "by": [
+    "glean.returns"
+   ],
+   "erases": "0 bits",
+   "measures": "one closed world, one nested cursor and one nest, each worked without the machine",
+   "gate": {
+    "run": [
+     "make",
+     "-s",
+     "rules"
+    ],
+    "says": "^rules: [0-9]+ journeys worked from the rules alone, each says the line the machine says$"
+   }
+  },
+  {
    "id": "g22",
    "of": "its own language",
    "does": "a law is done as the machine's own code, written by glean for the processor it stands on, and the roots it sees are the roots seen when the law is walked",
@@ -491,7 +512,8 @@
     "g16",
     "g18",
     "g19",
-    "g20"
+    "g20",
+    "g23"
    ],
    "by": [
     "glean.returns"

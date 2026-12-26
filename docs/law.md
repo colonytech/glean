@@ -25,6 +25,12 @@ rang: 20001 instructions, seen 11f9c6f71a90d109, returned
 
 the machine makes no way back of its own. it is handed each law with the way back the kernel made of it ([`src/machine.c`](../src/machine.c)), and it does a step as the printed c does it, number for number. `glean --whole FILE.glean` says all of a file as one program in c, journeys and all. that program goes on them the plain way and says the same line, so the two are held against each other: `glean --laws` builds it three ways for every program of a folder.
 
+## the rules
+
+the line a journey says is made of where the worlds stand after each instruction, and where they stand follows from rules that fit on a page. a name has a key. a laid place that holds something comes to one word, made of the key of its world, where it is laid and what it holds. the nest comes to one root. after an instruction the cursor takes where everything stands as its root, counts, and adds what it sees. the rules are stated in the internet-draft of glean, [draft-lmtlssss-glean](https://datatracker.ietf.org/doc/draft-lmtlssss-glean/), with three journeys as its vectors.
+
+[`tools/rules.c`](../tools/rules.c) uses none of the machine. it lays [`one`](../examples/one.glean), [`cursor`](../examples/cursor.glean) and [`heap`](../examples/heap.glean) by hand, does their laws in plain steps, and works their lines out from the rules. `make rules` holds each to the line the machine says. the draft is kept here, under [`docs/ietf`](ietf/draft-lmtlssss-glean-01.txt), and `make rules` also takes every whole program out of it as it is written and has the machine say the line the draft states.
+
 ## alone
 
 whoever writes in glean needs glean and nothing else. `make alone` makes the whole of glean under `.build/glean` in real files and no links, moves it to another place, and has it check and run every program of the examples there with an empty environment: no path, no home, no lean and no c compiler to be found ([`tools/alone.c`](../tools/alone.c)).
@@ -33,7 +39,7 @@ whoever writes in glean needs glean and nothing else. `make alone` makes the who
 
 process, retrieval, light, touch and language are five repositories: qbit, pbit, liquidlight, softpoint and glean. the laws of the first four are glean files with journeys. they are carried here byte for byte under `stack/`, each beside the lock of its repository.
 
-the lock of glean names one commit of each of the four and the sha256 of every carried byte. the page of qbit, the bank of pbit and the proof of the coordinates, which glean also holds, are named by the same commits. the lock of each of the four names this glean: its version, the sha256 of its kernel, and the commit it was checked by.
+the lock of glean names one commit of each of the four and the sha256 of every carried byte. the page of qbit, the bank of pbit and the proof of the coordinates, which glean also holds, are named by the same commits. the lock of each of the four names this glean by the sha256 of its kernel, with the version and the commit it was checked by.
 
 `make stack` holds the five to each other ([`tools/stack.c`](../tools/stack.c)). it then checks every carried law and walks its journeys out and back, and each says what its own repository says it says. `make carry STACK=folder` brings the laws in again from clones that stand on the commits to pin ([`tools/carry.c`](../tools/carry.c)).
 
@@ -177,7 +183,7 @@ law thrown(n) of lives {
 
 ## a closed world
 
-a world may say that it is closed. then all of it is written here. its registers are laid by glean. what is worked out from numbers alone is a `fn`. a law names what it is given.
+a world may say that it is closed. then all of it is written here. its registers are laid by glean, in the order they are written and with nothing between them: a world that would hold a byte that is no register's is refused where it is declared. what is worked out from numbers alone is a `fn`. a law names what it is given.
 
 ```lean
 world ring closed where

@@ -93,10 +93,19 @@ def saying (p : Place) (f : String) (i : List String) : String :=
     | false, _ => if exact.contains (f, i.length) && !p.fns.any (·.name == f) then s!"glean_{f}({", ".intercalate i})" else
       match p.tables.find? (·.name == f) with | some t => fill t.place t.index i | none => s!"{f}({", ".intercalate i})"
     | _, _ => match p.tables.find? (·.name == f) with | some t => fill t.place t.index i | none => s!"{f}({", ".intercalate i})"
+/-- the words the printed form keeps for itself inside a law: the world, the ends of its loops, what it calls its own, and the
+words of c -/
+def cWords : List String := ["w", "auto", "break", "case", "char", "const", "continue", "default", "do", "double", "else", "enum", "extern", "float", "for", "goto",
+  "if", "inline", "int", "long", "register", "restrict", "return", "short", "signed", "sizeof", "static", "struct", "switch", "typedef", "union", "unsigned", "void", "volatile", "while"]
+/-- the name a number is printed by. a program may give a number any name. one that the printed form keeps for itself is printed
+with a stroke after it, and so is one that is such a name with strokes after it, so no two names are printed as one -/
+def cname (x : String) : String :=
+  let base := String.ofList (x.toList.reverse.dropWhile (· == '_')).reverse
+  if cWords.contains base || base.startsWith "glean_" || base.startsWith "GLEAN_" || (base.startsWith "end" && base.length > 3 && (base.drop 3).all Char.isDigit) then x ++ "_" else x
 mutual
 def Ex.c (p : Place) (n : Said) : Ex → String
   | .num k => if k < 0 then s!"({k})" else if k < 2147483648 then toString k else s!"INT64_C({k})"
-  | .var x => (n.lookup x).getD x | .at a i => let r := p.decl.reg a; fill (p.read r) r.index (cs p n i) | .seen f i => saying p f (cs p n i)
+  | .var x => (n.lookup x).getD (cname x) | .at a i => let r := p.decl.reg a; fill (p.read r) r.index (cs p n i) | .seen f i => saying p f (cs p n i)
 def cs (p : Place) (n : Said) : List Ex → List String
   | [] => [] | e :: l => e.c p n :: cs p n l
 end
@@ -130,9 +139,9 @@ def St.c (p : Place) (names : Said) (d : String) (k : Nat) : St → String
       s!"{d}GLEAN_TRADE({r.type}, {fill r.place r.index (cs p names i)}, {m.c p names}, {q.type}, {fill q.place q.index (cs p names j)}, {o.c p names});\n"
   | .seq s t => s.c p names d k ++ t.c p names d k
   | .when c s => s!"{d}if ({bare (c.c p names)}) \{\n{s.c p names (d ++ "    ") k}{d}}\n"
-  | .let x e s => s!"{d}\{\n{d}    const __auto_type {x} = {e.c p names};\n{s.c p names (d ++ "    ") k}{d}}\n"
-  | .each true x e s => s!"{d}for (int32_t {x} = 0, end{k} = (int32_t)({e.c p names}); {x} < end{k}; {x}++) \{\n{s.c p names (d ++ "    ") (k + 1)}{d}}\n"
-  | .each false x e s => s!"{d}for (int32_t {x} = (int32_t)({e.c p names}); {x}-- > 0;) \{\n{s.c p names (d ++ "    ") (k + 1)}{d}}\n"
+  | .let x e s => s!"{d}\{\n{d}    const __auto_type {cname x} = {e.c p names};\n{s.c p names (d ++ "    ") k}{d}}\n"
+  | .each true x e s => s!"{d}for (int32_t {cname x} = 0, end{k} = (int32_t)({e.c p names}); {cname x} < end{k}; {cname x}++) \{\n{s.c p names (d ++ "    ") (k + 1)}{d}}\n"
+  | .each false x e s => s!"{d}for (int32_t {cname x} = (int32_t)({e.c p names}); {cname x}-- > 0;) \{\n{s.c p names (d ++ "    ") (k + 1)}{d}}\n"
   | .once out a i c s =>
       let r := p.decl.reg a; let at_ := fill r.place r.index (cs p names i); let z := p.decl.before a
       let now := match r.clock with | some (_, e) => e.c p (r.index.zip (cs p names i) ++ names) | none => "0"
@@ -153,7 +162,7 @@ def St.print (s : St) (p : Place) (name args : String) : String :=
   s!"static void {name}({args}) \{\n{s.c p [] "    " 0}}\nstatic void {name}_back({args}) \{\n{s.back.c p [] "    " 0}}\n"
 
 def Fn.c (p : Place) (f : Fn) : String :=
-  s!"static inline __attribute__((unused)) int64_t {f.name}({if f.args.isEmpty then "void" else ", ".intercalate (f.args.map (s!"int64_t {·}"))}) \{ return {bare (f.body.c p [])}; }\n"
+  s!"static inline __attribute__((unused)) int64_t {f.name}({if f.args.isEmpty then "void" else ", ".intercalate (f.args.map fun a => s!"int64_t {cname a}")}) \{ return {bare (f.body.c p [])}; }\n"
 /-- the bytes of a world, as c counts them -/
 def Place.bytes (p : Place) : String := " + ".intercalate ((p.regs.filter (·.2 ≠ [])).map fun (r, n) => " * ".intercalate (s!"sizeof({r.type})" :: n.map (s!"({·})")))
 /-- the memory of a world that glean lays out itself: every byte of it belongs to a register -/
@@ -352,6 +361,16 @@ def St.lends : St → List (String × St)
 /-- what a step calls that glean did not print -/
 def Place.asks (p : Place) (s : St) : List String :=
   ((callss s.exs ++ callss (p.regs.filterMap fun (r, _) => r.clock.map (·.2)) ++ callss (p.fns.map (·.body))).filter (!written p ·)).eraseDups
+/-- a byte of a closed world that would be no register's: a register that does not begin where its places can stand, or an end
+that the widest place does not reach. registers are laid in the order they are written, and nothing is put between them -/
+def Place.gap (p : Place) : Option String :=
+  let rec go : List ((Reg × List String) × List Int) → Nat → Nat → Option String
+    | [], here, most => if most != 0 && here % most != 0 then some s!"at the end of {p.name}" else none
+    | ((r, n), c) :: l, here, most =>
+      if n == [] then go l here most
+      else if here % r.octets != 0 then some s!"before {r.name}"
+      else go l (here + r.octets * (c.foldl (· * ·) 1).toNat) (max most r.octets)
+  go (p.regs.zip p.counts) 0 0
 /-- why a world is not what it says it is -/
 def Place.wrong (p : Place) : Option String :=
   if p.nested && (!p.closed || !cursorFits p.regs) then
@@ -363,7 +382,8 @@ def Place.wrong (p : Place) : Option String :=
     else if !p.tables.isEmpty || !p.looks.isEmpty then some s!"{p.name} is closed: it has no tables and no looks. what a look found is a law, done and undone"
     else match p.regs.find? (fun (r, n) => n = [] && !p.lent.contains r.name && !p.nests.contains r.name) with
       | some (r, _) => some s!"{p.name} is closed: {r.name} is laid here, with how many of it there are, or it is lent"
-      | none => (((callss (p.fns.map (·.body))).filter (!written p ·)).head?).map fun f => s!"{p.name} is closed, and {f} is not written in glean. say it under fns"
+      | none => ((((callss (p.fns.map (·.body))).filter (!written p ·)).head?).map fun f => s!"{p.name} is closed, and {f} is not written in glean. say it under fns").orElse fun _ =>
+          p.gap.map fun where_ => s!"there is a gap {where_}. every byte of a world is a register's"
 mutual
 /-- a wire asked for past the places that were borrowed -/
 def Ex.past (B : List (String × Nat)) : Ex → Option String
@@ -602,7 +622,7 @@ def Place.seal (p : Place) (above : String) (laws : List Law) : String :=
     ++ laws.filterMap (fun l => if l.named then none else some l.args) ++ ((laws.map fun l => p.asks l.step).flatten).eraseDups
   let said := laws.map fun l => s!"\{\"name\": {jstr l.name}, \"given\": {jstr l.args}, \"rungs\": {l.step.rungs}, \"borrows\": {l.step.lends.length}, \"strung\": {(l.step.lends.filter fun (a, s) => s.strung p.decl a && s.back.strung p.decl a).length}, \"asks\": {jlist ((p.asks l.step).map jstr)}}"
   let layout := if p.nested then s!" \"nested\": true, \"cursor_bytes\": {cursorBytes p.regs}, \"nest\": {jlist (p.nests.map jstr)}," else ""
-  s!"\{\"glean\": \"0.10.0\", \"world\": {jstr p.name}, \"closed\": {p.closed},{layout} \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
+  s!"\{\"glean\": \"0.10.1\", \"world\": {jstr p.name}, \"closed\": {p.closed},{layout} \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
 /-- a whole file of c: what stands above it, the memory, and the laws. asked for its seal, it says what it is instead -/
 def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
   if p.nested then
@@ -645,7 +665,7 @@ open Lean Elab Command in
 elab_rules : command
   | `($[$_:docComment]? law $n:ident of $w:ident $args:str $s:gst) => lawCmd n w ⟨args.raw⟩ false #[] s
   | `($[$_:docComment]? law $n:ident($ps:ident,*) of $w:ident $s:gst) =>
-    lawCmd n w (quote (s!"{w.getId} *w" ++ String.join (ps.getElems.toList.map fun p => s!", int64_t {p.getId}"))) true (ps.getElems.map fun p => toString p.getId) s
+    lawCmd n w (quote (s!"{w.getId} *w" ++ String.join (ps.getElems.toList.map fun p => s!", int64_t {cname (toString p.getId)}"))) true (ps.getElems.map fun p => toString p.getId) s
 
 /-! ### a journey
 
@@ -736,7 +756,7 @@ elab_rules : command
 a program as it was checked: its worlds with every register and how it is laid, its laws with the way back the kernel made of each,
 and its journeys. the machine reads this and nothing else, so it does a law's way back without making one. -/
 
-def version : String := "0.10.0"
+def version : String := "0.10.1"
 mutual
 def Ex.j : Ex → String
   | .num n => s!"[\"n\", \"{n}\"]" | .var x => s!"[\"v\", {jstr x}]"
@@ -806,8 +826,8 @@ partial def Jo.c (laws : List Law) (d : String) (back : Bool) (k : Nat) : Jo →
     | none => ""
   | .each x n body =>
     let x := if x == "" then s!"times{k}" else x
-    if back then s!"{d}for (int64_t {x} = (int64_t)({bare (n.c nowhere [])}); {x}-- > 0;) \{\n{jocs laws (d ++ "    ") back (k + 1) body.reverse}{d}}\n"
-    else s!"{d}for (int64_t {x} = 0, end{k} = (int64_t)({bare (n.c nowhere [])}); {x} < end{k}; {x}++) \{\n{jocs laws (d ++ "    ") back (k + 1) body}{d}}\n"
+    if back then s!"{d}for (int64_t {cname x} = (int64_t)({bare (n.c nowhere [])}); {cname x}-- > 0;) \{\n{jocs laws (d ++ "    ") back (k + 1) body.reverse}{d}}\n"
+    else s!"{d}for (int64_t {cname x} = 0, end{k} = (int64_t)({bare (n.c nowhere [])}); {cname x} < end{k}; {cname x}++) \{\n{jocs laws (d ++ "    ") back (k + 1) body}{d}}\n"
   | .round body => s!"{d}\{\n{d}    const uint64_t was{k} = glean_m.root[0];\n{jocs laws (d ++ "    ") back (k + 1) (if back then body.reverse else body)}{d}    glean_lost += glean_m.root[0] != was{k};\n{d}}\n"
 partial def jocs (laws : List Law) (d : String) (back : Bool) (k : Nat) : List Jo → String
   | [] => "" | j :: l => j.c laws d back k ++ jocs laws d back k l

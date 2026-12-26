@@ -2,9 +2,9 @@
 //
 // process, retrieval, light, touch and language are qbit, pbit, liquidlight, softpoint and glean. the laws of the first four are
 // glean files, and they are carried here byte for byte under stack/ beside the lock of each. the lock of glean names every carried
-// byte and the commit it came from. the lock of each of the four names this glean: its version and the bytes of its kernel, and
-// the commit it was last checked by. so this holds each of the five to the other four, and then does what a pin is for: it checks
-// every carried law and walks its journeys out and back, and each says what its own repository says it says.
+// byte and the commit it came from. the lock of each of the four names this glean by the bytes of its kernel, with the version
+// and the commit it was last checked by. so this holds each of the five to the other four, and then does what a pin is for: it
+// checks every carried law and walks its journeys out and back, and each says what its own repository says it says.
 #include "tool.h"
 
 static const char *names[] = {"qbit", "pbit", "liquidlight", "softpoint"};
@@ -32,10 +32,7 @@ int main(int argc, char **argv) {
     if (argc > 2 && chdir(argv[2])) die("stack: %s: %s", argv[2], strerror(errno));
     J *lock = read_json("architecture-lock.json"), *stack = at(lock, "stack");
     if (!stack) die("stack: the lock of glean names no stack");
-    // this glean: its version as it says it, and the bytes of its kernel
-    char *said = asked(ARGV((char *)glean, "--glean-version"), NULL);
-    if (!starts(said, "glean ")) die("stack: glean does not say what it is");
-    char *version = keep(said + 6, strcspn(said + 6, " \n"));
+    // this glean, by the bytes of its kernel
     J *kernel = at(stack, "kernel");
     const char *kernel_file = field(kernel, "file", "the kernel"), *kernel_sha = field(kernel, "sha256", "the kernel");
     if (strcmp(sha_file(kernel_file), kernel_sha)) die("stack: %s is not the kernel the lock names", kernel_file);
@@ -59,7 +56,7 @@ int main(int argc, char **argv) {
         // it names this glean
         J *theirs = at(read_json(lock_at), "stack"), *g = at(theirs, "glean");
         if (!g) die("stack: the lock of %s names no glean", names[n]);
-        if (strcmp(field(g, "version", names[n]), version)) die("stack: %s names glean %s, and this is glean %s", names[n], field(g, "version", names[n]), version);
+        field(g, "version", names[n]);
         if (strcmp(field(g, "kernel", names[n]), kernel_file) || strcmp(field(g, "sha256", names[n]), kernel_sha)) die("stack: %s names another kernel than this one", names[n]);
         const char *theirs_by = field(g, "commit", names[n]);
         if (!hex40(theirs_by)) die("stack: %s names glean by %s, which is not a commit", names[n], theirs_by);

@@ -64,6 +64,18 @@ world adrift nested where
   registers
     x[v] : i64
 
+-- there is a gap before b. every byte of a world is a register's
+world gap closed where
+  registers
+    a[i < 3] : u32
+    b[i < 1] : u64
+
+-- there is a gap at the end of ends. every byte of a world is a register's
+world ends closed where
+  registers
+    a[i < 1] : u64
+    b[i < 3] : u32
+
 -- outside is closed: it has no tables and no looks
 world outside nested where
   registers

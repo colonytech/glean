@@ -1,0 +1,39 @@
+/-! friction, for ever, in the same few registers. a throw is flown, what came of it is kept, and then the flight is undone. the heat it
+made goes back into the pace it came from, so the registers are empty again and the next throw takes them -/
+
+world lives closed where
+  registers
+    far[i < 64]  : i64
+    heat[i < 64] : i64
+    x[i < 64]    : i32
+    v[i < 64]    : i32
+    off[i < 64]  : i64             -- what is found wrong, which is nothing
+  fns
+    stir(h) = ((h ^ (h >> 15)) * 739982445) & 4294967295
+    fold(h) = ((h ^ (h >> 12)) * 695872825) & 4294967295
+    last(h) = h ^ (h >> 15)
+    mixed(h) = last(fold(stir(h)))
+    gust(i, n, t) = (mixed((i * 7919 + n * 104729 + t) & 4294967295) & 127) - 64
+    pace(i, n) = 4000 + (mixed((i + n * 64) & 4294967295) & 4095)
+
+part flight of lives {
+  each t < 200 {
+    each i < 64 { v[i] += gust(i, n, t)  trade v[i] by 16, heat[i] by 15 }
+    each i < 64 { x[i] += v[i] }
+  }
+}
+law thrown(n) of lives {
+  each i < 64 { v[i] += pace(i, n) }
+  do flight
+  each i < 64 { far[i] += x[i] }
+  undo flight
+  each i < 64 { v[i] -= pace(i, n) }
+}
+/-- the heat, the place and the pace are nothing again, and every ball came some way -/
+law rests() of lives { each i < 64 { off[i] ^= heat[i] | x[i] | v[i] | (far[i] <= 0) } }
+
+/-- 2,000 throws of 64 balls, 200 dates each with friction in every one. what is carried from throw to throw is how far they came -/
+journey thrown_on {
+  each n < 2000 { thrown(n) }
+  round { rests() }
+}

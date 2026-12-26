@@ -1,0 +1,153 @@
+/-! closed-world 48-bit 3D Skilling Hilbert transform and Pass H carrier involution for pbit.
+    written once and forward: hilbert48 maps (qx, qy, qz) in [0, 2^16)^3 into key48,
+    and compiler-generated hilbert48_back recovers (qx, qy, qz) bit-for-bit with zero erasure. -/
+
+world pbit_hilbert closed where
+  registers
+    key[k < 1]  : u64
+    off[k < 1]  : u64               -- what is found wrong, which is nothing
+    lane[k < 4] : u32
+    x[k < 4]    : u32
+    was[k < 4]  : u32               -- the place a key stood on, kept while the next key is asked
+    tmp[k]      : u32 lent
+  fns
+    pbit_bit_at(v, b) = (v >> b) & 1
+    pbit_low_mask(b) = (1 << b) - 1
+    pbit_tri_bit(v, b, sh) = ((v >> b) & 1) << (b * 3 + sh)
+    pbit_key_axis(k, b, sh) = ((k >> (b * 3 + sh)) & 1) << b
+    stir(h) = ((h ^ (h >> 15)) * 739982445) & 4294967295
+    fold(h) = ((h ^ (h >> 12)) * 695872825) & 4294967295
+    mixed(h) = fold(stir(h)) ^ (fold(stir(h)) >> 15)
+    axis(i, a) = mixed(i * 3 + a) & 65535
+    apart(a, b) = a > b ? a - b : b - a
+
+/-- bijective 48-bit Skilling 3D Hilbert map (16 bits per axis) -/
+law hilbert48() of pbit_hilbert {
+  each s < 15 {
+    let b = 15 - s
+    let mask = pbit_low_mask(b)
+    borrow tmp[1] {
+      tmp[0] ^= pbit_bit_at(x[0], b)
+      when tmp[0] == 1 { x[0] ^= mask }
+      tmp[0] ^= pbit_bit_at(x[0], b)
+    }
+    borrow tmp[1] {
+      tmp[0] ^= pbit_bit_at(x[1], b)
+      when tmp[0] == 1 { x[0] ^= mask }
+      when tmp[0] == 0 {
+        x[0] ^= x[1] & mask
+        x[1] ^= x[0] & mask
+        x[0] ^= x[1] & mask
+      }
+      tmp[0] ^= pbit_bit_at(x[1], b)
+    }
+    borrow tmp[1] {
+      tmp[0] ^= pbit_bit_at(x[2], b)
+      when tmp[0] == 1 { x[0] ^= mask }
+      when tmp[0] == 0 {
+        x[0] ^= x[2] & mask
+        x[2] ^= x[0] & mask
+        x[0] ^= x[2] & mask
+      }
+      tmp[0] ^= pbit_bit_at(x[2], b)
+    }
+  }
+  x[1] ^= x[0]
+  x[2] ^= x[1]
+  borrow tmp[1] {
+    each s < 15 {
+      let b = 15 - s
+      when pbit_bit_at(x[2], b) == 1 { tmp[0] ^= pbit_low_mask(b) }
+    }
+    x[0] ^= tmp[0]
+    x[1] ^= tmp[0]
+    x[2] ^= tmp[0]
+    tmp[0] ^= x[2] >> 1
+  }
+  each b < 16 {
+    key[0] ^= pbit_tri_bit(x[0], b, 2) | pbit_tri_bit(x[1], b, 1) | pbit_tri_bit(x[2], b, 0)
+  }
+  each b < 16 {
+    x[0] ^= pbit_key_axis(key[0], b, 2)
+    x[1] ^= pbit_key_axis(key[0], b, 1)
+    x[2] ^= pbit_key_axis(key[0], b, 0)
+  }
+}
+
+/-- Pass H 4-lane normal-shell XOR carrier transform around vacuum 0x3F800000 -/
+law pass_h_mask(m0, m1, m2, m3) of pbit_hilbert {
+  lane[0] ^= m0 & 8388607
+  lane[1] ^= m1 & 8388607
+  lane[2] ^= m2 & 8388607
+  lane[3] ^= m3 & 8388607
+}
+
+/-- a place by its three numbers -/
+law put(qx, qy, qz) of pbit_hilbert {
+  x[0] ^= qx
+  x[1] ^= qy
+  x[2] ^= qz
+}
+
+/-- the place the count i gives -/
+law placed(i) of pbit_hilbert {
+  x[0] ^= axis(i, 0)
+  x[1] ^= axis(i, 1)
+  x[2] ^= axis(i, 2)
+}
+
+/-- the place is kept beside the key -/
+law kept() of pbit_hilbert { each k < 3 { was[k] ^= x[k] } }
+
+/-- the next key along the curve -/
+law next() of pbit_hilbert { key[0] += 1 }
+
+/-- nothing is written while the key is k, the place is taken up whole and the key is under 2^48 -/
+law keyed(k) of pbit_hilbert { off[0] ^= (key[0] ^ k) | x[0] | x[1] | x[2] | (key[0] >> 48) }
+
+/-- nothing is written while the place is taken up whole and the key is under 2^48 -/
+law cleared() of pbit_hilbert { off[0] ^= x[0] | x[1] | x[2] | (key[0] >> 48) }
+
+/-- nothing is written while one step along the curve is one step in space -/
+law beside() of pbit_hilbert { off[0] ^= (apart(x[0], was[0]) + apart(x[1], was[1]) + apart(x[2], was[2])) ^ 1 }
+
+/-- four lanes at the vacuum word -/
+law vacuum() of pbit_hilbert { each k < 4 { lane[k] ^= 1065353216 } }
+
+/-- nothing is written while every lane is still on the normal shell: the nine bits above the carrier are the vacuum's -/
+law shelled() of pbit_hilbert { each k < 4 { off[0] ^= (lane[k] >> 23) ^ 127 } }
+
+/-- thirteen corners with the key the bank gives each, then 4,096 places: each is taken up whole into its key, and the key after it
+    stands one step away in space. then 4,096 carriers on the normal shell, each put on and taken off the vacuum -/
+journey curved {
+  round { put(0, 0, 0)  hilbert48()  round { keyed(0) }  back hilbert48()  back put(0, 0, 0) }
+  round { put(1, 0, 0)  hilbert48()  round { keyed(7) }  back hilbert48()  back put(1, 0, 0) }
+  round { put(0, 1, 0)  hilbert48()  round { keyed(3) }  back hilbert48()  back put(0, 1, 0) }
+  round { put(0, 0, 1)  hilbert48()  round { keyed(1) }  back hilbert48()  back put(0, 0, 1) }
+  round { put(1, 1, 1)  hilbert48()  round { keyed(5) }  back hilbert48()  back put(1, 1, 1) }
+  round { put(65535, 0, 0)  hilbert48()  round { keyed(281474976710655) }  back hilbert48()  back put(65535, 0, 0) }
+  round { put(0, 65535, 0)  hilbert48()  round { keyed(130684810615661) }  back hilbert48()  back put(0, 65535, 0) }
+  round { put(0, 0, 65535)  hilbert48()  round { keyed(40210710958665) }  back hilbert48()  back put(0, 0, 65535) }
+  round { put(65535, 65535, 65535)  hilbert48()  round { keyed(201053554793325) }  back hilbert48()  back put(65535, 65535, 65535) }
+  round { put(32768, 32768, 32768)  hilbert48()  round { keyed(175921860444160) }  back hilbert48()  back put(32768, 32768, 32768) }
+  round { put(32767, 32768, 16384)  hilbert48()  round { keyed(107595066432365) }  back hilbert48()  back put(32767, 32768, 16384) }
+  round { put(43690, 21845, 61680)  hilbert48()  round { keyed(223404763998155) }  back hilbert48()  back put(43690, 21845, 61680) }
+  round { put(4660, 22136, 39612)  hilbert48()  round { keyed(68697912104192) }  back hilbert48()  back put(4660, 22136, 39612) }
+  each i < 4096 {
+    round {
+      placed(i)  kept()  hilbert48()
+      round { cleared() }
+      next()  back hilbert48()
+      round { beside() }
+      hilbert48()  back next()  back hilbert48()  back kept()  back placed(i)
+    }
+  }
+  vacuum()
+  each i < 4096 {
+    round {
+      pass_h_mask(i * 2654435761, i * 40503 + 7, (i << 11) ^ i, i * i)
+      round { shelled() }
+      back pass_h_mask(i * 2654435761, i * 40503 + 7, (i << 11) ^ i, i * i)
+    }
+  }
+}

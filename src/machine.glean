@@ -1,0 +1,19 @@
+/-! the machine's own cursor. everything the worlds of a program hold comes to one root, and the cursor keeps that root, a clock
+that counts the instructions done, and what it has seen: every root in its turn, each with the moment it stood. an instruction
+done is a step of this law and an instruction undone is the same step back, so a journey that returns leaves all three nothing.
+the cursor is three words and stays three words however far a journey goes -/
+
+world glean_machine nested where
+  registers
+    root[k < 1] : u64
+    clock[k < 1] : u64
+    seen[k < 1] : u64
+  fns
+    glean_mixed(h, v) = mull(h ^ v, -7046029254386353131) ^ shrl(mull(h ^ v, -7046029254386353131), 29)
+
+/-- one instruction: what changed is brought to the root, the clock moves on, and the root is seen at its moment -/
+law glean_step(delta) of glean_machine {
+  root[0] ^= delta
+  clock[0] += 1
+  seen[0] += glean_mixed(glean_mixed(1, root[0]), clock[0])
+}

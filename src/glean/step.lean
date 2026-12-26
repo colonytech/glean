@@ -217,6 +217,51 @@ def Decl.reads (D : Decl) (a : String) : List String := match (D.reg a).clock wi
 def Decl.names (D : Decl) (a : String) : List String := match (D.reg a).clock with | some (_, e) => e.names.filter (!(D.reg a).index.contains ·) | none => []
 def Decl.sees (D : Decl) (a : String) : List String := match (D.reg a).clock with | some (_, e) => e.sees | none => []
 
+/-! ### the boundary of a nested world
+
+A cursor has one place for a scalar or two for the children of a split.
+Only the cursor passes the boundary. Its size counts the declared registers.
+A register written with one address and no extent is of the nest: it has a
+place at every address. The cursor reaches it and does not hold it.
+The generated C checks the actual layout against the same count.
+-/
+abbrev Layout := List (Reg × List String)
+
+def Reg.octets (r : Reg) : Nat :=
+  match r.type with
+  | "int8_t" | "uint8_t" => 1
+  | "int16_t" | "uint16_t" => 2
+  | "int32_t" | "uint32_t" => 4
+  | "int64_t" | "uint64_t" => 8
+  | _ => 0
+
+def cursorField (field : Reg × List String) : Bool :=
+  field.1.index.length == 1 && field.1.octets != 0 &&
+    (field.2 == ["1"] || field.2 == ["2"])
+
+/-- a register of the nest: one address, a machine word, and no extent -/
+def nestField (field : Reg × List String) : Bool :=
+  field.1.index.length == 1 && field.1.octets != 0 && field.2 == []
+
+def cursorBytes (fields : Layout) : Nat :=
+  ((fields.filter cursorField).map fun (r, sizes) => r.octets * (if sizes == ["2"] then 2 else 1)).sum
+
+def cursorFits (fields : Layout) : Bool :=
+  fields.any cursorField && fields.all (fun f => cursorField f || nestField f) && decide (cursorBytes fields ≤ 4096)
+
+/-- An accepted cursor fits the boundary. Every register is a scalar, a child pair, or of the nest. -/
+theorem cursor_bound (fields : Layout) (ok : cursorFits fields = true) :
+    cursorBytes fields ≤ 4096 ∧
+    ∀ f ∈ fields, f.1.index.length = 1 ∧ (f.2 = ["1"] ∨ f.2 = ["2"] ∨ f.2 = []) := by
+  simp only [cursorFits, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
+  refine ⟨ok.2, ?_⟩
+  intro f mem
+  have h := ok.1.2 f mem
+  simp only [cursorField, nestField, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at h
+  rcases h with h | h
+  · exact ⟨h.1.1, by rcases h.2 with e | e <;> simp [e]⟩
+  · exact ⟨h.1.1, by simp [h.2]⟩
+
 /-! ### what may be done -/
 
 inductive St where
@@ -985,267 +1030,10 @@ theorem left_sound (D : Decl) (L : Looks) (s : St) : s.ok D = true → ∀ r t w
 theorem returns_left (D : Decl) (L : Looks) (s : St) (ok : s.ok D = true) (r : Names) (t : Tables) (w : World) (fits : D.fits w) (h : s.left D L r t w) :
     s.back.run D L r t (s.run D L r t w) = w := returns D L s ok r t w fits (left_sound D L s ok r t w fits h)
 
-/-! ### safe euclidean trade, constant unrolling, static positive literals, and cross-iteration independence -/
-
-/-- safe euclidean quotient identity avoiding `(x - x % m)` signed underflow at `INT64_MIN`. -/
-theorem rests_safe_ediv (x m : Int) (hm : 0 < m) : (x - x % m) / m = x / m := by
-  have h1 : x - x % m = m * (x / m) := by
-    have := Int.mul_ediv_add_emod x m; omega
-  rw [h1, Int.mul_ediv_cancel_left _ (by omega)]
-
-/-- exact euclidean bounds for any signed integer and power-of-two divisor `2^k`. -/
-theorem rests_pow2_bounds (x : Int) (k : Nat) :
-    x / (2 ^ k : Int) * (2 ^ k : Int) + x % (2 ^ k : Int) = x ∧
-    0 ≤ x % (2 ^ k : Int) ∧ x % (2 ^ k : Int) < (2 ^ k : Int) := by
-  have hp : (0 : Int) < (2 ^ k : Int) := by
-    have : 0 < (2 ^ k : Nat) := Nat.two_pow_pos k
-    exact_mod_cast this
-  refine ⟨?_, Int.emod_nonneg x (by omega), Int.emod_lt_of_pos x hp⟩
-  have h := Int.mul_ediv_add_emod x (2 ^ k : Int)
-  rw [Int.mul_comm] at h; exact h
-
-/-- literal positive integer expressions need no runtime `m > 0` check. -/
-def Ex.posLit : Ex → Bool
-  | .num k => decide (0 < k)
-  | _ => false
-
-theorem posLit_pos (r : Names) (t : Tables) (w : World) (e : Ex) (h : e.posLit = true) :
-    0 < e.val r t w := by
-  cases e with
-  | num k => simpa [Ex.posLit, Ex.val] using h
-  | _ => simp [Ex.posLit] at h
-
-/-- small constant loops unfold identically forward and backward. -/
-theorem rounds_unroll_up (f : Int → World → World) (n : Nat) (w : World) :
-    rounds f true (n + 1) w = f n (rounds f true n w) := rfl
-
-theorem rounds_unroll_down (f : Int → World → World) (n : Nat) (w : World) :
-    rounds f false (n + 1) w = rounds f false n (f n w) := rfl
-
-/-- standard addition/subtraction table semantics for affine index offsets `x + c`, `x - c`. -/
-def ArithTables (t : Tables) : Prop :=
-  (∀ a b : Int, t "+" [a, b] = a + b) ∧ (∀ a b : Int, t "-" [a, b] = a - b)
-
-/-- recognize loop-index coordinate `x`, `x + c`, `c + x`, or `x - c`. -/
-def idxOffset (x : String) : Ex → Option Int
-  | .var y => if y == x then some 0 else none
-  | .seen "+" [.var y, .num c] => if y == x then some c else none
-  | .seen "+" [.num c, .var y] => if y == x then some c else none
-  | .seen "-" [.var y, .num c] => if y == x then some (-c) else none
-  | _ => none
-
-theorem idxOffset_val (x : String) (e : Ex) (c : Int) (h : idxOffset x e = some c)
-    (r : Names) (t : Tables) (ht : ArithTables t) (w : World) (k : Int) :
-    e.val (r.put x k) t w = k + c := by
-  unfold idxOffset at h
-  split at h
-  · split at h
-    · rename_i y hy; cases h; simp only [beq_iff_eq] at hy; subst hy; simp [Ex.val, Names.put]
-    · cases h
-  · split at h
-    · rename_i y c' hy; cases h; simp only [beq_iff_eq] at hy; subst hy
-      simp [Ex.val, vals, Names.put, ht.1]
-    · cases h
-  · split at h
-    · rename_i c' y hy; cases h; simp only [beq_iff_eq] at hy; subst hy
-      simp [Ex.val, vals, Names.put, ht.1]; omega
-    · cases h
-  · split at h
-    · rename_i y c' hy; cases h; simp only [beq_iff_eq] at hy; subst hy
-      simp [Ex.val, vals, Names.put, ht.2]; omega
-    · cases h
-  · cases h
-
-theorem idxOffset_inj (x : String) (e : Ex) (c : Int) (h : idxOffset x e = some c)
-    (r : Names) (t : Tables) (ht : ArithTables t) (w1 w2 : World) (k1 k2 : Int) (hne : k1 ≠ k2) :
-    e.val (r.put x k1) t w1 ≠ e.val (r.put x k2) t w2 := by
-  rw [idxOffset_val x e c h r t ht w1 k1, idxOffset_val x e c h r t ht w2 k2]
-  omega
-
-/-- insert/verify a unique affine offset per written register. -/
-def bindOff (a : String) (e0 : Ex) (x : String) (acc : List (String × Int)) : Option (List (String × Int)) :=
-  match idxOffset x e0 with
-  | none => none
-  | some c =>
-    match acc.lookup a with
-    | none => some ((a, c) :: acc)
-    | some c' => if c == c' then some acc else none
-
-/-- registers written by `s`, excluding locally borrowed scratch wires (`lend a n`). -/
-def St.sharedWrites : St → List String
-  | .skip => []
-  | .act _ a _ _ => [a]
-  | .swap a _ b _ | .trade a _ _ b _ _ => [a, b]
-  | .seq s t => s.sharedWrites ++ t.sharedWrites
-  | .when _ s | .let _ _ s | .each _ _ _ s | .given _ _ _ _ s => s.sharedWrites
-  | .once _ a _ _ s => a :: s.sharedWrites
-  | .lend a _ s => s.sharedWrites.filter (· != a)
-
-/-- collect unique affine first-coordinate offsets for every non-local register written by `s`. -/
-def St.collectOffs (x : String) (locals : List String) (acc : List (String × Int)) : St → Option (List (String × Int))
-  | .skip => some acc
-  | .act _ a i _ =>
-      if locals.contains a then some acc
-      else match i with | e0 :: _ => bindOff a e0 x acc | [] => none
-  | .swap a i b j | .trade a i _ b j _ =>
-      let stepA := if locals.contains a then some acc else match i with | e0 :: _ => bindOff a e0 x acc | [] => none
-      stepA.bind fun acc1 =>
-        if locals.contains b then some acc1 else match j with | f0 :: _ => bindOff b f0 x acc1 | [] => none
-  | .seq s u => (s.collectOffs x locals acc).bind (u.collectOffs x locals)
-  | .when _ s => s.collectOffs x locals acc
-  | .let y _ s | .each _ y _ s => if y == x then none else s.collectOffs x locals acc
-  | .once _ a i _ s =>
-      let stepA := if locals.contains a then some acc else match i with | e0 :: _ => bindOff a e0 x acc | [] => none
-      stepA.bind (s.collectOffs x locals)
-  | .given .. => none
-  | .lend a _ s => s.collectOffs x (a :: locals) acc
-
-mutual
-/-- whether `e` reads every written register `a ∈ W` strictly at its unique offset `offs[a]`. -/
-def Ex.laneOnly (x : String) (W : List String) (offs : List (String × Int)) : Ex → Bool
-  | .num _ | .var _ => true
-  | .at a i => laneOnlys x W offs i &&
-      (!W.contains a || match i, offs.lookup a with
-        | e0 :: _, some c => idxOffset x e0 == some c
-        | _, _ => false)
-  | .seen _ i => laneOnlys x W offs i
-def laneOnlys (x : String) (W : List String) (offs : List (String × Int)) : List Ex → Bool
-  | [] => true
-  | e :: l => e.laneOnly x W offs && laneOnlys x W offs l
-end
-
-/-- whether every read and write in `s` confines written registers to lane `x + offs[a]`. -/
-def St.laneConfined (D : Decl) (x : String) (W : List String) (offs : List (String × Int)) : St → Bool
-  | .skip => true
-  | .act _ _ i e => laneOnlys x W offs i && e.laneOnly x W offs
-  | .swap _ i _ j => laneOnlys x W offs i && laneOnlys x W offs j
-  | .trade _ i m _ j n => laneOnlys x W offs i && laneOnlys x W offs j && m.laneOnly x W offs && n.laneOnly x W offs
-  | .seq s u => s.laneConfined D x W offs && u.laneConfined D x W offs
-  | .when c s => c.laneOnly x W offs && s.laneConfined D x W offs
-  | .let y e s => y != x && e.laneOnly x W offs && s.laneConfined D x W offs
-  | .each _ y n s => y != x && n.laneOnly x W offs && s.laneConfined D x W offs
-  | .once _ a i c s =>
-    let clkOk := match (D.reg a).clock with
-      | none => true
-      | some (_, ce) => ce.reads.all fun b => !W.contains b
-    clkOk && laneOnlys x W offs i && c.laneOnly x W offs && s.laneConfined D x W offs
-  | .given .. => false
-  | .lend _ _ s => s.laneConfined D x W offs
-
-/-- all locally borrowed wire names inside `s`. -/
-def St.borrowedNames : St → List String
-  | .skip | .act .. | .swap .. | .trade .. => []
-  | .seq s t => s.borrowedNames ++ t.borrowedNames
-  | .when _ s | .let _ _ s | .each _ _ _ s | .once _ _ _ _ s | .given _ _ _ _ s => s.borrowedNames
-  | .lend a _ s => a :: s.borrowedNames
-
-/-- decidable cross-iteration independence certificate for `each x < n { s }`.
-    when `true`, every iteration `k` touches written registers strictly at disjoint coordinates
-    `k + c_a` (with locally borrowed wires strictly disjoint from shared written registers),
-    so SIMD vectorization and parallel GPU execution are sound. -/
-def St.indep (D : Decl) (x : String) (s : St) : Bool :=
-  let W := s.sharedWrites
-  let B := s.borrowedNames
-  if W.any fun a => B.contains a then false
-  else match s.collectOffs x [] [] with
-  | none => false
-  | some offs => s.laneConfined D x W offs
-
-/-- if every pair of iterations commutes, reverse `rounds` equals forward `rounds` identically. -/
-theorem rounds_comm_shift (f : Int → World → World)
-    (hcomm : ∀ j k w, j ≠ k → f j (f k w) = f k (f j w)) :
-    ∀ n : Nat, ∀ m : Int, ∀ w : World,
-      (∀ i : Nat, i < n → (i : Int) ≠ m) →
-      rounds f true n (f m w) = f m (rounds f true n w) := by
-  intro n
-  induction n with
-  | zero => intro m w _; rfl
-  | succ n ih =>
-    intro m w hne
-    simp only [rounds]
-    rw [ih m w (fun i hi => hne i (Nat.lt_succ_of_lt hi))]
-    exact hcomm n m _ (hne n (Nat.lt_succ_self n))
-
-theorem rounds_rev_eq_fwd (f : Int → World → World)
-    (hcomm : ∀ j k w, j ≠ k → f j (f k w) = f k (f j w)) (n : Nat) (w : World) :
-    rounds f false n w = rounds f true n w := by
-  induction n generalizing w with
-  | zero => rfl
-  | succ n ih =>
-    simp only [rounds]
-    rw [ih (f n w)]
-    exact rounds_comm_shift f hcomm n n w (fun i hi => by omega)
-
-/-- mandatory negative control: a loop-carried dependence `each i < 63 { a[i] += b[i]; b[i+1] += a[i] }`
-    is strictly refused by `St.indep`. -/
-theorem indep_refuses_loop_carried :
-    let D : Decl := [
-      ⟨"a", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->a[$i]"⟩,
-      ⟨"b", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->b[$i]"⟩
-    ]
-    let body : St := .seq (.act .add "a" [.var "i"] (.at "b" [.var "i"]))
-                          (.act .add "b" [.seen "+" [.var "i", .num 1]] (.at "a" [.var "i"]))
-    body.indep D "i" = false := by
-  decide
-
-/-- positive control: wave stencil `pace[i+1] += (height[i] - 2*height[i+1] + height[i+2]) >> 2`
-    is certified independent by `St.indep`. -/
-theorem indep_certifies_wave_stencil :
-    let D : Decl := [
-      ⟨"height", ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->height[$i]"⟩,
-      ⟨"pace",   ⟨-2^31, 2^32⟩, ["i"], none, "int32_t", "w->pace[$i]"⟩
-    ]
-    let body : St := .act .add "pace" [.seen "+" [.var "i", .num 1]]
-      (.seen ">>" [.seen "+" [.seen "-" [.at "height" [.var "i"], .seen "*" [.num 2, .at "height" [.seen "+" [.var "i", .num 1]]]], .at "height" [.seen "+" [.var "i", .num 2]]], .num 2])
-    body.indep D "i" = true := by
-  decide
-
-/-- positive control: parallel lane using thread-local `borrow t[2]` scratch wire is certified
-    independent by `St.indep` (unlocks pure-glean register-only SIMD & CUDA kernels). -/
-theorem indep_certifies_borrowed_lane :
-    let D : Decl := [
-      ⟨"a", ⟨0, 2^64⟩, ["i"], none, "uint64_t", "w->a[$i]"⟩,
-      ⟨"b", ⟨0, 2^64⟩, ["i"], none, "uint64_t", "w->b[$i]"⟩,
-      ⟨"t", ⟨0, 2^64⟩, ["k"], none, "uint64_t", "t[$k]"⟩
-    ]
-    let body : St := .lend "t" 2
-      (.seq (.act .flip "t" [.num 0] (.at "a" [.var "i"]))
-      (.seq (.act .flip "b" [.var "i"] (.at "t" [.num 0]))
-            (.act .flip "t" [.num 0] (.at "a" [.var "i"]))))
-    body.indep D "i" = true := by
-  decide
-
-/-- negative control: `St.indep` refuses a borrowed wire whose name shadows a shared written register. -/
-theorem indep_refuses_borrowed_shadow :
-    let D : Decl := [
-      ⟨"a", ⟨0, 2^64⟩, ["i"], none, "uint64_t", "w->a[$i]"⟩
-    ]
-    let body : St := .seq
-      (.act .flip "a" [.var "i"] (.num 1))
-      (.lend "a" 2 (.act .flip "a" [.num 0] (.num 2)))
-    body.indep D "i" = false := by
-  decide
-
-/-- decidable recognizer for pure additive rotor steps (`each i < n { a[i] += e }` with `a` absent from `e`). -/
-def St.isRotorStep (D : Decl) : St → Bool
-  | .skip => true
-  | .act .add a i e | .act .sub a i e =>
-    let r := (D.reg a).ring
-    decide (r.m == (2 ^ r.m.toNat.log2 : Nat)) && !(readss i ++ e.reads).contains a
-  | .seq s u => s.isRotorStep D && u.isRotorStep D && apart s.writes (u.reads D) && apart u.writes (s.reads D)
-  | .each _ _ n s => s.isRotorStep D && apart s.writes n.reads
-  | _ => false
-
-/-- a step whose writes are apart from `sh` leaves every shared immutable `N4` slab untouched -/
-theorem run_keeps_shared (D : Decl) (L : Looks) (sh : List String) (s : St)
-    (h : apart s.writes sh = true) (a : String) (ha : a ∈ sh) (r : Names) (t : Tables) (w : World) :
-    s.run D L r t w a = w a :=
-  run_keeps D L a s (apart_not h ha) r t w
-
 end glean
 
+#print axioms glean.cursor_bound
 #print axioms glean.returns
-#print axioms glean.run_keeps_shared
 #print axioms glean.back_back
 #print axioms glean.run_fits
 #print axioms glean.handed_still
@@ -1255,15 +1043,3 @@ end glean
 #print axioms glean.strung_nothing
 #print axioms glean.left_sound
 #print axioms glean.returns_left
-#print axioms glean.rests_safe_ediv
-#print axioms glean.rests_pow2_bounds
-#print axioms glean.posLit_pos
-#print axioms glean.rounds_unroll_up
-#print axioms glean.rounds_unroll_down
-#print axioms glean.idxOffset_val
-#print axioms glean.idxOffset_inj
-#print axioms glean.rounds_rev_eq_fwd
-#print axioms glean.indep_refuses_loop_carried
-#print axioms glean.indep_certifies_wave_stencil
-#print axioms glean.indep_certifies_borrowed_lane
-#print axioms glean.indep_refuses_borrowed_shadow

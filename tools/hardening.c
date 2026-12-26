@@ -1,0 +1,127 @@
+// hardening: the tools fail closed. a folder with no law, a seal that says too little, a graph with nothing to check, reports that
+// disagree and a gate that runs anything but make or a program of the repository: each has to be turned away.
+//
+// where a check needs a glean that says the wrong thing, this program stands in for it: with GLEAN_STUB set it answers as that glean would.
+#include "tool.h"
+
+static char *self, *tmp;
+static int checks;
+
+static void check(int ok, const char *what, Ran r) {
+    checks++;
+    if (!ok) die("hardening: %s\n%s%s", what, r.out, r.err);
+}
+static Ran with(const char *stub, char *const argv[]) {
+    const char *env[] = {stub ? say("GLEAN=%s", self) : "GLEAN_KEEP=1", stub ? say("GLEAN_STUB=%s", stub) : "GLEAN_STUB", NULL};
+    return run(argv, (How){.env = env});
+}
+static char *file(const char *name, const char *text) { char *p = at_path(tmp, name); spit_text(p, text); return p; }
+static char *graph(const char *name, const char *nodes) {
+    return file(name, say("{\"schema\": \"glean.graph.v1\", \"name\": \"test\", \"theorems\": {\"t1\": \"desc\"}, \"nodes\": %s}", nodes));
+}
+static char *node(const char *gate) {
+    return say("[{\"id\": \"n1\", \"of\": \"unit\", \"does\": \"checks a file\", \"by\": [\"t1\"], \"erases\": \"0 bits\", \"gate\": %s}]", gate);
+}
+
+static int stub(const char *mode, int argc, char **argv) {
+    int law = 0, seal = 0;
+    for (int i = 1; i < argc; i++) { law |= !strcmp(argv[i], "--law"); seal |= !strcmp(argv[i], "--seal"); }
+    if (!strcmp(mode, "bad_seal")) { if (law) { puts("/* generated */"); return 0; } if (seal) { puts("{\"world\": \"mini\"}"); return 0; } return 1; }
+    if (!strcmp(mode, "conflict")) { puts("'foo.thm' depends on axioms: [sorryAx]"); puts("'foo.thm' does not depend on any axioms"); return 0; }
+    if (!strcmp(mode, "inc_seal")) { puts("{\"world\": \"w\", \"closed\": true}"); return 0; }
+    return 1;
+}
+
+int main(int argc, char **argv) {
+    if (getenv("GLEAN_STUB")) return stub(getenv("GLEAN_STUB"), argc, argv);
+    self = real(argv[0]); mkdirs(".build"); tmp = tempdir(".build");
+    char *glean = real(".build/toolchain/bin/glean");
+    Ran r;
+
+    // the header the tools stand on
+    check(!strcmp(sha_of("abc", 3), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"), "sha-256 of abc", (Ran){0, "", 0, "", 0});
+    check(!strcmp(sha_of("", 0), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"), "sha-256 of nothing", (Ran){0, "", 0, "", 0});
+    const char *why; const J *j = json("{\"a\": [1, 2.5, true, null], \"b\": \"x\\u00e9\\n\"}", &why); Buf b = {0};
+    if (j) json_out(&b, j);
+    check(j && !strcmp(b.s, "{\"a\": [1, 2.5, true, null], \"b\": \"x\\u00e9\\n\"}"), "json read and written back", (Ran){0, "", 0, "", 0});
+    check(!json("{\"a\": 1,}", &why) && !json("[1 2]", &why) && !json("\"open", &why) && !json("[1] x", &why), "json that is not json is turned away", (Ran){0, "", 0, "", 0});
+    check(matches(own("^[0-9]+ passes and 0 failures$", 0), "77 passes and 0 failures") && !matches(own("^[0-9]+ passes and 0 failures$", 0), "77 passes and 1 failures")
+          && matches(own("(a*)*b", 0), "aab") && matches(own("x{2,3}y|z\\b", 0), "wxxy") && !pattern("(?=a)", 0, &why) && !pattern("\\1", 0, &why) && !pattern("(a", 0, &why),
+          "patterns", (Ran){0, "", 0, "", 0});
+
+    // law
+    char *empty = at_path(tmp, "empty"); mkdirs(empty);
+    r = with(NULL, ARGV(glean, "--laws", empty)); check(r.code != 0, "an empty folder should fail", r);
+    r = with(NULL, ARGV(glean, "--laws", "examples", "nonexistent_law_xyz")); check(r.code != 0, "a name that chooses no law should fail", r);
+    mkdirs(at_path(tmp, "refused_empty")); file("refused_empty/refused_empty.glean", "-- a file that expects nothing\n");
+    r = with("exit1", ARGV(glean, "--laws", at_path(tmp, "refused_empty"))); check(r.code != 0, "a refused file that expects nothing should fail", r);
+    mkdirs(at_path(tmp, "bad_seal")); file("bad_seal/mini.glean", "world mini closed where\n  registers\n    a[k < 1] : u64\n");
+    r = with("bad_seal", ARGV(glean, "--laws", at_path(tmp, "bad_seal"))); check(r.code != 0 && strstr(r.out, "incomplete seal"), "a seal that says too little should fail", r);
+
+    // the machine
+    const char *w4 = "world w closed where\n  registers\n    a[k < 4] : u32\n";
+    r = with(NULL, ARGV(glean, "--run", file("good.glean", say("%slaw up() of w { a[0] += 1 }\njourney j { round { up() back up() } }\n", w4))));
+    check(r.code == 0 && strstr(r.out, "j: 2 instructions") && strstr(r.out, ", returned"), "a journey that comes back should return", r);
+    r = with(NULL, ARGV(glean, "--run", file("lost.glean", say("%slaw up() of w { a[0] += 1 }\njourney j { round { up() } }\n", w4))));
+    check(r.code != 0 && strstr(r.out, "LOST") && strstr(r.err, "a round did not come back"), "a round that does not come back should be lost", r);
+    r = with(NULL, ARGV(glean, "--run", file("past.glean", say("%slaw puts(i) of w { a[i] += 1 }\njourney j { puts(4) }\n", w4))));
+    check(r.code != 0 && strstr(r.err, "is past the 4 that are laid"), "a place past what is laid should stop the machine", r);
+    r = with(NULL, ARGV(glean, "--run", file("nothing.glean", say("%slaw over(n) of w { a[0] += 7 / n }\njourney j { over(0) }\n", w4))));
+    check(r.code != 0 && strstr(r.err, "is divided by nothing"), "a number divided by nothing should stop the machine", r);
+    r = with(NULL, ARGV(glean, "--run", file("none.glean", say("%slaw up() of w { a[0] += 1 }\n", w4))));
+    check(r.code != 0 && strstr(r.err, "there is no journey in it"), "a program with no journey should not run", r);
+    r = with(NULL, ARGV(glean, "--run", file("gap.glean", "world w closed where\n  registers\n    a[k < 1] : u8\n    b[k < 1] : u64\nlaw up() of w { a[0] += 1 }\njourney j { up() }\n")));
+    check(r.code != 0 && strstr(r.out, "there is a gap before b"), "a world with a byte that is no register's should not be run", r);
+    r = with(NULL, ARGV(glean, at_path(tmp, "gap.glean")));
+    check(r.code != 0 && strstr(r.out, "there is a gap before b"), "a world with a byte that is no register's should be refused where it is declared", r);
+
+    // graph
+    char *ok = graph("ok.json", node("{\"absent\": [\"nonexistent_file.xyz\"]}"));
+    r = with(NULL, ARGV(glean, "--graph", ok)); check(r.code == 0 && strstr(r.out, "1 of 1 pass"), "a graph with one gate that holds should pass", r);
+    r = with(NULL, ARGV(glean, "--graph", ok, "--only", "does_not_exist")); check(r.code == 2 && strstr(r.out, "unknown graph node"), "an unknown node in --only should fail", r);
+    r = with(NULL, ARGV(glean, "--graph", ok, "--only", "")); check(r.code == 2, "an empty --only should fail", r);
+    r = with(NULL, ARGV(glean, "--graph", graph("empty_nodes.json", "[]"), "--refuses")); check(r.code == 0, "a graph with no nodes should be refused", r);
+    r = with(NULL, ARGV(glean, "--graph", graph("empty_gate.json", node("[]")), "--refuses")); check(r.code == 0, "an empty list of gates should be refused", r);
+    r = with(NULL, ARGV(glean, "--graph", graph("empty_thm.json", node("{\"theorem\": \"dummy.lean\", \"names\": []}")), "--refuses")); check(r.code == 0, "a theorem gate with no names should be refused", r);
+    r = with(NULL, ARGV(glean, "--graph", graph("empty_pin.json", node("{\"pinned\": {}}")), "--refuses")); check(r.code == 0, "a pinned gate with no files should be refused", r);
+    file("dummy.lean", "-- stub\n");
+    r = with("conflict", ARGV(glean, "--graph", graph("conflict.json", node("{\"theorem\": \"dummy.lean\", \"names\": [\"foo.thm\"]}"))));
+    check(r.code != 0 && strstr(r.out, "conflicting"), "axiom reports that disagree should fail", r);
+    file("w.lean", "-- stub\n");
+    r = with("inc_seal", ARGV(glean, "--graph", graph("inc_seal.json", node("{\"seal\": \"w.lean\"}")))); check(r.code != 0 && strstr(r.out, "incomplete seal"), "a seal that says too little should fail in a graph", r);
+    r = with(NULL, ARGV(glean, "--graph", graph("typed.json", node("{\"run\": [\"make\", \"-e\", \"x\"], \"says\": \"x\"}")))); check(r.code == 2 && strstr(r.out, "nothing typed in its place"), "a gate that types its program should be refused", r);
+    const char *outside[] = {"python3", "node", "sh", "/bin/echo", NULL};
+    for (const char **p = outside; *p; p++) {
+        r = with(NULL, ARGV(glean, "--graph", graph("outside.json", node(say("{\"run\": [\"%s\", \"x\"], \"says\": \"x\"}", *p)))));
+        check(r.code == 2 && strstr(r.out, "is not a program of this repository"), say("a gate that runs %s should be refused", *p), r);
+    }
+    r = with(NULL, ARGV(glean, "--graph", graph("looks.json", node("{\"run\": [\"make\", \"x\"], \"says\": \"(?=x)\"}")))); check(r.code == 2 && strstr(r.out, "is not a pattern this reads"), "a pattern that looks around should be refused", r);
+
+    // the stack: what is carried is what is pinned, and nothing else is carried
+    {
+        char *root = at_path(tmp, "stack_root"), *tool = real(".build/tools/stack"), *g = real(glean);
+        mkdirs(at_path(root, "src/glean"));
+        copy_file("architecture-lock.json", at_path(root, "architecture-lock.json"));
+        copy_file("src/glean/step.lean", at_path(root, "src/glean/step.lean"));
+        copy_file("src/machine.glean", at_path(root, "src/machine.glean"));
+        copy_tree("stack", at_path(root, "stack"));
+        r = with(NULL, ARGV(tool, g, root)); check(r.code == 0 && strstr(r.out, "pin each other"), "the stack as it is carried should hold", r);
+        char *law = at_path(root, "stack/pbit/laws/phi_fib.glean"), *was = slurp(law, NULL);
+        spit_text(law, say("%s\n", was));
+        r = with(NULL, ARGV(tool, g, root)); check(r.code != 0 && strstr(r.err, "is not the"), "a carried law that moved by one byte should be refused", r);
+        spit_text(law, was);
+        char *lk = at_path(root, "stack/qbit/architecture-lock.json"); was = slurp(lk, NULL);
+        spit_text(lk, replaced(was, "\"version\": \"", "\"version\": \"9."));
+        r = with(NULL, ARGV(tool, g, root)); check(r.code != 0 && strstr(r.err, "is not the lock of qbit that is pinned"), "a carried lock that moved should be refused", r);
+        spit_text(lk, was);
+        spit_text(at_path(root, "stack/softpoint/laws/more.glean"), "");
+        r = with(NULL, ARGV(tool, g, root)); check(r.code != 0 && strstr(r.err, "is carried and no lock names it"), "a carried file that no lock names should be refused", r);
+        unlink(at_path(root, "stack/softpoint/laws/more.glean"));
+        char *kernel = at_path(root, "src/glean/step.lean"); was = slurp(kernel, NULL);
+        spit_text(kernel, say("%s\n", was));
+        r = with(NULL, ARGV(tool, g, root)); check(r.code != 0 && strstr(r.err, "is not the kernel the lock names"), "a kernel that is not the one pinned should be refused", r);
+    }
+    rmtree(tmp);
+    printf("hardening: all %d fail-closed checks passed\n", checks);
+    return 0;
+}

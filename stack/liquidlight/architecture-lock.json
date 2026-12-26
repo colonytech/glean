@@ -1,0 +1,76 @@
+{
+  "schema": "colony.architecture_lock.v1",
+  "repo": "colonytech/liquidlight",
+  "enforce_cavity_confinement": true,
+  "enforce_affirmative_language": true,
+  "lean_spec": {
+    "require_lean_first": true,
+    "toolchain": "leanprover/lean4:v4.35.0",
+    "root": "proofs/lean",
+    "required_files": [
+      "policy.lean",
+      "algebra.lean",
+      "reverse_uno.lean",
+      "jolt_spec.lean",
+      "cavity_core.lean",
+      "kinetic_school.lean",
+      "settled.lean"
+    ],
+    "required_theorems": [
+      "capped_impl_violates_full_domain",
+      "host_only_renderer_violates_faithfulness",
+      "fallback_runtime_violates_strip_ablation",
+      "pass_h_involution_exact",
+      "imp9_single_bit_tamper_refused",
+      "list_tail_undo_not_injective",
+      "overwrite_store_not_injective",
+      "decoupled_generation_breaks_confinement",
+      "valid_cert_zero_work",
+      "quiet_pod_total_work_zero",
+      "school_couple_conserves_momentum",
+      "school_couple_left_inv",
+      "school_couple_right_inv",
+      "nested_pod_distinct_pbit_banks",
+      "dynamic_pod_constant_slab",
+      "shannon_law_plus_surprise_exact",
+      "predictable_trajectory_zero_surprise",
+      "pod_preserves_confinement",
+      "settled_observer_sleeps",
+      "settle_twice",
+      "change_is_difference",
+      "lanes_add",
+      "record_gives_its_sample",
+      "row_replaced",
+      "one_change_shows",
+      "every_byte_is_shown"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "min_zero_import_wasm": 2,
+  "mandatory_native_symbols": [],
+  "forbidden_patterns": [
+    "\\bforce(?:Js)?Fallback\\b"
+  ],
+  "stack": {
+    "schema": "colony.stack.v1",
+    "glean": {
+      "commit": "202a53a57a148ff6aeaba0f6b7dbda1efc02951c",
+      "version": "0.10.0",
+      "kernel": "src/glean/step.lean",
+      "sha256": "f9d05bcf4a90ab5ae5394a0d2a24a135be814fcebc1fe2c603f1c4f0a1056d59"
+    },
+    "laws": [
+      {
+        "file": "laws/hilbert3.glean",
+        "sha256": "523ebd30285ce20eadef874f6061b0a9daea39faa2cf456d8f634d4aae5586db",
+        "says": [
+          "lit: 38464 instructions, seen 507167dd06a0f9c5, returned"
+        ]
+      }
+    ]
+  }
+}

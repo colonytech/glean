@@ -36,20 +36,40 @@ structure Fn where
 deriving Repr, Inhabited
 structure Place where
   name : String
-  regs : List (Reg × List String)                      -- with the sizes, where glean lays the memory out
+  regs : Layout                                          -- with the sizes, where glean lays the memory out
   tables : List Table
   looks : List Look
   fns : List Fn
   closed : Bool                                        -- all of it is written here: no table, no look, no place and no call that glean did not print
-  soa : Bool := false                                  -- opt-in structure-of-arrays transposition for 2d registers
-  shared : List (Reg × List String) := []              -- opt-in immutable shared N4 slabs (read-only across 100M+ agents, 0 B per-agent copy)
+  nested : Bool := false                                 -- closed cursor with a fixed boundary
+  counts : List (List Int) := []                         -- how many of each register there are, in the order they are written
+  soa : Bool := false                                    -- opt-in structure-of-arrays transposition for 2d registers
+  shared : List (Reg × List String) := []                -- opt-in immutable shared N4 slabs (read-only across 100M+ agents, 0 B per-agent copy)
 deriving Repr, Inhabited
 def Place.sharedNames (p : Place) : List String := p.shared.map (·.1.name)
 def Place.decl (p : Place) : Decl := (p.regs ++ p.shared).map (·.1)
 /-- a wire: it is nothing before it is borrowed and nothing after, so it is laid where it is borrowed and nowhere else -/
 def Place.lent (p : Place) : List String := (p.regs.filter fun (r, n) => n = [] && r.place == r.name ++ String.join (r.index.map (s!"[${·}]"))).map (·.1.name)
+/-- the registers of the nest, in the order they are written: one address each and no extent. the cursor reaches them and does not hold them -/
+def Place.nests (p : Place) : List String := if p.nested then (p.regs.filter (·.2 == [])).map (·.1.name) else []
+/-- the number a register of the nest is known by: its name, folded. a register of that name is the same register in every world that reaches the same nest -/
+def nestName (s : String) : Nat := s.foldl (fun h c => ((h ^^^ c.toNat) * 1099511628211) % 18446744073709551616) 14695981039346656037
+/-- how a register is read: where it is laid, or through the cursor where it is of the nest -/
+def Place.read (p : Place) (r : Reg) : String :=
+  match p.nests.contains r.name, r.index with
+  | true, [x] => s!"(({r.type})glean_nest_get(w, UINT64_C({nestName r.name}), (uint64_t)(${x})))"
+  | _, _ => r.place
 def Place.look (p : Place) (f : String) : Look := (p.looks.find? (·.name == f)).getD ⟨f, [], f ++ "?", [], []⟩
 def St.with (p : Place) (f : String) (args : List Ex) (s : St) : St := .given f args (p.look f).reads (p.look f).makes s
+
+/-- how many: a number worked out from numbers alone -/
+partial def Ex.count : Ex → Int
+  | .num n => n
+  | .seen "+" [a, b] => a.count + b.count | .seen "-" [a, b] => a.count - b.count | .seen "*" [a, b] => a.count * b.count
+  | .seen "/" [a, b] => a.count / b.count | .seen "%" [a, b] => a.count % b.count
+  | .seen "<<" [a, b] => a.count * 2 ^ b.count.toNat | .seen ">>" [a, b] => a.count / 2 ^ b.count.toNat
+  | .seen "-" [a] => - a.count
+  | _ => 0
 
 def machine : String → Option (Ring × String)
   | "i8" => some (⟨-2 ^ 7, 2 ^ 8⟩, "int8_t") | "i16" => some (⟨-2 ^ 15, 2 ^ 16⟩, "int16_t") | "i32" => some (⟨-2 ^ 31, 2 ^ 32⟩, "int32_t") | "i64" => some (⟨-2 ^ 63, 2 ^ 64⟩, "int64_t")
@@ -79,14 +99,23 @@ def saying (p : Place) (f : String) (i : List String) : String :=
     | false, _ => if exact.contains (f, i.length) && !p.fns.any (·.name == f) then s!"glean_{f}({", ".intercalate i})" else
       match p.tables.find? (·.name == f) with | some t => fill t.place t.index i | none => s!"{f}({", ".intercalate i})"
     | _, _ => match p.tables.find? (·.name == f) with | some t => fill t.place t.index i | none => s!"{f}({", ".intercalate i})"
+/-- the words the printed form keeps for itself inside a law: the world, the ends of its loops, what it calls its own, and the
+words of c -/
+def cWords : List String := ["w", "auto", "break", "case", "char", "const", "continue", "default", "do", "double", "else", "enum", "extern", "float", "for", "goto",
+  "if", "inline", "int", "long", "register", "restrict", "return", "short", "signed", "sizeof", "static", "struct", "switch", "typedef", "union", "unsigned", "void", "volatile", "while"]
+/-- the name a number is printed by. a program may give a number any name. one that the printed form keeps for itself is printed
+with a stroke after it, and so is one that is such a name with strokes after it, so no two names are printed as one -/
+def cname (x : String) : String :=
+  let base := String.ofList (x.toList.reverse.dropWhile (· == '_')).reverse
+  if cWords.contains base || base.startsWith "glean_" || base.startsWith "GLEAN_" || (base.startsWith "end" && base.length > 3 && (base.drop 3).all Char.isDigit) then x ++ "_" else x
 mutual
 def Ex.c (p : Place) (n : Said) (scalars : List (String × Nat) := []) (optMode : Bool := false) : Ex → String
   | .num k => if k < 0 then s!"({k})" else if k < 2147483648 then toString k else if k <= 9223372036854775807 then s!"INT64_C({k})" else s!"((int64_t)UINT64_C({k}))"
-  | .var x => (n.lookup x).getD x
+  | .var x => (n.lookup x).getD (cname x)
   | .at a i =>
       match scalars.lookup a, i with
       | some _, [.num k] => s!"{a}_{k}"
-      | _, _ => let r := p.decl.reg a; fill r.place r.index (cs p n scalars optMode i)
+      | _, _ => let r := p.decl.reg a; fill (p.read r) r.index (cs p n scalars optMode i)
   | .seen "%" [lhs, .num m] =>
       if optMode then
         match barrettMu m with
@@ -109,6 +138,8 @@ def Reg.change (r : Reg) (o : Act) (at_ e : String) (optMode : Bool := false) : 
   else
     let useBarrett : Option Nat := if optMode then barrettMu r.ring.m else none
     match useBarrett, o with
+    | _, .flip =>
+        s!"{at_} = ({r.type})({r.ring.lo} + (int64_t)((uint64_t)((int64_t){at_} - ({r.ring.lo})) ^ (uint64_t)glean_rest((int64_t)({e}), {r.ring.m})));"
     | some mu, .turn =>
         s!"{at_} = ({r.type})glean_round_barrett(0, -(int64_t){at_}, {r.ring.lo}, {r.ring.m}, UINT64_C({mu}));"
     | some mu, _ =>
@@ -194,14 +225,15 @@ def placeAt (p : Place) (names : Said) (scalars : List (String × Nat)) (optMode
   | _, _ => let r := p.decl.reg a; fill r.place r.index (cs p names scalars optMode i)
 
 def tradeC (r q : Reg) (aAt bAt mS nS : String) (m eN : Ex) (optMode : Bool := false) : String :=
+  if !optMode then
+    s!"GLEAN_TRADE({r.type}, {aAt}, {mS}, {q.type}, {bAt}, {nS});"
+  else
   let fitA : Bool :=
-    if !optMode then false
-    else match m, eN with
+    match m, eN with
       | .num mv, .num nv => tradeSideFits r.ring mv nv
       | _, _ => false
   let fitB : Bool :=
-    if !optMode then false
-    else match m, eN with
+    match m, eN with
       | .num mv, .num nv => tradeSideFits q.ring nv mv
       | _, _ => false
   let suf := if fitA && fitB then "_FAB" else if fitA then "_FA" else if fitB then "_FB" else ""
@@ -233,21 +265,22 @@ def St.c (p : Place) (names : Said) (d : String) (k : Nat) (scalars : List (Stri
   | .seq s t => s.c p names d k scalars optMode ++ t.c p names d k scalars optMode
   | .when c s => s!"{d}if ({bare (c.c p names scalars optMode)}) \{\n{s.c p names (d ++ "    ") k scalars optMode}{d}}\n"
   | .let x e s =>
-      let cx := if x == "w" || x == "sh" then s!"glean_let_{x}_{k}" else x
+      let cx := if x == "sh" && !p.shared.isEmpty then s!"glean_let_sh_{k}" else cname x
       let names' := if cx == x then names else (x, cx) :: names
       s!"{d}\{\n{d}    const __auto_type {cx} = {e.c p names scalars optMode};\n{s.c p names' (d ++ "    ") (k + 1) scalars optMode}{d}}\n"
   | .each u x e s =>
+      let cx := cname x
       let emitLoop : String :=
-        let indep := s.indep p.decl x
+        let indep := !p.nested && s.indep p.decl x
         let simdOk := indep && !s.hasBranch
         if simdOk then
           -- By `glean.rounds_rev_eq_fwd`, cross-iteration independent loops commute identically in forward order,
           -- unlocking canonical `#pragma omp simd` and forward hardware prefetching on both `fwd` and `back`.
-          s!"{d}\{\n{d}    const int32_t end{k} = (int32_t)({e.c p names scalars optMode});\n{d}    #ifdef _OPENMP\n{d}    #ifndef __CUDA_ARCH__\n{d}    #pragma omp simd\n{d}    #endif\n{d}    #endif\n{d}    for (int32_t {x} = 0; {x} < end{k}; {x}++) \{\n{s.c p names (d ++ "        ") (k + 1) scalars optMode}{d}    }\n{d}}\n"
+          s!"{d}\{\n{d}    const int32_t end{k} = (int32_t)({e.c p names scalars optMode});\n{d}    #ifdef _OPENMP\n{d}    #ifndef __CUDA_ARCH__\n{d}    #pragma omp simd\n{d}    #endif\n{d}    #endif\n{d}    for (int32_t {cx} = 0; {cx} < end{k}; {cx}++) \{\n{s.c p names (d ++ "        ") (k + 1) scalars optMode}{d}    }\n{d}}\n"
         else if u then
-          s!"{d}for (int32_t {x} = 0, end{k} = (int32_t)({e.c p names scalars optMode}); {x} < end{k}; {x}++) \{\n{s.c p names (d ++ "    ") (k + 1) scalars optMode}{d}}\n"
+          s!"{d}for (int32_t {cx} = 0, end{k} = (int32_t)({e.c p names scalars optMode}); {cx} < end{k}; {cx}++) \{\n{s.c p names (d ++ "    ") (k + 1) scalars optMode}{d}}\n"
         else
-          s!"{d}for (int32_t {x} = (int32_t)({e.c p names scalars optMode}); {x}-- > 0;) \{\n{s.c p names (d ++ "    ") (k + 1) scalars optMode}{d}}\n"
+          s!"{d}for (int32_t {cx} = (int32_t)({e.c p names scalars optMode}); {cx}-- > 0;) \{\n{s.c p names (d ++ "    ") (k + 1) scalars optMode}{d}}\n"
       -- Unroll small constant inner leaf loops (`1 <= n <= 8`, proved exact by `rounds_unroll_*`).
       match e with
       | .num n =>
@@ -279,6 +312,7 @@ def St.c (p : Place) (names : Said) (d : String) (k : Nat) (scalars : List (Stri
 
 /-- emit a portable sm_75/sm_86 CUDA kernel & launcher when a law consists strictly of `St.indep`-certified top-level `each` loops. -/
 def St.cudaKernels (p : Place) (name args : String) (s : St) (back : Bool) (optMode : Bool := false) (cudaOcc : Bool := false) : Option String :=
+  if p.nested then none else
   let flat := s.flat
   let ok := !flat.isEmpty && flat.all fun st =>
     match st with
@@ -292,10 +326,11 @@ def St.cudaKernels (p : Place) (name args : String) (s : St) (back : Bool) (optM
     let kernels := String.join (indexed.map fun (idx, st) =>
       match st with
       | .each _ x bound body =>
+          let cx := cname x
           let bC := bound.c p [] [] optMode
           let bodyC := body.c p [] "        " 0 [] optMode
           let shUnused := if !p.shared.isEmpty && ((args.splitOn "*sh").length > 1 || (args.splitOn " sh").length > 1) then "    (void)sh;\n" else ""
-          s!"__global__{lb} void glean_k_{name}{suf}_{idx}({args}) \{\n{shUnused}    const int32_t {x} = (int32_t)(blockIdx.x * blockDim.x + threadIdx.x);\n    if ({x} < (int32_t)({bC})) \{\n{bodyC}    }\n}\n"
+          s!"__global__{lb} void glean_k_{name}{suf}_{idx}({args}) \{\n{shUnused}    const int32_t {cx} = (int32_t)(blockIdx.x * blockDim.x + threadIdx.x);\n    if ({cx} < (int32_t)({bC})) \{\n{bodyC}    }\n}\n"
       | _ => "")
     let argNames :=
       let parts := args.splitOn ","
@@ -325,9 +360,10 @@ def St.rotorJumpC (p : Place) (stepsVar : String) (optMode : Bool := false) : St
           else none
       | _ => none
   | .each _ x bound body =>
+      let cx := cname x
       match body.rotorJumpC p stepsVar optMode with
       | some inner =>
-          some s!"    for (int32_t {x} = 0, end0 = (int32_t)({bound.c p [] [] optMode}); {x} < end0; {x}++) \{\n{inner}    }\n"
+          some s!"    for (int32_t {cx} = 0, end0 = (int32_t)({bound.c p [] [] optMode}); {cx} < end0; {cx}++) \{\n{inner}    }\n"
       | none => none
   | .seq s t =>
       match s.rotorJumpC p stepsVar optMode, t.rotorJumpC p stepsVar optMode with
@@ -344,7 +380,7 @@ def St.print (s : St) (p : Place) (name args : String) (emitCuda : Bool := false
   let cuda := if !emitCuda then "" else
     (s'.cudaKernels p name args false optMode cudaOcc).getD "" ++ (s'.back.cudaKernels p name args true optMode cudaOcc).getD ""
   let rotor :=
-    if s'.isRotorStep p.decl then
+    if !p.nested && s'.isRotorStep p.decl then
       match s'.rotorJumpC p "glean_steps_" optMode, s'.back.rotorJumpC p "glean_steps_" optMode with
       | some fwd, some bwd =>
           if fwd == "" then "" else
@@ -442,7 +478,7 @@ private def cseHoist (e : Ex) (used : List String) : List (String × Ex) × Ex :
 
 def Fn.c (p : Place) (f : Fn) (optMode : Bool := false) : String :=
   let body := if optMode then f.body.opt else f.body
-  let sig := s!"static inline __attribute__((unused)) GLEAN_HD int64_t {f.name}({if f.args.isEmpty then "void" else ", ".intercalate (f.args.map (s!"int64_t {·}"))})"
+  let sig := s!"static inline __attribute__((unused)) GLEAN_HD int64_t {f.name}({if f.args.isEmpty then "void" else ", ".intercalate (f.args.map fun a => s!"int64_t {cname a}")})"
   if !optMode then
     s!"{sig} \{ return {bare (body.c p [] [] false)}; }\n"
   else
@@ -536,6 +572,7 @@ static inline __attribute__((unused)) GLEAN_HD int32_t glean_round(int32_t v, in
     s += (int64_t)m & -(int64_t)(s < (int64_t)lo);
     return (int32_t)s;
 }
+static inline __attribute__((unused)) GLEAN_HD int64_t glean_rest(int64_t a, int64_t m) { const int64_t r = a % m; return r < 0 ? r + m : r; }
 #define GLEAN_SWAP(T, a, b) do { const T s_ = (a); (a) = (b); (b) = s_; } while (0)
 #endif
 "
@@ -1034,9 +1071,21 @@ def St.lends : St → List (String × St)
 /-- what a step calls that glean did not print -/
 def Place.asks (p : Place) (s : St) : List String :=
   ((callss s.exs ++ callss (p.regs.filterMap fun (r, _) => r.clock.map (·.2)) ++ callss (p.fns.map (·.body))).filter (!written p ·)).eraseDups
+/-- a byte of a closed world that would be no register's: a register that does not begin where its places can stand, or an end
+that the widest place does not reach. registers are laid in the order they are written, and nothing is put between them -/
+def Place.gap (p : Place) : Option String :=
+  let rec go : List ((Reg × List String) × List Int) → Nat → Nat → Option String
+    | [], here, most => if most != 0 && here % most != 0 then some s!"at the end of {p.name}" else none
+    | ((r, n), c) :: l, here, most =>
+      if n == [] then go l here most
+      else if here % r.octets != 0 then some s!"before {r.name}"
+      else go l (here + r.octets * (c.foldl (· * ·) 1).toNat) (max most r.octets)
+  go (p.regs.zip p.counts) 0 0
 /-- why a world is not what it says it is -/
 def Place.wrong (p : Place) : Option String :=
-  match p.fns.find? (·.body.reads ≠ []) with
+  if p.nested && (!p.closed || !cursorFits p.regs) then
+    some s!"{p.name} needs a closed cursor of 1 to 4096 bytes with one or two places per register, and one address for a register of the nest"
+  else match p.fns.find? (·.body.reads ≠ []) with
   | some f => some s!"{f.name} reads a register. a fn is worked out from numbers alone"
   | none =>
     match p.shared.find? (fun (r, n) => n = [] || r.clock.isSome) with
@@ -1047,9 +1096,10 @@ def Place.wrong (p : Place) : Option String :=
       | none =>
         if !p.closed then none
         else if !p.tables.isEmpty || !p.looks.isEmpty then some s!"{p.name} is closed: it has no tables and no looks. what a look found is a law, done and undone"
-        else match p.regs.find? (fun (r, n) => n = [] && !p.lent.contains r.name) with
+        else match p.regs.find? (fun (r, n) => n = [] && !p.lent.contains r.name && !p.nests.contains r.name) with
           | some (r, _) => some s!"{p.name} is closed: {r.name} is laid here, with how many of it there are, or it is lent"
-          | none => (((callss (p.fns.map (·.body))).filter (!written p ·)).head?).map fun f => s!"{p.name} is closed, and {f} is not written in glean. say it under fns"
+          | none => ((((callss (p.fns.map (·.body))).filter (!written p ·)).head?).map fun f => s!"{p.name} is closed, and {f} is not written in glean. say it under fns").orElse fun _ =>
+              p.gap.map fun where_ => s!"there is a gap {where_}. every byte of a world is a register's"
 mutual
 /-- a wire asked for past the places that were borrowed -/
 def Ex.past (B : List (String × Nat)) : Ex → Option String
@@ -1076,6 +1126,7 @@ where
 /-- why a law is not of a closed world -/
 def Place.shut (p : Place) (s : St) (named : Bool) : Option String :=
   if !p.closed then none
+  else if p.nested && !s.lends.isEmpty then some s!"{p.name} is nested. use a scalar or child pair in its cursor for temporary work"
   else if !named then some s!"{p.name} is closed: a law of it names what it is given, as  law name(a, b) of {p.name}"
   else match s.asked.head? with
     | some f => some s!"{p.name} is closed, and {f} is a look. write what it finds as a law, do it and undo it"
@@ -1186,7 +1237,7 @@ syntax glook := atomic(ident noWs "(") ident,* ")" &" is " str (&" of " ident,+)
 syntax gfn := atomic(ident noWs "(") ident,* ")" " = " gex
 syntax ident : gty
 syntax "-"? num "..<" num (&" as " ident)? : gty
-syntax (docComment)? "world " ident (&" closed")? (&" soa")? (&" extends " ident)? " where" &" registers" (ppLine colGt greg)* (&" shared" (ppLine colGt greg)*)? (&" fns" (ppLine colGt gfn)*)? (&" tables" (ppLine colGt gtable)*)? (&" looks" (ppLine colGt glook)*)? : command
+syntax (docComment)? "world " ident (&" closed")? (&" nested")? (&" soa")? (&" extends " ident)? " where" &" registers" (ppLine colGt greg)* (&" shared" (ppLine colGt greg)*)? (&" fns" (ppLine colGt gfn)*)? (&" tables" (ppLine colGt gtable)*)? (&" looks" (ppLine colGt glook)*)? : command
 syntax (docComment)? "law " ident " of " ident str gst : command
 syntax (docComment)? "law " ident noWs "(" ident,* ")" " of " ident gst : command
 
@@ -1194,18 +1245,38 @@ instance : Lean.Quote Int where
   quote | .ofNat n => Lean.Syntax.mkCApp ``Int.ofNat #[Lean.quote n] | .negSucc n => Lean.Syntax.mkCApp ``Int.negSucc #[Lean.quote n]
 open Lean Elab Command Term Meta in
 elab_rules : command
-  | `($[$_:docComment]? world $w:ident $[closed%$cl]? $[soa%$so]? $[extends $base:ident]? where registers $[$rs:greg]* $[shared $[$shs:greg]*]? $[fns $[$fs:gfn]*]? $[tables $[$ts:gtable]*]? $[looks $[$ls:glook]*]?) => do
+  | `($[$_:docComment]? world $w:ident $[closed%$cl]? $[nested%$nw]? $[soa%$so]? $[extends $base:ident]? where registers $[$rs:greg]* $[shared $[$shs:greg]*]? $[fns $[$fs:gfn]*]? $[tables $[$ts:gtable]*]? $[looks $[$ls:glook]*]?) => do
     let str (x : Ident) : TSyntax `term := quote (toString x.getId)
+    if nw.isSome && cl.isSome then throwErrorAt w "nested already closes the world. write world name nested where"
     let mut regs : Array (TSyntax `term) := #[]
+    let mut counts : Array (TSyntax `term) := #[]
     for r in rs do
       let `(greg| $a:ident[$is:gsize,*] : $ty:gty $[is $pl:str]? $[lent%$ln]? $[$ck:gclock]?) := r | throwErrorAt r "a register is written  name[places] : numbers"
-      let mut names : Array (TSyntax `term) := #[]; let mut sizes : Array (TSyntax `term) := #[]; let mut plain := ""
+      if nw.isSome then
+        if pl.isSome || ln.isSome then
+          throwErrorAt w s!"{a.getId} belongs to the nested cursor. declare it here as a scalar or child pair"
+        unless is.getElems.size == 1 do
+          throwErrorAt w s!"{a.getId} needs one index in a nested cursor"
+        unless (← match ty with
+          | `(gty| $_t:ident) => pure true
+          | _ => pure false) do
+          throwErrorAt w s!"{a.getId} needs a fixed machine type in a nested cursor"
+      let mut names : Array (TSyntax `term) := #[]; let mut sizes : Array (TSyntax `term) := #[]; let mut many : Array (TSyntax `term) := #[]; let mut plain := ""; let mut ofNest := false; let mut one := ""
       let mut dimNames : List String := []
       for i in is.getElems do
         let `(gsize| $x:ident $[< $n:gex]?) := i | throwErrorAt i "a place is a name, or a name and how many there are"
-        names := names.push (str x); dimNames := dimNames ++ [toString x.getId]
-        if let some n := n then sizes := sizes.push (← `(Ex.c ⟨"", [], [], [], [], false, false, []⟩ [] [] false (ex! $n)))
-      let useSoa := so.isSome && dimNames.length == 2 && pl.isNone && ln.isNone
+        if nw.isSome then
+          let why := s!"{a.getId} needs the literal extent 1 or 2 in a nested cursor"
+          match n with
+          | none => ofNest := true
+          | some extent =>
+            let `(gex| $size:num) := extent | throwErrorAt w why
+            unless size.getNat == 1 || size.getNat == 2 do throwErrorAt w why
+        names := names.push (str x); dimNames := dimNames ++ [toString x.getId]; one := s!"${x.getId}"
+        if let some n := n then
+          sizes := sizes.push (← `(Ex.c ⟨"", [], [], [], [], false, false, [], false, []⟩ [] [] false (ex! $n)))
+          many := many.push (← `(Ex.count (ex! $n)))
+      let useSoa := so.isSome && dimNames.length == 2 && pl.isNone && ln.isNone && nw.isNone
       let ordDims := if useSoa then dimNames.reverse else dimNames
       plain := String.join (ordDims.map fun nm => s!"[${nm}]")
       let (ring, type) ← match ty with
@@ -1224,11 +1295,15 @@ elab_rules : command
           | _ => throwErrorAt c "a stamp is written  struck at CLOCK from NUMBER"
         | none => `(none)
       if ln.isSome && (pl.isSome || sizes.size > 0 || names.size != 1) then throwErrorAt w s!"{a.getId} is lent: it is written  name[k] : numbers lent  and is laid where it is borrowed"
-      let place : TSyntax `term := match pl with | some p => ⟨p.raw⟩ | none => quote ((if ln.isSome then s!"{a.getId}" else s!"w->{a.getId}") ++ plain)
+      let place : TSyntax `term := match pl with
+        | some p => ⟨p.raw⟩
+        | none => if ofNest then quote s!"(*glean_nest_put(w, UINT64_C({nestName (toString a.getId)}), (uint64_t)({one})))" else quote ((if ln.isSome then s!"{a.getId}" else s!"w->{a.getId}") ++ plain)
       let own : TSyntax `term ← if pl.isSome || ln.isSome then `([]) else `([$sizes,*])
       regs := regs.push (← `((Reg.mk $(str a) $ring [$names,*] $clock $(quote type) $place, $own)))
+      counts := counts.push (← if pl.isSome || ln.isSome then `([]) else `([$many,*]))
     let mut shRegs : Array (TSyntax `term) := #[]
     for r in shs.getD #[] do
+      if nw.isSome then throwErrorAt r "nested worlds cannot declare shared slabs"
       let `(greg| $a:ident[$is:gsize,*] : $ty:gty $[is $pl:str]? $[lent%$ln]? $[$ck:gclock]?) := r | throwErrorAt r "a shared slab is written  name[places] : numbers"
       if ln.isSome || ck.isSome then throwErrorAt r s!"{a.getId} is shared: an immutable N4 slab cannot be lent or clocked"
       let mut names : Array (TSyntax `term) := #[]; let mut sizes : Array (TSyntax `term) := #[]; let mut plain := ""
@@ -1236,7 +1311,7 @@ elab_rules : command
       for i in is.getElems do
         let `(gsize| $x:ident $[< $n:gex]?) := i | throwErrorAt i "a place is a name, or a name and how many there are"
         names := names.push (str x); dimNames := dimNames ++ [toString x.getId]
-        if let some n := n then sizes := sizes.push (← `(Ex.c ⟨"", [], [], [], [], false, false, []⟩ [] [] false (ex! $n)))
+        if let some n := n then sizes := sizes.push (← `(Ex.c ⟨"", [], [], [], [], false, false, [], false, []⟩ [] [] false (ex! $n)))
       let useSoa := so.isSome && dimNames.length == 2 && pl.isNone
       let ordDims := if useSoa then dimNames.reverse else dimNames
       plain := String.join (ordDims.map fun nm => s!"[${nm}]")
@@ -1266,14 +1341,17 @@ elab_rules : command
       fns := fns.push (← `(Fn.mk $(str a) [$(is.getElems.map str),*] (ex! $e)))
     match base with
     | some b =>
-        elabCommand (← `(def $w : Place := ⟨$(str w), ($b).regs ++ [$regs,*], ($b).tables ++ [$tabs,*], ($b).looks ++ [$looks,*], ($b).fns ++ [$fns,*], $(quote cl.isSome), $(quote so.isSome), ($b).shared ++ [$shRegs,*]⟩))
+        elabCommand (← `(def $w : Place := ⟨$(str w), ($b).regs ++ [$regs,*], ($b).tables ++ [$tabs,*], ($b).looks ++ [$looks,*], ($b).fns ++ [$fns,*], $(quote (cl.isSome || nw.isSome)), $(quote nw.isSome), ($b).counts ++ [$counts,*], $(quote so.isSome), ($b).shared ++ [$shRegs,*]⟩))
     | none =>
-        elabCommand (← `(def $w : Place := ⟨$(str w), [$regs,*], [$tabs,*], [$looks,*], [$fns,*], $(quote cl.isSome), $(quote so.isSome), [$shRegs,*]⟩))
+        elabCommand (← `(def $w : Place := ⟨$(str w), [$regs,*], [$tabs,*], [$looks,*], [$fns,*], $(quote (cl.isSome || nw.isSome)), $(quote nw.isSome), [$counts,*], $(quote so.isSome), [$shRegs,*]⟩))
     let ty := mkApp (mkConst ``Option [.zero]) (mkConst ``String)
     let why ← liftTermElabM do
       let e ← Term.elabTerm (← `(Place.wrong $w)) (some ty)
       unsafe evalExpr (Option String) ty (← instantiateMVars e)
     if let some m := why then throwErrorAt w m
+    if nw.isSome then
+      elabCommand (← `(theorem $(mkIdentFrom w (w.getId ++ `cursor_fits)) :
+        cursorFits (Place.regs $w) = true := by decide +kernel))
 
 /-- what `law` writes under a name: the step, and its c -/
 structure Law where
@@ -1282,6 +1360,7 @@ structure Law where
   args : String
   step : St
   named : Bool                                         -- what it is given is named in glean
+  params : List String := []                           -- and those names, in their order
 def Law.print (l : Law) (emitCuda : Bool := false) (optMode : Bool := false) (cudaOcc : Bool := false) : String :=
   l.step.print l.place l.name l.args emitCuda optMode cudaOcc
 def jstr (s : String) : String := "\"" ++ ((s.replace "\\" "\\\\").replace "\"" "\\\"").replace "\n" "\\n" ++ "\""
@@ -1307,6 +1386,8 @@ end
 /-- demand-driven minimal runtime header: emits only helper slices actually referenced by the world and its laws,
     guaranteeing 0-libm, 0-FMA, and 0-import wasm32 cleanliness for all integer and fixed-point worlds. -/
 def headFor (p : Place) (laws : List Law) (optMode : Bool := false) : String :=
+  if p.name == "glean_machine" then head
+  else
   let allExs :=
     (laws.map fun l => l.step.exs).flatten ++
     (p.regs.filterMap fun (r, _) => r.clock.map (·.2)) ++
@@ -1415,19 +1496,20 @@ everything it takes from c that glean did not print. in a closed world that last
 def Place.seal (p : Place) (above : String) (laws : List Law) (optMode : Bool := false) (cudaOcc : Bool := false)
     (vaultInfo : Option (Nat × Nat) := none) : String :=
   let regs := p.regs.map fun (r, n) => s!"\{\"name\": {jstr r.name}, \"type\": {jstr r.type}, \"from\": {r.ring.lo}, \"numbers\": {r.ring.m}, \"laid\": {jlist (n.map jstr)}}"
-  let foreign := (if above == "" then [] else [above]) ++ (p.regs.filter fun (r, n) => n = [] && !p.lent.contains r.name).map (·.1.place) ++ p.tables.map (·.place) ++ p.looks.map (·.call)
+  let foreign := (if above == "" then [] else [above]) ++ (p.regs.filter fun (r, n) => n = [] && !p.lent.contains r.name && !p.nests.contains r.name).map (·.1.place) ++ p.tables.map (·.place) ++ p.looks.map (·.call)
     ++ laws.filterMap (fun l => if l.named then none else some l.args) ++ ((laws.map fun l => p.asks l.step).flatten).eraseDups
   let said := laws.map fun l =>
     let st := if optMode then l.step.optimize p.decl else l.step
     let roof := if optMode then s!", \"roofline\": {jstr st.rooflineRegime}" else ""
     s!"\{\"name\": {jstr l.name}, \"given\": {jstr l.args}, \"rungs\": {st.rungs}, \"indep\": {st.indepCount p.decl}, \"borrows\": {st.lends.length}, \"strung\": {(st.lends.filter fun (a, s) => s.strung p.decl a && s.back.strung p.decl a).length}, \"asks\": {jlist ((p.asks st).map jstr)}{roof}}"
+  let layout := if p.nested then s!" \"nested\": true, \"cursor_bytes\": {cursorBytes p.regs}, \"nest\": {jlist (p.nests.map jstr)}," else ""
   let shRegs := p.shared.map fun (r, n) => s!"\{\"name\": {jstr r.name}, \"type\": {jstr r.type}, \"from\": {r.ring.lo}, \"numbers\": {r.ring.m}, \"laid\": {jlist (n.map jstr)}}"
   let shField := if shRegs.isEmpty then "" else s!",\n \"shared\": {jlist shRegs}"
-  let occField := if cudaOcc then ", \"cuda_occ\": true" else ""
+  let occField := if cudaOcc then " \"cuda_occ\": true," else ""
   let vaultField := match vaultInfo with
-    | some (ep, k) => s!", \"vault_verified\": true, \"vault_epoch\": {ep}, \"vault_rules\": {k}"
+    | some (ep, k) => s!" \"vault_verified\": true, \"vault_epoch\": {ep}, \"vault_rules\": {k},"
     | none => ""
-  s!"\{\"glean\": \"0.8.1\", \"world\": {jstr p.name}, \"closed\": {p.closed}{occField}{vaultField}, \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs}{shField},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
+  s!"\{\"glean\": \"0.10.1\", \"world\": {jstr p.name}, \"closed\": {p.closed},{layout}{occField}{vaultField} \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs}{shField},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
 /-- a whole file of c: what stands above it, the memory, and the laws. asked for its seal, it says what it is instead.
     if `GLEAN_SEAL_OUT` is set, writes the seal there alongside printing c (or writing c to `GLEAN_OUT`).
     if `GLEAN_CUDA` is set, also emits portable sm_75/sm_86 CUDA kernels for `St.indep`-certified laws.
@@ -1436,6 +1518,13 @@ def Place.seal (p : Place) (above : String) (laws : List Law) (optMode : Bool :=
     if `GLEAN_OPT_VAULT` is set, verifies the `SISL` `L1` incremental sealed rule vault fail-closed before emission.
     if `GLEAN_EXPORT_IR` is set, writes basic-block IR JSON for `glean-opt` RTX 3070 search. -/
 def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
+  if p.nested then
+    if let some m := p.wrong then throw (IO.userError m)
+    unless above.isEmpty do throw (IO.userError s!"{p.name} is nested. keep the C preamble empty")
+    for l in laws do
+      unless l.place.nested && l.place.name == p.name do
+        throw (IO.userError s!"{l.name} must belong to the nested world {p.name}")
+      if let some m := p.shut l.step l.named then throw (IO.userError m)
   let optMode := (← IO.getEnv "GLEAN_OPT").isSome
   let emitCuda := (← IO.getEnv "GLEAN_CUDA").isSome
   let cudaOcc := (← IO.getEnv "GLEAN_CUDA_OCC").isSome || (emitCuda && optMode)
@@ -1450,7 +1539,9 @@ def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
   if (← IO.getEnv "GLEAN_SEAL").isSome then
     IO.println (p.seal above laws optMode cudaOcc vaultInfo)
   else
-    let code := headFor p laws optMode ++ above ++ p.print optMode ++ String.join (laws.map (Law.print · emitCuda optMode cudaOcc))
+    let bound := if p.nested then s!"_Static_assert(sizeof({p.name}) <= 4096, \"nested cursor exceeds 4096 bytes\");\n" else ""
+    let nest := if p.nests.isEmpty then "" else "/* a register of the nest has a place at every address. it is known by its name, the cursor reaches it through these two, and whoever holds the nest says them */\n#include <stdint.h>\nuint64_t glean_nest_get(const void *cursor, uint64_t name, uint64_t at);\nuint64_t *glean_nest_put(void *cursor, uint64_t name, uint64_t at);\n"
+    let code := nest ++ headFor p laws optMode ++ above ++ p.print optMode ++ bound ++ String.join (laws.map (Law.print · emitCuda optMode cudaOcc))
     if let some outPath := (← IO.getEnv "GLEAN_OUT") then
       IO.FS.writeFile outPath code
     else
@@ -1460,7 +1551,7 @@ def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
 
 open Lean Elab Command Term Meta in
 /-- a law under its name: the step, why it is refused if it is, and otherwise its theorems and its c -/
-def lawCmd (n w : Ident) (args : TSyntax `term) (named : Bool) (s : TSyntax `gst) : CommandElabM Unit := do
+def lawCmd (n w : Ident) (args : TSyntax `term) (named : Bool) (params : Array String) (s : TSyntax `gst) : CommandElabM Unit := do
   let said := mkIdentFrom n (n.getId ++ `c)
   let ty := mkApp (mkConst ``Option [.zero]) (mkConst ``String)
   elabCommand (← `(def $n : St := st! $w $s))
@@ -1481,7 +1572,7 @@ def lawCmd (n w : Ident) (args : TSyntax `term) (named : Bool) (s : TSyntax `gst
     elabCommand (← `(theorem $(mkIdentFrom n (n.getId ++ `keeps_shared)) : apart (St.writes $n) (Place.sharedNames $w) = true := by decide +kernel))
   elabCommand (← `(theorem $(mkIdentFrom n (n.getId ++ `returns)) (L : Looks) (r : Names) (t : Tables) (v : World) (f : (Place.decl $w).fits v) (h : St.sound (Place.decl $w) L r t $n v) :
     St.run (Place.decl $w) L r t (St.back $n) (St.run (Place.decl $w) L r t $n v) = v := returns _ L $n $(mkIdentFrom n (n.getId ++ `loses_nothing)) r t v f h))
-  elabCommand (← `(def $said : Law := ⟨$(quote (toString n.getId)), $w, $args, $n, $(quote named)⟩))
+  elabCommand (← `(def $said : Law := ⟨$(quote (toString n.getId)), $w, $args, $n, $(quote named), $(quote params.toList)⟩))
 /-- a part: a step under a name, done and undone inside laws. it is checked in every law that does it -/
 syntax (docComment)? "part " ident " of " ident gst : command
 open Lean Elab Command in
@@ -1489,7 +1580,7 @@ elab_rules : command
   | `($[$_:docComment]? part $n:ident of $w:ident $s:gst) => do elabCommand (← `(def $n : St := st! $w $s))
 open Lean Elab Command Term Meta in
 elab_rules : command
-  | `($[$_:docComment]? law $n:ident of $w:ident $args:str $s:gst) => lawCmd n w ⟨args.raw⟩ false s
+  | `($[$_:docComment]? law $n:ident of $w:ident $args:str $s:gst) => lawCmd n w ⟨args.raw⟩ false #[] s
   | `($[$_:docComment]? law $n:ident($ps:ident,*) of $w:ident $s:gst) => do
     let hasShared ← liftTermElabM do
       let bty := Lean.mkConst ``Bool
@@ -1497,6 +1588,200 @@ elab_rules : command
       unsafe evalExpr Bool bty (← instantiateMVars e)
     let shArg := if hasShared then s!", const {w.getId}_shared *GLEAN_RESTRICT sh" else ""
     let wArg := if hasShared then s!"{w.getId} *GLEAN_RESTRICT w" else s!"{w.getId} *w"
-    lawCmd n w (quote (s!"{wArg}{shArg}" ++ String.join (ps.getElems.toList.map fun p => s!", int64_t {p.getId}"))) true s
+    lawCmd n w (quote (s!"{wArg}{shArg}" ++ String.join (ps.getElems.toList.map fun p => s!", int64_t {cname (toString p.getId)}"))) true (ps.getElems.map fun p => toString p.getId) s
+
+/-! ### a journey
+
+laws done one after another, out and then back. a journey is written forward, like a law, and no way back is written for it: the
+machine that goes on it reads it from its end, and every law it did is undone, last first. a journey is given numbers and nothing
+else, so whatever it moves is moved by a law. -/
+
+/-- what a journey does: a law, out or back, with the numbers it is given; the same things a number of times, counted; or a round,
+which has to leave everything where it found it -/
+inductive Jo where
+  | go (name : String) (back : Bool) (nums : List Ex)
+  | each (x : String) (n : Ex) (body : List Jo)
+  | round (body : List Jo)
+deriving Repr, Inhabited
+structure Journey where
+  name : String
+  steps : List Jo
+deriving Repr, Inhabited
+
+mutual
+/-- a number of a journey is worked out from numbers and counters alone -/
+def Ex.counted (xs : List String) : Ex → Option String
+  | .num _ => none
+  | .var x => if xs.contains x then none else some s!"{x} is not a counter of this journey"
+  | .at a _ => some s!"a journey is given numbers, and {a} is a register. what a register says is read by a law"
+  | .seen f i => if ops.contains f || ["-", "!", "~", "?"].contains f then counteds xs i else some s!"a journey is given numbers, and {f} is worked out by a law"
+def counteds (xs : List String) : List Ex → Option String | [] => none | e :: l => (e.counted xs).orElse fun _ => counteds xs l
+end
+mutual
+/-- why a journey can not be gone on -/
+def Jo.wrong (laws : List Law) (xs : List String) : Jo → Option String
+  | .go n _ nums => match laws.find? (·.name == n) with
+    | none => some s!"{n} is not a law that is written here"
+    | some l =>
+      if !l.named then some s!"{n} is given in c. a journey does a law that names what it is given, as  law {n}(a, b) of {l.place.name}"
+      else if !l.place.closed then some s!"{n} is a law of {l.place.name}, which is open. a journey is of closed worlds: write  world {l.place.name} closed where"
+      else if nums.length != l.params.length then some s!"{n} is given {nums.length} numbers and takes {l.params.length}"
+      else if nums.length > 7 then some s!"{n} takes {nums.length} numbers, and an instruction carries seven"
+      else counteds xs nums
+  | .each x n body => (n.counted xs).orElse fun _ => if x != "" && xs.contains x then some s!"{x} is counted twice" else wrongs laws (if x == "" then xs else x :: xs) body
+  | .round body => wrongs laws xs body
+def wrongs (laws : List Law) (xs : List String) : List Jo → Option String | [] => none | j :: l => (j.wrong laws xs).orElse fun _ => wrongs laws xs l
+end
+
+declare_syntax_cat gjo (behavior := both)
+syntax ident noWs "(" gex,* ")" : gjo
+syntax &"back " ident noWs "(" gex,* ")" : gjo
+syntax &"each " ident " < " gex:51 "{" gjo* "}" : gjo
+syntax gex:51 &" times " "{" gjo* "}" : gjo
+syntax &"round " "{" gjo* "}" : gjo
+syntax "jo!" gjo : term
+open Lean in
+macro_rules
+  | `(jo! $n:ident($a,*)) => `(Jo.go $(quote (toString n.getId)) false [$[ex! $a],*])
+  | `(jo! back $n:ident($a,*)) => `(Jo.go $(quote (toString n.getId)) true [$[ex! $a],*])
+  | `(jo! each $x:ident < $n { $s* }) => `(Jo.each $(quote (toString x.getId)) (ex! $n) [$[jo! $s],*])
+  | `(jo! $n:gex times { $s* }) => `(Jo.each "" (ex! $n) [$[jo! $s],*])
+  | `(jo! round { $s* }) => `(Jo.round [$[jo! $s],*])
+open Lean in
+/-- the laws a journey names, where they stand in it -/
+partial def joLaws : TSyntax `gjo → Array Ident
+  | `(gjo| $n:ident($_,*)) => #[n]
+  | `(gjo| back $n:ident($_,*)) => #[n]
+  | `(gjo| each $_:ident < $_ { $s* }) => s.foldl (fun l q => l ++ joLaws q) #[]
+  | `(gjo| $_:gex times { $s* }) => s.foldl (fun l q => l ++ joLaws q) #[]
+  | `(gjo| round { $s* }) => s.foldl (fun l q => l ++ joLaws q) #[]
+  | _ => #[]
+/-- a journey under its name. every law it does has to be written here, closed, and given as many numbers as it takes -/
+syntax (docComment)? "journey " ident "{" gjo* "}" : command
+open Lean Elab Command Term Meta in
+elab_rules : command
+  | `($[$_:docComment]? journey $n:ident { $s:gjo* }) => do
+    let mut laws : Array Ident := #[]
+    for q in s do
+      for x in joLaws q do
+        unless (← getEnv).contains (x.getId ++ `c) do throwErrorAt x "{x.getId} is not a law that is written here"
+        unless laws.any (·.getId == x.getId) do laws := laws.push x
+    let cs : Array (TSyntax `term) := laws.map fun x => ⟨(mkIdentFrom x (x.getId ++ `c)).raw⟩
+    elabCommand (← `(def $n : Journey := ⟨$(quote (toString n.getId)), [$[jo! $s],*]⟩))
+    let ty := mkApp (mkConst ``Option [.zero]) (mkConst ``String)
+    let why ← liftTermElabM do
+      let e ← Term.elabTerm (← `(wrongs [$cs,*] [] (Journey.steps $n))) (some ty)
+      unsafe evalExpr (Option String) ty (← instantiateMVars e)
+    if let some m := why then throwErrorAt n m
+
+/-! ### what the machine is handed
+
+a program as it was checked: its worlds with every register and how it is laid, its laws with the way back the kernel made of each,
+and its journeys. the machine reads this and nothing else, so it does a law's way back without making one. -/
+
+def version : String := "0.10.1"
+mutual
+def Ex.j : Ex → String
+  | .num n => s!"[\"n\", \"{n}\"]" | .var x => s!"[\"v\", {jstr x}]"
+  | .at a i => s!"[\"a\", {jstr a}, {jlist (js i)}]" | .seen f i => s!"[\"s\", {jstr f}, {jlist (js i)}]"
+def js : List Ex → List String | [] => [] | e :: l => e.j :: js l
+end
+/-- the steps of a step, one after another -/
+def St.parts : St → List St | .seq s t => s.parts ++ t.parts | .skip => [] | s => [s]
+partial def St.j (D : Decl) : St → String
+  | .skip => "[\"skip\"]"
+  | .act o a i e => s!"[\"act\", \"{match o with | .add => "add" | .sub => "sub" | .flip => "flip" | .turn => "turn"}\", {jstr a}, {jlist (js i)}, {e.j}]"
+  | .swap a i b j => s!"[\"swap\", {jstr a}, {jlist (js i)}, {jstr b}, {jlist (js j)}]"
+  | .trade a i m b j n => s!"[\"trade\", {jstr a}, {jlist (js i)}, {m.j}, {jstr b}, {jlist (js j)}, {n.j}]"
+  | .seq s t => s!"[\"seq\", {", ".intercalate ((St.seq s t).parts.map (St.j D))}]"
+  | .when c s => s!"[\"when\", {c.j}, {s.j D}]"
+  | .let x e s => s!"[\"let\", {jstr x}, {e.j}, {s.j D}]"
+  | .each u x n s => s!"[\"each\", {u}, {jstr x}, {n.j}, {s.j D}]"
+  | .once o a i c s => s!"[\"once\", {o}, {jstr a}, {jlist (js i)}, {c.j}, {s.j D}]"
+  | .given f l _ _ s => s!"[\"given\", {jstr f}, {jlist (js l)}, {s.j D}]"
+  | .lend a n s => s!"[\"lend\", {jstr a}, {n}, {s.strung D a}, {s.j D}]"
+mutual
+def Jo.j : Jo → String
+  | .go n b g => s!"[\"go\", {jstr n}, {b}, {jlist (js g)}]"
+  | .each x n body => s!"[\"each\", {jstr x}, {n.j}, {jlist (jos body)}]"
+  | .round body => s!"[\"round\", {jlist (jos body)}]"
+def jos : List Jo → List String | [] => [] | j :: l => j.j :: jos l
+end
+def regsJ (p : Place) : Layout → List (List Int) → List String
+  | [], _ => []
+  | (r, n) :: l, cs =>
+    s!"\{\"name\": {jstr r.name}, \"key\": \"{nestName r.name}\", \"type\": {jstr r.type}, \"from\": \"{r.ring.lo}\", \"numbers\": \"{r.ring.m}\", \"index\": {jlist (r.index.map jstr)}, \"laid\": {jlist ((cs.headD []).map toString)}, \"own\": {decide (n ≠ [])}, \"lent\": {p.lent.contains r.name}, \"nest\": {p.nests.contains r.name}, \"clock\": {match r.clock with | some (z, e) => s!"[\"{z}\", {e.j}]" | none => "null"}}" :: regsJ p l cs.tail
+def Place.j (p : Place) : String :=
+  let fns := p.fns.map fun f => s!"\{\"name\": {jstr f.name}, \"args\": {jlist (f.args.map jstr)}, \"body\": {f.body.j}}"
+  s!"\{\"name\": {jstr p.name}, \"key\": \"{nestName p.name}\", \"closed\": {p.closed}, \"nested\": {p.nested}, \"open\": {jlist ((p.tables.map (·.name) ++ p.looks.map (·.name)).map jstr)},\n  \"registers\": {jlist (regsJ p p.regs p.counts)},\n  \"fns\": {jlist fns}}"
+def Law.j (l : Law) : String :=
+  s!"\{\"name\": {jstr l.name}, \"world\": {jstr l.place.name}, \"named\": {l.named}, \"given\": {jlist (l.params.map jstr)},\n  \"step\": {l.step.j l.place.decl},\n  \"back\": {l.step.back.j l.place.decl}}"
+def Journey.j (j : Journey) : String := s!"\{\"name\": {jstr j.name}, \"steps\": {jlist (jos j.steps)}}"
+/-- a program, said to the machine: to the file GLEAN_SAID names, or out -/
+def said (worlds : List Place) (laws : List Law) (journeys : List Journey) : IO Unit := do
+  for p in worlds do
+    if let some m := p.wrong then throw (IO.userError m)
+  for l in laws do
+    if let some m := l.place.shut l.step l.named then throw (IO.userError m)
+  let text := s!"\{\"glean\": {jstr version},\n \"worlds\": {jlist (worlds.map Place.j)},\n \"laws\": {jlist (laws.map Law.j)},\n \"journeys\": {jlist (journeys.map Journey.j)}}\n"
+  match ← IO.getEnv "GLEAN_SAID" with
+  | some path => IO.FS.writeFile path text
+  | none => IO.print text
+
+/-! ### all of a program, said in c
+
+the worlds, the laws and the journeys of a file as one program in c that needs nothing but a compiler. it goes on every journey
+the plain way, with no page and no bank: each law it prints is called, the cursor steps by the same printed law, and what
+everything stands at is worked out from the whole of every world each time. it says the line the machine says, so the two can be
+held against each other. -/
+
+def nowhere : Place := ⟨"", [], [], [], [], false, false, [], false, []⟩
+/-- the laid registers of a world: where each begins, in bytes, and how many places it has -/
+def laidAt : Layout → List (List Int) → Nat → List (Reg × Nat × Nat)
+  | [], _, _ => []
+  | (r, n) :: rest, cs, off =>
+    if n == [] then laidAt rest cs.tail off
+    else let cells := ((cs.headD []).foldl (· * ·) 1).toNat; (r, off, cells) :: laidAt rest cs.tail (off + cells * r.octets)
+mutual
+partial def Jo.c (laws : List Law) (d : String) (back : Bool) (k : Nat) : Jo → String
+  | .go n b g => match laws.find? (·.name == n) with
+    | some l => s!"{d}{n}{if b != back then "_back" else ""}(&glean_w_{l.place.name}{String.join (g.map fun e => s!", (int64_t)({bare (e.c nowhere [])})")}); glean_stepped({if back then 1 else 0});\n"
+    | none => ""
+  | .each x n body =>
+    let x := if x == "" then s!"times{k}" else x
+    if back then s!"{d}for (int64_t {cname x} = (int64_t)({bare (n.c nowhere [])}); {cname x}-- > 0;) \{\n{jocs laws (d ++ "    ") back (k + 1) body.reverse}{d}}\n"
+    else s!"{d}for (int64_t {cname x} = 0, end{k} = (int64_t)({bare (n.c nowhere [])}); {cname x} < end{k}; {cname x}++) \{\n{jocs laws (d ++ "    ") back (k + 1) body}{d}}\n"
+  | .round body => s!"{d}\{\n{d}    const uint64_t was{k} = glean_m.root[0];\n{jocs laws (d ++ "    ") back (k + 1) (if back then body.reverse else body)}{d}    glean_lost += glean_m.root[0] != was{k};\n{d}}\n"
+partial def jocs (laws : List Law) (d : String) (back : Bool) (k : Nat) : List Jo → String
+  | [] => "" | j :: l => j.c laws d back k ++ jocs laws d back k l
+end
+def speakAll (worlds : List Place) (laws : List Law) (journeys : List Journey) : IO Unit := do
+  for p in worlds do
+    if let some m := p.wrong then throw (IO.userError m)
+  for l in laws do
+    if let some m := l.place.shut l.step l.named then throw (IO.userError m)
+  let reaches := worlds.filter fun p => !p.nests.isEmpty
+  let laid := worlds.filter fun p => p.regs.any (·.2 ≠ [])
+  let top := "#pragma GCC diagnostic ignored \"-Wunused-function\"\n" ++ (if reaches.isEmpty then "" else "#define GLEAN_NEST_HERE\n#include \"nest.h\"\n")
+  let said := String.join (worlds.map fun p => p.print ++ (if p.nested then s!"_Static_assert(sizeof({p.name}) <= 4096, \"nested cursor exceeds 4096 bytes\");\n" else "")
+    ++ String.join ((laws.filter (·.place.name == p.name)).map Law.print))
+  let stands := String.join (laid.map fun p =>
+    s!"static {p.name} glean_w_{p.name};\nstatic uint64_t glean_stand_{p.name}(void) \{\n    const unsigned char *p = (const unsigned char *)&glean_w_{p.name}; uint64_t h = 0;\n"
+    ++ String.join ((laidAt p.regs p.counts 0).map fun (r, off, cells) =>
+      s!"    for (size_t i = 0; i < {cells}; i++) \{ uint{r.octets * 8}_t v; memcpy(&v, p + {off} + i * {r.octets}, {r.octets}); if (v) h ^= glean_fold64(glean_fold64(UINT64_C({nestName p.name}), {off} + i * {r.octets}), v); }\n")
+    ++ "    return h;\n}\n")
+  let standing := s!"static uint64_t glean_standing(void) \{ return {if reaches.isEmpty then "0" else "glean_nest_settle(glean_n)"}{String.join (laid.map fun p => s!" ^ glean_stand_{p.name}()")}; }\n"
+  let goes := String.join (journeys.map fun j =>
+    s!"static int glean_journey_{j.name}(void) \{\n    glean_count = 0; glean_lost = 0;\n{jocs laws "    " false 0 j.steps}    const uint64_t seen = glean_m.seen[0], count = glean_count;\n{jocs laws "    " true 0 j.steps.reverse}"
+    ++ s!"    const int ok = !glean_lost && !glean_m.root[0] && !glean_m.clock[0] && !glean_m.seen[0] && !glean_standing(){if reaches.isEmpty then "" else " && !glean_nest_kept(glean_n)"};\n"
+    ++ s!"    printf(\"{j.name}: %llu instructions, seen %016llx, %s\\n\", (unsigned long long)count, (unsigned long long)seen, ok ? \"returned\" : \"LOST\");\n    return !ok;\n}\n")
+  let main := "int main(void) {\n    int bad = 0;\n" ++ (if reaches.isEmpty then "" else "    glean_n = glean_nest_new();\n" ++ String.join (reaches.map fun p => s!"    glean_nest_bind(&glean_w_{p.name}, glean_n);\n"))
+    ++ String.join (journeys.map fun j => s!"    bad |= glean_journey_{j.name}();\n") ++ "    return bad;\n}\n"
+  IO.print (top ++ head ++ said ++ "#include \"glean_machine.inc\"\n#include <stdio.h>\n#include <string.h>\n"
+    ++ "static uint64_t glean_fold64(uint64_t h, uint64_t v) { h = (h ^ v) * UINT64_C(0x9E3779B97F4A7C15); return h ^ (h >> 29); }\n"
+    ++ stands ++ "static glean_machine glean_m; static uint64_t glean_count; static int glean_lost;\n" ++ (if reaches.isEmpty then "" else "static glean_nest *glean_n;\n")
+    ++ standing
+    ++ "static void glean_stepped(int back) {\n    const uint64_t delta = glean_standing() ^ glean_m.root[0];\n    if (back) glean_step_back(&glean_m, (int64_t)delta); else { glean_step(&glean_m, (int64_t)delta); glean_count++; }\n}\n"
+    ++ goes ++ main)
 
 end glean

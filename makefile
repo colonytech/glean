@@ -1,15 +1,51 @@
-.PHONY: all build laws graph verify bench
+.PHONY: all tools build laws machine words alone stack carry rules graph verify bench install
+CC ?= cc
+T = .build/tools
 all: build
-build:
-	python3 tools/build.py
+$(T)/%: tools/%.c tools/tool.h
+	@mkdir -p $(T)
+	@$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o $@ $< -lm
+G = .build/toolchain/bin/glean
+tools: $(T)/build $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words $(T)/alone $(T)/stack $(T)/carry $(T)/rules $(T)/bench $(T)/compile $(T)/paper $(T)/install
+build: $(T)/build
+	$(T)/build
 laws: build
-	python3 tools/law.py examples
+	$(G) --laws examples
+# every program that has a journey, out and back on the machine inside glean
+machine:
+	@$(G) --laws examples > .build/machine.txt; grep -E "^machine: |FAIL$$" .build/machine.txt
+# the words of the machine, held against twice the width
+words: $(T)/words
+	@$(T)/words
+# the whole of glean in real files, moved, and every program run by it with an empty environment
+alone: $(T)/alone
+	@$(T)/alone
+# the five pin each other: every carried byte is the one pinned, each of the four names this glean, and every carried law is
+# checked and walked out and back
+stack: $(T)/stack
+	@$(T)/stack $(G)
+# the laws of the four brought in again from clones that stand on the commits to pin: make carry STACK=<folder of the clones>
+carry: $(T)/carry
+	@$(T)/carry $(STACK)
+# three journeys worked by hand from the rules alone: the key of a name, where a world stands, the root of the nest and the step
+# of the cursor. each has to say the line the machine says
+rules: $(T)/rules
+	@$(T)/rules $(G)
+# one program through its phases, for a gate of the graph
+phases.%:
+	@$(G) --laws examples $*
 graph: laws
-	GLEAN=.build/toolchain/bin/glean python3 tools/graph.py graph.json --write docs/graph.md
-	python3 tools/graph.py examples/said.json --refuses
-verify: graph
-	python3 tools/journey.py
-	python3 tools/editor.py "$$(lean --print-prefix)/bin/lean" .build/toolchain/bin/glean
-bench: verify
-	python3 tools/bench.py
-	python3 tools/compile.py
+	-@$(G) --graph graph.json --write docs/graph.md > .build/graph.txt; cat .build/graph.txt
+	@! grep -E "^g([1-9]|1[0-6]|21|23) +open" .build/graph.txt     # what stood still stands. the other nodes are open until they are true
+	$(G) --graph examples/said.json --refuses
+verify: graph $(T)/stack $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words
+	$(T)/words
+	$(T)/hardening
+	$(T)/lang
+	$(T)/journey
+	$(T)/editor "$$(lean --print-prefix)/bin/lean" .build/toolchain/bin/glean
+bench: verify $(T)/bench $(T)/compile
+	$(T)/bench
+	$(T)/compile
+install: build $(T)/install
+	$(T)/install

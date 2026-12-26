@@ -1,0 +1,24 @@
+/-! a heap in the nest. a hundred numbers are laid at the addresses 0 to 99, gathered and read, and one more is laid. the cursor is
+sixteen bytes and stays sixteen bytes however far the heap goes -/
+
+world heap nested where
+  registers
+    count[k < 1] : u64
+    sum[k < 1] : i64
+    x[v] : i64
+
+law lay(value) of heap {
+  x[count[0]] += value
+  count[0] += 1
+}
+law gather() of heap { each v < count[0] { sum[0] += x[v] } }
+/-- nothing is written, far out in the nest, while n numbers are laid and they come to s -/
+law holds(n, s) of heap { x[1099511627776] ^= (count[0] ^ n) | (sum[0] ^ s) }
+
+/-- this is the third journey the internet-draft works by hand -/
+journey heaped {
+  each k < 100 { lay(k * k - 50) }
+  gather()
+  round { holds(100, 323350) }
+  lay(0 - 1)
+}

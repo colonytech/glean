@@ -1,0 +1,61 @@
+/-! three ordered places. the first two are left alone and each is used once on the third: what they say together is brought to
+one place, read there, and the same steps backwards give the place back. any one of the three can be the one that is asked.
+a reading taken on a borrowed wire leaves all three as they were, so it can be asked again, on another.
+(ternary braiding of ordered dimensions, 10.5281/zenodo.25585728) -/
+
+world braid closed where
+  registers
+    r[k < 4096] : u64             -- the first place of each of 4,096 threads, sixty-four strands wide
+    s[k < 4096] : u64             -- the second
+    z[k < 4096] : u64             -- the third
+    said[k < 4096] : u64          -- what a reading found
+    off[k < 4096] : u64           -- what is found wrong, which is nothing
+    t[k] : u64 lent               -- a wire: nothing before it is borrowed and nothing after
+  fns
+    bit(m, b) = 0 - ((m >> b) & 1)
+    walsh(m) = (bit(m, 0) & -6148914691236517206) ^ (bit(m, 1) & -3689348814741910324) ^ (bit(m, 2) & -1085102592571150096) ^ (bit(m, 3) & -71777214294589696) ^ (bit(m, 4) & -281470681808896) ^ (bit(m, 5) & -4294967296)
+    first(k) = 1 + k % 63
+    second(k) = 1 + (k % 63 + 1 + k / 63 % 62) % 63
+    pairs(v) = subl(v, shrl(v, 1) & 6148914691236517205)
+    fours(v) = (v & 3689348814741910323) + (shrl(v, 2) & 3689348814741910323)
+    eights(v) = (v + shrl(v, 4)) & 1085102592571150095
+    ones(v) = shrl(mull(eights(fours(pairs(v))), 72340172838076673), 56)       -- how many strands of a place are one
+
+/-- the threads are braided: the first two places are walsh words, and on every strand the three say nothing together, or with b they say one -/
+law braids(b) of braid { each k < 4096 { r[k] ^= walsh(first(k))  s[k] ^= walsh(second(k))  z[k] ^= walsh(first(k)) ^ walsh(second(k)) ^ (0 - b) } }
+/-- the relation is brought to the third place -/
+law onto_z() of braid { each k < 4096 { z[k] ^= r[k]  z[k] ^= s[k] } }
+/-- or to the first -/
+law onto_r() of braid { each k < 4096 { r[k] ^= s[k]  r[k] ^= z[k] } }
+/-- or to the second -/
+law onto_s() of braid { each k < 4096 { s[k] ^= r[k]  s[k] ^= z[k] } }
+/-- the same relation on a wire that belongs to none of them -/
+part brings of braid { t[0] ^= r[k]  t[0] ^= s[k]  t[0] ^= z[k] }
+/-- a reading: the wire is borrowed, the relation is brought to it and read, and the wire is given back as it was -/
+law reads() of braid { each k < 4096 { borrow t[1] { do brings  said[k] ^= t[0]  undo brings } } }
+
+/-- one place or two tell nothing: any one place holds thirty-two ones, and any two are one together on sixteen strands, so each
+of their four pairs is shown sixteen times, whichever way the thread was braided -/
+law hides() of braid { each k < 4096 { off[k] ^= (ones(r[k]) ^ 32) | (ones(s[k]) ^ 32) | (ones(z[k]) ^ 32) | (ones(r[k] & s[k]) ^ 16) | (ones(r[k] & z[k]) ^ 16) | (ones(s[k] & z[k]) ^ 16) } }
+/-- the third place says the way the thread was braided on all sixty-four strands, and the first two have not moved -/
+law tells_z(b) of braid { each k < 4096 { off[k] ^= (z[k] ^ (0 - b)) | (r[k] ^ walsh(first(k))) | (s[k] ^ walsh(second(k))) } }
+law tells_r(b) of braid { each k < 4096 { off[k] ^= r[k] ^ (0 - b) } }
+law tells_s(b) of braid { each k < 4096 { off[k] ^= s[k] ^ (0 - b) } }
+/-- the answer is written down, and the three places have not moved -/
+law heard(b) of braid { each k < 4096 { off[k] ^= (said[k] ^ (0 - b)) | (r[k] ^ walsh(first(k))) | (s[k] ^ walsh(second(k))) | (z[k] ^ walsh(first(k)) ^ walsh(second(k)) ^ (0 - b)) } }
+
+/-- 4,096 threads braided two ways. from one place or from two there is nothing to tell. the relation is brought to the third
+place, to the first and to the second, and each time that one place tells all. last it is read on a borrowed wire -/
+journey braided {
+  each b < 2 {
+    braids(b)
+    round { hides() }
+    round { onto_z()  round { tells_z(b) }  back onto_z() }
+    round { onto_r()  round { tells_r(b) }  back onto_r() }
+    round { onto_s()  round { tells_s(b) }  back onto_s() }
+    reads()
+    round { heard(b) }
+    back reads()
+    back braids(b)
+  }
+}

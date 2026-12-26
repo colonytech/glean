@@ -1,0 +1,32 @@
+/-! grains let go over a slope. each falls, strikes once, slides and comes to rest, and friction keeps what it takes in the heat -/
+
+world fall closed where
+  registers
+    heat[i < 4096, c < 3] : i64
+    x[i < 4096, c < 3]    : i32
+    v[i < 4096, c < 3]    : i32
+    met[i < 4096]         : i32 struck at t from -1
+  fns
+    spread(i) = (i * 2654435761) & 4294967295
+    under(a, c) = (a >> 2) - c                                   -- how far a grain has sunk into the slope, from where it is and nothing else
+    along(a, c) = under(a, c) > 0 ? 0 - (under(a, c) >> 5) : 0
+    up(a, c) = (under(a, c) > 0 ? under(a, c) >> 3 : 0) - 900      -- its weight, and the slope it has sunk into
+
+/-- 4,096 grains over the slope, none of them struck yet -/
+law lets() of fall { each i < 4096 { x[i,0] += spread(i) >> 12  x[i,1] += ((spread(i) * 31) & 4294967295) >> 12  x[i,2] += (1 << 19) + (((spread(i) * 77) & 4294967295) >> 11)  met[i] -= 1 } }
+/-- one date -/
+law passes(t) of fall {
+  each i < 4096 {
+    v[i,0] += along(x[i,0], x[i,2])
+    v[i,2] += up(x[i,0], x[i,2])
+    once met[i] when under(x[i,0], x[i,2]) > 0 { turn v[i,2]  trade v[i,2] by 5, heat[i,2] by 1 }       -- it strikes: a fifth of its pace comes back
+    when met[i] >= 0 && t - met[i] < 160 { each c < 3 { trade v[i,c] by 8, heat[i,c] by 7 } }   -- and rubs: an eighth of it goes at every date
+  }
+  each i < 4096 { each c < 3 { x[i,c] += v[i,c] } }
+}
+
+/-- 600 dates out, and the journey read from its end takes them back -/
+journey fell {
+  lets()
+  each t < 600 { passes(t) }
+}

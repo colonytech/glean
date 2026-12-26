@@ -1,0 +1,77 @@
+/-! closed-world 512-byte integer pointer plane and passage law for softpoint.
+    glass[16,4] and scene[16,4] match SpPlane (512 bytes exact);
+    law_pass swaps two 4-word points, law_glass_delta and law_scene_delta update
+    glass/world states reversibly, and law_pair_witness computes the exact two-finger sum/diff. -/
+
+world sp_world closed where
+  registers
+    glass[f < 16, k < 4] : i32
+    scene[f < 16, k < 4] : i32
+    pair[k < 8]          : i64
+    off[k < 1]           : i64            -- what is found wrong, which is nothing
+
+/-- reversible 4-word exchange matching sp_pass -/
+law law_pass(a, b) of sp_world {
+  each k < 4 { glass[a, k] <-> scene[b, k] }
+}
+
+/-- reversible glass slot update via delta from old to new coordinates -/
+law law_glass_delta(f, dw, dx, dy, dh) of sp_world {
+  glass[f, 0] ^= dw
+  glass[f, 1] += dx
+  glass[f, 2] += dy
+  glass[f, 3] ^= dh
+}
+
+/-- reversible world slot transition matching sp_meet/sp_take -/
+law law_scene_delta(f, dw, dx, dy, dh) of sp_world {
+  scene[f, 0] ^= dw
+  scene[f, 1] += dx
+  scene[f, 2] += dy
+  scene[f, 3] ^= dh
+}
+
+/-- exact two-finger sum/difference readout witness matching sp_pair -/
+law law_pair_witness(a, b) of sp_world {
+  pair[0] += glass[a, 1] + glass[b, 1]
+  pair[1] += glass[a, 2] + glass[b, 2]
+  pair[2] += glass[b, 1] - glass[a, 1]
+  pair[3] += glass[b, 2] - glass[a, 2]
+  pair[4] += scene[a, 1] + scene[b, 1]
+  pair[5] += scene[a, 2] + scene[b, 2]
+  pair[6] += scene[b, 1] - scene[a, 1]
+  pair[7] += scene[b, 2] - scene[a, 2]
+}
+
+/-- nothing is written while finger f stands at (x, y) on the glass -/
+law stands(f, x, y) of sp_world { off[0] ^= (glass[f, 1] ^ x) | (glass[f, 2] ^ y) }
+
+/-- nothing is written while the world last took finger f from (x, y) -/
+law taken(f, x, y) of sp_world { off[0] ^= (scene[f, 1] ^ x) | (scene[f, 2] ^ y) }
+
+/-- nothing is written while two fingers read: their sum across and down, then their difference across and down, on the glass and in the world -/
+law paired(sx, sy, dx, dy) of sp_world {
+  off[0] ^= (pair[0] ^ sx) | (pair[1] ^ sy) | (pair[2] ^ dx) | (pair[3] ^ dy)
+  off[0] ^= (pair[4] ^ sx) | (pair[5] ^ sy) | (pair[6] ^ dx) | (pair[7] ^ dy)
+}
+
+/-- two fingers come down, the world meets each where it stands, and the pair reads its sum and difference. a point and a site that
+    change places twice have not moved. then finger 0 goes 4,096 steps along a path: the steps add up to the two ends, and when the
+    world takes them all back with the ends exchanged the finger stands where it came down -/
+journey touched {
+  law_glass_delta(0, 1233, 120, 0 - 340, 101)
+  law_glass_delta(1, 2481, 0 - 480, 910, 202)
+  round { stands(0, 120, 0 - 340)  stands(1, 0 - 480, 910) }
+  law_scene_delta(0, 1246417, 120, 0 - 340, 7001)
+  law_scene_delta(1, 1313201, 0 - 480, 910, 7002)
+  round { taken(0, 120, 0 - 340)  taken(1, 0 - 480, 910) }
+  law_pair_witness(0, 1)
+  round { paired(0 - 360, 570, 0 - 600, 1250) }
+  back law_pair_witness(0, 1)
+  round { law_pass(0, 1)  law_pass(0, 1) }
+  each f < 16 { each g < 16 { round { 2 times { law_pass(f, g) } } } }
+  each i < 4096 { law_glass_delta(0, 0, i % 7 - 3, i % 5 - 2, 0) }
+  round { stands(0, 120 + 0 - 3, 0 - 340 - 2) }
+  each i < 4096 { back law_glass_delta(0, 0, (4095 - i) % 7 - 3, (4095 - i) % 5 - 2, 0) }
+  round { stands(0, 120, 0 - 340) }
+}

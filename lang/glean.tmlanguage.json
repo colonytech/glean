@@ -1,0 +1,179 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "glean",
+  "scopeName": "source.glean",
+  "fileTypes": [
+    "glean"
+  ],
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#declarations"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#types"
+    },
+    {
+      "include": "#builtins"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#operators"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.block.documentation.glean",
+          "begin": "/-[-!]",
+          "end": "-/",
+          "patterns": [
+            {
+              "include": "#comments"
+            }
+          ]
+        },
+        {
+          "name": "comment.block.glean",
+          "begin": "/-",
+          "end": "-/",
+          "patterns": [
+            {
+              "include": "#comments"
+            }
+          ]
+        },
+        {
+          "name": "comment.line.double-dash.glean",
+          "match": "--.*$"
+        }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.glean",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.glean",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "^\\s*(world)\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s+(closed|nested))?\\s+(where)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.world.glean"
+            },
+            "2": {
+              "name": "entity.name.type.world.glean"
+            },
+            "3": {
+              "name": "storage.modifier.glean"
+            },
+            "4": {
+              "name": "keyword.other.glean"
+            }
+          }
+        },
+        {
+          "match": "^\\s*(law|part|journey)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.law.glean"
+            },
+            "2": {
+              "name": "entity.name.function.law.glean"
+            }
+          }
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.glean",
+          "match": "\\b(each|when|once|with|rungs|borrow|do|undo|where|let|times|round|back)\\b"
+        },
+        {
+          "name": "keyword.other.glean",
+          "match": "\\b(world|closed|nested|registers|fns|tables|looks|law|part|journey|of|is|all|makes|lent|struck|at|from|as|turn|trade|by)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "storage.type.primitive.glean",
+          "match": "\\b(i8|i16|i32|i64|u8|u16|u32|u64|IO|Unit)\\b"
+        },
+        {
+          "name": "keyword.operator.range.glean",
+          "match": "\\.\\.<"
+        }
+      ]
+    },
+    "builtins": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.glean",
+          "match": "\\b(mulq|divq|sqrtq|log2q|hypq|rootq|addf|subf|mulf|divf|remf|cmpf|fmaf|addd|subd|muld|divd|remd|cmpd|fmad|sqrtd|ftod|dtof|itof|ltof|itod|ltod|ftoi|ftol|dtoi|dtol|addl|subl|mull|shll|shrl|speak)\\b"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.glean",
+          "match": "\\b0[xX][0-9a-fA-F]+\\b"
+        },
+        {
+          "name": "constant.numeric.binary.glean",
+          "match": "\\b0[bB][01]+\\b"
+        },
+        {
+          "name": "constant.numeric.integer.glean",
+          "match": "\\b[0-9]+\\b"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.reversible.glean",
+          "match": "(<->|\\+=|-=|\\^=)"
+        },
+        {
+          "name": "keyword.operator.comparison.glean",
+          "match": "(<=|>=|==|!=|<|>)"
+        },
+        {
+          "name": "keyword.operator.bitwise.glean",
+          "match": "(<<|>>|&|\\^|\\||~)"
+        },
+        {
+          "name": "keyword.operator.logical.glean",
+          "match": "(&&|\\|\\||!)"
+        },
+        {
+          "name": "keyword.operator.arithmetic.glean",
+          "match": "(\\+|-|\\*|/|%|\\?|:|=)"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+/-! a closed ring crossed to any date on its rungs and returned to the byte. -/
+world ring closed where
+  registers
+    th[i < 4096] : u32
+    held[k < 16] : u32
+    who[k < 16]  : i64
+  fns
+    rate(i) = (((i & 4294967295) * 40503 + ((i >> 32) & 4294967295) * 2531011 + 1013904223) & 4294967295) | 1
+    rung(i, j) = j < 32 ? (rate(i) << j) & 4294967295 : 0
+
+law turns(j) of ring { each i < 4096 { th[i] += rung(i, j) } }
+law looks(j) of ring { each k < 16 { held[k] += rung(who[k], j) } }
+law crosses(n) of ring { rungs j of n { do turns  do looks } }

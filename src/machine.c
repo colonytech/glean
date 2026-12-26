@@ -1,0 +1,686 @@
+// machine.c: the machine inside glean.
+//
+// a program is handed over as it was checked: its worlds, its laws with the way back the kernel made of each, and its journeys.
+// a journey is a line of instructions. an instruction names a law, says which way it is done and gives it up to seven numbers.
+// the instructions come in through one pbit bank and one qbit page, fifteen to the page's window, and the law each names is
+// done on the worlds, which are laid here as glean lays them, and on the nest. after every instruction the machine's own cursor
+// steps: its root is what everything stands at, its clock is how many were done, and what it has seen is every root in its turn.
+// then the journey is read from its end and every instruction is undone. the root, the clock, what was seen and the page are
+// nothing again, and so is every world.
+//
+// no law is written here and no way back is made here. a step is done as its printed c does it, number for number: a number is
+// thirty-two bits or sixty-four, counted with a sign or without one, and two that meet are made the wider and the unsigned of the
+// two. where the c leaves a number unsaid, the machine says it: a count past the width of what is moved goes round the width, and
+// a number is never divided by nothing.
+#include "../tools/tool.h"
+#include <inttypes.h>
+#include <setjmp.h>
+#define GLEAN_NEST_HERE
+#include "glean/nest.h"
+#include "qbit/boundary.h"
+#include "pbit/pbit_window.h"
+#include "glean_machine.inc"                     // what glean printed of src/machine.glean: the words every law may use, and the cursor's own step
+
+enum { I32, U32, I64, U64 };                // what a number is, in the order two of them are made one: the later of the two
+enum { ADD, SUB, FLIP, TURN };
+enum { FIELDS = 8, BLOCK = 15, SEEN = START + FIELDS * BLOCK, DEEP = 64 };
+_Static_assert(START + FIELDS * BLOCK < 128, "fifteen instructions of eight words fit the window of the page, and what was seen has a word after them");
+#define ROUND UINT64_MAX                    // an instruction that is no law: a round opens or closes
+
+typedef struct World World;
+typedef struct Reg Reg;
+typedef struct Fn Fn;
+typedef struct Node Node;
+typedef struct Step Step;
+typedef uint64_t (*Val)(const Node *, uint64_t *);
+typedef void (*Do)(const Step *, uint64_t *);
+
+struct Reg {
+    const char *name; World *world;
+    int bytes, sign, t;                     // how it is kept, and what it is when it is read
+    int64_t lo; unsigned __int128 m; int whole, masked; uint64_t mask, ones;
+    int dims; uint64_t dim[8]; size_t off;
+    int own, lent, nest; uint64_t key;
+    int clocked; int64_t before; const J *clock; const J *index;
+};
+struct Fn { const char *name; World *world; const J *args, *text; const Node *body; int n, made, making; };
+struct World { const char *name; uint64_t key; int closed, nested; Reg *reg; size_t regs; Fn *fn; size_t fns; unsigned char *mem; size_t bytes, room; uint64_t stand; };
+struct Node { Val f; int t; const Node *a, *b, *c; uint64_t k; const Reg *r; const Node **ix; int n, slot, wire, wires; int *into; Fn *fn; void *call; };
+struct Step { Do f; const Step **s; int n; const Node *a, *b, *c; const Reg *r, *q; const Node **ix, **jx; int slot, act, up, out, strung, wire, wires, wire2, wires2, tz; int64_t z; };
+typedef struct { const char *name; World *world; int given; const char **param; const Step *step, *back; uint64_t *env; int slots; } Law;
+typedef struct Jo Jo;
+struct Jo { int kind; size_t law; int back, n, slot; const Node **num; const Node *count; Jo *body; size_t len; };
+typedef struct { const char *name; Jo *step; size_t len; int slots; } Journey;
+
+static World *worlds; static size_t nworlds;
+static Law *laws; static size_t nlaws;
+static Journey *journeys; static size_t njourneys;
+static struct {
+    glean_nest *nest; char token; glean_machine cursor; qr_page page;
+    int back, lost, depth, held; uint64_t was[DEEP], window[FIELDS * BLOCK];
+    uint64_t count, words, asked, wrong;
+    jmp_buf out; char why[512]; const char *law;
+} M;
+
+// ---------------------------------------------------------------- what stops the machine
+
+static _Noreturn void stop(const char *f, ...) {
+    va_list a; va_start(a, f); vsnprintf(M.why, sizeof M.why, f, a); va_end(a);
+    longjmp(M.out, 1);
+}
+static void ask(int so) { M.asked++; M.wrong += !so; }
+
+// ---------------------------------------------------------------- what everything stands at
+
+static inline uint64_t fold(uint64_t h, uint64_t v) { h = (h ^ v) * UINT64_C(0x9E3779B97F4A7C15); return h ^ (h >> 29); }
+static inline uint64_t term(uint64_t key, uint64_t at, uint64_t is) { return is ? fold(fold(key, at), is) : 0; }
+// a world's places, each folded with where it is laid. nothing anywhere is 0
+static uint64_t stand_of(const World *w) {
+    uint64_t h = 0;
+    for (size_t k = 0; k < w->regs; k++) {
+        const Reg *r = &w->reg[k]; size_t cells = r->own ? 1 : 0;
+        for (int d = 0; d < r->dims; d++) cells *= (size_t)r->dim[d];
+        for (size_t i = 0; i < cells; i++) { uint64_t v = 0; const size_t at = r->off + i * (size_t)r->bytes; memcpy(&v, w->mem + at, (size_t)r->bytes); h ^= term(w->key, at, v); }
+    }
+    return h;
+}
+// the same, kept as the laws change it: the nest's root and what every world came to
+static uint64_t standing(void) {
+    uint64_t h = M.nest ? glean_nest_settle(M.nest) : 0;
+    for (size_t k = 0; k < nworlds; k++) h ^= worlds[k].stand;
+    return h;
+}
+
+// ---------------------------------------------------------------- registers
+
+static inline uint64_t fit(const Reg *r, uint64_t v) {
+    switch (r->bytes << 1 | r->sign) {
+    case 2: return (uint8_t)v; case 3: return (uint64_t)(int64_t)(int8_t)v;
+    case 4: return (uint16_t)v; case 5: return (uint64_t)(int64_t)(int16_t)v;
+    case 8: return (uint32_t)v; case 9: return (uint64_t)(int64_t)(int32_t)v;
+    default: return v;
+    }
+}
+static inline uint64_t load(const Reg *r, const unsigned char *p) { uint64_t v = 0; memcpy(&v, p, (size_t)r->bytes); return fit(r, v); }
+static inline void store(const Reg *r, unsigned char *p, uint64_t v) {
+    World *w = r->world; uint64_t old = 0;
+    memcpy(&old, p, (size_t)r->bytes); v &= r->ones;
+    if (old == v) return;
+    memcpy(p, &v, (size_t)r->bytes);
+    const uint64_t here = fold(w->key, (uint64_t)(p - w->mem));
+    w->stand ^= (old ? fold(here, old) : 0) ^ (v ? fold(here, v) : 0);
+}
+static _Noreturn void past(const Reg *r, uint64_t i, uint64_t n) { stop("%s: %s[%" PRId64 "] is past the %" PRIu64 " that are %s", M.law, r->name, (int64_t)i, n, r->lent ? "borrowed" : "laid"); }
+// a place: bytes that are laid, or a word of the nest or of a wire
+typedef struct { const Reg *r; unsigned char *p; uint64_t *w; } Place;
+static inline Place place(const Reg *r, const Node *const *ix, int wire, int wires, uint64_t *e) {
+    Place at = {r, NULL, NULL};
+    if (r->lent) { const uint64_t i = ix[0]->f(ix[0], e); if (i >= (uint64_t)wires) past(r, i, (uint64_t)wires); at.w = e + wire + i; }
+    else if (r->nest) at.w = glean_nest_put(&M.token, r->key, ix[0]->f(ix[0], e));
+    else {
+        uint64_t k = 0;
+        for (int d = 0; d < r->dims; d++) { const uint64_t i = ix[d]->f(ix[d], e); if (i >= r->dim[d]) past(r, i, r->dim[d]); k = k * r->dim[d] + i; }
+        at.p = r->world->mem + r->off + k * (size_t)r->bytes;
+    }
+    return at;
+}
+static inline uint64_t get(Place at) { return at.p ? load(at.r, at.p) : fit(at.r, *at.w); }
+static inline void set(Place at, uint64_t v) { if (at.p) store(at.r, at.p, v); else *at.w = fit(at.r, v); }
+
+// ---------------------------------------------------------------- what a number is worth
+
+static inline uint64_t conv(int t, uint64_t v) { return t == I32 ? (uint64_t)(int64_t)(int32_t)v : t == U32 ? (uint32_t)v : v; }
+static inline int same(int ta, uint64_t a, int tb, uint64_t b) { const int t = ta > tb ? ta : tb; return conv(t, a) == conv(t, b); }
+#define E(name) static uint64_t name(const Node *n, uint64_t *e)
+#define A (n->a->f(n->a, e))
+#define B (n->b->f(n->b, e))
+#define I(x) ((uint64_t)(int64_t)(int32_t)(x))
+#define U(x) ((uint64_t)(uint32_t)(x))
+// what two numbers make. each is said four ways, so that a number written down or a name is read where it stands and not asked for
+#define TWO(X) \
+    X(add_w, a + b) X(add_i, I(a + b)) X(add_u, U(a + b)) X(sub_w, a - b) X(sub_i, I(a - b)) X(sub_u, U(a - b)) X(mul_w, a * b) X(mul_i, I(a * b)) X(mul_u, U(a * b)) \
+    X(band, a & b) X(bxor, a ^ b) X(bor, a | b) \
+    X(shl_i, I((uint32_t)a << (b & 31))) X(shl_u, U((uint32_t)a << (b & 31))) X(shl_w, a << (b & 63)) \
+    X(shr_i, I((int32_t)a >> (b & 31))) X(shr_u, U((uint32_t)a >> (b & 31))) X(shr_l, (uint64_t)((int64_t)a >> (b & 63))) X(shr_w, a >> (b & 63)) \
+    X(lt_s, (int64_t)a < (int64_t)b) X(lt_u, a < b) X(le_s, (int64_t)a <= (int64_t)b) X(le_u, a <= b) \
+    X(gt_s, (int64_t)a > (int64_t)b) X(gt_u, a > b) X(ge_s, (int64_t)a >= (int64_t)b) X(ge_u, a >= b) X(eq, a == b) X(ne, a != b)
+#define X(name, expr) \
+    E(v_##name) { const uint64_t a = A, b = B; return (uint64_t)(expr); } \
+    E(v_##name##_k) { const uint64_t a = A, b = n->k; return (uint64_t)(expr); } \
+    E(v_##name##_v) { const uint64_t a = e[n->slot], b = B; return (uint64_t)(expr); } \
+    E(v_##name##_vk) { const uint64_t a = e[n->slot], b = n->k; return (uint64_t)(expr); }
+TWO(X)
+#undef X
+static const struct { Val f, k, v, vk; } QUICK[] = {
+#define X(name, expr) {v_##name, v_##name##_k, v_##name##_v, v_##name##_vk},
+    TWO(X)
+#undef X
+};
+E(v_num) { (void)e; return n->k; }
+E(v_var) { return e[n->slot]; }
+E(v_i32) { return I(A); }
+E(v_u32) { return U(A); }
+static _Noreturn void nothing(void) { stop("%s: a number is divided by nothing", M.law); }
+E(v_div_i) { const int32_t a = (int32_t)A, b = (int32_t)B; if (!b) nothing(); return (uint64_t)(int64_t)(b == -1 ? (int32_t)(0u - (uint32_t)a) : a / b); }
+E(v_div_u) { const uint32_t a = (uint32_t)A, b = (uint32_t)B; if (!b) nothing(); return a / b; }
+E(v_div_l) { const int64_t a = (int64_t)A, b = (int64_t)B; if (!b) nothing(); return b == -1 ? 0 - (uint64_t)a : (uint64_t)(a / b); }
+E(v_div_w) { const uint64_t a = A, b = B; if (!b) nothing(); return a / b; }
+E(v_mod_i) { const int32_t a = (int32_t)A, b = (int32_t)B; if (!b) nothing(); return (uint64_t)(int64_t)(b == -1 ? 0 : a % b); }
+E(v_mod_u) { const uint32_t a = (uint32_t)A, b = (uint32_t)B; if (!b) nothing(); return a % b; }
+E(v_mod_l) { const int64_t a = (int64_t)A, b = (int64_t)B; if (!b) nothing(); return b == -1 ? 0 : (uint64_t)(a % b); }
+E(v_mod_w) { const uint64_t a = A, b = B; if (!b) nothing(); return a % b; }
+E(v_and) { return A && B; } E(v_or) { return A || B; } E(v_not) { return !A; }
+E(v_neg_w) { return 0 - A; } E(v_neg_i) { return I(0 - A); } E(v_neg_u) { return U(0 - A); }
+E(v_inv_w) { return ~A; } E(v_inv_u) { return (uint32_t)~A; }
+E(v_if) { return A ? B : n->c->f(n->c, e); }
+E(v_call) {
+    uint64_t frame[16];
+    for (int i = 0; i < n->n; i++) frame[i] = n->ix[i]->f(n->ix[i], e);
+    return n->fn->body->f(n->fn->body, frame);
+}
+E(v_given) { for (int i = 0; i < n->n; i++) e[n->into[i]] = n->ix[i]->f(n->ix[i], e); return A; }      // a fn said where it is asked: what it is given is worked out once
+E(v_word1) { return (uint64_t)((int64_t (*)(int64_t))n->call)((int64_t)A); }
+E(v_word2) { const int64_t a = (int64_t)A; return (uint64_t)((int64_t (*)(int64_t, int64_t))n->call)(a, (int64_t)B); }
+E(v_word3) { const int64_t a = (int64_t)A, b = (int64_t)B; return (uint64_t)((int64_t (*)(int64_t, int64_t, int64_t))n->call)(a, b, (int64_t)n->c->f(n->c, e)); }
+E(v_laid1) {
+    const Reg *r = n->r; const uint64_t i = n->ix[0]->f(n->ix[0], e);
+    if (i >= r->dim[0]) past(r, i, r->dim[0]);
+    return load(r, r->world->mem + r->off + i * (size_t)r->bytes);
+}
+E(v_laid) {
+    const Reg *r = n->r; uint64_t k = 0;
+    for (int d = 0; d < r->dims; d++) { const uint64_t i = n->ix[d]->f(n->ix[d], e); if (i >= r->dim[d]) past(r, i, r->dim[d]); k = k * r->dim[d] + i; }
+    return load(r, r->world->mem + r->off + k * (size_t)r->bytes);
+}
+E(v_nest) { return fit(n->r, glean_nest_get(&M.token, n->r->key, n->ix[0]->f(n->ix[0], e))); }
+E(v_wire) { const uint64_t i = n->ix[0]->f(n->ix[0], e); if (i >= (uint64_t)n->wires) past(n->r, i, (uint64_t)n->wires); return fit(n->r, e[n->wire + i]); }
+
+static const struct { const char *name; int given; void *f; } WORDS[] = {
+    {"mulq", 2, (void *)glean_mulq}, {"divq", 2, (void *)glean_divq}, {"sqrtq", 1, (void *)glean_sqrtq}, {"log2q", 1, (void *)glean_log2q}, {"hypq", 2, (void *)glean_hypq}, {"rootq", 2, (void *)glean_rootq},
+    {"addf", 2, (void *)glean_addf}, {"subf", 2, (void *)glean_subf}, {"mulf", 2, (void *)glean_mulf}, {"divf", 2, (void *)glean_divf}, {"remf", 2, (void *)glean_remf}, {"cmpf", 2, (void *)glean_cmpf}, {"fmaf", 3, (void *)glean_fmaf},
+    {"addd", 2, (void *)glean_addd}, {"subd", 2, (void *)glean_subd}, {"muld", 2, (void *)glean_muld}, {"divd", 2, (void *)glean_divd}, {"remd", 2, (void *)glean_remd}, {"cmpd", 2, (void *)glean_cmpd}, {"fmad", 3, (void *)glean_fmad},
+    {"sqrtd", 1, (void *)glean_sqrtd}, {"ftod", 1, (void *)glean_ftod}, {"dtof", 1, (void *)glean_dtof}, {"itof", 1, (void *)glean_itof}, {"ltof", 1, (void *)glean_ltof}, {"itod", 1, (void *)glean_itod}, {"ltod", 1, (void *)glean_ltod},
+    {"ftoi", 1, (void *)glean_ftoi}, {"ftol", 1, (void *)glean_ftol}, {"dtoi", 1, (void *)glean_dtoi}, {"dtol", 1, (void *)glean_dtol},
+    {"addl", 2, (void *)glean_addl}, {"subl", 2, (void *)glean_subl}, {"mull", 2, (void *)glean_mull}, {"shll", 2, (void *)glean_shll}, {"shrl", 2, (void *)glean_shrl}};
+
+// ---------------------------------------------------------------- a law, made ready
+
+typedef struct { const char *name; int slot, t; const Node *is; } Name;
+typedef struct { const Reg *r; int wire, wires; } Lent;
+typedef struct { World *world; const char *law; Name name[256]; int names, floor; Lent lent[32]; int lents; int slots, top; } Ctx;
+static _Noreturn void refuse(const Ctx *c, const char *f, ...) {
+    char why[400]; va_list a; va_start(a, f); vsnprintf(why, sizeof why, f, a); va_end(a);
+    die("%s: %s", c->law, why); exit(1);
+}
+static Node *node(Val f, int t) { Node *n = need(sizeof *n); n->f = f; n->t = t; return n; }
+static const Node *num(int t, uint64_t k) { Node *n = node(v_num, t); n->k = k; return n; }
+static int counted(const Node *n) { return n->f == v_num; }
+static const Node *settled(Node *n) {       // what is made of numbers alone is a number
+    if ((n->a && !counted(n->a)) || (n->b && !counted(n->b)) || (n->c && !counted(n->c))) return n;
+    n->k = n->f(n, NULL); n->f = v_num; n->a = n->b = n->c = NULL;
+    return n;
+}
+static const Node *quick(Node *n) {         // a number written down or a name is read where it stands
+    if (n->a && n->b && counted(n->a) && counted(n->b)) return settled(n);
+    const int k = n->b && counted(n->b), v = n->a && n->a->f == v_var;
+    for (size_t i = 0; i < sizeof QUICK / sizeof *QUICK; i++) if (QUICK[i].f == n->f) {
+        if (k) n->k = n->b->k;
+        if (v) n->slot = n->a->slot;
+        n->f = k && v ? QUICK[i].vk : k ? QUICK[i].k : v ? QUICK[i].v : n->f;
+        break;
+    }
+    return n;
+}
+static const Node *to(int t, const Node *a) {
+    if (a->t == t) return a;
+    if (t >= I64) { Node *n = need(sizeof *n); *n = *a; n->t = t; return n; }
+    Node *n = node(t == I32 ? v_i32 : v_u32, t); n->a = a;
+    return settled(n);
+}
+static const Node *two(const Ctx *c, const char *op, const Node *a, const Node *b) {
+    const int shift = !strcmp(op, "<<") || !strcmp(op, ">>"), t = shift ? a->t : a->t > b->t ? a->t : b->t;
+    Node *n = node(NULL, t);
+    if (!strcmp(op, "&&") || !strcmp(op, "||")) { n->f = op[0] == '&' ? v_and : v_or; n->t = I32; n->a = a; n->b = b; return settled(n); }
+    n->a = shift ? a : to(t, a); n->b = shift ? b : to(t, b);
+    if (!strcmp(op, "+")) n->f = t == I32 ? v_add_i : t == U32 ? v_add_u : v_add_w;
+    else if (!strcmp(op, "-")) n->f = t == I32 ? v_sub_i : t == U32 ? v_sub_u : v_sub_w;
+    else if (!strcmp(op, "*")) n->f = t == I32 ? v_mul_i : t == U32 ? v_mul_u : v_mul_w;
+    else if (!strcmp(op, "/")) { n->f = t == I32 ? v_div_i : t == U32 ? v_div_u : t == I64 ? v_div_l : v_div_w; return n; }
+    else if (!strcmp(op, "%")) { n->f = t == I32 ? v_mod_i : t == U32 ? v_mod_u : t == I64 ? v_mod_l : v_mod_w; return n; }
+    else if (!strcmp(op, "<<")) n->f = t == I32 ? v_shl_i : t == U32 ? v_shl_u : v_shl_w;
+    else if (!strcmp(op, ">>")) n->f = t == I32 ? v_shr_i : t == U32 ? v_shr_u : t == I64 ? v_shr_l : v_shr_w;
+    else if (!strcmp(op, "&")) n->f = v_band; else if (!strcmp(op, "^")) n->f = v_bxor; else if (!strcmp(op, "|")) n->f = v_bor;
+    else {
+        const int sign = t == I32 || t == I64; n->t = I32;
+        if (!strcmp(op, "<")) n->f = sign ? v_lt_s : v_lt_u; else if (!strcmp(op, "<=")) n->f = sign ? v_le_s : v_le_u;
+        else if (!strcmp(op, ">")) n->f = sign ? v_gt_s : v_gt_u; else if (!strcmp(op, ">=")) n->f = sign ? v_ge_s : v_ge_u;
+        else if (!strcmp(op, "==")) n->f = v_eq; else if (!strcmp(op, "!=")) n->f = v_ne;
+        else refuse(c, "%s is not a word of glean", op);
+    }
+    return quick(n);
+}
+static Reg *reg_of(const Ctx *c, const char *name) {
+    for (size_t i = 0; c->world && i < c->world->regs; i++) if (!strcmp(c->world->reg[i].name, name)) return &c->world->reg[i];
+    refuse(c, "%s is not a register that is written here", name);
+}
+static const Node *ex(Ctx *c, const J *j);
+static int slot(Ctx *c, int n) { const int at = c->slots; c->slots += n; if (c->slots > c->top) c->top = c->slots; return at; }
+static const Node **exs(Ctx *c, const J *l) {
+    const Node **v = need(sizeof *v * (l->len + 1));
+    for (size_t i = 0; i < l->len; i++) v[i] = ex(c, l->v[i]);
+    return v;
+}
+static const Node *fn_body(Fn *f) {
+    if (!f->made) {
+        f->made = 1;
+        Ctx c = {.world = f->world, .law = f->name};
+        if (f->args->len > 16) refuse(&c, "a fn takes sixteen numbers and no more");
+        for (size_t i = 0; i < f->args->len; i++) c.name[c.names++] = (Name){f->args->v[i]->s, (int)i, I64, NULL};
+        f->n = (int)f->args->len;
+        f->body = to(I64, ex(&c, f->text));
+    }
+    return f->body;
+}
+// a number written down: thirty-two bits where it fits them, as the c has it
+static const Node *written(const Ctx *c, const char *text) {
+    errno = 0; char *end; const long long v = strtoll(text, &end, 10);
+    if (errno || *end) { errno = 0; const unsigned long long u = strtoull(text, &end, 10); if (errno || *end || *text == '-') refuse(c, "%s is past what a number holds", text); return num(U64, u); }
+    return num(v > INT32_MIN && v <= INT32_MAX ? I32 : I64, (uint64_t)v);
+}
+static const Node *ex(Ctx *c, const J *j) {
+    const char *kind = j->v[0]->s;
+    if (kind[0] == 'n') return written(c, j->v[1]->s);
+    if (kind[0] == 'v') {
+        for (int i = c->names; i-- > c->floor;) if (!strcmp(c->name[i].name, j->v[1]->s)) {
+            if (c->name[i].is) return c->name[i].is;
+            Node *n = node(v_var, c->name[i].t); n->slot = c->name[i].slot; return n;
+        }
+        refuse(c, "%s is not named here", j->v[1]->s);
+    }
+    if (kind[0] == 'a') {
+        Reg *r = reg_of(c, j->v[1]->s); const J *ix = j->v[2];
+        Node *n = node(NULL, r->t); n->r = r; n->ix = exs(c, ix); n->n = (int)ix->len;
+        if (r->lent) {
+            int k = c->lents; while (k-- > 0 && c->lent[k].r != r) {}
+            if (k < 0 || ix->len != 1) refuse(c, "%s is lent, and here it is used without being borrowed", r->name);
+            n->f = v_wire; n->wire = c->lent[k].wire; n->wires = c->lent[k].wires;
+        } else if (r->nest) { if (ix->len != 1) refuse(c, "%s is of the nest and has one address", r->name); n->f = v_nest; }
+        else { if ((int)ix->len != r->dims) refuse(c, "%s has %d places and is given %zu", r->name, r->dims, ix->len); n->f = r->dims == 1 ? v_laid1 : v_laid; }
+        return n;
+    }
+    const char *f = j->v[1]->s; const J *l = j->v[2];
+    static const char *ops[] = {"*", "/", "%", "+", "-", "<<", ">>", "<", "<=", ">", ">=", "==", "!=", "&", "^", "|", "&&", "||", NULL};
+    int word = (l->len == 1 && (!strcmp(f, "-") || !strcmp(f, "!") || !strcmp(f, "~"))) || (l->len == 3 && !strcmp(f, "?"));
+    for (const char **o = ops; *o; o++) word |= !strcmp(*o, f) && l->len == 2;
+    Fn *fn = NULL;
+    for (size_t i = 0; !word && c->world && i < c->world->fns; i++) if (!strcmp(c->world->fn[i].name, f)) fn = &c->world->fn[i];
+    if (fn && !fn->making) {                // a fn is said where it is asked. what it is given is worked out once, and a name or a number is read where it stands
+        if (fn->args->len != l->len) refuse(c, "%s takes %zu numbers and is given %zu", f, fn->args->len, l->len);
+        if (c->names + (int)l->len > 250) refuse(c, "too many names are in use at once");
+        const int names = c->names, floor = c->floor, slots = c->slots, first = slot(c, (int)l->len);
+        Node *n = node(v_given, I64); n->ix = need(sizeof *n->ix * (l->len + 1)); n->into = need(sizeof *n->into * (l->len + 1));
+        Name given[16]; if (l->len > 16) refuse(c, "a fn takes sixteen numbers and no more");
+        for (size_t i = 0; i < l->len; i++) {
+            const Node *arg = to(I64, ex(c, l->v[i]));
+            if (arg->f == v_var || arg->f == v_num) given[i] = (Name){fn->args->v[i]->s, 0, I64, arg};
+            else { given[i] = (Name){fn->args->v[i]->s, first + (int)i, I64, NULL}; n->ix[n->n] = arg; n->into[n->n++] = first + (int)i; }
+        }
+        c->floor = c->names; for (size_t i = 0; i < l->len; i++) c->name[c->names++] = given[i];
+        fn->making = 1; n->a = to(I64, ex(c, fn->text)); fn->making = 0;
+        c->names = names; c->floor = floor; c->slots = slots;
+        return n->n ? n : n->a;
+    }
+    const Node **v = exs(c, l);
+    if (l->len == 1 && (!strcmp(f, "-") || !strcmp(f, "!") || !strcmp(f, "~"))) {
+        Node *n = node(NULL, v[0]->t); n->a = v[0];
+        if (f[0] == '!') { n->f = v_not; n->t = I32; }
+        else if (f[0] == '-') n->f = n->t == I32 ? v_neg_i : n->t == U32 ? v_neg_u : v_neg_w;
+        else n->f = n->t == U32 ? v_inv_u : v_inv_w;
+        return settled(n);
+    }
+    if (l->len == 3 && !strcmp(f, "?")) {
+        const int t = v[1]->t > v[2]->t ? v[1]->t : v[2]->t;
+        Node *n = node(v_if, t); n->a = v[0]; n->b = to(t, v[1]); n->c = to(t, v[2]);
+        return counted(v[0]) ? (v[0]->k ? n->b : n->c) : n;
+    }
+    for (const char **o = ops; *o; o++) if (!strcmp(*o, f) && l->len == 2) return two(c, f, v[0], v[1]);
+    if (!fn) for (size_t i = 0; i < sizeof WORDS / sizeof *WORDS; i++) if (!strcmp(WORDS[i].name, f) && (size_t)WORDS[i].given == l->len) {
+        Node *n = node(l->len == 1 ? v_word1 : l->len == 2 ? v_word2 : v_word3, I64); n->call = WORDS[i].f;
+        n->a = to(I64, v[0]); if (l->len > 1) n->b = to(I64, v[1]); if (l->len > 2) n->c = to(I64, v[2]);
+        return n;
+    }
+    if (!fn) refuse(c, "%s is not written in glean. say it under fns", f);
+    if (fn->args->len != l->len) refuse(c, "%s takes %zu numbers and is given %zu", f, fn->args->len, l->len);
+    fn_body(fn);                            // a fn that asks itself is asked as a call, with a frame of its own
+    Node *n = node(v_call, I64); n->fn = fn; n->n = (int)l->len; n->ix = v;
+    for (size_t i = 0; i < l->len; i++) v[i] = to(I64, v[i]);
+    return n;
+}
+
+// ---------------------------------------------------------------- a step, done
+
+static void s_seq(const Step *s, uint64_t *e) { for (int i = 0; i < s->n; i++) s->s[i]->f(s->s[i], e); }
+static void s_act(const Step *s, uint64_t *e) {
+    const Reg *r = s->r; const Place at = place(r, s->ix, s->wire, s->wires, e);
+    const uint64_t old = get(at), x = s->act == TURN ? 0 : s->a->f(s->a, e);
+    const uint64_t v = s->act == ADD ? old + x : s->act == SUB ? old - x : s->act == FLIP ? old ^ x : 0 - old;
+    if (r->whole) { set(at, v); return; }
+    if (r->masked) { set(at, v & r->mask); return; }
+    const int32_t lo = (int32_t)r->lo, m = (int32_t)(uint64_t)r->m;
+    if (!m) stop("%s: %s goes round in more numbers than its steps are counted in", M.law, r->name);
+    if (s->act == TURN) { set(at, (uint64_t)(int64_t)glean_round(0, (int32_t)(0 - old), lo, m)); return; }
+    if (s->act == FLIP) { set(at, (uint64_t)(r->lo + (int64_t)((uint64_t)((int64_t)old - r->lo) ^ (uint64_t)glean_rest((int64_t)x, (int64_t)(uint64_t)r->m)))); return; }
+    ask((int64_t)x == (int64_t)(int32_t)x);
+    set(at, (uint64_t)(int64_t)glean_round((int32_t)old, (int32_t)(s->act == SUB ? 0 - x : x), lo, m));
+}
+static void s_act1(const Step *s, uint64_t *e) {
+    const Reg *r = s->r; const uint64_t i = s->ix[0]->f(s->ix[0], e);
+    if (i >= r->dim[0]) past(r, i, r->dim[0]);
+    unsigned char *p = r->world->mem + r->off + i * (size_t)r->bytes;
+    const uint64_t old = load(r, p), x = s->act == TURN ? 0 : s->a->f(s->a, e);
+    store(r, p, s->act == ADD ? old + x : s->act == SUB ? old - x : s->act == FLIP ? old ^ x : 0 - old);
+}
+static void s_swap(const Step *s, uint64_t *e) {
+    const Place a = place(s->r, s->ix, s->wire, s->wires, e), b = place(s->q, s->jx, s->wire2, s->wires2, e);
+    const uint64_t x = get(a), y = get(b);
+    set(a, y); set(b, x);
+}
+static void s_trade(const Step *s, uint64_t *e) {
+    const int64_t m = (int64_t)s->a->f(s->a, e), n = (int64_t)s->b->f(s->b, e);
+    const Place pa = place(s->r, s->ix, s->wire, s->wires, e), pb = place(s->q, s->jx, s->wire2, s->wires2, e);
+    const int64_t a = (int64_t)get(pa), b = (int64_t)get(pb); int64_t p, q;
+    ask(m > 0 && n > 0);
+    if (!m || !n) stop("%s: %s and %s trade by nothing", M.law, s->r->name, s->q->name);
+    const int64_t r = m == -1 ? 0 : glean_rest(a, m), t = n == -1 ? 0 : glean_rest(b, n);
+    const int64_t x = (int64_t)((uint64_t)a - (uint64_t)r), y = (int64_t)((uint64_t)b - (uint64_t)t);
+    const int64_t u = m == -1 ? (int64_t)(0 - (uint64_t)x) : x / m, w = n == -1 ? (int64_t)(0 - (uint64_t)y) : y / n;
+    ask(!__builtin_mul_overflow(u, n, &p) && !__builtin_add_overflow(p, t, &p) && same(s->r->t, fit(s->r, (uint64_t)p), I64, (uint64_t)p));
+    ask(!__builtin_mul_overflow(w, m, &q) && !__builtin_add_overflow(q, r, &q) && same(s->q->t, fit(s->q, (uint64_t)q), I64, (uint64_t)q));
+    set(pa, (uint64_t)u * (uint64_t)n + (uint64_t)t); set(pb, (uint64_t)w * (uint64_t)m + (uint64_t)r);
+}
+static void s_when(const Step *s, uint64_t *e) { if (s->a->f(s->a, e)) s->s[0]->f(s->s[0], e); }
+static void s_let(const Step *s, uint64_t *e) { e[s->slot] = s->a->f(s->a, e); s->s[0]->f(s->s[0], e); }
+static void s_each(const Step *s, uint64_t *e) {
+    const int32_t end = (int32_t)s->a->f(s->a, e);
+    if (s->up) for (int32_t x = 0; x < end; x++) { e[s->slot] = (uint64_t)(int64_t)x; s->s[0]->f(s->s[0], e); }
+    else for (int32_t x = end; x-- > 0;) { e[s->slot] = (uint64_t)(int64_t)x; s->s[0]->f(s->s[0], e); }
+}
+// a stamp: struck the first time its reason holds, by the moment its clock says. on the way back the strike is undone where there was one
+static void s_once(const Step *s, uint64_t *e) {
+    const Reg *r = s->r; Place at = place(r, s->ix, s->wire, s->wires, e);
+    const uint64_t now = s->b->f(s->b, e), is = get(at);
+    if (s->out) {
+        ask((int64_t)now != s->z && same(r->t, fit(r, now), I64, now) && !same(r->t, is, I64, now));
+        if (same(r->t, is, s->tz, (uint64_t)s->z) && s->a->f(s->a, e)) { set(at, now); s->s[0]->f(s->s[0], e); }
+    } else if (is == fit(r, now)) {
+        s->s[0]->f(s->s[0], e);
+        at = place(r, s->ix, s->wire, s->wires, e); set(at, (uint64_t)s->z);
+        ask(s->a->f(s->a, e) != 0);
+    } else ask(!(same(r->t, is, s->tz, (uint64_t)s->z) && s->a->f(s->a, e)));
+}
+static void s_lend(const Step *s, uint64_t *e) {
+    memset(e + s->wire, 0, sizeof *e * (size_t)s->wires);
+    s->s[0]->f(s->s[0], e);
+    if (!s->strung) for (int i = 0; i < s->wires; i++) ask(e[s->wire + i] == 0);
+}
+static void s_skip(const Step *s, uint64_t *e) { (void)s; (void)e; }
+
+static void wires(const Ctx *c, const Reg *r, int *wire, int *n) {
+    *wire = *n = 0;
+    if (!r->lent) return;
+    int k = c->lents; while (k-- > 0 && c->lent[k].r != r) {}
+    if (k < 0) refuse(c, "%s is lent, and here it is used without being borrowed", r->name);
+    *wire = c->lent[k].wire; *n = c->lent[k].wires;
+}
+static const Step *st(Ctx *c, const J *j) {
+    const char *kind = j->v[0]->s; Step *s = need(sizeof *s);
+    if (!strcmp(kind, "skip")) { s->f = s_skip; return s; }
+    if (!strcmp(kind, "seq")) {
+        s->f = s_seq; s->n = (int)j->len - 1; s->s = need(sizeof *s->s * j->len);
+        for (int i = 0; i < s->n; i++) s->s[i] = st(c, j->v[i + 1]);
+        return s->n == 1 ? s->s[0] : s;
+    }
+    if (!strcmp(kind, "act")) {
+        const char *o = j->v[1]->s;
+        s->f = s_act; s->act = !strcmp(o, "add") ? ADD : !strcmp(o, "sub") ? SUB : !strcmp(o, "flip") ? FLIP : TURN;
+        s->r = reg_of(c, j->v[2]->s); s->ix = exs(c, j->v[3]); s->a = ex(c, j->v[4]); wires(c, s->r, &s->wire, &s->wires);
+        if (!s->r->lent && !s->r->nest && (int)j->v[3]->len != s->r->dims) refuse(c, "%s has %d places and is given %zu", s->r->name, s->r->dims, j->v[3]->len);
+        if (s->r->own && s->r->dims == 1 && s->r->whole) s->f = s_act1;
+        return s;
+    }
+    if (!strcmp(kind, "swap") || !strcmp(kind, "trade")) {
+        const int trade = kind[0] == 't';
+        s->f = trade ? s_trade : s_swap;
+        s->r = reg_of(c, j->v[1]->s); s->ix = exs(c, j->v[2]); wires(c, s->r, &s->wire, &s->wires);
+        if (trade) { s->a = to(I64, ex(c, j->v[3])); s->b = to(I64, ex(c, j->v[6])); }
+        s->q = reg_of(c, j->v[trade ? 4 : 3]->s); s->jx = exs(c, j->v[trade ? 5 : 4]); wires(c, s->q, &s->wire2, &s->wires2);
+        return s;
+    }
+    s->s = need(sizeof *s->s);
+    if (!strcmp(kind, "when")) { s->f = s_when; s->a = ex(c, j->v[1]); s->s[0] = st(c, j->v[2]); return s; }
+    if (!strcmp(kind, "let")) {
+        s->f = s_let; s->a = ex(c, j->v[2]);
+        const int names = c->names, slots = c->slots; s->slot = slot(c, 1);
+        c->name[c->names++] = (Name){j->v[1]->s, s->slot, s->a->t, NULL};
+        s->s[0] = st(c, j->v[3]); c->names = names; c->slots = slots;
+        return s;
+    }
+    if (!strcmp(kind, "each")) {
+        s->f = s_each; s->up = j->v[1]->k == J_TRUE; s->a = ex(c, j->v[3]);
+        const int names = c->names, slots = c->slots; s->slot = slot(c, 1);
+        c->name[c->names++] = (Name){j->v[2]->s, s->slot, I32, NULL};
+        s->s[0] = st(c, j->v[4]); c->names = names; c->slots = slots;
+        return s;
+    }
+    if (!strcmp(kind, "once")) {
+        s->f = s_once; s->out = j->v[1]->k == J_TRUE; s->r = reg_of(c, j->v[2]->s); s->ix = exs(c, j->v[3]); wires(c, s->r, &s->wire, &s->wires);
+        if (!s->r->clocked) refuse(c, "%s has no clock, so it can not be struck", s->r->name);
+        const int names = c->names;                                 // the clock is read with the names of its places said as they are here
+        for (size_t i = 0; i < s->r->index->len && i < j->v[3]->len; i++) c->name[c->names++] = (Name){s->r->index->v[i]->s, 0, 0, s->ix[i]};
+        s->b = ex(c, s->r->clock); c->names = names;
+        if (s->out) s->b = to(I64, s->b);
+        s->z = s->r->before; s->tz = s->z > INT32_MIN && s->z <= INT32_MAX ? I32 : I64;
+        s->a = ex(c, j->v[4]); s->s[0] = st(c, j->v[5]);
+        return s;
+    }
+    if (!strcmp(kind, "lend")) {
+        s->f = s_lend; s->r = reg_of(c, j->v[1]->s); s->wires = (int)j->v[2]->i; s->strung = j->v[3]->k == J_TRUE;
+        const int slots = c->slots; s->wire = slot(c, s->wires);
+        if (c->lents == 32) refuse(c, "thirty-two wires are borrowed at once and no more");
+        c->lent[c->lents++] = (Lent){s->r, s->wire, s->wires};
+        s->s[0] = st(c, j->v[4]); c->lents--; c->slots = slots;
+        return s;
+    }
+    refuse(c, "%s is asked of a look, and a look is not written in glean. write what it finds as a law", j->v[1]->s);
+}
+
+// ---------------------------------------------------------------- a program, read
+
+static unsigned __int128 wide_of(const char *s) { unsigned __int128 v = 0; for (; isdigit((unsigned char)*s); s++) v = v * 10 + (unsigned)(*s - '0'); return v; }
+static void read_world(World *w, const J *j) {
+    w->name = at(j, "name")->s; w->key = strtoull(at(j, "key")->s, NULL, 10); w->closed = at(j, "closed")->k == J_TRUE; w->nested = at(j, "nested")->k == J_TRUE;
+    const J *regs = at(j, "registers"), *fns = at(j, "fns");
+    w->regs = regs->len; w->reg = need(sizeof *w->reg * (regs->len + 1)); w->fns = fns->len; w->fn = need(sizeof *w->fn * (fns->len + 1));
+    if (!w->closed) die("%s is open: it has tables or looks that are written in c. the machine runs closed worlds. write  world %s closed where", w->name, w->name);
+    size_t most = 1;
+    for (size_t i = 0; i < regs->len; i++) {
+        Reg *r = &w->reg[i]; const J *q = regs->v[i]; const char *type = at(q, "type")->s; const J *laid = at(q, "laid"), *clock = at(q, "clock");
+        r->name = at(q, "name")->s; r->world = w; r->key = strtoull(at(q, "key")->s, NULL, 10); r->index = at(q, "index");
+        r->sign = type[0] == 'i'; r->bytes = atoi(type + (r->sign ? 3 : 4)) / 8;
+        r->ones = r->bytes == 8 ? UINT64_MAX : (UINT64_C(1) << (r->bytes * 8)) - 1;
+        if (r->bytes != 1 && r->bytes != 2 && r->bytes != 4 && r->bytes != 8) die("%s: %s is kept as %s, which is no number of the machine", w->name, r->name, type);
+        r->t = r->bytes == 8 ? (r->sign ? I64 : U64) : r->bytes == 4 && !r->sign ? U32 : I32;
+        r->lo = strtoll(at(q, "from")->s, NULL, 10); r->m = wide_of(at(q, "numbers")->s);
+        const int bits = r->bytes * 8;
+        r->whole = r->m == (unsigned __int128)1 << bits && r->lo == (r->sign ? (int64_t)(UINT64_MAX << (bits - 1)) : 0);
+        r->masked = !r->whole && r->lo == 0 && r->m && !(r->m & (r->m - 1)); r->mask = (uint64_t)(r->m - 1);
+        r->own = at(q, "own")->k == J_TRUE; r->lent = at(q, "lent")->k == J_TRUE; r->nest = at(q, "nest")->k == J_TRUE;
+        if (is(clock, J_ARR)) { r->clocked = 1; r->before = strtoll(clock->v[0]->s, NULL, 10); r->clock = clock->v[1]; }
+        if (!r->own && !r->lent && !r->nest) die("%s: %s is laid in c. the machine runs closed worlds", w->name, r->name);
+        if (!r->own) continue;
+        if (laid->len > 8 || !laid->len) die("%s: %s is laid in %zu directions, and the machine lays one to eight", w->name, r->name, laid->len);
+        size_t cells = 1; r->dims = (int)laid->len;
+        for (size_t d = 0; d < laid->len; d++) { if (laid->v[d]->i <= 0) die("%s: %s is laid with no places", w->name, r->name); r->dim[d] = (uint64_t)laid->v[d]->i; cells *= (size_t)r->dim[d]; }
+        if (w->bytes % (size_t)r->bytes) die("%s: there is a gap before %s. every byte of a world is a register's", w->name, r->name);
+        r->off = w->bytes; w->bytes += cells * (size_t)r->bytes; if ((size_t)r->bytes > most) most = (size_t)r->bytes;
+    }
+    if (w->bytes % most) die("%s: there is a gap at its end. every byte of a world is a register's", w->name);
+    if (w->nested && w->bytes > 4096) die("%s: a nested cursor is 4096 bytes and no more", w->name);
+    w->room = (w->bytes + 7) & ~(size_t)7; w->mem = need(w->room + 8);
+    for (size_t i = 0; i < fns->len; i++) { Fn *f = &w->fn[i]; f->name = at(fns->v[i], "name")->s; f->world = w; f->args = at(fns->v[i], "args"); f->text = at(fns->v[i], "body"); }
+}
+static World *world_of(const char *name) { for (size_t i = 0; i < nworlds; i++) if (!strcmp(worlds[i].name, name)) return &worlds[i]; die("%s is not a world that is written here", name); return NULL; }
+static void read_law(Law *l, const J *j) {
+    const J *given = at(j, "given");
+    l->name = at(j, "name")->s; l->world = world_of(at(j, "world")->s); l->given = (int)given->len;
+    if (at(j, "named")->k != J_TRUE) die("%s is given in c. the machine does a law that names what it is given, as  law %s(a, b) of %s", l->name, l->name, l->world->name);
+    Ctx c = {.world = l->world, .law = l->name};
+    for (int i = 0; i < l->given; i++) c.name[c.names++] = (Name){given->v[i]->s, slot(&c, 1), I64, NULL};
+    l->step = st(&c, at(j, "step")); l->back = st(&c, at(j, "back"));
+    l->slots = c.top; l->env = need(sizeof *l->env * (size_t)(c.top + 1));
+}
+static void read_steps(Ctx *c, const J *l, Jo **out, size_t *len, const char *journey) {
+    Jo *v = need(sizeof *v * (l->len + 1)); *out = v; *len = l->len;
+    for (size_t i = 0; i < l->len; i++) {
+        const J *j = l->v[i]; const char *kind = j->v[0]->s; Jo *o = &v[i];
+        if (!strcmp(kind, "go")) {
+            o->kind = 0; o->back = j->v[2]->k == J_TRUE; o->n = (int)j->v[3]->len; o->num = need(sizeof *o->num * (size_t)(o->n + 1));
+            for (o->law = 0; o->law < nlaws && strcmp(laws[o->law].name, j->v[1]->s); o->law++) {}
+            if (o->law == nlaws) die("%s: %s is not a law that is written here", journey, j->v[1]->s);
+            if (o->n != laws[o->law].given || o->n > FIELDS - 1) die("%s: %s takes %d numbers and is given %d, and an instruction carries seven", journey, j->v[1]->s, laws[o->law].given, o->n);
+            for (int k = 0; k < o->n; k++) o->num[k] = to(I64, ex(c, j->v[3]->v[k]));
+        } else if (!strcmp(kind, "each")) {
+            o->kind = 1; o->count = to(I64, ex(c, j->v[2]));
+            const int names = c->names, slots = c->slots; o->slot = slot(c, 1);
+            if (*j->v[1]->s) c->name[c->names++] = (Name){j->v[1]->s, o->slot, I64, NULL};
+            read_steps(c, j->v[3], &o->body, &o->len, journey); c->names = names; c->slots = slots;
+        } else { o->kind = 2; read_steps(c, j->v[1], &o->body, &o->len, journey); }
+    }
+}
+static void read_program(const char *text) {
+    const char *why; const J *j = json(text, &why);
+    if (!j) die("what the machine was handed is not whole: %s", why);
+    const J *w = at(j, "worlds"), *l = at(j, "laws"), *o = at(j, "journeys");
+    nworlds = w->len; worlds = need(sizeof *worlds * (w->len + 1)); for (size_t i = 0; i < w->len; i++) read_world(&worlds[i], w->v[i]);
+    nlaws = l->len; laws = need(sizeof *laws * (l->len + 1)); for (size_t i = 0; i < l->len; i++) read_law(&laws[i], l->v[i]);
+    njourneys = o->len; journeys = need(sizeof *journeys * (o->len + 1));
+    for (size_t i = 0; i < o->len; i++) {
+        Journey *y = &journeys[i]; y->name = at(o->v[i], "name")->s;
+        Ctx c = {.law = y->name};
+        read_steps(&c, at(o->v[i], "steps"), &y->step, &y->len, y->name); y->slots = c.top;
+    }
+}
+
+// ---------------------------------------------------------------- a journey, gone on
+
+// one instruction, as the page shows it: the law is done or undone, and the cursor steps the same way the journey is read
+static void act(const uint64_t *f) {
+    if (f[0] == ROUND) {                    // a round opens where the reading meets it first and closes where it meets it again
+        if (f[1] ^ (uint64_t)M.back) { if (M.depth && M.was[--M.depth] != M.cursor.root[0]) M.lost++; }
+        else { if (M.depth == DEEP) stop("rounds are %d deep and no deeper", DEEP); M.was[M.depth++] = M.cursor.root[0]; }
+        return;
+    }
+    Law *l = &laws[f[0] >> 1]; const int back = (int)(f[0] & 1) ^ M.back;
+    for (int i = 0; i < l->given; i++) l->env[i] = f[1 + i];
+    M.law = l->name;
+    (back ? l->back : l->step)->f(back ? l->back : l->step, l->env);
+    const uint64_t delta = standing() ^ M.cursor.root[0];
+    if (M.back) glean_step_back(&M.cursor, (int64_t)delta); else { glean_step(&M.cursor, (int64_t)delta); M.count++; }
+    qr_put(&M.page, ROOT, M.cursor.root[0]); qr_put(&M.page, CLOCK, M.cursor.clock[0]); qr_put(&M.page, SEEN, M.cursor.seen[0]);
+}
+static int fill(void *ctx, uint32_t offset, uint64_t word) {
+    qr_page *p = ctx; const unsigned i = START + offset;
+    if (qr_read(p, i)) return 1;
+    qr_put(p, i, word);
+    return qr_read(p, i) != word;
+}
+// the window: what is held goes through the bank into the page, is done there, and is taken out again
+static void pass(void) {
+    const unsigned n = (unsigned)M.held; M.held = 0;
+    if (!n) return;
+    const char *err = pbit_visit_window(M.window, n * FIELDS, fill, &M.page);
+    if (err) stop("%s", err);
+    qr_put(&M.page, COUNT, n);
+    if (!qr_intact(&M.page)) stop("the page is not whole on the way in");
+    M.words += n * FIELDS;
+    for (unsigned i = 0; i < n; i++) {
+        uint64_t f[FIELDS];
+        for (unsigned k = 0; k < FIELDS; k++) f[k] = qr_read(&M.page, START + FIELDS * i + k);
+        act(f);
+    }
+    if (qr_read(&M.page, COUNT) != n || !qr_intact(&M.page)) stop("the page is not whole on the way out");
+    for (unsigned k = 0; k < n * FIELDS; k++) {
+        const uint64_t v = qr_read(&M.page, START + k) ^ M.window[k];
+        if (v) stop("an instruction changed while it was done");
+        qr_put(&M.page, START + k, v);
+    }
+    qr_put(&M.page, COUNT, qr_read(&M.page, COUNT) ^ n);
+}
+static void hand(uint64_t law, const uint64_t *given, int n) {
+    uint64_t *f = M.window + FIELDS * M.held;
+    memset(f, 0, sizeof *f * FIELDS); f[0] = law;
+    for (int i = 0; i < n; i++) f[1 + i] = given[i];
+    if (++M.held == BLOCK) pass();
+}
+// a journey read from its start, or from its end
+static void go(const Jo *v, size_t len, int back, uint64_t *e) {
+    for (size_t i = 0; i < len; i++) {
+        const Jo *o = &v[back ? len - 1 - i : i];
+        if (o->kind == 0) { uint64_t given[FIELDS - 1]; for (int k = 0; k < o->n; k++) given[k] = o->num[k]->f(o->num[k], e); hand(o->law << 1 | (uint64_t)o->back, given, o->n); }
+        else if (o->kind == 1) {
+            const int64_t end = (int64_t)o->count->f(o->count, e);
+            if (!back) for (int64_t x = 0; x < end; x++) { e[o->slot] = (uint64_t)x; go(o->body, o->len, 0, e); }
+            else for (int64_t x = end; x-- > 0;) { e[o->slot] = (uint64_t)x; go(o->body, o->len, 1, e); }
+        } else { const uint64_t side = (uint64_t)back; hand(ROUND, &side, 1); go(o->body, o->len, back, e); const uint64_t other = !back; hand(ROUND, &other, 1); }
+    }
+}
+static int journey(const Journey *y) {
+    for (size_t k = 0; k < nworlds; k++) { memset(worlds[k].mem, 0, worlds[k].room); worlds[k].stand = 0; }
+    int reaches = 0;
+    for (size_t k = 0; k < nworlds; k++) for (size_t i = 0; i < worlds[k].regs; i++) reaches |= worlds[k].reg[i].nest;
+    M.nest = reaches ? glean_nest_new() : NULL;
+    if (M.nest) glean_nest_bind(&M.token, M.nest);
+    memset(&M.cursor, 0, sizeof M.cursor); qr_clear(&M.page);
+    M.count = 0; M.lost = M.depth = M.held = 0;
+    uint64_t *e = need(sizeof *e * (size_t)(y->slots + 1));
+    if (setjmp(M.out)) { fprintf(stderr, "%s: %s\n", y->name, M.why); return 1; }
+    if (!pbit_window_empty()) stop("pbit asks for an empty, intact bank");
+    M.back = 0; go(y->step, y->len, 0, e); pass();
+    const uint64_t count = M.count, seen = M.cursor.seen[0];
+    M.back = 1; go(y->step, y->len, 1, e); pass();
+    int ok = 1, page = qr_intact(&M.page);
+    for (unsigned i = 0; i < 128; i++) page &= !qr_read(&M.page, i);
+    if (M.lost) ok = 0, fprintf(stderr, "%s: a round did not come back to where it began, %d times\n", y->name, M.lost);
+    if (M.depth) ok = 0, fprintf(stderr, "%s: a round was left open\n", y->name);
+    if (M.cursor.root[0] || M.cursor.clock[0] || M.cursor.seen[0]) ok = 0, fprintf(stderr, "%s: the cursor kept root %016" PRIx64 ", clock %" PRIu64 ", seen %016" PRIx64 "\n", y->name, M.cursor.root[0], M.cursor.clock[0], M.cursor.seen[0]);
+    if (!page) ok = 0, fprintf(stderr, "%s: the page is not nothing again\n", y->name);
+    if (!pbit_window_empty()) ok = 0, fprintf(stderr, "%s: the bank is not empty again\n", y->name);
+    for (size_t k = 0; k < nworlds; k++) {
+        size_t kept = 0; for (size_t i = 0; i < worlds[k].room; i++) kept += !!worlds[k].mem[i];
+        if (kept || worlds[k].stand || stand_of(&worlds[k])) ok = 0, fprintf(stderr, "%s: %s kept %zu bytes\n", y->name, worlds[k].name, kept);
+    }
+    if (M.nest) { if (glean_nest_kept(M.nest)) ok = 0, fprintf(stderr, "%s: the nest kept %" PRIu64 " halves\n", y->name, glean_nest_kept(M.nest)); glean_nest_end(M.nest); M.nest = NULL; }
+    printf("%s: %" PRIu64 " instructions, seen %016" PRIx64 ", %s\n", y->name, count, seen, ok ? "returned" : "LOST"); fflush(stdout);
+    free(e);
+    return !ok;
+}
+
+// what glean was handed in the file at `said`, gone on: every journey, or the ones that are named
+int glean_goes(const char *said, int names, char **name) {
+    const union { uint16_t v; uint8_t b[2]; } little = {1};
+    if (!little.b[0]) die("this machine keeps the last byte of a number first, and the worlds of glean are laid the other way");
+    char *text = slurp(said, NULL);
+    if (!text) die("what the machine was handed can not be read");
+    read_program(text);
+    if (!njourneys) { fprintf(stderr, "there is no journey in it. a journey is written  journey name { law(numbers) ... }\n"); return 1; }
+    for (int k = 0; k < names; k++) { size_t i = 0; while (i < njourneys && strcmp(journeys[i].name, name[k])) i++; if (i == njourneys) die("%s is not a journey that is written here", name[k]); }
+    pbit_init(1, 51);
+    int bad = 0;
+    for (size_t i = 0; i < njourneys; i++) {
+        int asked = !names; for (int k = 0; k < names; k++) asked |= !strcmp(journeys[i].name, name[k]);
+        if (asked) bad |= journey(&journeys[i]);
+    }
+    printf("the machine: %" PRIu64 " words through a bank of %u bytes and a page of %zu, %" PRIu64 " numbers were asked for and %" PRIu64 " of them were wrong\n",
+           M.words, (unsigned)pbit_resident_slab_bytes(), sizeof M.page, M.asked, M.wrong);
+    return bad || M.wrong;
+}

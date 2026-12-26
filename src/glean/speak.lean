@@ -129,10 +129,15 @@ with a stroke after it, and so is one that is such a name with strokes after it,
 def cname (x : String) : String :=
   let base := String.ofList (x.toList.reverse.dropWhile (· == '_')).reverse
   if cWords.contains base || base.startsWith "glean_" || base.startsWith "GLEAN_" || (base.startsWith "end" && base.length > 3 && (base.drop 3).all Char.isDigit) then x ++ "_" else x
+/-- whether c reads a number as a truth: a comparison, a not, or two truths met by && or || -/
+def Ex.truth : Ex → Bool
+  | .seen f [_, _] => ["<", "<=", ">", ">=", "==", "!=", "&&", "||"].contains f | .seen "!" [_] => true | _ => false
 mutual
 def Ex.c (p : Place) (n : Said) : Ex → String
   | .num k => if k < 0 then s!"({k})" else if k < 2147483648 then toString k else s!"INT64_C({k})"
-  | .var x => (n.lookup x).getD (cname x) | .at a i => let r := p.decl.reg a; fill (p.read r) r.index (cs p n i) | .seen f i => saying p f (cs p n i)
+  | .var x => (n.lookup x).getD (cname x) | .at a i => let r := p.decl.reg a; fill (p.read r) r.index (cs p n i)
+  -- two truths met by & or | are met as the numbers 1 and 0 they are: a compiler that asks whether && was meant is told
+  | .seen f i => if (f == "&" || f == "|") && i.all Ex.truth then saying p f ((cs p n i).map fun s => s!"(int32_t){s}") else saying p f (cs p n i)
 def cs (p : Place) (n : Said) : List Ex → List String
   | [] => [] | e :: l => e.c p n :: cs p n l
 end

@@ -405,6 +405,7 @@
       "examples/machine.glean",
       "examples/nest.glean",
       "examples/one.glean",
+      "examples/quantum.glean",
       "examples/ring.glean",
       "examples/shared.glean",
       "examples/stage.glean",
@@ -485,6 +486,32 @@
      "code"
     ],
     "says": "^code: [0-9]+ programs out and back as the machine's own code, the roots seen are the roots walked$"
+   }
+  },
+  {
+   "id": "g24",
+   "of": "its own language",
+   "does": "a quantum program is a .glean file, and nothing in the compiler or the machine is about it. its state is every address that has an amplitude, an amplitude is four whole numbers over a power of the root of two, an address is a set of sites, and a site is a number as wide as the journey says, so the width is not a number of the machine. a gate is a table of amplitudes the journey gives: one that glean has not seen acts on the amplitudes, the branches interfere, the answer is read, and the journey returns through the same page, the same bank and the same cursor at every width",
+   "needs": [
+    "g14",
+    "g22"
+   ],
+   "by": [
+    "glean.returns",
+    "glean.nest",
+    "glean.cursor",
+    "qbit.coordinates",
+    "harmonia.boundary"
+   ],
+   "erases": "what crosses the page: 4,096 bytes, whatever the journey",
+   "measures": "sixteen holders, each with a width of site from 6 bits to 256, two to five sites, a first state and two to four gates of small steps multiplied into one table. glean is handed the tables, the holder does the small steps on a plain row of amplitudes, and every address has to hold what the row holds after every gate, with the laws walked and as the machine's own code. one number put wrong by one loses the journey",
+   "gate": {
+    "run": [
+     "make",
+     "-s",
+     "quantum"
+    ],
+    "says": "^quantum: [0-9]+ gates that glean had not seen, from [0-9]+ holders, on sites of up to 256 bits, every amplitude as it was worked out another way$"
    }
   },
   {

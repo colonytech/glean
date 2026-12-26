@@ -75,6 +75,11 @@ int main(int argc, char **argv) {
     check(r.code == 0 && strstr(r.out, "j: 2 instructions") && strstr(r.out, ", returned"), "a fn that asks itself should keep what it was given where the law is walked", r);
     r = with(NULL, ARGV(glean, "--run", file("deep.glean", say("%slaw lays(n) of w { a[0] += down(n) }\njourney j { lays(1048576) }\n", asks))));
     check(r.code != 0 && strstr(r.err, "a fn asks itself 1048576 deep and no deeper"), "a fn that asks itself deeper than 2^20 should stop the machine", r);
+    // two truths met by & or by | are 1 and 0, and the printed c meets them as numbers: a compiler that would ask whether && was meant is told
+    r = with(NULL, ARGV(glean, "--law", file("truths.glean", "world w closed where\n  registers\n    a[k < 1] : i64\n    b[k < 2] : i64\n"
+        "law meets() of w { a[0] += ((b[0] == 1) & (b[1] != 2)) + ((b[0] < 1) | (b[1] > 2)) + ((b[0] == 1) & b[1]) }\n")));
+    check(r.code == 0 && strstr(r.out, "((int32_t)(w->b[0] == 1) & (int32_t)(w->b[1] != 2))") && strstr(r.out, "((int32_t)(w->b[0] < 1) | (int32_t)(w->b[1] > 2))")
+          && strstr(r.out, "((w->b[0] == 1) & w->b[1])"), "two truths met by & or | should be met as numbers in the printed c", r);
     r = with(NULL, ARGV(glean, "--run", at_path(tmp, "good.glean"), "--walked", "--coded"));
     check(r.code != 0 && strstr(r.err, "are two ways of doing a law"), "a run asked for both walked and as code should be refused", r);
     r = with(NULL, ARGV(glean, "--run", file("none.glean", say("%slaw up() of w { a[0] += 1 }\n", w4))));

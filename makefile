@@ -49,7 +49,7 @@ ports: $(T)/ports
 # what is written now for this processor
 code: $(T)/code
 	@$(if $(KEEP),GLEAN_CODE_KEEP=1 )$(T)/code $(G)
-# gates that glean has not seen, drawn by a holder that works them out another way: every amplitude of examples/quantum.glean after
+# gates that glean has not seen, drawn by a holder that works them out another way: every word of every amplitude of examples/quantum.glean after
 # every gate, walked and as the machine's own code. make quantum NUMBERS="7 2026" draws from other numbers
 quantum: $(T)/quantum $(T)/limbs
 	@$(G) --laws law/quantum

@@ -55,7 +55,8 @@
       "metal_stage_ports.lean",
       "linux_screen.lean",
       "linux_sound.lean",
-      "linux_tablet.lean"
+      "linux_tablet.lean",
+      "quantum_words.lean"
     ],
     "required_theorems": [
       "Glean.origin_confined",
@@ -432,7 +433,14 @@
       "Glean.LinuxTablet.hold_every_forward_crossing",
       "Glean.LinuxTablet.hold_every_backward_crossing",
       "Glean.LinuxTablet.bounded_glass_change",
-      "Glean.LinuxTablet.native_glass_return"
+      "Glean.LinuxTablet.native_glass_return",
+      "Glean.Quantum.Words.sum_gives_back",
+      "Glean.Quantum.Words.carry_read_back",
+      "Glean.Quantum.Words.carry_of_four",
+      "Glean.Quantum.Words.inverse_undoes",
+      "Glean.Quantum.Words.newton_doubles",
+      "Glean.Quantum.Words.sign_word_keeps",
+      "Glean.Quantum.Words.fits_is_whole"
     ],
     "allowed_axioms": [
       "propext",

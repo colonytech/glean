@@ -6,6 +6,8 @@ a law says how a world changes from one date to the next. in softspace the way b
 
 a program is a `.glean` file. it holds worlds, laws, parts and journeys, and nothing else. it has no header and no main: `glean` reads it as it stands, with nothing beside it but glean. a step that is only done and undone inside a law is a part, and a journey is the laws of the file done one after another. `glean FILE.glean` checks a file, `glean --run FILE.glean` goes on its journeys, and what `glean --law FILE.glean` prints is every law of the file in the order they are written.
 
+a program may also be a folder. what stands in it is read in the order of the names as one text. a file whose name ends in `.glean` gives its text, a folder gives what stands in it the same way, and a name that begins with a full stop is passed over. what a file names is known in the files after it. `glean FOLDER` checks it, `glean --run FOLDER` goes on its journeys, and what the checker says of a place it says of the file the place is in.
+
 ## a journey
 
 ```glean
@@ -125,7 +127,9 @@ law shift(step) of heap {
 
 a law reads and changes a register of the nest as it does any other, and `returns` stands for it as it does for any other: the kernel's world already has a place at every index. where a place is, is a number like any other, so a law can follow one register into another. `glean.cursor_bound` counts the cursor alone, and `glean --seal` lists the registers of the nest under `nest`.
 
-a register of the nest is known by its name. worlds that reach the same nest and write a register of the same name reach the same register, so a world writes only the registers its own laws are about.
+a register of the nest is known by its name. worlds that reach the same nest and write a register of the same name reach the same register, so a world writes only the registers its own laws are about. it is kept one way in every world that reaches it.
+
+a closed world that is laid reaches the nest as a cursor does. it writes the register with one address and no extent beside the registers it lays. that is how a world that stands on the ports and a nested program hand each other what they hold. [`bridge`](../examples/bridge) is a folder of three files, with a deck on the three ports, a mind in a cursor of eight bytes, and a journey in which the glass goes from the deck through the nest to the mind, what the mind makes of it comes back to the light and the air, and the nest is left empty.
 
 glean prints two calls where a law reaches the nest, and [nest.h](../src/glean/nest.h) says them. it lays the nest as qbit lays any state: a pair of halves at every depth. a half that is nothing is kept nowhere, and equal halves are kept once. `glean_nest_settle` says the root, the same number for the same nest whatever was done to reach it.
 

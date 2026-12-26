@@ -47,8 +47,9 @@ int main(void) {
     Re *goes = own("^journey\\s+\\w+", 1);
     List all = listdir("examples"); int programs = 0, bad = 0;
     for (size_t i = 0; i < all.n; i++) {
-        if (!ends(all.v[i], ".glean") || starts(all.v[i], "refused")) continue;
-        char *file = at_path(at_path(root, "examples"), all.v[i]), *text = slurp(file, NULL);
+        char *file = at_path(at_path(root, "examples"), all.v[i]);
+        if (all.v[i][0] == '.' || starts(all.v[i], "refused") || !is_program(file)) continue;
+        char *text = program_text(file);
         if (!text || !matches(goes, text)) continue;
         Ran r = run(ARGV(at_path(there, "bin/glean"), "--run", file), (How){.cwd = away, .bare = 1});
         List said = lines(strip(r.out)); int back = !r.code && said.n >= 2 && starts(said.v[said.n - 1], "the machine: ");

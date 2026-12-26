@@ -1,0 +1,21 @@
+/-! the way: the journey of the deck and the mind. -/
+
+/-- thirty-two dates. at each the glass comes in, the deck hands every point to the nest, the mind makes a shade and a pitch of them,
+    the deck shows and sings them, and the light and the band go out. then all of it is taken back in the order it was done, and
+    the nest holds nothing: what crossed from the deck to the mind and back has left no trace on either side -/
+journey crossed {
+  each t < 32 {
+    touch
+    each f < 16 { hand(f) }
+    each f < 16 { think(f) }
+    paint()
+    sing(t)
+    light
+    sound
+    back sing(t)
+    back paint()
+    each f < 16 { back think(15 - f) }
+    each f < 16 { back hand(15 - f) }
+    round { each a < 48 { empty(a) }  empty(143) }
+  }
+}

@@ -90,14 +90,15 @@ int main(int argc, char **argv) {
     rmtree(out); mkdirs(out);
     Re *on[3] = {own(":\\s*\\w+\\s+on\\s+light\\b", 1), own(":\\s*\\w+\\s+on\\s+sound\\b", 1), own(":\\s*\\w+\\s+on\\s+touch\\b", 1)};
     char *glass_file = at_path(out, "glass.planes"); planes_to(glass_file);
-    List files = found(root, "examples/*.glean"), more = found(root, "stack/*/laws/*.glean");
+    List files = {0}, here = listdir("examples"), more = found(root, "stack/*/laws/*.glean");
+    for (size_t i = 0; i < here.n; i++) if (here.v[i][0] != '.' && is_program(at_path("examples", here.v[i]))) push(&files, at_path("examples", here.v[i]));     // a file, or a folder of files
     for (size_t i = 0; i < more.n; i++) push(&files, more.v[i]);
     sort(&files);
     int programs = 0, home = 0, shown = 0, heard = 0, touched = 0;
     for (size_t f = 0; f < files.n; f++) {
         const char *name = strrchr(files.v[f], '/') ? strrchr(files.v[f], '/') + 1 : files.v[f];
         if (starts(name, "refused")) continue;
-        char *source = slurp(files.v[f], NULL), *stem = keep(name, strlen(name) - 6);
+        char *source = program_text(files.v[f]), *stem = ends(name, ".glean") ? keep(name, strlen(name) - 6) : copy_of(name);
         int has[3] = {0}, any = 0;
         for (int k = 0; source && k < 3; k++) any |= has[k] = matches(on[k], source);
         if (!any) continue;

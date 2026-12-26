@@ -82,3 +82,25 @@ world outside nested where
     root[k < 1] : u64
   tables
     value(k) is "U->value[$k]"
+
+-- airy reaches the nest and lays nothing. a closed world lays a register of its own
+world airy closed where
+  registers
+    far[a] : i64
+
+-- some is of the nest and needs a fixed machine type
+world loose_kind closed where
+  registers
+    a[i < 4] : i32
+    some[v] : 0 ..< 10
+
+world keeps_wide closed where
+  registers
+    a[i < 4] : i32
+    near[v] : i64
+
+-- near is of the nest, and it is kept as i64 in keeps_wide. a register of the nest is one register in every world that reaches it
+world keeps_narrow closed where
+  registers
+    a[i < 4] : i32
+    near[v] : u32

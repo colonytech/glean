@@ -46,8 +46,9 @@ deriving Repr, Inhabited
 def Place.decl (p : Place) : Decl := p.regs.map (·.1)
 /-- a wire: it is nothing before it is borrowed and nothing after, so it is laid where it is borrowed and nowhere else -/
 def Place.lent (p : Place) : List String := (p.regs.filter fun (r, n) => n = [] && r.place == r.name ++ String.join (r.index.map (s!"[${·}]"))).map (·.1.name)
-/-- the registers of the nest, in the order they are written: one address each and no extent. the cursor reaches them and does not hold them -/
-def Place.nests (p : Place) : List String := if p.nested then (p.regs.filter (·.2 == [])).map (·.1.name) else []
+/-- the registers of the nest, in the order they are written: one address each and no extent. a cursor reaches them and does not hold
+them, and so does a closed world that is laid -/
+def Place.nests (p : Place) : List String := if p.closed then (p.regs.filter fun (r, n) => n == [] && r.place.startsWith "(*glean_nest_put(").map (·.1.name) else []
 /-- the number a register of the nest is known by: its name, folded. a register of that name is the same register in every world that reaches the same nest -/
 def nestName (s : String) : Nat := s.foldl (fun h c => ((h ^^^ c.toNat) * 1099511628211) % 18446744073709551616) 14695981039346656037
 /-- how a register is read: where it is laid, or through the cursor where it is of the nest -/
@@ -412,6 +413,7 @@ def Place.wrong (p : Place) : Option String :=
     else match p.regs.find? (fun (r, n) => n = [] && !p.lent.contains r.name && !p.nests.contains r.name) with
       | some (r, _) => some s!"{p.name} is closed: {r.name} is laid here, with how many of it there are, or it is lent"
       | none => ((((callss (p.fns.map (·.body))).filter (!written p ·)).head?).map fun f => s!"{p.name} is closed, and {f} is not written in glean. say it under fns").orElse fun _ =>
+          (if !p.nested && !p.nests.isEmpty && !p.regs.any (·.2 ≠ []) then some s!"{p.name} reaches the nest and lays nothing. a closed world lays a register of its own" else none).orElse fun _ =>
           p.gap.map fun where_ => s!"there is a gap {where_}. every byte of a world is a register's"
 mutual
 /-- a wire asked for past the places that were borrowed -/
@@ -558,6 +560,8 @@ syntax (docComment)? "law " ident noWs "(" ident,* ")" " of " ident gst : comman
 
 /-- the name a program keeps what stands on a port under. it can not be written in a program, so no world, law or journey takes it -/
 def portKey (port : String) : Lean.Name := .str (.str .anonymous "the ports of glean") port
+/-- and the name it keeps how a register of the nest is kept under -/
+def nestKey (register : String) : Lean.Name := .str (.str .anonymous "the nest of glean") register
 instance : Lean.Quote Int where
   quote | .ofNat n => Lean.Syntax.mkCApp ``Int.ofNat #[Lean.quote n] | .negSucc n => Lean.Syntax.mkCApp ``Int.negSucc #[Lean.quote n]
 open Lean Elab Command Term Meta in
@@ -569,6 +573,7 @@ elab_rules : command
     let mut counts : Array (TSyntax `term) := #[]
     let mut ports : Array (TSyntax `term) := #[]
     let mut stands : Array (String × String) := #[]
+    let mut reaches : Array (String × String) := #[]
     for r in rs do
       let `(greg| $a:ident[$is:gsize,*] : $ty:gty $[is $pl:str]? $[lent%$ln]? $[on $po:ident]? $[$ck:gclock]?) := r | throwErrorAt r "a register is written  name[places] : numbers"
       if let some po := po then
@@ -599,10 +604,21 @@ elab_rules : command
           | some extent =>
             let `(gex| $size:num) := extent | throwErrorAt w why
             unless size.getNat == 1 || size.getNat == 2 do throwErrorAt w why
+        else if cl.isSome && n.isNone && pl.isNone && ln.isNone && is.getElems.size == 1 then
+          ofNest := true                                     -- a closed world reaches the nest as a cursor does
         names := names.push (str x); plain := plain ++ s!"[${x.getId}]"; one := s!"${x.getId}"
         if let some n := n then
           sizes := sizes.push (← `(Ex.c ⟨"", [], [], [], [], false, false, [], []⟩ [] (ex! $n)))
           many := many.push (← `(Ex.count (ex! $n)))
+      if ofNest then
+        let kept ← match ty with
+          | `(gty| $t:ident) => pure (toString t.getId)
+          | _ => throwErrorAt w s!"{a.getId} is of the nest and needs a fixed machine type"
+        if let some (.defnInfo d) := (← getEnv).find? (nestKey (toString a.getId)) then
+          if let .lit (.strVal was) := d.value then
+            unless was.startsWith (kept ++ " ") do
+              throwErrorAt w s!"{a.getId} is of the nest, and it is kept as {was}. a register of the nest is one register in every world that reaches it"
+        else reaches := reaches.push (toString a.getId, kept)
       let (ring, type) ← match ty with
         | `(gty| $t:ident) => match machine (toString t.getId) with
           | some (g, c) => pure (← `(Ring.mk $(quote g.lo) $(quote g.m)), c)
@@ -645,6 +661,8 @@ elab_rules : command
     if let some m := why then throwErrorAt w m
     for (a, port) in stands do                             -- what stands on a port is known to the whole program
       elabCommand (← `(def $(mkIdent (portKey port)) : String := $(quote s!"{a} of {w.getId}")))
+    for (a, kept) in reaches do                            -- and so is how a register of the nest is kept
+      elabCommand (← `(def $(mkIdent (nestKey a)) : String := $(quote s!"{kept} in {w.getId}")))
     if nw.isSome then
       elabCommand (← `(theorem $(mkIdentFrom w (w.getId ++ `cursor_fits)) :
         cursorFits (Place.regs $w) = true := by decide +kernel))
@@ -667,8 +685,9 @@ def Place.seal (p : Place) (above : String) (laws : List Law) : String :=
   let foreign := (if above == "" then [] else [above]) ++ (p.regs.filter fun (r, n) => n = [] && !p.lent.contains r.name && !p.nests.contains r.name).map (·.1.place) ++ p.tables.map (·.place) ++ p.looks.map (·.call)
     ++ laws.filterMap (fun l => if l.named then none else some l.args) ++ ((laws.map fun l => p.asks l.step).flatten).eraseDups
   let said := laws.map fun l => s!"\{\"name\": {jstr l.name}, \"given\": {jstr l.args}, \"rungs\": {l.step.rungs}, \"borrows\": {l.step.lends.length}, \"strung\": {(l.step.lends.filter fun (a, s) => s.strung p.decl a && s.back.strung p.decl a).length}, \"asks\": {jlist ((p.asks l.step).map jstr)}}"
-  let layout := if p.nested then s!" \"nested\": true, \"cursor_bytes\": {cursorBytes p.regs}, \"nest\": {jlist (p.nests.map jstr)}," else ""
-  s!"\{\"glean\": \"0.11.0\", \"world\": {jstr p.name}, \"closed\": {p.closed},{layout} \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
+  let layout := if p.nested then s!" \"nested\": true, \"cursor_bytes\": {cursorBytes p.regs}, \"nest\": {jlist (p.nests.map jstr)},"
+    else if !p.nests.isEmpty then s!" \"nest\": {jlist (p.nests.map jstr)}," else ""
+  s!"\{\"glean\": \"0.12.0\", \"world\": {jstr p.name}, \"closed\": {p.closed},{layout} \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
 /-- a whole file of c: what stands above it, the memory, and the laws. asked for its seal, it says what it is instead -/
 def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
   if p.nested then
@@ -818,7 +837,7 @@ elab_rules : command
 a program as it was checked: its worlds with every register and how it is laid, its laws with the way back the kernel made of each,
 and its journeys. the machine reads this and nothing else, so it does a law's way back without making one. -/
 
-def version : String := "0.11.0"
+def version : String := "0.12.0"
 mutual
 def Ex.j : Ex → String
   | .num n => s!"[\"n\", \"{n}\"]" | .var x => s!"[\"v\", {jstr x}]"

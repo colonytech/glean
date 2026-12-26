@@ -309,13 +309,15 @@
     {
      "absent": [
       "examples/*.lean",
-      "lang/linguist/samples/glean/*.lean"
+      "lang/linguist/samples/glean/*.lean",
+      "examples/*/*.lean"
      ]
     },
     {
      "absent": "(^|\\n)(import|open|def|theorem|example|namespace|end)\\b",
      "in": [
       "examples/*.glean",
+      "examples/*/*.glean",
       "lang/linguist/samples/glean/*.glean"
      ]
     }
@@ -368,22 +370,30 @@
     {
      "absent": [
       "examples/*.c",
-      "examples/*.h"
+      "examples/*.h",
+      "examples/*/*.c",
+      "examples/*/*.h"
      ]
     },
     {
      "absent": "(^|\\n)world \\w+ where\\b",
      "in": [
       "examples/braid.glean",
+      "examples/bridge/deck.glean",
+      "examples/bridge/mind.glean",
+      "examples/bridge/way.glean",
       "examples/cursor.glean",
       "examples/exact.glean",
       "examples/fall.glean",
+      "examples/heap.glean",
       "examples/kinds.glean",
       "examples/lent.glean",
       "examples/lives.glean",
       "examples/machine.glean",
       "examples/nest.glean",
+      "examples/one.glean",
       "examples/ring.glean",
+      "examples/stage.glean",
       "examples/wave.glean"
      ]
     },

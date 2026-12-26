@@ -34,11 +34,9 @@ static long long asked_of(const char *text) {
     return from < at ? strtoll(from, NULL, 10) : -1;
 }
 
-// the seal of a law, or nothing and the reason
-static const J *seal_of(const char *glean, const char *law, char **why) {
-    Ran p = run(ARGV((char *)glean, "--seal", (char *)law), (How){0});
-    if (p.code || blank(p.out)) { char *all = strip(say("%s%s", p.out, p.err)); *why = *all ? all : say("exit %d with empty seal", p.code); return NULL; }
-    const char *reason; const J *j = json(p.out, &reason);
+// one seal, whole, or nothing and the reason
+static const J *seal_read(const char *text, char **why) {
+    const char *reason; const J *j = json(text, &reason);
     if (!j) { *why = say("invalid seal json: %s", reason); return NULL; }
     if (!is(j, J_OBJ)) { *why = "seal report is not a json object"; return NULL; }
     List missing = {0}; for (const char **k = SEAL_KEYS; *k; k++) if (!at(j, *k)) push(&missing, (char *)*k);
@@ -49,6 +47,23 @@ static const J *seal_of(const char *glean, const char *law, char **why) {
     for (size_t i = 0; i < laws->len; i++) if (!str(at(laws->v[i], "name")) || !*at(laws->v[i], "name")->s) { *why = "malformed law entry in seal report"; return NULL; }
     return j;
 }
+// the seals of a program, one for each of its worlds that has a law, or nothing and the reason
+typedef struct { const J **v; size_t n; } Seals;
+static Seals seals_of(const char *glean, const char *law, char **why) {
+    Seals s = {0};
+    Ran p = run(ARGV((char *)glean, "--seal", (char *)law), (How){0});
+    if (p.code || blank(p.out)) { char *all = strip(say("%s%s", p.out, p.err)); *why = *all ? all : say("exit %d with empty seal", p.code); return s; }
+    s.v = need(sizeof *s.v * (count(p.out, "\n{") + 2));
+    for (char *at_ = p.out; at_; ) {                                        // a seal begins a line with its brace
+        char *next = strstr(at_, "\n{");
+        const J *j = seal_read(next ? keep(at_, (size_t)(next - at_)) : at_, why);
+        if (!j) { s.n = 0; return s; }
+        s.v[s.n++] = j;
+        at_ = next ? next + 1 : NULL;
+    }
+    if (!s.n) *why = "no seal in what was said";
+    return s;
+}
 
 int main(int argc, char **argv) {
     if (argc < 2) die("law FOLDER [NAME...]");
@@ -56,17 +71,17 @@ int main(int argc, char **argv) {
     const char *glean = getenv("GLEAN") ? getenv("GLEAN") : at_path(root, ".build/toolchain/bin/glean"), *cc = getenv("CC") ? getenv("CC") : "cc";
     const char *shown = strrchr(folder, '/') ? strrchr(folder, '/') + 1 : folder;
     mkdirs(out);
-    Re *nested = own("^world\\s+\\w+\\s+nested\\s+where\\b", 1), *closed = own("^world\\s+\\w+\\s+closed\\s+where\\b", 1), *goes = own("^journey\\s+\\w+", 1);
+    Re *closed = own("^world\\s+\\w+\\s+closed\\s+where\\b", 1), *goes = own("^journey\\s+\\w+", 1);
     // what the printed c of a whole program needs beside it stands in the toolchain, with glean
     char *bin = real(glean); if (strrchr(bin, '/')) *strrchr(bin, '/') = 0;
     char *beside = say("%s/../lib/glean", bin);
     int programs = 0, home = 0;
     List all = listdir(folder), laws = {0};
-    for (size_t i = 0; i < all.n; i++) if (ends(all.v[i], ".glean")) push(&laws, all.v[i]);
+    for (size_t i = 0; i < all.n; i++) if (all.v[i][0] != '.' && is_program(at_path(folder, all.v[i]))) push(&laws, all.v[i]);        // a file, or a folder of files
     if (!laws.n) told(0, say("no glean file found in %s", shown));
     int names = argc - 2, matched = 0, *hits = need(sizeof *hits * (size_t)(names + 1));
     for (size_t f = 0; f < laws.n; f++) {
-        char *stem = keep(laws.v[f], strlen(laws.v[f]) - 6), *law = at_path(folder, laws.v[f]);
+        char *stem = ends(laws.v[f], ".glean") ? keep(laws.v[f], strlen(laws.v[f]) - 6) : copy_of(laws.v[f]), *law = at_path(folder, laws.v[f]);
         if (names) { int any = 0; for (int k = 0; k < names; k++) if (starts(stem, argv[k + 2])) { hits[k]++; any = 1; } if (!any) continue; }
         matched++;
         if (starts(laws.v[f], "refused")) {
@@ -107,8 +122,8 @@ int main(int argc, char **argv) {
         told(printed, say("%s: it loses nothing, checked and printed in %.2f s", stem, t));
         if (!printed) { printf("%s%s\n", p.out, p.err); continue; }
         spit(say("%s/%s.inc", out, stem), p.out, p.out_n);
-        char *source = slurp(law, NULL), *host = say("%s/%s.c", folder, stem);
-        int says_nested = matches(nested, source), says_closed = matches(closed, source);
+        char *source = program_text(law), *host = say("%s/%s.c", folder, stem);
+        int says_closed = matches(closed, source);
         told(!is_file(host), say("%s: no host in c, and no way back written by hand", stem));
         if (matches(goes, source)) {
             programs++;
@@ -138,10 +153,17 @@ int main(int argc, char **argv) {
             told(asked >= 0 && asked == asked_of(said.v[said.n - 1]), say("%s: %lld numbers were asked for and 0 of them were wrong, by the machine and by the printed c", stem, asked));
             home++;
         }
-        char *why; const J *seal = seal_of(glean, law, &why);
-        if (!seal) { told(0, say("%s: seal failed (%s)", stem, head(why, 80))); continue; }
+        char *why; Seals sealed = seals_of(glean, law, &why);
+        if (!sealed.n) { told(0, say("%s: seal failed (%s)", stem, head(why, 80))); continue; }
+        size_t all_registers = 0, all_laws = 0; int all_closed = 1, all_home = 1;
+        for (size_t k = 0; k < sealed.n; k++) {
+            all_registers += at(sealed.v[k], "registers")->len; all_laws += at(sealed.v[k], "laws")->len;
+            all_closed &= flag(at(sealed.v[k], "closed"), J_TRUE); all_home &= !at(sealed.v[k], "foreign")->len;
+        }
+        for (size_t k = 0; k < sealed.n; k++) {
+        const J *seal = sealed.v[k];
         const J *registers = at(seal, "registers"); int is_closed = flag(at(seal, "closed"), J_TRUE), none_foreign = !at(seal, "foreign")->len;
-        if (says_nested) {
+        if (flag(at(seal, "nested"), J_TRUE)) {
             const J *nest = at(seal, "nest"); long long size = 0; size_t held = 0, reached = 0; int direct = 1;
             for (size_t i = 0; i < registers->len; i++) {
                 const J *r = registers->v[i], *laid = at(r, "laid"); const char *name = str(at(r, "name")), *type = str(at(r, "type")); int of_nest = 0;
@@ -160,8 +182,9 @@ int main(int argc, char **argv) {
             told(is_closed && flag(at(seal, "nested"), J_TRUE) && none_foreign && size > 0 && size <= 4096 && is_whole(bytes) && bytes->i == size,
                  reached ? say("%s: nested cursor, %lld bytes, and %zu registers of the nest that it reaches", stem, size, reached) : say("%s: nested cursor, %lld bytes", stem, size));
         }
-        if (says_closed || is_closed)
-            told(is_closed && none_foreign && registers->len > 0 && at(seal, "laws")->len > 0, say("%s: closed, %zu registers, %zu laws, nothing in it that glean did not print", stem, registers->len, at(seal, "laws")->len));
+        }
+        if (says_closed || all_closed)
+            told(all_closed && all_home && all_registers > 0 && all_laws > 0, say("%s: closed, %zu registers, %zu laws, nothing in it that glean did not print", stem, all_registers, all_laws));
     }
     for (int k = 0; k < names; k++) if (!hits[k]) told(0, say("no law matching filter %s in %s", argv[k + 2], shown));
     if (!matched || (!good && !bad)) told(0, say("no law checks executed in %s", shown));

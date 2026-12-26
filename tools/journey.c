@@ -27,7 +27,7 @@ int main(void) {
 
     spit_text("lakefile.toml", "name = \"trial\"\n[[lean_lib]]\nname = \"Trial\"\n");
     spit_text("Trial.lean", "def twice (n : Nat) := n+n\n");
-    must(strstr(go(1, NULL, ARGV(lake, "env", "lean", "--glean-version")), "glean 0.11.0") != NULL, "lake does not find glean 0.11.0");
+    must(strstr(go(1, NULL, ARGV(lake, "env", "lean", "--glean-version")), "glean 0.12.0") != NULL, "lake does not find glean 0.12.0");
     go(1, NULL, ARGV(lake, "build", "Trial"));
     must(is_file(".lake/build/lib/lean/Trial.olean"), "lake built no object");
     go(1, NULL, ARGV(g, "-o", "Trial.olean", "-i", "Trial.ilean", "-c", "Trial.c", "Trial.lean"));

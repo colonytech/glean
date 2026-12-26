@@ -176,6 +176,32 @@ TOOL void copy_tree(const char *src, const char *dst) {
     else if (S_ISDIR(st.st_mode)) { mkdirs(dst); List l = listdir(src); for (size_t i = 0; i < l.n; i++) copy_tree(at_path(src, l.v[i]), at_path(dst, l.v[i])); }
     else copy_file(src, dst);
 }
+// a program is a .glean file, or a folder: what stands in it in the order of the names, of a file whose name ends in .glean its text
+// and of a folder what stands in that folder. a name that begins with a full stop is passed over
+TOOL int program_under(const char *path, int deep) {
+    struct stat st; if (stat(path, &st)) return 0;
+    if (!S_ISDIR(st.st_mode)) return S_ISREG(st.st_mode) && ends(path, ".glean");
+    if (deep > 64) return 0;
+    List l = listdir(path);
+    for (size_t i = 0; i < l.n; i++) if (l.v[i][0] != '.' && program_under(at_path(path, l.v[i]), deep + 1)) return 1;
+    return 0;
+}
+TOOL int is_program(const char *path) { return program_under(path, 0); }
+TOOL int program_reads(Buf *b, const char *path, int deep) {
+    List l = listdir(path);
+    for (size_t i = 0; i < l.n; i++) {
+        if (l.v[i][0] == '.') continue;
+        char *p = at_path(path, l.v[i]);
+        if (is_dir(p)) { if (deep >= 64 || !program_reads(b, p, deep + 1)) return 0; }
+        else if (ends(l.v[i], ".glean")) { char *t = slurp(p, NULL); if (!t) return 0; add(b, t); if (b->n && b->s[b->n - 1] != '\n') add(b, "\n"); }
+    }
+    return 1;
+}
+TOOL char *program_text(const char *path) {
+    if (!is_dir(path)) return slurp(path, NULL);
+    Buf b = {0}; put(&b, "", 0);
+    return program_reads(&b, path, 0) ? b.s : NULL;
+}
 
 // the files a pattern finds under a root: * ? [] within a name, and ** for any folders between. a name that begins with a dot is found only by a pattern that does
 static void found_all(const char *dir, const char *shown, List *out) {      // everything under a folder, names that begin with a dot left out

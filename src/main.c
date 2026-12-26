@@ -1,13 +1,16 @@
 // The same process provides both the compiler ABI and the softspace session.
 //
-// a glean program is a .glean file: worlds, laws, parts and journeys, and nothing else. it has no header and no main. what it imports
+// a glean program is a .glean file, or a folder of them read in the order of their names as one text: worlds, laws, parts and
+// journeys, and nothing else. it has no header and no main. what it imports
 // is handed to the checker from here, and so is its last line, which says the worlds of the file, the laws of each and its journeys in
 // the order they stand. asked to run, the program is handed as it was checked to the machine inside, which goes on its journeys.
 // what follows the file is the machine's to read: the journeys to go on, and what stands for the device of each port.
 #include <ctype.h>
+#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 extern int lean_main(int, char **);
 extern int glean_main(int, char **);
@@ -101,17 +104,143 @@ static char *speaks(const char *text, size_t n, int how) {
     free(seen);
     return t.s;
 }
-// a .glean file checked: printed with --law, sealed with --seal, gone on with --run, said whole in c with --whole, and otherwise only
+// a folder is a program too: what stands in it, in the order of the names. of a file whose name ends in .glean its text, and of a
+// folder what stands in that folder, read the same way. a name that begins with a full stop is passed over
+typedef struct { char *name; long first; } Part;         // a file of the program, named from the folder, and the line of the whole text it begins at
+static Part *parts; static size_t nparts, room;
+static int by_name(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
+static int is_folder(const char *p) { struct stat st; return !stat(p, &st) && S_ISDIR(st.st_mode); }
+static char **stands(const char *p, size_t *n) {         // the names that stand in a folder, in their order
+    DIR *d = opendir(p); if (!d) return NULL;
+    size_t have = 0, cap = 64; char **names = malloc(cap * sizeof *names); if (!names) exit(1);
+    for (struct dirent *e; (e = readdir(d));) {
+        if (e->d_name[0] == '.') continue;
+        if (have == cap) { names = realloc(names, (cap *= 2) * sizeof *names); if (!names) exit(1); }
+        names[have++] = strdup(e->d_name);
+    }
+    closedir(d); qsort(names, have, sizeof *names, by_name);
+    *n = have; return names;
+}
+static int holds_glean(const char *p, int deep) {
+    size_t n = 0; char **names = stands(p, &n); if (!names) return 0;
+    int any = 0;
+    for (size_t i = 0; i < n; i++) {
+        char path[4096];
+        if (!any && snprintf(path, sizeof path, "%s/%s", p, names[i]) < (int)sizeof path) any = is_folder(path) ? deep < 64 && holds_glean(path, deep + 1) : is_glean(names[i]);
+        free(names[i]);
+    }
+    free(names); return any;
+}
+static int reads(Text *text, const char *path) {
+    FILE *f = fopen(path, "rb"); if (!f) return 0;
+    char part[65536]; size_t k;
+    while ((k = fread(part, 1, sizeof part, f)) > 0) put(text, part, k);
+    fclose(f);
+    if (text->n && text->s[text->n - 1] != '\n') put(text, "\n", 1);
+    return 1;
+}
+static int gathers(Text *text, const char *folder, const char *under, long *line, int deep) {
+    char path[4096]; size_t n = 0; char **names = NULL;
+    if (deep <= 64 && snprintf(path, sizeof path, "%s%s%s", folder, *under ? "/" : "", under) < (int)sizeof path) names = stands(path, &n);
+    if (!names) { fprintf(stderr, "%s%s%s: it cannot be read\n", folder, *under ? "/" : "", under); return 0; }
+    int good = 1;
+    for (size_t i = 0; i < n; i++) {
+        char name[4096], full[4096];
+        if (snprintf(name, sizeof name, "%s%s%s", under, *under ? "/" : "", names[i]) >= (int)sizeof name || snprintf(full, sizeof full, "%s/%s", folder, name) >= (int)sizeof full) {
+            if (good) fprintf(stderr, "%s/%s: it cannot be read\n", path, names[i]);
+            good = 0;
+        } else if (good && is_folder(full)) good = gathers(text, folder, name, line, deep + 1);
+        else if (good && is_glean(names[i])) {
+            if (nparts == room) { parts = realloc(parts, (room = room ? 2 * room : 64) * sizeof *parts); if (!parts) exit(1); }
+            parts[nparts].name = strdup(name); parts[nparts++].first = *line;
+            const size_t from = text->n;
+            if (!reads(text, full)) { fprintf(stderr, "%s: it cannot be read\n", full); good = 0; }
+            for (size_t c = from; c < text->n; c++) *line += text->s[c] == '\n';
+        }
+        free(names[i]);
+    }
+    free(names); return good;
+}
+// what the checker said of a place in a folder is said of the file the place is in: the line of the whole text becomes the line of
+// its file, where it is said in words and where it is said as json
+static size_t part_of(long line) { size_t i = nparts - 1; while (i > 0 && parts[i].first > line) i--; return i; }
+static const char *finds(const char *from, const char *end, const char *what) {
+    const size_t k = strlen(what);
+    for (const char *p = from; p + k <= end; p++) if (!memcmp(p, what, k)) return p;
+    return NULL;
+}
+static const char *placed(const char *p, const char *end, long *column, long *line) {      // {"column":C,"line":L} at p, and where it ends
+    static const char a[] = "{\"column\":", b[] = ",\"line\":";
+    char *q;
+    if (p + sizeof a >= end || memcmp(p, a, sizeof a - 1) || !isdigit((unsigned char)p[sizeof a - 1])) return NULL;
+    *column = strtol(p + sizeof a - 1, &q, 10);
+    if (q + sizeof b >= end || memcmp(q, b, sizeof b - 1) || !isdigit((unsigned char)q[sizeof b - 1])) return NULL;
+    *line = strtol(q + sizeof b - 1, &q, 10);
+    return q < end && *q == '}' ? q + 1 : NULL;
+}
+static void said_where(const char *shown, const char *folder) {
+    FILE *f = fopen(shown, "rb"); if (!f) return;
+    Text all = {0}; char part[65536]; size_t k;
+    put(&all, "", 0);
+    while ((k = fread(part, 1, sizeof part, f)) > 0) put(&all, part, k);
+    fclose(f);
+    const size_t n = strlen(folder); const char *slash = n && folder[n - 1] == '/' ? "" : "/";
+    for (size_t at = 0; at < all.n; ) {
+        size_t end = at; while (end < all.n && all.s[end] != '\n') end++;
+        if (end < all.n) end++;
+        const char *s = all.s + at, *e = all.s + end, *pos, *after = NULL; char *rest; long line = 0, column = 0;
+        if (end - at > n + 2 && !strncmp(s, folder, n) && s[n] == ':' && isdigit((unsigned char)s[n + 1]) && (line = strtol(s + n + 1, &rest, 10)) > 0 && *rest == ':') {
+            const size_t i = part_of(line);
+            printf("%s%s%s:%ld", folder, slash, parts[i].name, line - parts[i].first + 1);
+            fwrite(rest, 1, (size_t)(e - rest), stdout);
+        } else if (*s == '{' && (pos = finds(s, e, "\"pos\":{\"column\":")) && (after = placed(pos + 6, e, &column, &line)) && line > 0) {
+            const size_t i = part_of(line); const long first = parts[i].first, past = i + 1 < nparts ? parts[i + 1].first - first + 1 : 0;
+            const char *name = finds(s, e, "\"fileName\":\""), *till = finds(s, e, "\"endPos\":{\"column\":"), *tilled = NULL; long tc = 0, tl = 0;
+            if (till) tilled = placed(till + 9, e, &tc, &tl);
+            if (name) { name += 12; while (name < e && *name != '"') name += *name == '\\' && name + 1 < e ? 2 : 1; if (name >= e) name = NULL; }
+            struct { const char *from, *to; int what; } change[3]; int changes = 0;
+            if (tilled) { change[changes].from = till + 9; change[changes].to = tilled; change[changes++].what = 0; }
+            if (name) { change[changes].from = change[changes].to = name; change[changes++].what = 1; }
+            change[changes].from = pos + 6; change[changes].to = after; change[changes++].what = 2;
+            for (int a = 1; a < changes; a++) for (int b = a; b > 0 && change[b].from < change[b - 1].from; b--) {
+                const char *x = change[b].from; change[b].from = change[b - 1].from; change[b - 1].from = x;
+                x = change[b].to; change[b].to = change[b - 1].to; change[b - 1].to = x;
+                int w = change[b].what; change[b].what = change[b - 1].what; change[b - 1].what = w;
+            }
+            const char *p = s;
+            for (int a = 0; a < changes; a++) {
+                fwrite(p, 1, (size_t)(change[a].from - p), stdout); p = change[a].to;
+                if (change[a].what == 2) printf("{\"column\":%ld,\"line\":%ld}", column, line - first + 1);
+                else if (change[a].what == 0) { long l = tl - first + 1, c = tc; if (past && l > past) { l = past; c = 0; } printf("{\"column\":%ld,\"line\":%ld}", c, l); }
+                else {
+                    fputs(slash, stdout);
+                    for (const unsigned char *c = (const unsigned char *)parts[i].name; *c; c++)
+                        if (*c == '"' || *c == '\\') { putchar('\\'); putchar(*c); } else if (*c < 0x20) printf("\\u%04x", *c); else putchar(*c);
+                }
+            }
+            fwrite(p, 1, (size_t)(e - p), stdout);
+        } else fwrite(s, 1, (size_t)(e - s), stdout);
+        at = end;
+    }
+    free(all.s); fflush(stdout);
+}
+static int kept = -1; static char shown[4096]; static const char *shown_of;
+static void heard(void) {
+    if (kept < 0) return;
+    fflush(stdout); dup2(kept, 1); close(kept); kept = -1;
+    said_where(shown, shown_of); unlink(shown);
+}
+// a program checked: printed with --law, sealed with --seal, gone on with --run, said whole in c with --whole, and otherwise only
 // read, with whatever else was asked for passed on
 static char said_file[4096];
 static void unsaid(void) { if (*said_file) unlink(said_file); }
 static int program(int argc, char **argv, int file) {
     int law = !strcmp(argv[1], "--law"), seal = !strcmp(argv[1], "--seal"), go = !strcmp(argv[1], "--run"), whole = !strcmp(argv[1], "--whole");
-    FILE *f = fopen(argv[file], "rb"); if (!f) { fprintf(stderr, "%s: it cannot be read\n", argv[file]); return 1; }
-    Text text = {0}; char part[65536]; size_t k;
+    const int folder = is_folder(argv[file]);
+    Text text = {0};
     put(&text, "", 0);
-    while ((k = fread(part, 1, sizeof part, f)) > 0) put(&text, part, k);
-    fclose(f);
+    if (!folder) { if (!reads(&text, argv[file])) { fprintf(stderr, "%s: it cannot be read\n", argv[file]); return 1; } }
+    else { long line = 1; if (!gathers(&text, argv[file], "", &line, 0)) return 1; }
     if (law || seal || go || whole) {
         char *last = speaks(text.s, text.n, go ? 1 : whole ? 2 : 0);
         if (!last) { fprintf(stderr, "%s: there is no law in it\n", argv[file]); return 1; }
@@ -138,9 +267,17 @@ static int program(int argc, char **argv, int file) {
     if (law || seal || go || whole) own[n++] = "--run";
     if (go) own[n++] = argv[file];           // after the file stand the journeys to go on, and they are the machine's to read
     else for (int i = law || seal || whole ? 2 : 1; i < argc; i++) own[n++] = argv[i];
+    if (folder) {                                         // what is said of a folder is heard first, so that each place can be said of its file
+        fflush(stdout); kept = dup(1); shown_of = argv[file];
+        snprintf(shown, sizeof shown, "%s/glean-shown-XXXXXX", tmp && *tmp ? tmp : "/tmp");
+        int to = mkstemp(shown);
+        if (kept < 0 || to < 0 || dup2(to, 1) < 0) { fprintf(stderr, "glean: no room to work in\n"); return 1; }
+        close(to); atexit(heard);                           // the checker may leave without coming back here
+    }
     int code = lean_main(n, own);
     forget(); *setup_file = 0;
     fflush(stdout);
+    heard();
     if (go && !code) code = glean_goes(said_file, argc - file - 1, argv + file + 1);
     unsaid(); *said_file = 0;
     return code;
@@ -163,7 +300,7 @@ int main(int argc, char **argv) {
         return argv[1][2] == 'l' ? glean_laws(argc - 1, argv + 1) : glean_graph(argc - 1, argv + 1);
     }
     for (int i = 1; i < argc; i++)
-        if (argv[i][0] != '-' && is_glean(argv[i])) return program(argc, argv, i);
+        if (argv[i][0] != '-' && (is_glean(argv[i]) || (is_folder(argv[i]) && holds_glean(argv[i], 0)))) return program(argc, argv, i);
     if (argc > 2 && (!strcmp(argv[1], "--law") || !strcmp(argv[1], "--seal"))) {
         // A law is checked like any other file. What it then prints is its c, out and back, or its seal: what it is made of.
         if (argv[1][2] == 's') setenv("GLEAN_SEAL", "1", 1);
@@ -174,11 +311,12 @@ int main(int argc, char **argv) {
         return lean_main(argc + 1, own);
     }
     if (argc > 1 && !strcmp(argv[1], "--glean-version")) {
-        puts("glean 0.11.0 / Lean 4.35.0");
+        puts("glean 0.12.0 / Lean 4.35.0");
         return 0;
     }
     if (argc > 1 && (!strcmp(argv[1], "-h") || !strcmp(argv[1], "--help"))) {
-        puts("glean 0.11.0\n  FILE.glean         check a program: its worlds, its laws, its parts and its journeys"
+        puts("glean 0.12.0\n  FILE.glean         check a program: its worlds, its laws, its parts and its journeys"
+             "\n  FOLDER             a program in several files: every .glean file in the folder and in the folders in it, in the order of the names"
              "\n  --run FILE.glean [JOURNEY...]   check it and go on its journeys, out and back, on the page and the bank"
              "\n      --light FILM --sound TAPE --touch GLASS   what stands for the device of each port the program stands on"
              "\n  --law FILE.glean   check it and print its laws as c, out and back"

@@ -1,0 +1,17 @@
+/-! the mind: a nested program that reaches the same nest as the deck. it holds one number in its cursor and nothing of the ports. -/
+
+world mind nested where
+  registers
+    met[k < 1] : i64                       -- how many points it has taken up
+    post[a]    : i64
+    shade[a]   : i64
+    pitch[a]   : i64
+
+/-- a point that is handed over and stands on the deck darkens its cell by its own number and lowers the band by how far down it stands -/
+law think(f) of mind {
+  when post[3 * f] == 1 && post[3 * f + 1] >= 0 && post[3 * f + 1] < 64 && post[3 * f + 2] >= 0 && post[3 * f + 2] < 36 {
+    shade[(post[3 * f + 2] >> 2) * 16 + (post[3 * f + 1] >> 2)] += 61 * (f + 1)
+    pitch[0] += 20 + post[3 * f + 2]
+    met[0] += 1
+  }
+}

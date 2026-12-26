@@ -138,6 +138,24 @@ int main(int argc, char **argv) {
         spit_text(at_path(root, "examples/stage.glean"), replaced(was, "half(y) = 24 +", "half(y) = 25 +"));
         r = run(ARGV(tool, g), (How){.cwd = root}); check(r.code != 0 && strstr(r.out, "FAIL") && !strstr(r.out, "each returned"), "a tape that is not what the laws make of the glass should be refused", r);
     }
+    // a program that is a folder: a folder within it is read in its place, a name that begins with a full stop is passed over, what
+    // is wrong in it is said of the file it is in, and a register of the nest is kept one way
+    {
+        char *root = at_path(tmp, "folder"), *g = real(glean), *in = at_path(root, "m"), *mind = at_path(in, "mind.glean");
+        copy_tree("examples/bridge", root); mkdirs(in);
+        if (rename(at_path(root, "mind.glean"), mind)) die("%s cannot be moved", mind);
+        spit_text(at_path(root, ".left.glean"), "this is no glean\n");
+        r = with(NULL, ARGV(g, "--run", root));
+        check(r.code == 0 && strstr(r.out, "crossed: 3744 instructions, seen 8f1a2cf358bc376f, returned"), "a folder within a folder should be read in its place, and a name that begins with a full stop passed over", r);
+        char *was = slurp(mind, NULL);
+        spit_text(mind, replaced(was, "    met[0] += 1", "    met[0] += met[0]"));
+        r = with(NULL, ARGV(g, root)); check(r.code != 0 && strstr(r.out, "/m/mind.glean:11:21: error: this law would lose something"), "what is wrong in a folder should be said of its file and of its line there", r);
+        r = with(NULL, ARGV(g, "--json", root)); check(r.code != 0 && strstr(r.out, "/m/mind.glean\"") && strstr(r.out, "\"pos\":{\"column\":21,\"line\":11}"), "what is wrong in a folder should be said of its file as json too", r);
+        spit_text(mind, was);
+        char *deck = at_path(root, "deck.glean"); was = slurp(deck, NULL);
+        spit_text(deck, replaced(was, "    pitch[a]              : i64 ", "    pitch[a]              : u32 "));
+        r = with(NULL, ARGV(g, root)); check(r.code != 0 && strstr(r.out, "pitch is of the nest, and it is kept as u32 in deck"), "a register of the nest kept two ways should be refused", r);
+    }
     rmtree(tmp);
     printf("hardening: all %d fail-closed checks passed\n", checks);
     return 0;

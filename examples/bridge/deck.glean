@@ -1,0 +1,40 @@
+/-! the deck: a world that stands on the three ports of the machine and reaches the nest.
+
+    this program is a folder of three files, read in the order of their names. the deck works nothing out. what the glass brings in
+    it lays in the nest, where the mind of the next file reaches it, and what the mind makes of it the deck takes from the nest to
+    the light and to the air. the journey of the third file crosses both ways and leaves the nest empty. -/
+
+world deck closed where
+  registers
+    light[y < 36, x < 64] : u32 on light
+    glass[f < 16, k < 4]  : i32 on touch
+    air[k < 400]          : i16 on sound
+    off[k < 1]            : i64            -- what is found wrong, which is nothing
+    post[a]               : i64            -- of the nest: point f is handed over at 3f, 3f + 1 and 3f + 2
+    shade[a]              : i64            -- of the nest: what the mind makes of the points, a number for each cell of four pixels by four
+    pitch[a]              : i64            -- of the nest: the half turn the mind sets for the band
+  fns
+    tint(v) = (v & 1023) | ((v * 5) & 1023) << 10 | ((v * 11) & 1023) << 20
+    wave(n, h) = h == 0 ? 0 : (((n / h) & 1) == 1 ? 900 : 0 - 900)
+
+/-- point f is handed to the nest while it is down: that it is there, and the pixel it stands on across and down -/
+law hand(f) of deck {
+  when (glass[f, 3] & 1) == 1 {
+    post[3 * f] += 1
+    post[3 * f + 1] += glass[f, 0] >> 8
+    post[3 * f + 2] += glass[f, 1] >> 8
+  }
+}
+
+/-- the light takes the shade of every cell from the nest -/
+law paint() of deck {
+  each y < 36 { each x < 64 { light[y, x] ^= tint(shade[(y >> 2) * 16 + (x >> 2)]) } }
+}
+
+/-- the band of the date t takes its half turn from the nest. with none set the air is still -/
+law sing(t) of deck {
+  each k < 400 { air[k] += wave(t * 400 + k, pitch[0]) }
+}
+
+/-- nothing is written while the nest holds nothing at the places asked -/
+law empty(a) of deck { off[0] ^= post[a] | shade[a] | pitch[a] }

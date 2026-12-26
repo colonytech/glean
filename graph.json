@@ -531,7 +531,7 @@
   {
    "id": "g18",
    "of": "its own language",
-   "does": "the machine has ports and no other way across its boundary. light goes out through liquidlight to the framebuffer, touch comes in through softpoint from the input devices, and sound goes out as light does: glean writes to each directly",
+   "does": "the machine has ports and no other way across its boundary. a register stands on a port, and where a journey names the port the register crosses: light goes out as liquidlight holds it, one word for each pixel, sound goes out a band at a time, and touch comes in as softpoint's glass, sixteen points of four words, laid by instructions that pass through the bank and the page like every other",
    "needs": [
     "g14"
    ],
@@ -545,8 +545,9 @@
      "-s",
      "ports"
     ],
-    "says": "^ports: [0-9]+ programs shown, touched and heard through the ports of the machine, each returned$"
-   }
+    "says": "^ports: [0-9]+ programs? through the ports of the machine, [0-9]+ shown, [0-9]+ touched and [0-9]+ heard, each returned$"
+   },
+   "measures": "each program by the machine and by three builds of the printed c with one glass: one line, one film and one tape, each the same read from either end"
   },
   {
    "id": "g19",

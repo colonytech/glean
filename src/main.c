@@ -3,6 +3,7 @@
 // a glean program is a .glean file: worlds, laws, parts and journeys, and nothing else. it has no header and no main. what it imports
 // is handed to the checker from here, and so is its last line, which says the worlds of the file, the laws of each and its journeys in
 // the order they stand. asked to run, the program is handed as it was checked to the machine inside, which goes on its journeys.
+// what follows the file is the machine's to read: the journeys to go on, and what stands for the device of each port.
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -173,12 +174,13 @@ int main(int argc, char **argv) {
         return lean_main(argc + 1, own);
     }
     if (argc > 1 && !strcmp(argv[1], "--glean-version")) {
-        puts("glean 0.10.1 / Lean 4.35.0");
+        puts("glean 0.11.0 / Lean 4.35.0");
         return 0;
     }
     if (argc > 1 && (!strcmp(argv[1], "-h") || !strcmp(argv[1], "--help"))) {
-        puts("glean 0.10.1\n  FILE.glean         check a program: its worlds, its laws, its parts and its journeys"
+        puts("glean 0.11.0\n  FILE.glean         check a program: its worlds, its laws, its parts and its journeys"
              "\n  --run FILE.glean [JOURNEY...]   check it and go on its journeys, out and back, on the page and the bank"
+             "\n      --light FILM --sound TAPE --touch GLASS   what stands for the device of each port the program stands on"
              "\n  --law FILE.glean   check it and print its laws as c, out and back"
              "\n  --whole FILE.glean check it and say all of it as one program in c"
              "\n  --seal FILE.glean  check it and say what its world is made of"

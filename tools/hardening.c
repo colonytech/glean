@@ -121,6 +121,23 @@ int main(int argc, char **argv) {
         spit_text(kernel, say("%s\n", was));
         r = with(NULL, ARGV(tool, g, root)); check(r.code != 0 && strstr(r.err, "is not the kernel the lock names"), "a kernel that is not the one pinned should be refused", r);
     }
+    // the ports: what stands for a device is whole, the machine has that port, and the program stands on it
+    {
+        char *stage = real("examples/stage.glean"), *g = real(glean);
+        r = with(NULL, ARGV(g, "--run", stage, "--glow", at_path(tmp, "film"))); check(r.code != 0 && strstr(r.err, "is not a port of the machine"), "a port the machine does not have should be refused", r);
+        r = with(NULL, ARGV(g, "--run", stage, "--light")); check(r.code != 0 && strstr(r.err, "is followed by the file that stands for the device"), "a port with nothing said to stand for its device should be refused", r);
+        r = with(NULL, ARGV(g, "--run", stage, "--touch", file("cut.planes", "seventeen bytes.."))); check(r.code != 0 && strstr(r.err, "is not a whole number of planes"), "a glass that is not whole planes should be refused", r);
+        r = with(NULL, ARGV(g, "--run", real("examples/one.glean"), "--light", at_path(tmp, "film"))); check(r.code != 0 && strstr(r.err, "nothing here is on light"), "a device for a port nothing stands on should be refused", r);
+        // a stage whose ink is another colour is not the stage the gate works out
+        char *root = at_path(tmp, "ports_root"), *tool = real(".build/tools/ports"), *was = slurp(stage, NULL);
+        mkdirs(at_path(root, "examples"));
+        spit_text(at_path(root, "examples/stage.glean"), was);
+        r = run(ARGV(tool, g), (How){.cwd = root}); check(r.code == 0 && strstr(r.out, "each returned"), "the stage as it is written should cross its ports and return", r);
+        spit_text(at_path(root, "examples/stage.glean"), replaced(was, "ink(f) = 1023 <<", "ink(f) = 1022 <<"));
+        r = run(ARGV(tool, g), (How){.cwd = root}); check(r.code != 0 && strstr(r.out, "worked out here") && strstr(r.out, "FAIL") && !strstr(r.out, "each returned"), "a film that is not what the laws make of the glass should be refused", r);
+        spit_text(at_path(root, "examples/stage.glean"), replaced(was, "half(y) = 24 +", "half(y) = 25 +"));
+        r = run(ARGV(tool, g), (How){.cwd = root}); check(r.code != 0 && strstr(r.out, "FAIL") && !strstr(r.out, "each returned"), "a tape that is not what the laws make of the glass should be refused", r);
+    }
     rmtree(tmp);
     printf("hardening: all %d fail-closed checks passed\n", checks);
     return 0;

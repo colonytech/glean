@@ -111,7 +111,7 @@
         },
         {
           "name": "keyword.other.glean",
-          "match": "\\b(world|closed|nested|registers|fns|tables|looks|law|part|journey|of|is|all|makes|lent|struck|at|from|as|turn|trade|by)\\b"
+          "match": "\\b(world|closed|nested|registers|fns|tables|looks|law|part|journey|of|is|all|makes|lent|on|struck|at|from|as|turn|trade|by)\\b"
         }
       ]
     },

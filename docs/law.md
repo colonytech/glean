@@ -43,6 +43,30 @@ the lock of glean names one commit of each of the four and the sha256 of every c
 
 `make stack` holds the five to each other ([`tools/stack.c`](../tools/stack.c)). it then checks every carried law and walks its journeys out and back, and each says what its own repository says it says. `make carry STACK=folder` brings the laws in again from clones that stand on the commits to pin ([`tools/carry.c`](../tools/carry.c)).
 
+## the ports
+
+the machine has ports and no other way across its boundary. a register stands on a port, and where a journey names the port the register crosses.
+
+```glean
+world stage closed where
+  registers
+    light[y < 72, x < 128] : u32 on light
+    glass[f < 16, k < 4]   : i32 on touch
+    air[k < 800, c < 2]    : i16 on sound
+
+journey played {
+  each t < 48 { touch  leave()  sing(t)  light  sound  back sing(t) }
+}
+```
+
+light goes out as liquidlight holds it, one word for each pixel, with red in its lowest ten bits, green in the next ten and blue in the ten above. sound goes out a band at a time, with one place of sixteen or thirty-two bits for each channel and 48,000 places to the second. touch comes in as the glass of softpoint, sixteen points of four words. the first two say where a point stands across and down in 1/256 of a pixel, the third is the name its device gave it, and the fourth is odd while the point is down. a register on touch written `name[s < dates, f < 16, k < 4]` holds several planes: the glass as it stands in the first, and as it stood one crossing before in each next.
+
+where a journey says `light` or `sound`, the register is given to its device as it stands. where it says `touch`, the register is brought to the next plane of the device. what changes it is an instruction of the port, which carries forty-eight bytes of the plane wherever the two differ. it passes through the bank and the page like every other instruction, and the cursor steps for it. read from its end, the journey gives the same light and sound again and lays the plane before. a law reads what stands on touch and does not write it, so the way back finds there what the way out left, and the planes of the device say the rest. a journey that is touched returns as every journey does.
+
+`glean --run FILE.glean --light FILM --sound TAPE --touch GLASS` says what stands for each device. the film takes every frame, the tape takes every band, and the glass holds one plane for each crossing. with nothing standing for a device, light and sound go nowhere and the glass gives nothing. `glean --whole` says the ports in c the plain way and takes the same three files.
+
+`make ports` goes on every program that stands on a port, by the machine and by three builds of the printed c, with one glass ([`tools/ports.c`](../tools/ports.c)). the two say one line and leave one film and one tape, and each of those reads the same from either end. for [`stage`](../examples/stage.glean) the film and the tape are worked out a third time, from the glass alone and by what its two laws say they do.
+
 ## numbers
 
 a register holds eight, sixteen, thirty-two or sixty-four bits, counted with a sign or without one (`i8` to `u64`), or it goes round in numbers of its own (`0 ..< 100`). read, it is a number of thirty-two bits where it holds no more and of sixty-four where it does, with its sign or without. a number written down is thirty-two bits with a sign where it fits them, and sixty-four where it does not. what a law or a fn is given is sixty-four bits with a sign, and so is what a fn is worth. the name of an `each` is thirty-two.

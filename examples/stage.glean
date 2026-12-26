@@ -1,0 +1,56 @@
+/-! a stage on the three ports of the machine.
+
+    touch comes in as softpoint's glass: sixteen points, each where it stands across and down in 1/256 of a pixel, the name the
+    device gave it, and a word whose lowest bit is set while the point is down. light goes out as liquidlight holds it: one word
+    for each pixel, red in its lowest ten bits, green in the next ten and blue in the ten above. sound goes out a band at a time,
+    800 places for each of two channels.
+
+    a point that is down leaves its ink on the pixel it stands on and sounds for as long as it stays down, lower the further down
+    the stage it stands. nothing here is drawn or played by anything but a law. -/
+
+world stage closed where
+  registers
+    light[y < 72, x < 128] : u32 on light
+    glass[f < 16, k < 4]   : i32 on touch
+    air[k < 800, c < 2]    : i16 on sound
+    off[k < 1]             : i64             -- what is found wrong, which is nothing
+  fns
+    ink(f) = 1023 << (10 * (f % 3))
+    half(y) = 24 + (y >> 8)
+    wave(n, h) = ((n / h) & 1) == 1 ? 1200 : 0 - 1200
+
+/-- every point that is down and on the stage leaves its ink where it stands. done twice on the same glass it leaves nothing -/
+law leave() of stage {
+  each f < 16 {
+    when (glass[f, 3] & 1) == 1 && glass[f, 0] >= 0 && glass[f, 1] >= 0 && (glass[f, 0] >> 8) < 128 && (glass[f, 1] >> 8) < 72 {
+      light[glass[f, 1] >> 8, glass[f, 0] >> 8] ^= ink(f)
+    }
+  }
+}
+
+/-- the band of the date t: every point that is down and on the stage sounds in the channel of its number, a square wave whose half
+    turn is 24 places at the top of the stage and one more for each pixel down -/
+law sing(t) of stage {
+  each f < 16 {
+    when (glass[f, 3] & 1) == 1 && glass[f, 1] >= 0 && (glass[f, 1] >> 8) < 72 {
+      each k < 800 { air[k, f % 2] += wave(t * 800 + k, half(glass[f, 1])) }
+    }
+  }
+}
+
+/-- nothing is written while the air is still at the place asked, in both channels -/
+law still(k) of stage { off[0] ^= air[k, 0] | air[k, 1] }
+
+/-- forty-eight dates. at each the glass comes in, the points leave their ink and sing, the light and the band go out, and the band
+    is taken back while the glass still stands as it stood when the band was made, so the air is still again whatever came in -/
+journey played {
+  each t < 48 {
+    touch
+    leave()
+    sing(t)
+    light
+    sound
+    back sing(t)
+    round { still(t)  still(799 - t) }
+  }
+}

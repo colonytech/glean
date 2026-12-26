@@ -1,0 +1,74 @@
+/-! registers that can not stand on the port they name, a law that writes what a port brings in, and journeys that cross where
+    nothing stands. each is refused where it is named, in the words above it -/
+
+-- beam is on lamp, and the machine has no such port. its ports are light, sound and touch
+world dim closed where
+  registers
+    beam[y < 4, x < 4] : u32 on lamp
+
+-- line is on light: it is written  line[y < rows, x < columns] : u32  one word for each pixel
+world flat closed where
+  registers
+    line[x < 64] : u32 on light
+
+-- grey is on light: it is written  grey[y < rows, x < columns] : u32  one word for each pixel
+world pale closed where
+  registers
+    grey[y < 4, x < 4] : u16 on light
+
+-- hum is on sound: it is written  hum[k < places] : i16  or  hum[k < places, c < channels] : i16
+world loud closed where
+  registers
+    hum[k < 8] : u8 on sound
+
+-- pad is on touch: it is written  pad[f < 16, k < 4] : i32  sixteen points of four words
+world thumb closed where
+  registers
+    pad[f < 10, k < 4] : i32 on touch
+
+-- twice has two registers on light. one register stands on a port
+world twice closed where
+  registers
+    a[y < 2, x < 2] : u32 on light
+    b[y < 2, x < 2] : u32 on light
+
+-- ray is on light. a port is of a closed world, where every byte is laid
+world outside where
+  registers
+    ray[y < 2, x < 2] : u32 on light
+
+-- spot is on light. a port is of a closed world, where every byte is laid, and a nested world is a cursor
+world deep nested where
+  registers
+    spot[k < 1] : u32 on light
+
+-- wire is on light: it is laid here, as  name[places] : numbers on light
+world thin closed where
+  registers
+    a[i < 4] : i32
+    wire[k] : u32 lent on light
+
+world first closed where
+  registers
+    lamp[y < 2, x < 2] : u32 on light
+
+-- glow is on light, and lamp of first stands on it already. one register stands on a port
+world second closed where
+  registers
+    glow[y < 2, x < 2] : u32 on light
+
+law lit(v) of first { lamp[0, 0] ^= v }
+
+world lagged closed where
+  registers
+    glass[s < 2, f < 16, k < 4] : i32 on touch
+    scene[f < 16, k < 4]        : i32
+
+-- glass stands on touch, and what comes in at a port is written by the port alone
+law takes(f) of lagged { each k < 4 { glass[0, f, k] <-> scene[f, k] } }
+
+-- nothing here is on sound. a register stands on a port as  name[places] : numbers on sound
+journey mute { lit(1)  sound  lit(1) }
+
+-- lit stands alone, and the machine has no port of that name. a law is done as  lit(numbers)  and the ports are light, sound and touch
+journey bare { lit }

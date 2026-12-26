@@ -8,6 +8,11 @@
 // then the journey is read from its end and every instruction is undone. the root, the clock, what was seen and the page are
 // nothing again, and so is every world.
 //
+// the machine has ports and no other way across its boundary. a register stands on a port, and where a journey names the port
+// the register crosses: light and sound go out whole to what stands for the device, and touch comes in as the device's next
+// plane, laid by instructions of the port that pass through the bank and the page like every other. read from its end, the
+// journey gives the same light and sound again and lays the plane before.
+//
 // no law is written here and no way back is made here. a step is done as its printed c does it, number for number: a number is
 // thirty-two bits or sixty-four, counted with a sign or without one, and two that meet are made the wider and the unsigned of the
 // two. where the c leaves a number unsaid, the machine says it: a count past the width of what is moved goes round the width, and
@@ -26,6 +31,8 @@ enum { ADD, SUB, FLIP, TURN };
 enum { FIELDS = 8, BLOCK = 15, SEEN = START + FIELDS * BLOCK, DEEP = 64 };
 _Static_assert(START + FIELDS * BLOCK < 128, "fifteen instructions of eight words fit the window of the page, and what was seen has a word after them");
 #define ROUND UINT64_MAX                    // an instruction that is no law: a round opens or closes
+#define PORT (UINT64_MAX - 1)               // and another: what a port gives is laid, six words where the first number says
+enum { LIGHT = 1, SOUND, TOUCH, PORTS, SPAN = 48, GLASS = 256 };     // a plane of touch is softpoint's glass: sixteen points of four words
 
 typedef struct World World;
 typedef struct Reg Reg;
@@ -40,7 +47,7 @@ struct Reg {
     int bytes, sign, t;                     // how it is kept, and what it is when it is read
     int64_t lo; unsigned __int128 m; int whole, masked; uint64_t mask, ones;
     int dims; uint64_t dim[8]; size_t off;
-    int own, lent, nest; uint64_t key;
+    int own, lent, nest, port; uint64_t key;
     int clocked; int64_t before; const J *clock; const J *index;
 };
 struct Fn { const char *name; World *world; const J *args, *text; const Node *body; int n, made, making; };
@@ -52,6 +59,9 @@ typedef struct Jo Jo;
 struct Jo { int kind; size_t law; int back, n, slot; const Node **num; const Node *count; Jo *body; size_t len; };
 typedef struct { const char *name; Jo *step; size_t len; int slots; } Journey;
 
+static const char *const PORT_NAME[PORTS] = {"", "light", "sound", "touch"};
+// what stands on each port, what stands for its device, and what crossed
+static struct { Reg *reg; size_t size; const char *path; FILE *f; uint64_t planes, crossed, times, bytes, given; } Pt[PORTS];
 static World *worlds; static size_t nworlds;
 static Law *laws; static size_t nlaws;
 static Journey *journeys; static size_t njourneys;
@@ -523,6 +533,19 @@ static void read_world(World *w, const J *j) {
         for (size_t d = 0; d < laid->len; d++) { if (laid->v[d]->i <= 0) die("%s: %s is laid with no places", w->name, r->name); r->dim[d] = (uint64_t)laid->v[d]->i; cells *= (size_t)r->dim[d]; }
         if (w->bytes % (size_t)r->bytes) die("%s: there is a gap before %s. every byte of a world is a register's", w->name, r->name);
         r->off = w->bytes; w->bytes += cells * (size_t)r->bytes; if ((size_t)r->bytes > most) most = (size_t)r->bytes;
+        const char *on = str(at(q, "on"));
+        if (!on) continue;
+        int k = 1; while (k < PORTS && strcmp(PORT_NAME[k], on)) k++;
+        if (k == PORTS) die("%s: %s is on %s, and the machine has no such port. its ports are light, sound and touch", w->name, r->name, on);
+        if (w->nested) die("%s: %s is on %s. a port is of a closed world, where every byte is laid", w->name, r->name, on);
+        if (Pt[k].reg) die("%s and %s are both on %s. one register stands on a port", Pt[k].reg->name, r->name, on);
+        const int fits = k == LIGHT ? r->dims == 2 && r->bytes == 4 && !r->sign && r->whole
+                       : k == SOUND ? (r->dims == 1 || r->dims == 2) && (r->bytes == 2 || r->bytes == 4) && r->sign && r->whole
+                       : (r->dims == 2 || r->dims == 3) && r->dim[r->dims - 2] == 16 && r->dim[r->dims - 1] == 4 && r->bytes == 4 && r->sign && r->whole;
+        if (!fits) die(k == LIGHT ? "%s: %s is on light: it is written  name[y < rows, x < columns] : u32  one word for each pixel"
+                     : k == SOUND ? "%s: %s is on sound: it is written  name[k < places] : i16  or  name[k < places, c < channels] : i16"
+                     : "%s: %s is on touch: it is written  name[f < 16, k < 4] : i32  sixteen points of four words, or  name[s < dates, f < 16, k < 4] : i32  as they stand and as they stood", w->name, r->name);
+        r->port = k; Pt[k].reg = r; Pt[k].size = cells * (size_t)r->bytes;
     }
     if (w->bytes % most) die("%s: there is a gap at its end. every byte of a world is a register's", w->name);
     if (w->nested && w->bytes > 4096) die("%s: a nested cursor is 4096 bytes and no more", w->name);
@@ -554,6 +577,10 @@ static void read_steps(Ctx *c, const J *l, Jo **out, size_t *len, const char *jo
             const int names = c->names, slots = c->slots; o->slot = slot(c, 1);
             if (*j->v[1]->s) c->name[c->names++] = (Name){j->v[1]->s, o->slot, I64, NULL};
             read_steps(c, j->v[3], &o->body, &o->len, journey); c->names = names; c->slots = slots;
+        } else if (!strcmp(kind, "cross")) {
+            int k = 1; while (k < PORTS && strcmp(PORT_NAME[k], j->v[1]->s)) k++;
+            if (k == PORTS || !Pt[k].reg) die("%s: nothing here is on %s. a register stands on a port as  name[places] : numbers on %s", journey, j->v[1]->s, j->v[1]->s);
+            o->kind = 3; o->law = (size_t)k;
         } else { o->kind = 2; read_steps(c, j->v[1], &o->body, &o->len, journey); }
     }
 }
@@ -580,10 +607,20 @@ static void act(const uint64_t *f) {
         else { if (M.depth == DEEP) stop("rounds are %d deep and no deeper", DEEP); M.was[M.depth++] = M.cursor.root[0]; }
         return;
     }
-    Law *l = &laws[f[0] >> 1]; const int back = (int)(f[0] & 1) ^ M.back;
-    for (int i = 0; i < l->given; i++) l->env[i] = f[1 + i];
-    M.law = l->name;
-    (back ? l->back : l->step)->f(back ? l->back : l->step, l->env);
+    if (f[0] == PORT) {                     // the six words change the register where they land. laid twice they are nothing, so the way back is the same
+        const int k = (int)(f[1] >> 56); const Reg *r = Pt[k].reg; const size_t off = (size_t)(f[1] & (UINT64_MAX >> 8));
+        unsigned char *at = r->world->mem + r->off; const unsigned char *d = (const unsigned char *)(f + 2);
+        M.law = PORT_NAME[k];
+        for (size_t i = 0; i < SPAN && off + i < Pt[k].size; i += (size_t)r->bytes) {
+            uint64_t old = 0, change = 0; memcpy(&old, at + off + i, (size_t)r->bytes); memcpy(&change, d + i, (size_t)r->bytes);
+            if (change) store(r, at + off + i, old ^ change);
+        }
+    } else {
+        Law *l = &laws[f[0] >> 1]; const int back = (int)(f[0] & 1) ^ M.back;
+        for (int i = 0; i < l->given; i++) l->env[i] = f[1 + i];
+        M.law = l->name;
+        (back ? l->back : l->step)->f(back ? l->back : l->step, l->env);
+    }
     const uint64_t delta = standing() ^ M.cursor.root[0];
     if (M.back) glean_step_back(&M.cursor, (int64_t)delta); else { glean_step(&M.cursor, (int64_t)delta); M.count++; }
     qr_put(&M.page, ROOT, M.cursor.root[0]); qr_put(&M.page, CLOCK, M.cursor.clock[0]); qr_put(&M.page, SEEN, M.cursor.seen[0]);
@@ -622,6 +659,35 @@ static void hand(uint64_t law, const uint64_t *given, int n) {
     for (int i = 0; i < n; i++) f[1 + i] = given[i];
     if (++M.held == BLOCK) pass();
 }
+// a crossing. light and sound go out as they stand. touch is brought to the device's plane of this crossing, or on the way back to
+// the plane before it, forty-eight bytes to an instruction wherever the two differ. past the last plane the glass stays as it is.
+// a register that holds several planes has the glass as it stands in the first and as it stood one crossing before in each next.
+// no law writes what stands on touch, so what the way back finds there is what the way out left, and the planes say the rest
+static void cross(int k, int back) {
+    const Reg *r = Pt[k].reg; unsigned char *at = r->world->mem + r->off; const size_t size = Pt[k].size;
+    Pt[k].times++;
+    if (k != TOUCH) {
+        if (!Pt[k].f) return;
+        if (fwrite(at, 1, size, Pt[k].f) != size) stop("%s can not be written to %s", PORT_NAME[k], Pt[k].path);
+        Pt[k].bytes += size;
+        return;
+    }
+    const int64_t d = back ? (int64_t)--Pt[k].crossed : (int64_t)Pt[k].crossed++;
+    unsigned char *to = need(size);
+    for (size_t s = 0; s < size / GLASS; s++) {
+        const int64_t want = (back ? d - 1 : d) - (int64_t)s, has = want < (int64_t)Pt[k].planes ? want : (int64_t)Pt[k].planes - 1;
+        if (want >= 0 && has >= 0 && (fseek(Pt[k].f, (long)(has * GLASS), SEEK_SET) || fread(to + s * GLASS, 1, GLASS, Pt[k].f) != GLASS)) stop("touch can not be read from %s", Pt[k].path);
+    }
+    const size_t spans = (size + SPAN - 1) / SPAN;
+    for (size_t s = 0; s < spans; s++) {                  // on the way back the last span is laid first, as every instruction is undone from the end
+        const size_t off = (back ? spans - 1 - s : s) * SPAN, n = size - off < SPAN ? size - off : SPAN; uint64_t w[FIELDS - 1] = {(uint64_t)k << 56 | off};
+        if (!memcmp(at + off, to + off, n)) continue;
+        for (size_t i = 0; i < n; i++) ((unsigned char *)(w + 1))[i] = at[off + i] ^ to[off + i];
+        hand(PORT, w, FIELDS - 1); Pt[k].given++;
+    }
+    pass();
+    free(to);
+}
 // a journey read from its start, or from its end
 static void go(const Jo *v, size_t len, int back, uint64_t *e) {
     for (size_t i = 0; i < len; i++) {
@@ -631,7 +697,8 @@ static void go(const Jo *v, size_t len, int back, uint64_t *e) {
             const int64_t end = (int64_t)o->count->f(o->count, e);
             if (!back) for (int64_t x = 0; x < end; x++) { e[o->slot] = (uint64_t)x; go(o->body, o->len, 0, e); }
             else for (int64_t x = end; x-- > 0;) { e[o->slot] = (uint64_t)x; go(o->body, o->len, 1, e); }
-        } else { const uint64_t side = (uint64_t)back; hand(ROUND, &side, 1); go(o->body, o->len, back, e); const uint64_t other = !back; hand(ROUND, &other, 1); }
+        } else if (o->kind == 3) { pass(); cross((int)o->law, back); }
+        else { const uint64_t side = (uint64_t)back; hand(ROUND, &side, 1); go(o->body, o->len, back, e); const uint64_t other = !back; hand(ROUND, &other, 1); }
     }
 }
 static int journey(const Journey *y) {
@@ -641,7 +708,7 @@ static int journey(const Journey *y) {
     M.nest = reaches ? glean_nest_new() : NULL;
     if (M.nest) glean_nest_bind(&M.token, M.nest);
     memset(&M.cursor, 0, sizeof M.cursor); qr_clear(&M.page);
-    M.count = 0; M.lost = M.depth = M.held = 0;
+    M.count = 0; M.lost = M.depth = M.held = 0; Pt[TOUCH].crossed = 0;
     uint64_t *e = need(sizeof *e * (size_t)(y->slots + 1));
     if (setjmp(M.out)) { fprintf(stderr, "%s: %s\n", y->name, M.why); return 1; }
     if (!pbit_window_empty()) stop("pbit asks for an empty, intact bank");
@@ -673,6 +740,22 @@ int glean_goes(const char *said, int names, char **name) {
     if (!text) die("what the machine was handed can not be read");
     read_program(text);
     if (!njourneys) { fprintf(stderr, "there is no journey in it. a journey is written  journey name { law(numbers) ... }\n"); return 1; }
+    int bound = 0, kept = 0;                // --light FILE, --sound FILE and --touch FILE say what stands for each device. the rest are journeys
+    for (int k = 0; k < names; k++) {
+        int port = 1; while (port < PORTS && (strncmp(name[k], "--", 2) || strcmp(name[k] + 2, PORT_NAME[port]))) port++;
+        if (port == PORTS) { if (!strncmp(name[k], "--", 2)) die("%s is not a port of the machine. its ports are --light, --sound and --touch", name[k]); name[kept++] = name[k]; continue; }
+        if (k + 1 == names) die("%s is followed by the file that stands for the device", name[k]);
+        if (!Pt[port].reg) die("nothing here is on %s. a register stands on a port as  name[places] : numbers on %s", PORT_NAME[port], PORT_NAME[port]);
+        Pt[port].path = name[++k]; Pt[port].f = fopen(Pt[port].path, port == TOUCH ? "rb" : "wb");
+        if (!Pt[port].f) die("%s can not be opened", Pt[port].path);
+        if (port == TOUCH) {
+            fseek(Pt[port].f, 0, SEEK_END); const long all = ftell(Pt[port].f);
+            if (all < 0 || all % GLASS) die("%s is not a whole number of planes. a plane of touch is %d bytes", Pt[port].path, GLASS);
+            Pt[port].planes = (uint64_t)all / GLASS;
+        }
+        bound = 1;
+    }
+    names = kept;
     for (int k = 0; k < names; k++) { size_t i = 0; while (i < njourneys && strcmp(journeys[i].name, name[k])) i++; if (i == njourneys) die("%s is not a journey that is written here", name[k]); }
     pbit_init(1, 51);
     int bad = 0;
@@ -680,6 +763,9 @@ int glean_goes(const char *said, int names, char **name) {
         int asked = !names; for (int k = 0; k < names; k++) asked |= !strcmp(journeys[i].name, name[k]);
         if (asked) bad |= journey(&journeys[i]);
     }
+    for (int k = 1; k < PORTS; k++) if (Pt[k].f && fclose(Pt[k].f) && k != TOUCH) die("%s can not be written", Pt[k].path);
+    if (bound) printf("the ports: light crossed %" PRIu64 " times and gave %" PRIu64 " bytes, sound crossed %" PRIu64 " times and gave %" PRIu64 " bytes, touch crossed %" PRIu64 " times and gave %" PRIu64 " instructions\n",
+                      Pt[LIGHT].times, Pt[LIGHT].bytes, Pt[SOUND].times, Pt[SOUND].bytes, Pt[TOUCH].times, Pt[TOUCH].given);
     printf("the machine: %" PRIu64 " words through a bank of %u bytes and a page of %zu, %" PRIu64 " numbers were asked for and %" PRIu64 " of them were wrong\n",
            M.words, (unsigned)pbit_resident_slab_bytes(), sizeof M.page, M.asked, M.wrong);
     return bad || M.wrong;

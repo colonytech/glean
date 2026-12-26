@@ -41,6 +41,7 @@ structure Place where
   closed : Bool                                        -- all of it is written here: no table, no look, no place and no call that glean did not print
   nested : Bool := false                                 -- closed cursor with a fixed boundary
   counts : List (List Int) := []                         -- how many of each register there are, in the order they are written
+  ports : List (String × String) := []                   -- the registers that stand on a port of the machine, each with its port
 deriving Repr, Inhabited
 def Place.decl (p : Place) : Decl := p.regs.map (·.1)
 /-- a wire: it is nothing before it is borrowed and nothing after, so it is laid where it is borrowed and nowhere else -/
@@ -371,9 +372,37 @@ def Place.gap (p : Place) : Option String :=
       else if here % r.octets != 0 then some s!"before {r.name}"
       else go l (here + r.octets * (c.foldl (· * ·) 1).toNat) (max most r.octets)
   go (p.regs.zip p.counts) 0 0
+/-- the ports of the machine: light goes out as liquidlight holds it, one word a pixel. sound goes out a band at a time. touch
+comes in as softpoint's glass, sixteen points of four words, as it stands and, where a register says so, as it stood at the crossings
+before. what comes in at a port is written by the port alone -/
+def inPorts : List String := ["touch"]
+def portNames : List String := ["light", "sound", "touch"]
+/-- why a register can not stand on the port it names -/
+def Place.port (p : Place) : Option String :=
+  let laid (a : String) : Option (Reg × List Int) := ((p.regs.zip p.counts).find? (·.1.1.name == a)).map fun ((r, _), c) => (r, c)
+  let rec go : List (String × String) → List String → Option String
+    | [], _ => none
+    | (a, port) :: l, seen =>
+      if !portNames.contains port then some s!"{a} is on {port}, and the machine has no such port. its ports are light, sound and touch"
+      else if !p.closed || p.nested then some s!"{a} is on {port}. a port is of a closed world, where every byte is laid"
+      else if seen.contains port then some s!"{p.name} has two registers on {port}. one register stands on a port"
+      else match laid a with
+        | none => some s!"{a} is on {port}: it is laid here, as  name[places] : numbers on {port}"
+        | some (r, c) =>
+          let fits := match port with
+            | "light" => c.length == 2 && r.type == "uint32_t" && whole r
+            | "sound" => (c.length == 1 || c.length == 2) && (r.type == "int16_t" || r.type == "int32_t") && whole r
+            | _ => (c == [16, 4] || (c.length == 3 && c.drop 1 == [16, 4] && c.headD 0 > 0)) && r.type == "int32_t" && whole r
+          if fits then go l (port :: seen)
+          else some (match port with
+            | "light" => s!"{a} is on light: it is written  {a}[y < rows, x < columns] : u32  one word for each pixel"
+            | "sound" => s!"{a} is on sound: it is written  {a}[k < places] : i16  or  {a}[k < places, c < channels] : i16"
+            | _ => s!"{a} is on touch: it is written  {a}[f < 16, k < 4] : i32  sixteen points of four words, or  {a}[s < dates, f < 16, k < 4] : i32  as they stand and as they stood")
+  go p.ports []
 /-- why a world is not what it says it is -/
 def Place.wrong (p : Place) : Option String :=
-  if p.nested && (!p.closed || !cursorFits p.regs) then
+  if let some m := p.port then some m
+  else if p.nested && (!p.closed || !cursorFits p.regs) then
     some s!"{p.name} needs a closed cursor of 1 to 4096 bytes with one or two places per register, and one address for a register of the nest"
   else match p.fns.find? (·.body.reads ≠ []) with
   | some f => some s!"{f.name} reads a register. a fn is worked out from numbers alone"
@@ -410,6 +439,8 @@ where
 /-- why a law is not of a closed world -/
 def Place.shut (p : Place) (s : St) (named : Bool) : Option String :=
   if !p.closed then none
+  else if let some a := s.writes.find? (fun a => (p.ports.lookup a).any inPorts.contains) then
+    some s!"{a} stands on {(p.ports.lookup a).getD ""}, and what comes in at a port is written by the port alone"
   else if p.nested && !s.lends.isEmpty then some s!"{p.name} is nested. use a scalar or child pair in its cursor for temporary work"
   else if !named then some s!"{p.name} is closed: a law of it names what it is given, as  law name(a, b) of {p.name}"
   else match s.asked.head? with
@@ -515,7 +546,7 @@ macro_rules
 
 syntax gsize := ident (" < " gex:51)?
 syntax gclock := &" struck" &" at " gex &" from " "-"? num
-syntax greg := atomic(ident noWs "[") gsize,* "]" " : " gty (&" is " str)? (&" lent")? (gclock)?
+syntax greg := atomic(ident noWs "[") gsize,* "]" " : " gty (&" is " str)? (&" lent")? (&" on " ident)? (gclock)?
 syntax gtable := atomic(ident noWs "(") ident,* ")" &" is " str (&" all " str)?
 syntax glook := atomic(ident noWs "(") ident,* ")" &" is " str (&" of " ident,+)? &" makes " ident,+
 syntax gfn := atomic(ident noWs "(") ident,* ")" " = " gex
@@ -525,6 +556,8 @@ syntax (docComment)? "world " ident (&" closed")? (&" nested")? " where" &" regi
 syntax (docComment)? "law " ident " of " ident str gst : command
 syntax (docComment)? "law " ident noWs "(" ident,* ")" " of " ident gst : command
 
+/-- the name a program keeps what stands on a port under. it can not be written in a program, so no world, law or journey takes it -/
+def portKey (port : String) : Lean.Name := .str (.str .anonymous "the ports of glean") port
 instance : Lean.Quote Int where
   quote | .ofNat n => Lean.Syntax.mkCApp ``Int.ofNat #[Lean.quote n] | .negSucc n => Lean.Syntax.mkCApp ``Int.negSucc #[Lean.quote n]
 open Lean Elab Command Term Meta in
@@ -534,8 +567,19 @@ elab_rules : command
     if nw.isSome && cl.isSome then throwErrorAt w "nested already closes the world. write world name nested where"
     let mut regs : Array (TSyntax `term) := #[]
     let mut counts : Array (TSyntax `term) := #[]
+    let mut ports : Array (TSyntax `term) := #[]
+    let mut stands : Array (String × String) := #[]
     for r in rs do
-      let `(greg| $a:ident[$is:gsize,*] : $ty:gty $[is $pl:str]? $[lent%$ln]? $[$ck:gclock]?) := r | throwErrorAt r "a register is written  name[places] : numbers"
+      let `(greg| $a:ident[$is:gsize,*] : $ty:gty $[is $pl:str]? $[lent%$ln]? $[on $po:ident]? $[$ck:gclock]?) := r | throwErrorAt r "a register is written  name[places] : numbers"
+      if let some po := po then
+        let port := toString po.getId
+        if nw.isSome then throwErrorAt w s!"{a.getId} is on {port}. a port is of a closed world, where every byte is laid, and a nested world is a cursor"
+        if pl.isSome || ln.isSome then throwErrorAt w s!"{a.getId} is on {port}: it is laid here, as  name[places] : numbers on {port}"
+        if let some (.defnInfo d) := (← getEnv).find? (portKey port) then
+          let was := match d.value with | .lit (.strVal s) => s | _ => "another register"
+          throwErrorAt w s!"{a.getId} is on {port}, and {was} stands on it already. one register stands on a port"
+        ports := ports.push (← `(($(str a), $(quote port))))
+        stands := stands.push (toString a.getId, port)
       if nw.isSome then
         if pl.isSome || ln.isSome then
           throwErrorAt w s!"{a.getId} belongs to the nested cursor. declare it here as a scalar or child pair"
@@ -557,7 +601,7 @@ elab_rules : command
             unless size.getNat == 1 || size.getNat == 2 do throwErrorAt w why
         names := names.push (str x); plain := plain ++ s!"[${x.getId}]"; one := s!"${x.getId}"
         if let some n := n then
-          sizes := sizes.push (← `(Ex.c ⟨"", [], [], [], [], false, false, []⟩ [] (ex! $n)))
+          sizes := sizes.push (← `(Ex.c ⟨"", [], [], [], [], false, false, [], []⟩ [] (ex! $n)))
           many := many.push (← `(Ex.count (ex! $n)))
       let (ring, type) ← match ty with
         | `(gty| $t:ident) => match machine (toString t.getId) with
@@ -593,12 +637,14 @@ elab_rules : command
     for f in fs.getD #[] do
       let `(gfn| $a:ident($is:ident,*) = $e:gex) := f | throwErrorAt f "a fn is written  name(what it is given) = what it is worth"
       fns := fns.push (← `(Fn.mk $(str a) [$(is.getElems.map str),*] (ex! $e)))
-    elabCommand (← `(def $w : Place := ⟨$(str w), [$regs,*], [$tabs,*], [$looks,*], [$fns,*], $(quote (cl.isSome || nw.isSome)), $(quote nw.isSome), [$counts,*]⟩))
+    elabCommand (← `(def $w : Place := ⟨$(str w), [$regs,*], [$tabs,*], [$looks,*], [$fns,*], $(quote (cl.isSome || nw.isSome)), $(quote nw.isSome), [$counts,*], [$ports,*]⟩))
     let ty := mkApp (mkConst ``Option [.zero]) (mkConst ``String)
     let why ← liftTermElabM do
       let e ← Term.elabTerm (← `(Place.wrong $w)) (some ty)
       unsafe evalExpr (Option String) ty (← instantiateMVars e)
     if let some m := why then throwErrorAt w m
+    for (a, port) in stands do                             -- what stands on a port is known to the whole program
+      elabCommand (← `(def $(mkIdent (portKey port)) : String := $(quote s!"{a} of {w.getId}")))
     if nw.isSome then
       elabCommand (← `(theorem $(mkIdentFrom w (w.getId ++ `cursor_fits)) :
         cursorFits (Place.regs $w) = true := by decide +kernel))
@@ -617,12 +663,12 @@ def jlist (l : List String) : String := "[" ++ ", ".intercalate l ++ "]"
 /-- what a world is, for whoever has to know that all of it was written here: its registers and how they are laid, its laws, and
 everything it takes from c that glean did not print. in a closed world that last list is empty, and it could not be otherwise -/
 def Place.seal (p : Place) (above : String) (laws : List Law) : String :=
-  let regs := p.regs.map fun (r, n) => s!"\{\"name\": {jstr r.name}, \"type\": {jstr r.type}, \"from\": {r.ring.lo}, \"numbers\": {r.ring.m}, \"laid\": {jlist (n.map jstr)}}"
+  let regs := p.regs.map fun (r, n) => s!"\{\"name\": {jstr r.name}, \"type\": {jstr r.type}, \"from\": {r.ring.lo}, \"numbers\": {r.ring.m}, \"laid\": {jlist (n.map jstr)}{match p.ports.lookup r.name with | some port => s!", \"on\": {jstr port}" | none => ""}}"
   let foreign := (if above == "" then [] else [above]) ++ (p.regs.filter fun (r, n) => n = [] && !p.lent.contains r.name && !p.nests.contains r.name).map (·.1.place) ++ p.tables.map (·.place) ++ p.looks.map (·.call)
     ++ laws.filterMap (fun l => if l.named then none else some l.args) ++ ((laws.map fun l => p.asks l.step).flatten).eraseDups
   let said := laws.map fun l => s!"\{\"name\": {jstr l.name}, \"given\": {jstr l.args}, \"rungs\": {l.step.rungs}, \"borrows\": {l.step.lends.length}, \"strung\": {(l.step.lends.filter fun (a, s) => s.strung p.decl a && s.back.strung p.decl a).length}, \"asks\": {jlist ((p.asks l.step).map jstr)}}"
   let layout := if p.nested then s!" \"nested\": true, \"cursor_bytes\": {cursorBytes p.regs}, \"nest\": {jlist (p.nests.map jstr)}," else ""
-  s!"\{\"glean\": \"0.10.1\", \"world\": {jstr p.name}, \"closed\": {p.closed},{layout} \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
+  s!"\{\"glean\": \"0.11.0\", \"world\": {jstr p.name}, \"closed\": {p.closed},{layout} \"bytes\": {jstr p.bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
 /-- a whole file of c: what stands above it, the memory, and the laws. asked for its seal, it says what it is instead -/
 def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
   if p.nested then
@@ -679,6 +725,7 @@ inductive Jo where
   | go (name : String) (back : Bool) (nums : List Ex)
   | each (x : String) (n : Ex) (body : List Jo)
   | round (body : List Jo)
+  | cross (port : String)
 deriving Repr, Inhabited
 structure Journey where
   name : String
@@ -707,6 +754,7 @@ def Jo.wrong (laws : List Law) (xs : List String) : Jo → Option String
       else counteds xs nums
   | .each x n body => (n.counted xs).orElse fun _ => if x != "" && xs.contains x then some s!"{x} is counted twice" else wrongs laws (if x == "" then xs else x :: xs) body
   | .round body => wrongs laws xs body
+  | .cross p => if portNames.contains p then none else some s!"{p} stands alone, and the machine has no port of that name. a law is done as  {p}(numbers)  and the ports are light, sound and touch"
 def wrongs (laws : List Law) (xs : List String) : List Jo → Option String | [] => none | j :: l => (j.wrong laws xs).orElse fun _ => wrongs laws xs l
 end
 
@@ -716,6 +764,7 @@ syntax &"back " ident noWs "(" gex,* ")" : gjo
 syntax &"each " ident " < " gex:51 "{" gjo* "}" : gjo
 syntax gex:51 &" times " "{" gjo* "}" : gjo
 syntax &"round " "{" gjo* "}" : gjo
+syntax ident : gjo
 syntax "jo!" gjo : term
 open Lean in
 macro_rules
@@ -724,6 +773,7 @@ macro_rules
   | `(jo! each $x:ident < $n { $s* }) => `(Jo.each $(quote (toString x.getId)) (ex! $n) [$[jo! $s],*])
   | `(jo! $n:gex times { $s* }) => `(Jo.each "" (ex! $n) [$[jo! $s],*])
   | `(jo! round { $s* }) => `(Jo.round [$[jo! $s],*])
+  | `(jo! $p:ident) => `(Jo.cross $(quote (toString p.getId)))
 open Lean in
 /-- the laws a journey names, where they stand in it -/
 partial def joLaws : TSyntax `gjo → Array Ident
@@ -732,6 +782,14 @@ partial def joLaws : TSyntax `gjo → Array Ident
   | `(gjo| each $_:ident < $_ { $s* }) => s.foldl (fun l q => l ++ joLaws q) #[]
   | `(gjo| $_:gex times { $s* }) => s.foldl (fun l q => l ++ joLaws q) #[]
   | `(gjo| round { $s* }) => s.foldl (fun l q => l ++ joLaws q) #[]
+  | _ => #[]
+open Lean in
+/-- the ports a journey crosses, where they stand in it -/
+partial def joPorts : TSyntax `gjo → Array Ident
+  | `(gjo| each $_:ident < $_ { $s* }) => s.foldl (fun l q => l ++ joPorts q) #[]
+  | `(gjo| $_:gex times { $s* }) => s.foldl (fun l q => l ++ joPorts q) #[]
+  | `(gjo| round { $s* }) => s.foldl (fun l q => l ++ joPorts q) #[]
+  | `(gjo| $p:ident) => #[p]
   | _ => #[]
 /-- a journey under its name. every law it does has to be written here, closed, and given as many numbers as it takes -/
 syntax (docComment)? "journey " ident "{" gjo* "}" : command
@@ -750,13 +808,17 @@ elab_rules : command
       let e ← Term.elabTerm (← `(wrongs [$cs,*] [] (Journey.steps $n))) (some ty)
       unsafe evalExpr (Option String) ty (← instantiateMVars e)
     if let some m := why then throwErrorAt n m
+    for q in s do
+      for x in joPorts q do
+        unless (← getEnv).contains (portKey (toString x.getId)) do
+          throwErrorAt n s!"nothing here is on {x.getId}. a register stands on a port as  name[places] : numbers on {x.getId}"
 
 /-! ### what the machine is handed
 
 a program as it was checked: its worlds with every register and how it is laid, its laws with the way back the kernel made of each,
 and its journeys. the machine reads this and nothing else, so it does a law's way back without making one. -/
 
-def version : String := "0.10.1"
+def version : String := "0.11.0"
 mutual
 def Ex.j : Ex → String
   | .num n => s!"[\"n\", \"{n}\"]" | .var x => s!"[\"v\", {jstr x}]"
@@ -782,12 +844,13 @@ def Jo.j : Jo → String
   | .go n b g => s!"[\"go\", {jstr n}, {b}, {jlist (js g)}]"
   | .each x n body => s!"[\"each\", {jstr x}, {n.j}, {jlist (jos body)}]"
   | .round body => s!"[\"round\", {jlist (jos body)}]"
+  | .cross p => s!"[\"cross\", {jstr p}]"
 def jos : List Jo → List String | [] => [] | j :: l => j.j :: jos l
 end
 def regsJ (p : Place) : Layout → List (List Int) → List String
   | [], _ => []
   | (r, n) :: l, cs =>
-    s!"\{\"name\": {jstr r.name}, \"key\": \"{nestName r.name}\", \"type\": {jstr r.type}, \"from\": \"{r.ring.lo}\", \"numbers\": \"{r.ring.m}\", \"index\": {jlist (r.index.map jstr)}, \"laid\": {jlist ((cs.headD []).map toString)}, \"own\": {decide (n ≠ [])}, \"lent\": {p.lent.contains r.name}, \"nest\": {p.nests.contains r.name}, \"clock\": {match r.clock with | some (z, e) => s!"[\"{z}\", {e.j}]" | none => "null"}}" :: regsJ p l cs.tail
+    s!"\{\"name\": {jstr r.name}, \"key\": \"{nestName r.name}\", \"type\": {jstr r.type}, \"from\": \"{r.ring.lo}\", \"numbers\": \"{r.ring.m}\", \"index\": {jlist (r.index.map jstr)}, \"laid\": {jlist ((cs.headD []).map toString)}, \"own\": {decide (n ≠ [])}, \"lent\": {p.lent.contains r.name}, \"on\": {match p.ports.lookup r.name with | some port => jstr port | none => "null"}, \"nest\": {p.nests.contains r.name}, \"clock\": {match r.clock with | some (z, e) => s!"[\"{z}\", {e.j}]" | none => "null"}}" :: regsJ p l cs.tail
 def Place.j (p : Place) : String :=
   let fns := p.fns.map fun f => s!"\{\"name\": {jstr f.name}, \"args\": {jlist (f.args.map jstr)}, \"body\": {f.body.j}}"
   s!"\{\"name\": {jstr p.name}, \"key\": \"{nestName p.name}\", \"closed\": {p.closed}, \"nested\": {p.nested}, \"open\": {jlist ((p.tables.map (·.name) ++ p.looks.map (·.name)).map jstr)},\n  \"registers\": {jlist (regsJ p p.regs p.counts)},\n  \"fns\": {jlist fns}}"
@@ -812,7 +875,7 @@ the plain way, with no page and no bank: each law it prints is called, the curso
 everything stands at is worked out from the whole of every world each time. it says the line the machine says, so the two can be
 held against each other. -/
 
-def nowhere : Place := ⟨"", [], [], [], [], false, false, []⟩
+def nowhere : Place := ⟨"", [], [], [], [], false, false, [], []⟩
 /-- the laid registers of a world: where each begins, in bytes, and how many places it has -/
 def laidAt : Layout → List (List Int) → Nat → List (Reg × Nat × Nat)
   | [], _, _ => []
@@ -828,10 +891,39 @@ partial def Jo.c (laws : List Law) (d : String) (back : Bool) (k : Nat) : Jo →
     let x := if x == "" then s!"times{k}" else x
     if back then s!"{d}for (int64_t {cname x} = (int64_t)({bare (n.c nowhere [])}); {cname x}-- > 0;) \{\n{jocs laws (d ++ "    ") back (k + 1) body.reverse}{d}}\n"
     else s!"{d}for (int64_t {cname x} = 0, end{k} = (int64_t)({bare (n.c nowhere [])}); {cname x} < end{k}; {cname x}++) \{\n{jocs laws (d ++ "    ") back (k + 1) body}{d}}\n"
+  | .cross p => s!"{d}glean_cross_{p}({if back then 1 else 0});\n"
   | .round body => s!"{d}\{\n{d}    const uint64_t was{k} = glean_m.root[0];\n{jocs laws (d ++ "    ") back (k + 1) (if back then body.reverse else body)}{d}    glean_lost += glean_m.root[0] != was{k};\n{d}}\n"
 partial def jocs (laws : List Law) (d : String) (back : Bool) (k : Nat) : List Jo → String
   | [] => "" | j :: l => j.c laws d back k ++ jocs laws d back k l
 end
+/-- the registers of a program that stand on a port: the port, the world and the register -/
+def onPorts (worlds : List Place) : List (String × String × String) :=
+  (worlds.map fun p => p.ports.map fun (a, port) => (port, p.name, a)).flatten
+/-- a port of the plain program. what goes out is written whole to the file that stands for the device. what comes in is read a
+plane at a time and laid forty-eight bytes at a step, as the machine lays it, and on the way back the plane before is laid again -/
+def portC : String × String × String → String
+  | ("touch", w, a) =>
+    s!"static FILE *glean_dev_touch; static long glean_touch_planes, glean_touch_crossed;\n"
+    ++ s!"static void glean_cross_touch(int back) \{\n    unsigned char *at = (unsigned char *)glean_w_{w}.{a}, to[sizeof glean_w_{w}.{a}];\n"
+    ++ "    const long d = back ? --glean_touch_crossed : glean_touch_crossed++;\n"
+    ++ "    memset(to, 0, sizeof to);\n"
+    ++ "    for (long s = 0; s < (long)(sizeof to / 256); s++) {\n        const long want = (back ? d - 1 : d) - s, has = want < glean_touch_planes ? want : glean_touch_planes - 1;\n"
+    ++ "        if (want >= 0 && has >= 0 && (fseek(glean_dev_touch, has * 256, SEEK_SET) || fread(to + s * 256, 1, 256, glean_dev_touch) != 256)) { fprintf(stderr, \"touch can not be read\\n\"); exit(1); }\n    }\n"
+    ++ "    const size_t spans = (sizeof to + 47) / 48;\n    for (size_t s = 0; s < spans; s++) {\n        const size_t off = (back ? spans - 1 - s : s) * 48, n = sizeof to - off < 48 ? sizeof to - off : 48;\n        if (!memcmp(at + off, to + off, n)) continue;\n"
+    ++ "        memcpy(at + off, to + off, n);\n        glean_stepped(back);\n    }\n}\n"
+  | (port, w, a) =>
+    s!"static FILE *glean_dev_{port};\nstatic void glean_cross_{port}(int back) \{\n    (void)back;\n"
+    ++ s!"    if (glean_dev_{port} && fwrite(glean_w_{w}.{a}, 1, sizeof glean_w_{w}.{a}, glean_dev_{port}) != sizeof glean_w_{w}.{a}) \{ fprintf(stderr, \"{port} can not be written\\n\"); exit(1); }\n}\n"
+/-- how the plain program is told what stands for each device: --light FILE, --sound FILE and --touch FILE, as the machine is told -/
+def portsMain (on : List (String × String × String)) : String :=
+  "    for (int i = 1; i < argc; i += 2) {\n        FILE **dev = NULL;\n"
+  ++ String.join (on.map fun (port, _, _) => s!"        if (!strcmp(argv[i], \"--{port}\")) dev = &glean_dev_{port};\n")
+  ++ "        if (!dev || i + 1 == argc) { fprintf(stderr, \"%s is not a port of this program\\n\", argv[i]); return 2; }\n"
+  ++ "        *dev = fopen(argv[i + 1], " ++ (if on.any (·.1 == "touch") then "dev == &glean_dev_touch ? \"rb\" : \"wb\"" else "\"wb\"") ++ ");\n"
+  ++ "        if (!*dev) { fprintf(stderr, \"%s can not be opened\\n\", argv[i + 1]); return 2; }\n    }\n"
+  ++ (match on.find? (·.1 == "touch") with
+      | some _ => "    if (glean_dev_touch) { fseek(glean_dev_touch, 0, SEEK_END); const long all = ftell(glean_dev_touch); if (all % 256) { fprintf(stderr, \"touch is not a whole number of planes\\n\"); return 2; } glean_touch_planes = all / 256; }\n"
+      | none => "")
 def speakAll (worlds : List Place) (laws : List Law) (journeys : List Journey) : IO Unit := do
   for p in worlds do
     if let some m := p.wrong then throw (IO.userError m)
@@ -848,17 +940,19 @@ def speakAll (worlds : List Place) (laws : List Law) (journeys : List Journey) :
       s!"    for (size_t i = 0; i < {cells}; i++) \{ uint{r.octets * 8}_t v; memcpy(&v, p + {off} + i * {r.octets}, {r.octets}); if (v) h ^= glean_fold64(glean_fold64(UINT64_C({nestName p.name}), {off} + i * {r.octets}), v); }\n")
     ++ "    return h;\n}\n")
   let standing := s!"static uint64_t glean_standing(void) \{ return {if reaches.isEmpty then "0" else "glean_nest_settle(glean_n)"}{String.join (laid.map fun p => s!" ^ glean_stand_{p.name}()")}; }\n"
+  let on := onPorts worlds
+  let crossings := String.join (on.map portC)
   let goes := String.join (journeys.map fun j =>
-    s!"static int glean_journey_{j.name}(void) \{\n    glean_count = 0; glean_lost = 0;\n{jocs laws "    " false 0 j.steps}    const uint64_t seen = glean_m.seen[0], count = glean_count;\n{jocs laws "    " true 0 j.steps.reverse}"
+    s!"static int glean_journey_{j.name}(void) \{\n    glean_count = 0; glean_lost = 0;{if on.any (·.1 == "touch") then " glean_touch_crossed = 0;" else ""}\n{jocs laws "    " false 0 j.steps}    const uint64_t seen = glean_m.seen[0], count = glean_count;\n{jocs laws "    " true 0 j.steps.reverse}"
     ++ s!"    const int ok = !glean_lost && !glean_m.root[0] && !glean_m.clock[0] && !glean_m.seen[0] && !glean_standing(){if reaches.isEmpty then "" else " && !glean_nest_kept(glean_n)"};\n"
     ++ s!"    printf(\"{j.name}: %llu instructions, seen %016llx, %s\\n\", (unsigned long long)count, (unsigned long long)seen, ok ? \"returned\" : \"LOST\");\n    return !ok;\n}\n")
-  let main := "int main(void) {\n    int bad = 0;\n" ++ (if reaches.isEmpty then "" else "    glean_n = glean_nest_new();\n" ++ String.join (reaches.map fun p => s!"    glean_nest_bind(&glean_w_{p.name}, glean_n);\n"))
+  let main := (if on.isEmpty then "int main(void) {\n    int bad = 0;\n" else "int main(int argc, char **argv) {\n    int bad = 0;\n" ++ portsMain on) ++ (if reaches.isEmpty then "" else "    glean_n = glean_nest_new();\n" ++ String.join (reaches.map fun p => s!"    glean_nest_bind(&glean_w_{p.name}, glean_n);\n"))
     ++ String.join (journeys.map fun j => s!"    bad |= glean_journey_{j.name}();\n") ++ "    return bad;\n}\n"
   IO.print (top ++ head ++ said ++ "#include \"glean_machine.inc\"\n#include <stdio.h>\n#include <string.h>\n"
     ++ "static uint64_t glean_fold64(uint64_t h, uint64_t v) { h = (h ^ v) * UINT64_C(0x9E3779B97F4A7C15); return h ^ (h >> 29); }\n"
     ++ stands ++ "static glean_machine glean_m; static uint64_t glean_count; static int glean_lost;\n" ++ (if reaches.isEmpty then "" else "static glean_nest *glean_n;\n")
     ++ standing
     ++ "static void glean_stepped(int back) {\n    const uint64_t delta = glean_standing() ^ glean_m.root[0];\n    if (back) glean_step_back(&glean_m, (int64_t)delta); else { glean_step(&glean_m, (int64_t)delta); glean_count++; }\n}\n"
-    ++ goes ++ main)
+    ++ (if on.isEmpty then "" else "#include <stdlib.h>\n") ++ crossings ++ goes ++ main)
 
 end glean

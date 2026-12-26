@@ -387,3 +387,15 @@ the theorem asks four things of the numbers: what two registers trade is counted
 | native 1 to 3 | the same journeys by the c printed of the whole program, at `-O3`, at `-O0` and with `-DGLEAN_TRUE` |
 | positive | the machine and the three builds on one line: as many instructions, the same roots seen, all of them returned |
 | witness | the count of what the theorem asked and how much of it was wrong, the same from the machine as from the c |
+
+## a checked program in one executable
+
+on macos, build the machine archive once with `make packable`. the checker supplies the program and its tables. the packager links the archive with exactly that payload in a read-only mach-o section and signs the result ad hoc. the section takes its size from the payload. each output is created at a new path.
+
+```sh
+.build/toolchain/bin/glean --said program.glean > program.said
+.build/tools/package .build/packable.a program.said ./program
+./program --coded
+```
+
+packing uses the platform linker. the resulting executable carries the program and uses the same machine entry for journey selection, `--walked`, `--coded` and the machine ports.

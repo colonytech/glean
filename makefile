@@ -7,6 +7,15 @@ $(T)/%: tools/%.c tools/tool.h
 	@$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o $@ $< -lm
 G = .build/toolchain/bin/glean
 tools: $(T)/build $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words $(T)/alone $(T)/stack $(T)/carry $(T)/rules $(T)/ports $(T)/code $(T)/quantum $(T)/bench $(T)/compile $(T)/paper $(T)/install
+ifeq ($(shell uname -s),Darwin)
+.PHONY: packable
+$(T)/package: src/package.h
+.build/package-main.o: src/package-main.c src/package.h
+	@mkdir -p .build
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -c $< -o $@
+packable: build $(T)/package .build/package-main.o
+	$(AR) rcs .build/packable.a .build/package-main.o .build/machine.o .build/boundary.o .build/pbit_core.o
+endif
 build: $(T)/build
 	$(T)/build
 laws: build

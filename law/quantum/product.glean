@@ -1,0 +1,268 @@
+/-! a retained signed magnitude product. each word pair is added in place and
+its carry is recovered from the resulting words before the next pair runs. -/
+world wide_product nested where
+  registers
+    a[v] : u64
+    b[v] : u64
+    extent[v] : u64
+    negative[v] : u64
+    result[v] : u64
+    result_extent[k < 2] : u64
+    result_sign[k < 1] : u64
+    draft[v] : u64
+    carries[v] : u64
+    incoming[k < 1] : u64
+    seen[k < 1] : u64
+    top[k < 1] : u64
+    admitted[k < 1] : u64
+    off[k < 1] : u64
+
+part takes_carry {
+  incoming[0] ^= q == 0 ? 0 : carries[q - 1]
+}
+
+part adds_word {
+  do takes_carry
+  carries[q] += ((draft[position] + chunk) < draft[position]) | ((draft[position] + chunk + incoming[0]) < (draft[position] + chunk))
+  draft[position] += chunk + incoming[0]
+  undo takes_carry
+}
+
+part finds_old_carry {
+  let mid = draft[position] - incoming[0]
+  let old = mid - chunk
+  carries[q] -= (mid < old) | (draft[position] < mid)
+}
+
+part clears_word {
+  do takes_carry
+  do finds_old_carry
+  undo takes_carry
+}
+
+part adds_suffix {
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < room ? room - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let q = start + offset
+      let position = first + q
+      let chunk = q == 0 ? lower : (q == 1 ? higher : 0)
+      do adds_word
+    }
+  }
+}
+
+part clears_suffix {
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < room ? room - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let q = room - 1 - (start + offset)
+      let position = first + q
+      let chunk = q == 0 ? lower : (q == 1 ? higher : 0)
+      do clears_word
+    }
+  }
+}
+
+part adds_pair {
+  let al = a[i] & 4294967295
+  let ah = (a[i] >> 32) & 4294967295
+  let bl = b[j] & 4294967295
+  let bh = (b[j] >> 32) & 4294967295
+  let p00 = al * bl
+  let p01 = al * bh
+  let p10 = ah * bl
+  let p11 = ah * bh
+  let middle = ((p00 >> 32) & 4294967295) + (p01 & 4294967295) + (p10 & 4294967295)
+  let lower = (p00 & 4294967295) + ((middle & 4294967295) << 32)
+  let higher = p11 + ((p01 >> 32) & 4294967295) + ((p10 >> 32) & 4294967295) + (middle >> 32)
+  let first = i + j
+  let room = wide - first
+  do adds_suffix
+  do clears_suffix
+}
+
+part drafts_product {
+  let left_size = extent[0]
+  let right_size = extent[1]
+  let wide = left_size + right_size
+  let stride = (wide & 0) + 4611686018427387904
+  each left_tile < 4 {
+    let left_start = left_tile * stride
+    let left_remaining = left_start < left_size ? left_size - left_start : 0
+    let left_count = left_remaining < stride ? left_remaining : stride
+    each left_offset < left_count {
+      let i = left_start + left_offset
+      each right_tile < 4 {
+        let right_start = right_tile * stride
+        let right_remaining = right_start < right_size ? right_size - right_start : 0
+        let right_count = right_remaining < stride ? right_remaining : stride
+        each right_offset < right_count {
+          let j = right_start + right_offset
+          do adds_pair
+        }
+      }
+    }
+  }
+}
+
+part finds_extent {
+  let wide = extent[0] + extent[1]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = wide - 1 - (start + offset)
+      top[0] += ((seen[0] == 0) & (draft[limb] != 0)) ? limb + 1 : 0
+      seen[0] += draft[limb] != 0
+    }
+  }
+}
+
+part retains_product {
+  let wide = top[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      result[limb] ^= draft[limb]
+    }
+  }
+  result_extent[0] ^= wide
+  result_sign[0] ^= (negative[0] ^ negative[1]) & (wide != 0)
+}
+
+law multiplies() of wide_product {
+  when extent[0] <= extent[0] + extent[1] {
+    do drafts_product
+    do finds_extent
+    do retains_product
+    undo finds_extent
+    undo drafts_product
+    admitted[0] ^= 1
+  }
+}
+
+law places(limb, left, right) of wide_product { a[limb] += left  b[limb] += right }
+law sizes(left_size, right_size, left_sign, right_sign) of wide_product {
+  extent[0] += left_size  extent[1] += right_size
+  negative[0] ^= left_sign  negative[1] ^= right_sign
+}
+law reads_word(limb, left, right, answer) of wide_product {
+  off[0] ^= (a[limb] ^ left) | (b[limb] ^ right) | (result[limb] ^ answer) | draft[limb] | carries[limb]
+}
+law reads_shape(left_size, right_size, left_sign, right_sign, used, sign, accepts) of wide_product {
+  off[0] ^= (extent[0] ^ left_size) | (extent[1] ^ right_size) | (negative[0] ^ left_sign) | (negative[1] ^ right_sign) | (result_extent[0] ^ used) | result_extent[1] | (result_sign[0] ^ sign) | (admitted[0] ^ accepts) | incoming[0] | seen[0] | top[0]
+}
+
+journey sparse_three_by_four {
+  places(0, 18446744073709551615, 4)
+  places(2, 18446744073709551613, 18446744073709551609)
+  places(3, 0, 1)
+  sizes(3, 4, 1, 0)
+  multiplies()
+  round { reads_shape(3, 4, 1, 0, 7, 1, 1) }
+  round { reads_word(0, 18446744073709551615, 4, 18446744073709551612) }
+  round { reads_word(1, 0, 0, 3) }
+  round { reads_word(2, 18446744073709551613, 18446744073709551609, 18446744073709551611) }
+  round { reads_word(3, 0, 1, 18446744073709551610) }
+  round { reads_word(4, 0, 0, 22) }
+  round { reads_word(5, 0, 0, 18446744073709551603) }
+  round { reads_word(6, 0, 0, 1) }
+  round { reads_word(7, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 4, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 18446744073709551615, 4, 0) }
+  round { reads_word(1, 0, 0, 0) }
+  round { reads_word(2, 18446744073709551613, 18446744073709551609, 0) }
+  round { reads_word(3, 0, 1, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+  round { reads_word(7, 0, 0, 0) }
+}
+
+journey three_maximum_limbs {
+  places(0, 18446744073709551615, 18446744073709551615)
+  places(1, 18446744073709551615, 18446744073709551615)
+  places(2, 18446744073709551615, 18446744073709551615)
+  sizes(3, 3, 0, 0)
+  multiplies()
+  round { reads_shape(3, 3, 0, 0, 6, 0, 1) }
+  round { reads_word(0, 18446744073709551615, 18446744073709551615, 1) }
+  round { reads_word(1, 18446744073709551615, 18446744073709551615, 0) }
+  round { reads_word(2, 18446744073709551615, 18446744073709551615, 0) }
+  round { reads_word(3, 0, 0, 18446744073709551614) }
+  round { reads_word(4, 0, 0, 18446744073709551615) }
+  round { reads_word(5, 0, 0, 18446744073709551615) }
+  round { reads_word(6, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 3, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 18446744073709551615, 18446744073709551615, 0) }
+  round { reads_word(1, 18446744073709551615, 18446744073709551615, 0) }
+  round { reads_word(2, 18446744073709551615, 18446744073709551615, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+}
+
+journey wide_by_one {
+  places(0, 17, 13)
+  places(3, 18446744073709551614, 0)
+  places(4, 29, 0)
+  sizes(5, 1, 1, 1)
+  multiplies()
+  round { reads_shape(5, 1, 1, 1, 5, 0, 1) }
+  round { reads_word(0, 17, 13, 221) }
+  round { reads_word(1, 0, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  round { reads_word(3, 18446744073709551614, 0, 18446744073709551590) }
+  round { reads_word(4, 29, 0, 389) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(5, 1, 1, 1, 0, 0, 0) }
+  round { reads_word(0, 17, 13, 0) }
+  round { reads_word(1, 0, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  round { reads_word(3, 18446744073709551614, 0, 0) }
+  round { reads_word(4, 29, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+}
+
+journey signed_zero {
+  places(0, 0, 3)
+  places(1, 0, 4)
+  places(2, 0, 5)
+  sizes(0, 3, 0, 1)
+  multiplies()
+  round { reads_shape(0, 3, 0, 1, 0, 0, 1) }
+  round { reads_word(0, 0, 3, 0) }
+  round { reads_word(1, 0, 4, 0) }
+  round { reads_word(2, 0, 5, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(0, 3, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 0, 3, 0) }
+  round { reads_word(1, 0, 4, 0) }
+  round { reads_word(2, 0, 5, 0) }
+  round { reads_word(3, 0, 0, 0) }
+}
+
+journey extent_wrap_refused {
+  sizes(18446744073709551615, 2, 0, 0)
+  multiplies()
+  round { reads_shape(18446744073709551615, 2, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0, 0, 0) }
+}

@@ -13,23 +13,41 @@
 #define _DARWIN_C_SOURCE
 #endif
 #include <ctype.h>
+#ifndef GLEAN_RUNTIME_ONLY
 #include <dirent.h>
+#endif
 #include <errno.h>
+#ifndef GLEAN_RUNTIME_ONLY
 #include <fcntl.h>
+#endif
+#ifndef GLEAN_RUNTIME_ONLY
 #include <fnmatch.h>
+#endif
 #include <limits.h>
+#ifndef GLEAN_RUNTIME_ONLY
 #include <poll.h>
+#endif
+#ifndef GLEAN_RUNTIME_ONLY
 #include <signal.h>
+#endif
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef GLEAN_RUNTIME_ONLY
 #include <strings.h>
+#endif
+#ifndef GLEAN_RUNTIME_ONLY
 #include <sys/stat.h>
+#endif
+#ifndef GLEAN_RUNTIME_ONLY
 #include <sys/wait.h>
+#endif
 #include <time.h>
+#ifndef GLEAN_RUNTIME_ONLY
 #include <unistd.h>
+#endif
 
 #define TOOL static __attribute__((unused))
 #define ARGV(...) ((char *[]){__VA_ARGS__, NULL})
@@ -116,7 +134,9 @@ TOOL double median(const double *v, size_t n) { double *c = need(n * sizeof *c);
 // a number as it is written down: to so many places, the noughts at its end left off but for one
 TOOL char *number(double x, int places) { char *s = say("%.*f", places, x); size_t n = strlen(s); while (n > 1 && s[n - 1] == '0' && s[n - 2] != '.') s[--n] = 0; return s; }
 TOOL void numbers(Buf *b, const double *v, size_t n, int places) { add(b, "["); for (size_t i = 0; i < n; i++) { if (i) add(b, ", "); add(b, number(v[i], places)); } add(b, "]"); }
+#ifndef GLEAN_RUNTIME_ONLY
 TOOL double now_ms(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (double)t.tv_sec * 1e3 + (double)t.tv_nsec / 1e6; }
+#endif
 
 // ---------------------------------------------------------------- files
 
@@ -133,6 +153,7 @@ TOOL void spit(const char *path, const void *data, size_t n) {
     if (!f || fwrite(data, 1, n, f) != n || fclose(f)) die("%s cannot be written: %s", path, strerror(errno));
 }
 TOOL void spit_text(const char *path, const char *text) { spit(path, text, strlen(text)); }
+#ifndef GLEAN_RUNTIME_ONLY
 TOOL int is_file(const char *p) { struct stat st; return !stat(p, &st) && S_ISREG(st.st_mode); }
 TOOL int is_dir(const char *p) { struct stat st; return !stat(p, &st) && S_ISDIR(st.st_mode); }
 TOOL int is_link(const char *p) { struct stat st; return !lstat(p, &st) && S_ISLNK(st.st_mode); }
@@ -314,6 +335,8 @@ TOOL char *asked(char *const argv[], const char *cwd) {
     if (r.code) die("%s came back with %d: %s", argv[0], r.code, r.err);
     return strip(r.out);
 }
+
+#endif
 
 // ---------------------------------------------------------------- sha-256
 

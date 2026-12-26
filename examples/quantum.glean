@@ -3,7 +3,7 @@ d w^3 with w the eighth root of one, over the root of a whole number that the wh
 set of the sites that stand at one, and a site is a number of as many bits as the journey says, so the width is not a number of the
 machine. a set is kept as qbit keeps a state: a pair of halves at every bit of the site, a half that is nothing kept nowhere,
 equal halves kept once. a gate is a table of amplitudes that the journey gives, on as many sites as it says, and with its adjoint
-it makes a whole number on every row: 2 for a split, 25 for a turn by 3/5 and 4/5. the cursor is these 160 bytes at every width,
+it makes a whole number on every row: 2 for a split, 25 for a turn by 3/5 and 4/5. the cursor is these 440 bytes at every width,
 and the state, the sets and the tables are of the nest -/
 
 world quantum nested where
@@ -47,6 +47,62 @@ world quantum nested where
     m3[v] : i64
     arity[v] : u64                -- the sites gate g is on
     norm[v] : i64                 -- the whole number that gate g and its adjoint make on every row
+    phase_a[v] : u64
+    phase_b[v] : u64
+    phase_extent[v] : u64
+    phase_negative[v] : u64
+    phase_result[v] : u64
+    phase_result_extent[k < 2] : u64
+    phase_result_sign[k < 1] : u64
+    phase_draft[v] : u64
+    phase_carries[v] : u64
+    phase_incoming[k < 1] : u64
+    phase_pair_word[k < 1] : u64
+    phase_digit_word[k < 1] : u64
+    phase_sum_seen[k < 1] : u64
+    phase_sum_less[k < 1] : u64
+    phase_sum_subtract[k < 1] : u64
+    phase_sum_right_first[k < 1] : u64
+    phase_sum_negative[k < 1] : u64
+    phase_sum_zero[k < 1] : u64
+    phase_difference_borrow[k < 1] : u64
+    phase_difference_seen[k < 1] : u64
+    phase_difference_top[k < 1] : u64
+    phase_words[v] : u64
+    phase_used[v] : u64
+    phase_sign[v] : u64
+    phase_factor[k < 1] : u64
+    phase_entry[k < 1] : u64
+    phase_wide_words[v] : u64
+    phase_wide_extent[v] : u64
+    phase_wide_sign[v] : u64
+    phase_source_pitch[k < 1] : u64
+    phase_wide_result_pitch[k < 1] : u64
+    phase_bad[k < 1] : u64
+    row_product_words[v] : u64
+    row_subtotals[v] : u64
+    row_subtotal_extent[v] : u64
+    row_subtotal_sign[v] : u64
+    row_words[v] : u64
+    row_product_extent[k < 1] : u64
+    row_product_sign[k < 1] : u64
+    row_product_seen[k < 1] : u64
+    row_product_top[k < 1] : u64
+    row_extent[k < 1] : u64
+    row_sign[k < 1] : u64
+    row_cell[k < 1] : u64
+    row_source[k < 1] : u64
+    row_scale[k < 1] : u64
+    column_subtotals[v] : u64
+    column_subtotal_extent[v] : u64
+    column_subtotal_sign[v] : u64
+    column_words[v] : u64
+    column_extent[k < 1] : u64
+    column_sign[k < 1] : u64
+    column_scale[k < 1] : u64
+    column_anchor[k < 1] : u64
+    column_target[k < 1] : u64
+    column_bad[k < 1] : u64
   fns
     p0(a0, a1, a2, a3, b0, b1, b2, b3) = a0 * b0 - a1 * b3 - a2 * b2 - a3 * b1
     p1(a0, a1, a2, a3, b0, b1, b2, b3) = a0 * b1 + a1 * b0 - a2 * b3 - a3 * b2
@@ -546,4 +602,1641 @@ journey wide {
   lays(0, 0, 1, 0, 0, 0)  weighed(1)
   acts(0)  acts(2)
   round { weighs(2, 0, 1, 0)  weighs(2, 3, 1, 0)  weighs(2, 1, 0, 0)  weighs(2, 2, 0, 0)  whole()  clean(2) }
+}
+
+part phase_drafts_magnitude {
+  let wide = phase_extent[0] < phase_extent[1] ? phase_extent[1] : phase_extent[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      phase_incoming[0] ^= phase_carries[limb]
+      phase_pair_word[0] += phase_a[limb] + phase_b[limb]
+      phase_digit_word[0] += phase_pair_word[0] + phase_incoming[0]
+      phase_carries[limb + 1] ^= (phase_pair_word[0] < phase_a[limb]) | (phase_digit_word[0] < phase_pair_word[0])
+      phase_draft[limb] ^= phase_digit_word[0]
+      phase_digit_word[0] -= phase_pair_word[0] + phase_incoming[0]
+      phase_pair_word[0] -= phase_a[limb] + phase_b[limb]
+      phase_incoming[0] ^= phase_carries[limb]
+    }
+  }
+}
+
+part phase_retains_magnitude {
+  let wide = phase_extent[0] < phase_extent[1] ? phase_extent[1] : phase_extent[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      phase_result[limb] ^= phase_draft[limb]
+    }
+  }
+  let carry = phase_carries[wide]
+  let count = wide + carry
+  phase_result[wide] ^= carry
+  phase_result_extent[0] ^= count
+  phase_result_extent[1] ^= count < wide
+}
+
+part phase_adds_magnitudes {
+  do phase_drafts_magnitude
+  do phase_retains_magnitude
+  undo phase_drafts_magnitude
+}
+
+part phase_scans_coefficient_order {
+  let wide = phase_extent[0] < phase_extent[1] ? phase_extent[1] : phase_extent[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = wide - 1 - (start + offset)
+      phase_sum_less[0] ^= (phase_sum_seen[0] == 0) & (phase_a[limb] < phase_b[limb])
+      phase_sum_seen[0] += phase_a[limb] != phase_b[limb]
+    }
+  }
+}
+
+part phase_copies_coefficient_choice {
+  let different = phase_negative[0] ^ phase_negative[1]
+  let swap = different & phase_sum_less[0]
+  let cancel = different & (phase_sum_seen[0] == 0)
+  let empty = (phase_extent[0] == 0) & (phase_extent[1] == 0)
+  let chosen_sign = swap ? phase_negative[1] : phase_negative[0]
+  phase_sum_subtract[0] ^= different
+  phase_sum_right_first[0] ^= swap
+  phase_sum_negative[0] ^= chosen_sign & !cancel
+  phase_sum_zero[0] ^= cancel | empty
+}
+
+part phase_scans_borrow {
+  let wide = phase_extent[0] < phase_extent[1] ? phase_extent[1] : phase_extent[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      let larger = phase_sum_right_first[0] ? phase_b[limb] : phase_a[limb]
+      let smaller = phase_sum_right_first[0] ? phase_a[limb] : phase_b[limb]
+      let plain = larger - smaller
+      phase_draft[limb] += plain - phase_difference_borrow[0]
+      phase_difference_borrow[0] ^= phase_draft[limb] != plain
+      phase_difference_borrow[0] ^= (larger < smaller) | ((plain == 0) & (phase_draft[limb] != plain))
+    }
+  }
+}
+
+part phase_selects_top {
+  let wide = phase_extent[0] < phase_extent[1] ? phase_extent[1] : phase_extent[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = wide - 1 - (start + offset)
+      phase_difference_top[0] += ((phase_difference_seen[0] == 0) & (phase_draft[limb] != 0)) ? limb + 1 : 0
+      phase_difference_seen[0] += phase_draft[limb] != 0
+    }
+  }
+}
+
+part phase_copies_result {
+  let wide = phase_difference_top[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      phase_result[limb] ^= phase_draft[limb]
+    }
+  }
+}
+
+part phase_retains_subtraction {
+  do phase_scans_borrow
+  do phase_selects_top
+  phase_result_extent[0] ^= phase_difference_top[0]
+  do phase_copies_result
+  undo phase_selects_top
+  undo phase_scans_borrow
+}
+
+part phase_chooses_signed_route {
+  do phase_scans_coefficient_order
+  do phase_copies_coefficient_choice
+  undo phase_scans_coefficient_order
+}
+
+part phase_sums_coefficients {
+  do phase_chooses_signed_route
+  when phase_sum_subtract[0] { do phase_retains_subtraction }
+  when !phase_sum_subtract[0] { do phase_adds_magnitudes }
+  phase_result_sign[0] ^= phase_sum_negative[0] & !phase_sum_zero[0]
+  undo phase_chooses_signed_route
+}
+
+/- the existing signed limbs consume two staged unit products and retain one coordinate. -/
+part phase_stages_operands of quantum {
+  let zero = deep[0] & 0
+  let left_magnitude = left_value < 0 ? zero - left_value : zero + left_value
+  let right_magnitude = right_value < 0 ? zero - right_value : zero + right_value
+  phase_a[0] += left_magnitude
+  phase_b[0] += right_magnitude
+  phase_extent[0] += 0 < left_magnitude
+  phase_extent[1] += 0 < right_magnitude
+  phase_negative[0] ^= left_value < 0
+  phase_negative[1] ^= ((right_value < 0) ^ flip) & (0 < right_magnitude)
+}
+
+part phase_retains_coordinate of quantum {
+  do phase_stages_operands
+  do phase_sums_coefficients
+  phase_words[2 * coordinate] ^= phase_result[0]
+  phase_words[2 * coordinate + 1] ^= phase_result[1]
+  phase_used[coordinate] ^= phase_result_extent[0]
+  phase_sign[coordinate] ^= phase_result_sign[0]
+  undo phase_sums_coefficients
+  undo phase_stages_operands
+}
+
+/- the wide source coordinates are attached to the same entry indices as the scalar state. -/
+part phase_stages_wide_lane of quantum {
+  let pitch = phase_source_pitch[0]
+  let width = phase_wide_extent[source_row]
+  let stride = (width & 0) + 4611686018427387904
+  phase_extent[operand] ^= width
+  phase_negative[operand] ^= (phase_wide_sign[source_row] ^ staged_flip) & (width != 0)
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < width ? width - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let digit = start + offset
+      operand_words[digit] ^= phase_wide_words[source_row * pitch + digit]
+    }
+  }
+}
+
+part phase_stages_wide_left of quantum {
+  let source_row = x * 4 + left_lane
+  let operand = 0
+  let staged_flip = 0
+  do phase_stages_wide_lane where operand_words = phase_a
+}
+
+part phase_stages_wide_right of quantum {
+  let source_row = x * 4 + right_lane
+  let operand = 1
+  let staged_flip = flip
+  do phase_stages_wide_lane where operand_words = phase_b
+}
+
+part phase_copies_wide_coordinate of quantum {
+  let output_pitch = phase_source_pitch[0] + 1
+  let width = phase_result_extent[0]
+  let stride = (width & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < width ? width - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let digit = start + offset
+      phase_words[coordinate * output_pitch + digit] ^= phase_result[digit]
+    }
+  }
+  phase_used[coordinate] ^= width
+  phase_sign[coordinate] ^= phase_result_sign[0]
+}
+
+part phase_retains_wide_coordinate of quantum {
+  do phase_stages_wide_left
+  do phase_stages_wide_right
+  do phase_sums_coefficients
+  do phase_copies_wide_coordinate
+  undo phase_sums_coefficients
+  undo phase_stages_wide_right
+  undo phase_stages_wide_left
+}
+
+part phase_checks_wide of quantum {
+  let pitch = phase_source_pitch[0]
+  each j < 4 {
+    let row = 4 * x + j
+    let width = phase_wide_extent[row]
+    let sign = phase_wide_sign[row]
+    let valid = width <= pitch ?
+      (width == 0 ? sign == 0 :
+        ((sign <= 1) & (phase_wide_words[row * pitch + (width - 1)] != 0))) : 0
+    phase_bad[0] += valid == 0
+  }
+}
+
+part phase_routes_coordinates of quantum {
+  each coordinate < 4 {
+    let even = (coordinate == 0) | (coordinate == 2)
+    let left_lane = selected ? (even ? 0 : 1) :
+      (coordinate == 0 ? 1 : (coordinate == 1 ? 0 : (coordinate == 2 ? 1 : 2)))
+    let right_lane = selected ? (even ? 2 : 3) :
+      (coordinate == 0 ? 3 : (coordinate == 1 ? 2 : (coordinate == 2 ? 3 : 0)))
+    let flip = selected ? coordinate < 2 : (coordinate == 0) | (coordinate == 3)
+    when wide_source { do phase_retains_wide_coordinate }
+    when !wide_source {
+      let left_value = left_lane == 0 ? w0[x] : (left_lane == 1 ? w1[x] : (left_lane == 2 ? w2[x] : w3[x]))
+      let right_value = right_lane == 0 ? w0[x] : (right_lane == 1 ? w1[x] : (right_lane == 2 ? w2[x] : w3[x]))
+      do phase_retains_coordinate
+    }
+  }
+}
+
+part phase_reads_wide of quantum {
+  let pitch = phase_source_pitch[0]
+  let last_address = (pitch & 0) - 1
+  when 0 < pitch && pitch < 4611686018427387904 && x <= (last_address - 3) / 4 {
+    let last_row = x * 4 + 3
+    when last_row <= (last_address - (pitch - 1)) / pitch {
+      do phase_checks_wide
+      when phase_bad[0] == 0 {
+        do phase_routes_coordinates
+        phase_factor[0] ^= norm[g]
+        phase_entry[0] ^= x + 1
+        phase_wide_result_pitch[0] ^= pitch + 1
+      }
+      undo phase_checks_wide
+    }
+  }
+}
+
+law lays_phase_pitch(pitch) of quantum { phase_source_pitch[0] ^= pitch }
+
+law lays_wide_phase_word(slot, lane, digit, data) of quantum {
+  let pitch = phase_source_pitch[0]
+  let zero = pitch & 0
+  let last_address = zero - 1
+  when 0 <= slot && slot < count[0] && 0 <= lane && lane < 4 && 0 <= digit && digit < pitch {
+    when 0 < pitch && slot <= (last_address - 3) / 4 {
+      let row = (zero + slot) * 4 + lane
+      when row <= (last_address - (pitch - 1)) / pitch {
+        phase_wide_words[row * pitch + digit] ^= data
+      }
+    }
+  }
+}
+
+law lays_wide_phase_shape(slot, lane, width, sign) of quantum {
+  let pitch = phase_source_pitch[0]
+  let zero = pitch & 0
+  let last_address = zero - 1
+  when 0 <= slot && slot < count[0] && 0 <= lane && lane < 4 && 0 <= width && width <= pitch {
+    when 0 < pitch && slot <= (last_address - 3) / 4 {
+      let row = (zero + slot) * 4 + lane
+      when row <= (last_address - (pitch - 1)) / pitch {
+        phase_wide_extent[row] ^= width
+        phase_wide_sign[row] ^= sign
+      }
+    }
+  }
+}
+
+law reads_wide_phase_shape(lane, width, sign, pitch) of quantum {
+  off[0] += ((phase_used[lane] ^ width) | (phase_sign[lane] ^ sign) |
+    (phase_wide_result_pitch[0] ^ pitch) | phase_bad[0]) != 0
+}
+
+law reads_wide_phase_word(lane, pitch, digit, expected) of quantum {
+  off[0] += phase_words[lane * pitch + digit] != expected
+}
+
+law reads_phase_work(width) of quantum {
+  each digit < width {
+    off[0] += (phase_a[digit] | phase_b[digit] | phase_draft[digit] |
+      phase_result[digit] | phase_carries[digit]) != 0
+  }
+}
+
+law reads_wide_phase_input(slot, lane, digit, expected, width, sign) of quantum {
+  let row = ((phase_source_pitch[0] & 0) + slot) * 4 + lane
+  off[0] += ((phase_wide_words[row * phase_source_pitch[0] + digit] ^ expected) |
+    (phase_wide_extent[row] ^ width) | (phase_wide_sign[row] ^ sign)) != 0
+}
+
+part phase_reads_column of quantum {
+  let y = (g << 16) | (c << 8) | c
+  let selected = c == 3
+  let usable = selected ?
+    ((m0[y] == 1) & (m1[y] == 0) & (m2[y] == 1) & (m3[y] == 0)) :
+    ((m0[y] == 0) & (m1[y] == 1) & (m2[y] == 0) & (m3[y] == 0 - 1))
+  when usable {
+    do names
+    when entry[hand[0]] != 0 {
+      let x = entry[hand[0]] - 1
+      when wide_source { do phase_reads_wide }
+      when !wide_source {
+        do phase_routes_coordinates
+        phase_factor[0] ^= norm[g]
+        phase_entry[0] ^= x + 1
+      }
+    }
+    undo names
+  }
+}
+
+part phase_admits_gate of quantum {
+  when 0 <= g && g < 281474976710656 && 0 <= c && c < 4 {
+    when arity[g] == 2 && norm[g] == 2 {
+      let k = arity[g]
+      do phase_reads_column
+    }
+  }
+}
+
+/- the diagonal contribution of controlled t at the common square-root-of-two scale. -/
+law accumulates_controlled_t(g, c) of quantum {
+  let wide_source = 0
+  do phase_admits_gate
+}
+
+law accumulates_wide_controlled_t(g, c) of quantum {
+  let wide_source = 1
+  do phase_admits_gate
+}
+
+law reads_phase_coordinate(coordinate, low, high, used, sign) of quantum {
+  off[0] += ((phase_words[2 * coordinate] ^ low) | (phase_words[2 * coordinate + 1] ^ high) |
+    (phase_used[coordinate] ^ used) | (phase_sign[coordinate] ^ sign)) != 0
+}
+
+law reads_phase_scope(factor, address) of quantum {
+  off[0] += ((phase_factor[0] ^ factor) | (phase_entry[0] ^ address) | hand[0] | hand[1] |
+    phase_a[0] | phase_b[0] | phase_extent[0] | phase_extent[1] | phase_negative[0] | phase_negative[1] |
+    phase_result[0] | phase_result[1] | phase_result_extent[0] | phase_result_extent[1] | phase_result_sign[0] |
+    phase_draft[0] | phase_draft[1] | phase_carries[0] | phase_carries[1] | phase_carries[2] |
+    phase_incoming[0] | phase_pair_word[0] | phase_digit_word[0] | phase_sum_seen[0] | phase_sum_less[0] |
+    phase_sum_subtract[0] | phase_sum_right_first[0] | phase_sum_negative[0] | phase_sum_zero[0] |
+    phase_difference_borrow[0] | phase_difference_seen[0] | phase_difference_top[0]) != 0
+}
+
+journey controlled_t_wide_carry {
+  spans(65)
+  sited(0, 0, 5)
+  sited(1, 1, 1)
+  shaped(0, 2, 2)
+  given(0, 0, 0, 0, 1, 0, 0 - 1)
+  given(0, 1, 1, 0, 1, 0, 0 - 1)
+  given(0, 2, 2, 0, 1, 0, 0 - 1)
+  given(0, 3, 3, 1, 0, 1, 0)
+  round { sound(0) }
+  lays(2, 1, 0 - 9223372036854775807 - 1, 7, 0 - 9223372036854775807 - 1, 0 - 9)
+  lays(2, 3, 0 - 9223372036854775807 - 1, 7, 0 - 9223372036854775807 - 1, 0 - 9)
+  accumulates_controlled_t(0, 3)
+  round {
+    reads_phase_scope(2, 2)
+    reads_phase_coordinate(0, 0, 0, 0, 0)
+    reads_phase_coordinate(1, 16, 0, 1, 0)
+    reads_phase_coordinate(2, 0, 1, 2, 1)
+    reads_phase_coordinate(3, 2, 0, 1, 1)
+    holds(2, 3, 0 - 9223372036854775807 - 1, 7, 0 - 9223372036854775807 - 1, 0 - 9)
+  }
+  back accumulates_controlled_t(0, 3)
+  round {
+    reads_phase_scope(0, 0)
+    reads_phase_coordinate(0, 0, 0, 0, 0)
+    reads_phase_coordinate(1, 0, 0, 0, 0)
+    reads_phase_coordinate(2, 0, 0, 0, 0)
+    reads_phase_coordinate(3, 0, 0, 0, 0)
+  }
+  accumulates_controlled_t(0, 1)
+  round {
+    reads_phase_scope(2, 1)
+    reads_phase_coordinate(0, 16, 0, 1, 0)
+    reads_phase_coordinate(1, 0, 1, 2, 1)
+    reads_phase_coordinate(2, 2, 0, 1, 1)
+    reads_phase_coordinate(3, 0, 0, 0, 0)
+    holds(2, 1, 0 - 9223372036854775807 - 1, 7, 0 - 9223372036854775807 - 1, 0 - 9)
+  }
+  back accumulates_controlled_t(0, 1)
+  round {
+    reads_phase_scope(0, 0)
+    reads_phase_coordinate(0, 0, 0, 0, 0)
+    reads_phase_coordinate(1, 0, 0, 0, 0)
+    reads_phase_coordinate(2, 0, 0, 0, 0)
+    reads_phase_coordinate(3, 0, 0, 0, 0)
+  }
+}
+
+journey controlled_t_matches_acts {
+  spans(65)
+  sited(0, 0, 5)
+  sited(1, 1, 1)
+  shaped(0, 2, 2)
+  given(0, 0, 0, 0, 1, 0, 0 - 1)
+  given(0, 1, 1, 0, 1, 0, 0 - 1)
+  given(0, 2, 2, 0, 1, 0, 0 - 1)
+  given(0, 3, 3, 1, 0, 1, 0)
+  lays(2, 0, 1, 0, 0, 0)
+  lays(2, 3, 1, 0, 0, 0)
+  weighed(2)
+  accumulates_controlled_t(0, 3)
+  round {
+    reads_phase_scope(2, 2)
+    reads_phase_coordinate(0, 1, 0, 1, 0)
+    reads_phase_coordinate(1, 0, 0, 0, 0)
+    reads_phase_coordinate(2, 1, 0, 1, 0)
+    reads_phase_coordinate(3, 0, 0, 0, 0)
+  }
+  back accumulates_controlled_t(0, 3)
+  acts(0)
+  round {
+    holds(2, 0, 0, 1, 0, 0 - 1)
+    holds(2, 3, 1, 0, 1, 0)
+    whole()
+  }
+  back acts(0)
+  round {
+    holds(2, 0, 1, 0, 0, 0)
+    holds(2, 3, 1, 0, 0, 0)
+    reads_phase_scope(0, 0)
+  }
+}
+
+journey controlled_t_nested_source {
+  spans(65)
+  sited(0, 0, 5)
+  sited(1, 1, 1)
+  shaped(0, 2, 2)
+  given(0, 0, 0, 0, 1, 0, 0 - 1)
+  given(0, 1, 1, 0, 1, 0, 0 - 1)
+  given(0, 2, 2, 0, 1, 0, 0 - 1)
+  given(0, 3, 3, 1, 0, 1, 0)
+  round { sound(0) }
+  lays(2, 0, 0, 0, 0, 0)
+  lays(2, 3, 0, 0, 0, 0)
+  lays_phase_pitch(3)
+  lays_wide_phase_word(0, 0, 0, 9)
+  lays_wide_phase_shape(0, 0, 1, 0)
+  lays_wide_phase_word(1, 0, 0, 0 - 1)
+  lays_wide_phase_word(1, 0, 1, 0 - 1)
+  lays_wide_phase_word(1, 0, 2, 0 - 1)
+  lays_wide_phase_word(1, 1, 0, 7)
+  lays_wide_phase_word(1, 1, 1, 2)
+  lays_wide_phase_word(1, 2, 0, 1)
+  lays_wide_phase_word(1, 3, 0, 9)
+  lays_wide_phase_word(1, 3, 1, 1)
+  lays_wide_phase_shape(1, 0, 3, 0)
+  lays_wide_phase_shape(1, 1, 2, 1)
+  lays_wide_phase_shape(1, 2, 1, 0)
+  lays_wide_phase_shape(1, 3, 2, 0)
+  accumulates_wide_controlled_t(0, 3)
+  round {
+    reads_phase_scope(2, 2)
+    reads_phase_work(5)
+    reads_wide_phase_shape(0, 3, 0, 4)
+    reads_wide_phase_shape(1, 2, 1, 4)
+    reads_wide_phase_shape(2, 4, 0, 4)
+    reads_wide_phase_shape(3, 1, 1, 4)
+    reads_wide_phase_word(0, 4, 0, 0 - 2)
+    reads_wide_phase_word(0, 4, 1, 0 - 1)
+    reads_wide_phase_word(0, 4, 2, 0 - 1)
+    reads_wide_phase_word(0, 4, 3, 0)
+    reads_wide_phase_word(1, 4, 0, 16)
+    reads_wide_phase_word(1, 4, 1, 3)
+    reads_wide_phase_word(1, 4, 2, 0)
+    reads_wide_phase_word(2, 4, 0, 0)
+    reads_wide_phase_word(2, 4, 1, 0)
+    reads_wide_phase_word(2, 4, 2, 0)
+    reads_wide_phase_word(2, 4, 3, 1)
+    reads_wide_phase_word(3, 4, 0, 0 - 2)
+    reads_wide_phase_word(3, 4, 1, 0)
+    reads_wide_phase_input(0, 0, 0, 9, 1, 0)
+    reads_wide_phase_input(1, 0, 2, 0 - 1, 3, 0)
+    reads_wide_phase_input(1, 1, 0, 7, 2, 1)
+    holds(2, 3, 0, 0, 0, 0)
+  }
+  back accumulates_wide_controlled_t(0, 3)
+  round {
+    reads_phase_scope(0, 0)
+    reads_phase_work(5)
+    reads_wide_phase_shape(0, 0, 0, 0)
+    reads_wide_phase_shape(1, 0, 0, 0)
+    reads_wide_phase_shape(2, 0, 0, 0)
+    reads_wide_phase_shape(3, 0, 0, 0)
+    reads_wide_phase_word(0, 4, 0, 0)
+    reads_wide_phase_word(0, 4, 1, 0)
+    reads_wide_phase_word(0, 4, 2, 0)
+    reads_wide_phase_word(1, 4, 0, 0)
+    reads_wide_phase_word(1, 4, 1, 0)
+    reads_wide_phase_word(2, 4, 3, 0)
+    reads_wide_phase_word(3, 4, 0, 0)
+    reads_wide_phase_input(0, 0, 0, 9, 1, 0)
+    reads_wide_phase_input(1, 0, 2, 0 - 1, 3, 0)
+  }
+  accumulates_wide_controlled_t(0, 0)
+  round {
+    reads_phase_scope(2, 1)
+    reads_phase_work(5)
+    reads_wide_phase_shape(0, 0, 0, 4)
+    reads_wide_phase_shape(1, 1, 0, 4)
+    reads_wide_phase_shape(2, 0, 0, 4)
+    reads_wide_phase_shape(3, 1, 1, 4)
+    reads_wide_phase_word(0, 4, 0, 0)
+    reads_wide_phase_word(1, 4, 0, 9)
+    reads_wide_phase_word(2, 4, 0, 0)
+    reads_wide_phase_word(3, 4, 0, 9)
+  }
+  back accumulates_wide_controlled_t(0, 0)
+  round { reads_phase_scope(0, 0)  reads_phase_work(5)  reads_wide_phase_shape(3, 0, 0, 0) }
+}
+
+journey controlled_t_refuses_nonnormal_length {
+  spans(65)
+  sited(0, 0, 5)
+  sited(1, 1, 1)
+  shaped(0, 2, 2)
+  given(0, 3, 3, 1, 0, 1, 0)
+  lays(2, 3, 0, 0, 0, 0)
+  lays_phase_pitch(3)
+  lays_wide_phase_word(0, 0, 0, 5)
+  lays_wide_phase_shape(0, 0, 3, 0)
+  accumulates_wide_controlled_t(0, 3)
+  round {
+    reads_phase_scope(0, 0)
+    reads_phase_work(5)
+    reads_wide_phase_shape(0, 0, 0, 0)
+    reads_wide_phase_word(0, 4, 0, 0)
+    reads_wide_phase_input(0, 0, 0, 5, 3, 0)
+  }
+  back accumulates_wide_controlled_t(0, 3)
+  round { reads_phase_scope(0, 0)  reads_phase_work(5) }
+}
+
+part row_takes_carry {
+  phase_incoming[0] ^= q == 0 ? 0 : phase_carries[q - 1]
+}
+
+part row_adds_word {
+  do row_takes_carry
+  phase_carries[q] += ((phase_draft[position] + chunk) < phase_draft[position]) | ((phase_draft[position] + chunk + phase_incoming[0]) < (phase_draft[position] + chunk))
+  phase_draft[position] += chunk + phase_incoming[0]
+  undo row_takes_carry
+}
+
+part row_finds_old_carry {
+  let mid = phase_draft[position] - phase_incoming[0]
+  let old = mid - chunk
+  phase_carries[q] -= (mid < old) | (phase_draft[position] < mid)
+}
+
+part row_clears_word {
+  do row_takes_carry
+  do row_finds_old_carry
+  undo row_takes_carry
+}
+
+part row_adds_suffix {
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < room ? room - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let q = start + offset
+      let position = first + q
+      let chunk = q == 0 ? lower : (q == 1 ? higher : 0)
+      do row_adds_word
+    }
+  }
+}
+
+part row_clears_suffix {
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < room ? room - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let q = room - 1 - (start + offset)
+      let position = first + q
+      let chunk = q == 0 ? lower : (q == 1 ? higher : 0)
+      do row_clears_word
+    }
+  }
+}
+
+part row_adds_pair {
+  let al = phase_a[i] & 4294967295
+  let ah = (phase_a[i] >> 32) & 4294967295
+  let bl = phase_b[j] & 4294967295
+  let bh = (phase_b[j] >> 32) & 4294967295
+  let p00 = al * bl
+  let p01 = al * bh
+  let p10 = ah * bl
+  let p11 = ah * bh
+  let middle = ((p00 >> 32) & 4294967295) + (p01 & 4294967295) + (p10 & 4294967295)
+  let lower = (p00 & 4294967295) + ((middle & 4294967295) << 32)
+  let higher = p11 + ((p01 >> 32) & 4294967295) + ((p10 >> 32) & 4294967295) + (middle >> 32)
+  let first = i + j
+  let room = wide - first
+  do row_adds_suffix
+  do row_clears_suffix
+}
+
+part row_drafts_product {
+  let left_size = phase_extent[0]
+  let right_size = phase_extent[1]
+  let wide = left_size + right_size
+  let stride = (wide & 0) + 4611686018427387904
+  each left_tile < 4 {
+    let left_start = left_tile * stride
+    let left_remaining = left_start < left_size ? left_size - left_start : 0
+    let left_count = left_remaining < stride ? left_remaining : stride
+    each left_offset < left_count {
+      let i = left_start + left_offset
+      each right_tile < 4 {
+        let right_start = right_tile * stride
+        let right_remaining = right_start < right_size ? right_size - right_start : 0
+        let right_count = right_remaining < stride ? right_remaining : stride
+        each right_offset < right_count {
+          let j = right_start + right_offset
+          do row_adds_pair
+        }
+      }
+    }
+  }
+}
+
+part row_finds_extent {
+  let wide = phase_extent[0] + phase_extent[1]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = wide - 1 - (start + offset)
+      row_product_top[0] += ((row_product_seen[0] == 0) & (phase_draft[limb] != 0)) ? limb + 1 : 0
+      row_product_seen[0] += phase_draft[limb] != 0
+    }
+  }
+}
+
+part row_retains_product {
+  let wide = row_product_top[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      row_product_words[limb] ^= phase_draft[limb]
+    }
+  }
+  row_product_extent[0] ^= wide
+  row_product_sign[0] ^= (phase_negative[0] ^ phase_negative[1]) & (wide != 0)
+}
+
+part row_multiplies {
+  do row_drafts_product
+  do row_finds_extent
+  do row_retains_product
+  undo row_finds_extent
+  undo row_drafts_product
+}
+
+/- the gate cell supplies its existing four table words. the other operand is
+   the normalized variable-width source coordinate of the selected sparse entry. -/
+part row_stages_gate_word of quantum {
+  let signed_word = factor_lane == 0 ? m0[cell] :
+    (factor_lane == 1 ? m1[cell] : (factor_lane == 2 ? m2[cell] : m3[cell]))
+  let zero = deep[0] & 0
+  let magnitude = signed_word < 0 ? zero - signed_word : zero + signed_word
+  phase_a[0] ^= magnitude
+  phase_extent[0] ^= magnitude != 0
+  phase_negative[0] ^= ((signed_word < 0) ^ (coordinate < factor_lane)) & (magnitude != 0)
+}
+
+part row_stages_source of quantum {
+  let source_row = x * 4 + ((coordinate + 4 - factor_lane) % 4)
+  let operand = 1
+  let staged_flip = 0
+  do phase_stages_wide_lane where operand_words = phase_b
+}
+
+part row_stages_product of quantum {
+  do row_stages_gate_word
+  do row_stages_source
+}
+
+part row_loads_prior of quantum {
+  let width = row_subtotal_extent[factor_lane]
+  let stride = (width & 0) + 4611686018427387904
+  let row = factor_lane * work_pitch
+  phase_extent[0] ^= width
+  phase_negative[0] ^= row_subtotal_sign[factor_lane]
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < width ? width - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      phase_a[limb] ^= row_subtotals[row + limb]
+    }
+  }
+}
+
+part row_loads_product of quantum {
+  let width = row_product_extent[0]
+  let stride = (width & 0) + 4611686018427387904
+  phase_extent[1] ^= width
+  phase_negative[1] ^= row_product_sign[0]
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < width ? width - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      phase_b[limb] ^= row_product_words[limb]
+    }
+  }
+}
+
+part row_prepares_term of quantum {
+  do row_stages_product
+  do row_multiplies
+  undo row_stages_product
+  do row_loads_prior
+  do row_loads_product
+  do phase_sums_coefficients
+}
+
+part row_retains_subtotal of quantum {
+  let width = phase_result_extent[0]
+  let stride = (width & 0) + 4611686018427387904
+  let next_row = (factor_lane + 1) * work_pitch
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < width ? width - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      row_subtotals[next_row + limb] ^= phase_result[limb]
+    }
+  }
+  row_subtotal_extent[factor_lane + 1] ^= width
+  row_subtotal_sign[factor_lane + 1] ^= phase_result_sign[0]
+}
+
+part row_drafts_accumulation of quantum {
+  each factor_lane < 4 {
+    do row_prepares_term
+    do row_retains_subtotal
+    undo row_prepares_term
+  }
+}
+
+part row_retains_result of quantum {
+  let width = row_subtotal_extent[4]
+  let stride = (width & 0) + 4611686018427387904
+  let row = 4 * work_pitch
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < width ? width - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      row_words[limb] ^= row_subtotals[row + limb]
+    }
+  }
+  row_extent[0] ^= width
+  row_sign[0] ^= row_subtotal_sign[4]
+  row_cell[0] ^= cell
+  row_source[0] ^= x + 1
+  row_scale[0] ^= norm[g]
+}
+
+part row_checks_source of quantum {
+  let pitch = phase_source_pitch[0]
+  let last_address = (pitch & 0) - 1
+  when 0 < pitch && pitch <= last_address / 5 - 2 && x <= (last_address - 3) / 4 {
+    let last_row = 4 * x + 3
+    when last_row <= (last_address - (pitch - 1)) / pitch {
+      do phase_checks_wide
+      when phase_bad[0] == 0 {
+        let work_pitch = pitch + 2
+        do row_drafts_accumulation
+        do row_retains_result
+        undo row_drafts_accumulation
+      }
+      undo phase_checks_wide
+    }
+  }
+}
+
+part row_reaches_column of quantum {
+  let cell = (((deep[0] & 0) + g) << 16) | (target << 8) | c
+  do names
+  when entry[hand[0]] != 0 {
+    let x = entry[hand[0]] - 1
+    do row_checks_source
+  }
+  undo names
+}
+
+/- one coordinate of one existing gate cell times the selected source amplitude. -/
+law accumulates_wide_row(g, target, c, coordinate) of quantum {
+  when 0 <= g && g < 281474976710656 && 0 <= target && 0 <= c && 0 <= coordinate && coordinate < 4 {
+    let k = arity[g]
+    when k <= 8 && target < (1 << k) && c < (1 << k) {
+      do row_reaches_column
+    }
+  }
+}
+
+law reads_row_scope(width, sign, cell, source, scale) of quantum {
+  off[0] += ((row_extent[0] ^ width) | (row_sign[0] ^ sign) | (row_cell[0] ^ cell) |
+    (row_source[0] ^ source) | (row_scale[0] ^ scale) | row_product_extent[0] |
+    row_product_sign[0] | row_product_seen[0] | row_product_top[0] | phase_bad[0]) != 0
+}
+law reads_row_word(limb, expected) of quantum { off[0] += row_words[limb] != expected }
+law reads_row_work(width) of quantum {
+  each limb < width { off[0] += (row_subtotals[limb] | row_product_words[limb]) != 0 }
+  each saved < 5 { off[0] += (row_subtotal_extent[saved] | row_subtotal_sign[saved]) != 0 }
+}
+
+journey complex_wide_rows {
+  spans(65)
+  sited(0, 1, 1)
+  shaped(1, 1, 25)
+  given(1, 0, 0, 5, 0, 0, 0)
+  given(1, 1, 1, 3, 0, 4, 0)
+  round { sound(1) }
+  lays(1, 1, 0, 0, 0, 0)
+  lays_phase_pitch(3)
+  lays_wide_phase_word(0, 0, 0, 0 - 1)
+  lays_wide_phase_word(0, 0, 1, 0 - 1)
+  lays_wide_phase_word(0, 0, 2, 0 - 1)
+  lays_wide_phase_shape(0, 0, 3, 0)
+  lays_wide_phase_word(0, 1, 0, 7)
+  lays_wide_phase_word(0, 1, 1, 2)
+  lays_wide_phase_shape(0, 1, 2, 1)
+  lays_wide_phase_word(0, 2, 0, 1)
+  lays_wide_phase_shape(0, 2, 1, 0)
+  lays_wide_phase_word(0, 3, 0, 9)
+  lays_wide_phase_word(0, 3, 1, 1)
+  lays_wide_phase_shape(0, 3, 2, 0)
+  accumulates_wide_row(1, 1, 1, 0)
+  round {
+    reads_row_scope(4, 0, 65793, 1, 25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_work(25)
+    reads_wide_phase_input(0, 0, 2, 0 - 1, 3, 0)
+    reads_wide_phase_input(0, 1, 0, 7, 2, 1)
+    reads_row_word(0, 0 - 7)
+    reads_row_word(1, 0 - 1)
+    reads_row_word(2, 0 - 1)
+    reads_row_word(3, 2)
+    reads_row_word(4, 0)
+  }
+  back accumulates_wide_row(1, 1, 1, 0)
+  round {
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_word(0, 0)
+    reads_row_word(1, 0)
+    reads_row_word(2, 0)
+    reads_row_word(3, 0)
+    reads_row_word(4, 0)
+  }
+  accumulates_wide_row(1, 1, 1, 1)
+  round {
+    reads_row_scope(2, 1, 65793, 1, 25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_work(25)
+    reads_wide_phase_input(0, 0, 2, 0 - 1, 3, 0)
+    reads_wide_phase_input(0, 1, 0, 7, 2, 1)
+    reads_row_word(0, 57)
+    reads_row_word(1, 10)
+    reads_row_word(2, 0)
+    reads_row_word(3, 0)
+    reads_row_word(4, 0)
+  }
+  back accumulates_wide_row(1, 1, 1, 1)
+  round {
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_word(0, 0)
+    reads_row_word(1, 0)
+    reads_row_word(2, 0)
+    reads_row_word(3, 0)
+    reads_row_word(4, 0)
+  }
+  accumulates_wide_row(1, 1, 1, 2)
+  round {
+    reads_row_scope(4, 0, 65793, 1, 25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_work(25)
+    reads_wide_phase_input(0, 0, 2, 0 - 1, 3, 0)
+    reads_wide_phase_input(0, 1, 0, 7, 2, 1)
+    reads_row_word(0, 0 - 1)
+    reads_row_word(1, 0 - 1)
+    reads_row_word(2, 0 - 1)
+    reads_row_word(3, 3)
+    reads_row_word(4, 0)
+  }
+  back accumulates_wide_row(1, 1, 1, 2)
+  round {
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_word(0, 0)
+    reads_row_word(1, 0)
+    reads_row_word(2, 0)
+    reads_row_word(3, 0)
+    reads_row_word(4, 0)
+  }
+  accumulates_wide_row(1, 1, 1, 3)
+  round {
+    reads_row_scope(2, 1, 65793, 1, 25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_work(25)
+    reads_wide_phase_input(0, 0, 2, 0 - 1, 3, 0)
+    reads_wide_phase_input(0, 1, 0, 7, 2, 1)
+    reads_row_word(0, 1)
+    reads_row_word(1, 5)
+    reads_row_word(2, 0)
+    reads_row_word(3, 0)
+    reads_row_word(4, 0)
+  }
+  back accumulates_wide_row(1, 1, 1, 3)
+  round {
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_word(0, 0)
+    reads_row_word(1, 0)
+    reads_row_word(2, 0)
+    reads_row_word(3, 0)
+    reads_row_word(4, 0)
+  }
+}
+
+journey dense_wide_rows {
+  spans(65)
+  sited(0, 1, 1)
+  shaped(2, 1, 15)
+  given(2, 0, 0, 1, 3, 0 - 2, 0 - 1)
+  given(2, 1, 1, 1, 1, 2, 0 - 3)
+  round { sound(2) }
+  lays(1, 1, 0, 0, 0, 0)
+  lays_phase_pitch(3)
+  lays_wide_phase_word(0, 0, 0, 0 - 1)
+  lays_wide_phase_word(0, 0, 1, 0 - 1)
+  lays_wide_phase_word(0, 0, 2, 0 - 1)
+  lays_wide_phase_shape(0, 0, 3, 0)
+  lays_wide_phase_word(0, 1, 0, 7)
+  lays_wide_phase_word(0, 1, 1, 2)
+  lays_wide_phase_shape(0, 1, 2, 1)
+  lays_wide_phase_word(0, 2, 0, 1)
+  lays_wide_phase_shape(0, 2, 1, 0)
+  lays_wide_phase_word(0, 3, 0, 9)
+  lays_wide_phase_word(0, 3, 1, 1)
+  lays_wide_phase_shape(0, 3, 2, 0)
+  accumulates_wide_row(2, 1, 1, 0)
+  round {
+    reads_row_scope(3, 0, 131329, 1, 15)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_work(25)
+    reads_wide_phase_input(0, 0, 2, 0 - 1, 3, 0)
+    reads_wide_phase_input(0, 1, 0, 7, 2, 1)
+    reads_row_word(0, 0 - 33)
+    reads_row_word(1, 0 - 8)
+    reads_row_word(2, 0 - 1)
+    reads_row_word(3, 0)
+    reads_row_word(4, 0)
+  }
+  back accumulates_wide_row(2, 1, 1, 0)
+  round {
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_word(0, 0)
+    reads_row_word(1, 0)
+    reads_row_word(2, 0)
+    reads_row_word(3, 0)
+    reads_row_word(4, 0)
+  }
+  accumulates_wide_row(2, 1, 1, 1)
+  round {
+    reads_row_scope(3, 0, 131329, 1, 15)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_work(25)
+    reads_wide_phase_input(0, 0, 2, 0 - 1, 3, 0)
+    reads_wide_phase_input(0, 1, 0, 7, 2, 1)
+    reads_row_word(0, 0 - 23)
+    reads_row_word(1, 0 - 5)
+    reads_row_word(2, 0 - 1)
+    reads_row_word(3, 0)
+    reads_row_word(4, 0)
+  }
+  back accumulates_wide_row(2, 1, 1, 1)
+  round {
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_word(0, 0)
+    reads_row_word(1, 0)
+    reads_row_word(2, 0)
+    reads_row_word(3, 0)
+    reads_row_word(4, 0)
+  }
+  accumulates_wide_row(2, 1, 1, 2)
+  round {
+    reads_row_scope(4, 0, 131329, 1, 15)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_work(25)
+    reads_wide_phase_input(0, 0, 2, 0 - 1, 3, 0)
+    reads_wide_phase_input(0, 1, 0, 7, 2, 1)
+    reads_row_word(0, 19)
+    reads_row_word(1, 1)
+    reads_row_word(2, 0)
+    reads_row_word(3, 2)
+    reads_row_word(4, 0)
+  }
+  back accumulates_wide_row(2, 1, 1, 2)
+  round {
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_word(0, 0)
+    reads_row_word(1, 0)
+    reads_row_word(2, 0)
+    reads_row_word(3, 0)
+    reads_row_word(4, 0)
+  }
+  accumulates_wide_row(2, 1, 1, 3)
+  round {
+    reads_row_scope(4, 1, 131329, 1, 15)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_work(25)
+    reads_wide_phase_input(0, 0, 2, 0 - 1, 3, 0)
+    reads_wide_phase_input(0, 1, 0, 7, 2, 1)
+    reads_row_word(0, 1)
+    reads_row_word(1, 3)
+    reads_row_word(2, 0)
+    reads_row_word(3, 3)
+    reads_row_word(4, 0)
+  }
+  back accumulates_wide_row(2, 1, 1, 3)
+  round {
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+    reads_row_word(0, 0)
+    reads_row_word(1, 0)
+    reads_row_word(2, 0)
+    reads_row_word(3, 0)
+    reads_row_word(4, 0)
+  }
+}
+
+/- a present source must have four normalized coordinates within its declared pitch.
+   an absent sparse entry contributes zero. -/
+part column_checks_source of quantum {
+  do names
+  when entry[hand[0]] != 0 {
+    let x = entry[hand[0]] - 1
+    let biggest_x = (last_address - 3) / 4
+    when x > biggest_x { column_bad[0] += 1 }
+    when x <= biggest_x {
+      let last_row = 4 * x + 3
+      let biggest_row = (last_address - (pitch - 1)) / pitch
+      when last_row > biggest_row { column_bad[0] += 1 }
+      when last_row <= biggest_row {
+        do phase_checks_wide
+        column_bad[0] += phase_bad[0] != 0
+        undo phase_checks_wide
+      }
+    }
+  }
+  undo names
+}
+
+part column_checks_sources of quantum {
+  each c < columns { do column_checks_source }
+}
+
+part column_stages_prior of quantum {
+  let width = column_subtotal_extent[c]
+  let stride = (width & 0) + 4611686018427387904
+  let start_word = c * column_pitch
+  phase_extent[0] ^= width
+  phase_negative[0] ^= column_subtotal_sign[c]
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < width ? width - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      phase_a[limb] ^= column_subtotals[start_word + limb]
+    }
+  }
+}
+
+part column_stages_term of quantum {
+  let width = row_extent[0]
+  let stride = (width & 0) + 4611686018427387904
+  phase_extent[1] ^= width
+  phase_negative[1] ^= row_sign[0]
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < width ? width - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      phase_b[limb] ^= row_words[limb]
+    }
+  }
+}
+
+part column_prepares_sum of quantum {
+  do row_reaches_column
+  do column_stages_prior
+  do column_stages_term
+  do phase_sums_coefficients
+}
+
+part column_retains_subtotal of quantum {
+  let width = phase_result_extent[0]
+  let stride = (width & 0) + 4611686018427387904
+  let start_word = (c + 1) * column_pitch
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < width ? width - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      column_subtotals[start_word + limb] ^= phase_result[limb]
+    }
+  }
+  column_subtotal_extent[c + 1] ^= width
+  column_subtotal_sign[c + 1] ^= phase_result_sign[0]
+}
+
+part column_scans of quantum {
+  each c < columns {
+    do column_prepares_sum
+    do column_retains_subtotal
+    undo column_prepares_sum
+  }
+}
+
+part column_retains_result of quantum {
+  let width = column_subtotal_extent[columns]
+  let stride = (width & 0) + 4611686018427387904
+  let start_word = columns * column_pitch
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < width ? width - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      column_words[limb] ^= column_subtotals[start_word + limb]
+    }
+  }
+  column_extent[0] ^= width
+  column_sign[0] ^= column_subtotal_sign[columns]
+  column_scale[0] ^= norm[g]
+  column_target[0] ^= target
+  column_anchor[0] ^= anchor + 1
+}
+
+/- sum one output coordinate over the source columns sharing the anchor's other sites. -/
+law accumulates_wide_columns(g, anchor, target, coordinate) of quantum {
+  when 0 <= g && g < 281474976710656 && 0 <= anchor && anchor < count[0] &&
+    0 <= target && 0 <= coordinate && coordinate < 4 {
+    let k = arity[g]
+    when k <= 8 && target < (1 << k) {
+      let columns = (arity[g] & 0) + (1 << k)
+      let pitch = phase_source_pitch[0]
+      let last_address = (pitch & 0) - 1
+      when 0 < pitch && pitch <= last_address / 5 - 2 {
+        let column_pitch = pitch + 2
+        when columns <= (last_address - (column_pitch - 1)) / column_pitch {
+          hand[0] += label[anchor]
+          do column_checks_sources
+          when column_bad[0] == 0 {
+            do column_scans
+            do column_retains_result
+            undo column_scans
+          }
+          undo column_checks_sources
+          hand[0] -= label[anchor]
+        }
+      }
+    }
+  }
+}
+
+law reads_column_scope(width, sign, target, anchor, scale) of quantum {
+  off[0] += ((column_extent[0] ^ width) | (column_sign[0] ^ sign) |
+    (column_target[0] ^ target) | (column_anchor[0] ^ anchor) | (column_scale[0] ^ scale) |
+    column_bad[0] | hand[0] | hand[1]) != 0
+}
+
+law reads_column_word(digit, expected) of quantum {
+  off[0] += column_words[digit] != expected
+}
+
+law reads_column_work(rows, width) of quantum {
+  each digit < width { off[0] += column_subtotals[digit] != 0 }
+  each saved < rows { off[0] += (column_subtotal_extent[saved] | column_subtotal_sign[saved]) != 0 }
+}
+
+journey split_wide_columns {
+  spans(66)
+  sited(0, 1, 1)
+  sited(1, 1, 2)
+  shaped(0, 1, 2)
+  given(0, 0, 0, 1, 0, 0, 0)
+  given(0, 0, 1, 1, 0, 0, 0)
+  given(0, 1, 0, 1, 0, 0, 0)
+  given(0, 1, 1, 0 - 1, 0, 0, 0)
+  round { sound(0) }
+  lays(2, 2, 0, 0, 0, 0)
+  lays(2, 3, 0, 0, 0, 0)
+  lays(2, 0, 0, 0, 0, 0)
+  lays_phase_pitch(3)
+  lays_wide_phase_word(0, 0, 0, 0 - 1)
+  lays_wide_phase_word(0, 0, 1, 0 - 1)
+  lays_wide_phase_word(0, 0, 2, 0 - 1)
+  lays_wide_phase_shape(0, 0, 3, 0)
+  lays_wide_phase_word(0, 1, 0, 7)
+  lays_wide_phase_word(0, 1, 1, 2)
+  lays_wide_phase_shape(0, 1, 2, 1)
+  lays_wide_phase_word(0, 2, 0, 1)
+  lays_wide_phase_shape(0, 2, 1, 0)
+  lays_wide_phase_word(0, 3, 0, 9)
+  lays_wide_phase_word(0, 3, 1, 1)
+  lays_wide_phase_shape(0, 3, 2, 0)
+  lays_wide_phase_word(1, 0, 0, 1)
+  lays_wide_phase_shape(1, 0, 1, 0)
+  lays_wide_phase_word(1, 1, 0, 7)
+  lays_wide_phase_word(1, 1, 1, 2)
+  lays_wide_phase_shape(1, 1, 2, 0)
+  lays_wide_phase_word(1, 2, 0, 5)
+  lays_wide_phase_word(1, 2, 2, 2)
+  lays_wide_phase_shape(1, 2, 3, 0)
+  lays_wide_phase_word(1, 3, 0, 9)
+  lays_wide_phase_word(1, 3, 1, 1)
+  lays_wide_phase_shape(1, 3, 2, 1)
+  lays_wide_phase_word(2, 0, 0, 777)
+  lays_wide_phase_shape(2, 0, 1, 0)
+  accumulates_wide_columns(0, 1, 0, 0)
+  round {
+    reads_column_scope(4, 0, 0, 2, 2)
+    reads_column_word(0, 0)
+    reads_column_word(1, 0)
+    reads_column_word(2, 0)
+    reads_column_word(3, 1)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  back accumulates_wide_columns(0, 1, 0, 0)
+  round {
+    reads_column_scope(0, 0, 0, 0, 0)
+    reads_column_word(0, 0)
+    reads_column_word(1, 0)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  accumulates_wide_columns(0, 1, 0, 1)
+  round {
+    reads_column_scope(0, 0, 0, 2, 2)
+    reads_column_word(0, 0)
+    reads_column_word(1, 0)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  back accumulates_wide_columns(0, 1, 0, 1)
+  round {
+    reads_column_scope(0, 0, 0, 0, 0)
+    reads_column_word(0, 0)
+    reads_column_word(1, 0)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  accumulates_wide_columns(0, 1, 0, 2)
+  round {
+    reads_column_scope(3, 0, 0, 2, 2)
+    reads_column_word(0, 6)
+    reads_column_word(1, 0)
+    reads_column_word(2, 2)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  back accumulates_wide_columns(0, 1, 0, 2)
+  round {
+    reads_column_scope(0, 0, 0, 0, 0)
+    reads_column_word(0, 0)
+    reads_column_word(1, 0)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  accumulates_wide_columns(0, 1, 0, 3)
+  round {
+    reads_column_scope(0, 0, 0, 2, 2)
+    reads_column_word(0, 0)
+    reads_column_word(1, 0)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  back accumulates_wide_columns(0, 1, 0, 3)
+  round {
+    reads_column_scope(0, 0, 0, 0, 0)
+    reads_column_word(0, 0)
+    reads_column_word(1, 0)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  accumulates_wide_columns(0, 1, 1, 0)
+  round {
+    reads_column_scope(3, 0, 1, 2, 2)
+    reads_column_word(0, 0 - 2)
+    reads_column_word(1, 0 - 1)
+    reads_column_word(2, 0 - 1)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  back accumulates_wide_columns(0, 1, 1, 0)
+  round {
+    reads_column_scope(0, 0, 0, 0, 0)
+    reads_column_word(0, 0)
+    reads_column_word(1, 0)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  accumulates_wide_columns(0, 1, 1, 1)
+  round {
+    reads_column_scope(2, 1, 1, 2, 2)
+    reads_column_word(0, 14)
+    reads_column_word(1, 4)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  back accumulates_wide_columns(0, 1, 1, 1)
+  round {
+    reads_column_scope(0, 0, 0, 0, 0)
+    reads_column_word(0, 0)
+    reads_column_word(1, 0)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  accumulates_wide_columns(0, 1, 1, 2)
+  round {
+    reads_column_scope(3, 1, 1, 2, 2)
+    reads_column_word(0, 4)
+    reads_column_word(1, 0)
+    reads_column_word(2, 2)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  back accumulates_wide_columns(0, 1, 1, 2)
+  round {
+    reads_column_scope(0, 0, 0, 0, 0)
+    reads_column_word(0, 0)
+    reads_column_word(1, 0)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  accumulates_wide_columns(0, 1, 1, 3)
+  round {
+    reads_column_scope(2, 0, 1, 2, 2)
+    reads_column_word(0, 18)
+    reads_column_word(1, 2)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  back accumulates_wide_columns(0, 1, 1, 3)
+  round {
+    reads_column_scope(0, 0, 0, 0, 0)
+    reads_column_word(0, 0)
+    reads_column_word(1, 0)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  accumulates_wide_columns(0, 2, 1, 0)
+  round {
+    reads_column_scope(1, 0, 1, 3, 2)
+    reads_column_word(0, 777)
+    reads_column_word(1, 0)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  back accumulates_wide_columns(0, 2, 1, 0)
+  round {
+    reads_column_scope(0, 0, 0, 0, 0)
+    reads_column_word(0, 0)
+    reads_column_word(1, 0)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  lays_wide_phase_shape(1, 3, 0, 2)
+  accumulates_wide_columns(0, 1, 0, 0)
+  round {
+    reads_column_scope(0, 0, 0, 0, 0)
+    reads_column_word(0, 0)
+    reads_column_word(1, 0)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  back accumulates_wide_columns(0, 1, 0, 0)
+  round {
+    reads_column_scope(0, 0, 0, 0, 0)
+    reads_column_word(0, 0)
+    reads_column_word(1, 0)
+    reads_column_word(2, 0)
+    reads_column_word(3, 0)
+    reads_column_word(4, 0)
+    reads_column_work(3, 15)
+    reads_row_scope(0, 0, 0, 0, 0)
+    reads_row_work(25)
+    reads_phase_scope(0, 0)
+    reads_phase_work(6)
+  }
+  back lays_wide_phase_shape(1, 3, 0, 2)
+  round {
+    reads_wide_phase_input(0, 0, 0, 0 - 1, 3, 0)
+    reads_wide_phase_input(0, 0, 1, 0 - 1, 3, 0)
+    reads_wide_phase_input(0, 0, 2, 0 - 1, 3, 0)
+    reads_wide_phase_input(0, 1, 0, 7, 2, 1)
+    reads_wide_phase_input(0, 1, 1, 2, 2, 1)
+    reads_wide_phase_input(0, 1, 2, 0, 2, 1)
+    reads_wide_phase_input(0, 2, 0, 1, 1, 0)
+    reads_wide_phase_input(0, 2, 1, 0, 1, 0)
+    reads_wide_phase_input(0, 2, 2, 0, 1, 0)
+    reads_wide_phase_input(0, 3, 0, 9, 2, 0)
+    reads_wide_phase_input(0, 3, 1, 1, 2, 0)
+    reads_wide_phase_input(0, 3, 2, 0, 2, 0)
+    reads_wide_phase_input(1, 0, 0, 1, 1, 0)
+    reads_wide_phase_input(1, 0, 1, 0, 1, 0)
+    reads_wide_phase_input(1, 0, 2, 0, 1, 0)
+    reads_wide_phase_input(1, 1, 0, 7, 2, 0)
+    reads_wide_phase_input(1, 1, 1, 2, 2, 0)
+    reads_wide_phase_input(1, 1, 2, 0, 2, 0)
+    reads_wide_phase_input(1, 2, 0, 5, 3, 0)
+    reads_wide_phase_input(1, 2, 1, 0, 3, 0)
+    reads_wide_phase_input(1, 2, 2, 2, 3, 0)
+    reads_wide_phase_input(1, 3, 0, 9, 2, 1)
+    reads_wide_phase_input(1, 3, 1, 1, 2, 1)
+    reads_wide_phase_input(1, 3, 2, 0, 2, 1)
+    reads_wide_phase_input(2, 0, 0, 777, 1, 0)
+    reads_wide_phase_input(2, 0, 1, 0, 1, 0)
+    reads_wide_phase_input(2, 0, 2, 0, 1, 0)
+    reads_wide_phase_input(2, 1, 0, 0, 0, 0)
+    reads_wide_phase_input(2, 1, 1, 0, 0, 0)
+    reads_wide_phase_input(2, 1, 2, 0, 0, 0)
+    reads_wide_phase_input(2, 2, 0, 0, 0, 0)
+    reads_wide_phase_input(2, 2, 1, 0, 0, 0)
+    reads_wide_phase_input(2, 2, 2, 0, 0, 0)
+    reads_wide_phase_input(2, 3, 0, 0, 0, 0)
+    reads_wide_phase_input(2, 3, 1, 0, 0, 0)
+    reads_wide_phase_input(2, 3, 2, 0, 0, 0)
+  }
 }

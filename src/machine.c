@@ -17,12 +17,27 @@
 // thirty-two bits or sixty-four, counted with a sign or without one, and two that meet are made the wider and the unsigned of the
 // two. where the c leaves a number unsaid, the machine says it: a count past the width of what is moved goes round the width, and
 // a number is never divided by nothing.
+#if defined(_WIN32) && defined(__x86_64__) && defined(__clang__)
+#define GLEAN_WIN_SYSV
+#define GLEAN_EMITTED_ABI __attribute__((sysv_abi))
+/* the stock crt jump restores the saved c frame without unwinding generated frames. */
+#define __USE_MINGW_SETJMP_NON_SEH
+#else
+#define GLEAN_EMITTED_ABI
+#endif
+#if defined(_WIN32)
+#define GLEAN_RUNTIME_ONLY
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 #include "../tools/tool.h"
 #include <inttypes.h>
 #include <setjmp.h>
+#if !defined(_WIN32)
 #include <pthread.h>
 #include <sys/mman.h>
 #include <sys/resource.h>
+#endif
 #define GLEAN_NEST_HERE
 #include "glean/nest.h"
 #include "qbit/boundary.h"
@@ -57,7 +72,7 @@ struct Fn { const char *name; World *world; const J *args, *text; const Node *bo
 struct World { const char *name; uint64_t key; int closed, nested; Reg *reg; size_t regs; Fn *fn; size_t fns; unsigned char *mem; size_t bytes, room; uint64_t stand; };
 struct Node { Val f; int t; const Node *a, *b, *c; uint64_t k; const Reg *r; const Node **ix; int n, slot, wire, wires; int *into; Fn *fn; void *call; };
 struct Step { Do f; const Step **s; int n; const Node *a, *b, *c; const Reg *r, *q; const Node **ix, **jx; int slot, act, up, out, strung, wire, wires, wire2, wires2, tz; int64_t z; };
-typedef void (*Code)(uint64_t *);
+typedef void (GLEAN_EMITTED_ABI *Code)(uint64_t *);
 typedef struct { const char *name; World *world; int given; const char **param; const Step *step, *back; uint64_t *env; int slots; Code code, code_back; size_t at, at_back, bytes, bytes_back; } Law;
 typedef struct Jo Jo;
 struct Jo { int kind; size_t law; int back, n, slot; const Node **num; const Node *count; Jo *body; size_t len; };
@@ -178,14 +193,14 @@ E(v_i32) { return I(A); }
 E(v_u32) { return U(A); }
 static _Noreturn void nothing(void) { stop("%s: a number is divided by nothing", M.law); }
 // a number over another, each kind its own way. the walked step and the machine's own code both ask these
-static uint64_t q_div_i(uint64_t x, uint64_t y) { const int32_t a = (int32_t)x, b = (int32_t)y; if (!b) nothing(); return (uint64_t)(int64_t)(b == -1 ? (int32_t)(0u - (uint32_t)a) : a / b); }
-static uint64_t q_div_u(uint64_t x, uint64_t y) { const uint32_t a = (uint32_t)x, b = (uint32_t)y; if (!b) nothing(); return a / b; }
-static uint64_t q_div_l(uint64_t x, uint64_t y) { const int64_t a = (int64_t)x, b = (int64_t)y; if (!b) nothing(); return b == -1 ? 0 - (uint64_t)a : (uint64_t)(a / b); }
-static uint64_t q_div_w(uint64_t a, uint64_t b) { if (!b) nothing(); return a / b; }
-static uint64_t q_mod_i(uint64_t x, uint64_t y) { const int32_t a = (int32_t)x, b = (int32_t)y; if (!b) nothing(); return (uint64_t)(int64_t)(b == -1 ? 0 : a % b); }
-static uint64_t q_mod_u(uint64_t x, uint64_t y) { const uint32_t a = (uint32_t)x, b = (uint32_t)y; if (!b) nothing(); return a % b; }
-static uint64_t q_mod_l(uint64_t x, uint64_t y) { const int64_t a = (int64_t)x, b = (int64_t)y; if (!b) nothing(); return b == -1 ? 0 : (uint64_t)(a % b); }
-static uint64_t q_mod_w(uint64_t a, uint64_t b) { if (!b) nothing(); return a % b; }
+static uint64_t GLEAN_EMITTED_ABI q_div_i(uint64_t x, uint64_t y) { const int32_t a = (int32_t)x, b = (int32_t)y; if (!b) nothing(); return (uint64_t)(int64_t)(b == -1 ? (int32_t)(0u - (uint32_t)a) : a / b); }
+static uint64_t GLEAN_EMITTED_ABI q_div_u(uint64_t x, uint64_t y) { const uint32_t a = (uint32_t)x, b = (uint32_t)y; if (!b) nothing(); return a / b; }
+static uint64_t GLEAN_EMITTED_ABI q_div_l(uint64_t x, uint64_t y) { const int64_t a = (int64_t)x, b = (int64_t)y; if (!b) nothing(); return b == -1 ? 0 - (uint64_t)a : (uint64_t)(a / b); }
+static uint64_t GLEAN_EMITTED_ABI q_div_w(uint64_t a, uint64_t b) { if (!b) nothing(); return a / b; }
+static uint64_t GLEAN_EMITTED_ABI q_mod_i(uint64_t x, uint64_t y) { const int32_t a = (int32_t)x, b = (int32_t)y; if (!b) nothing(); return (uint64_t)(int64_t)(b == -1 ? 0 : a % b); }
+static uint64_t GLEAN_EMITTED_ABI q_mod_u(uint64_t x, uint64_t y) { const uint32_t a = (uint32_t)x, b = (uint32_t)y; if (!b) nothing(); return a % b; }
+static uint64_t GLEAN_EMITTED_ABI q_mod_l(uint64_t x, uint64_t y) { const int64_t a = (int64_t)x, b = (int64_t)y; if (!b) nothing(); return b == -1 ? 0 : (uint64_t)(a % b); }
+static uint64_t GLEAN_EMITTED_ABI q_mod_w(uint64_t a, uint64_t b) { if (!b) nothing(); return a % b; }
 #define OVER(name) E(v_##name) { const uint64_t a = A, b = B; return q_##name(a, b); }
 OVER(div_i) OVER(div_u) OVER(div_l) OVER(div_w) OVER(mod_i) OVER(mod_u) OVER(mod_l) OVER(mod_w)
 #undef OVER
@@ -222,13 +237,35 @@ E(v_laid) {
 E(v_nest) { return fit(n->r, glean_nest_get(&M.token, n->r->key, n->ix[0]->f(n->ix[0], e))); }
 E(v_wire) { const uint64_t i = n->ix[0]->f(n->ix[0], e); if (i >= (uint64_t)n->wires) past(n->r, i, (uint64_t)n->wires); return fit(n->r, e[n->wire + i]); }
 
-static const struct { const char *name; int given; void *f; } WORDS[] = {
-    {"mulq", 2, (void *)glean_mulq}, {"divq", 2, (void *)glean_divq}, {"sqrtq", 1, (void *)glean_sqrtq}, {"log2q", 1, (void *)glean_log2q}, {"hypq", 2, (void *)glean_hypq}, {"rootq", 2, (void *)glean_rootq},
-    {"addf", 2, (void *)glean_addf}, {"subf", 2, (void *)glean_subf}, {"mulf", 2, (void *)glean_mulf}, {"divf", 2, (void *)glean_divf}, {"remf", 2, (void *)glean_remf}, {"cmpf", 2, (void *)glean_cmpf}, {"fmaf", 3, (void *)glean_fmaf},
-    {"addd", 2, (void *)glean_addd}, {"subd", 2, (void *)glean_subd}, {"muld", 2, (void *)glean_muld}, {"divd", 2, (void *)glean_divd}, {"remd", 2, (void *)glean_remd}, {"cmpd", 2, (void *)glean_cmpd}, {"fmad", 3, (void *)glean_fmad},
-    {"sqrtd", 1, (void *)glean_sqrtd}, {"ftod", 1, (void *)glean_ftod}, {"dtof", 1, (void *)glean_dtof}, {"itof", 1, (void *)glean_itof}, {"ltof", 1, (void *)glean_ltof}, {"itod", 1, (void *)glean_itod}, {"ltod", 1, (void *)glean_ltod},
-    {"ftoi", 1, (void *)glean_ftoi}, {"ftol", 1, (void *)glean_ftol}, {"dtoi", 1, (void *)glean_dtoi}, {"dtol", 1, (void *)glean_dtol},
-    {"addl", 2, (void *)glean_addl}, {"subl", 2, (void *)glean_subl}, {"mull", 2, (void *)glean_mull}, {"shll", 2, (void *)glean_shll}, {"shrl", 2, (void *)glean_shrl}};
+#define GLEAN_PRIMITIVE_WORDS(X) \
+    X(2, mulq) X(2, divq) X(1, sqrtq) X(1, log2q) X(2, hypq) X(2, rootq) \
+    X(2, addf) X(2, subf) X(2, mulf) X(2, divf) X(2, remf) X(2, cmpf) \
+    X(3, fmaf) X(2, addd) X(2, subd) X(2, muld) X(2, divd) X(2, remd) \
+    X(2, cmpd) X(3, fmad) X(1, sqrtd) X(1, ftod) X(1, dtof) X(1, itof) \
+    X(1, ltof) X(1, itod) X(1, ltod) X(1, ftoi) X(1, ftol) X(1, dtoi) \
+    X(1, dtol) X(2, addl) X(2, subl) X(2, mull) X(2, shll) X(2, shrl)
+
+#if defined(GLEAN_WIN_SYSV)
+#define GLEAN_BRIDGE_1(word) static int64_t GLEAN_EMITTED_ABI bridge_##word(int64_t a) { return glean_##word(a); }
+#define GLEAN_BRIDGE_2(word) static int64_t GLEAN_EMITTED_ABI bridge_##word(int64_t a, int64_t b) { return glean_##word(a, b); }
+#define GLEAN_BRIDGE_3(word) static int64_t GLEAN_EMITTED_ABI bridge_##word(int64_t a, int64_t b, int64_t c) { return glean_##word(a, b, c); }
+#define GLEAN_BRIDGE(arity, word) GLEAN_BRIDGE_##arity(word)
+GLEAN_PRIMITIVE_WORDS(GLEAN_BRIDGE)
+#undef GLEAN_BRIDGE
+#undef GLEAN_BRIDGE_1
+#undef GLEAN_BRIDGE_2
+#undef GLEAN_BRIDGE_3
+#define GLEAN_CODE_WORD(word) bridge_##word
+#else
+#define GLEAN_CODE_WORD(word) glean_##word
+#endif
+#define GLEAN_WORD(arity, word) {#word, arity, (void *)glean_##word, (void *)GLEAN_CODE_WORD(word)},
+static const struct { const char *name; int given; void *f, *coded; } WORDS[] = {
+    GLEAN_PRIMITIVE_WORDS(GLEAN_WORD)
+};
+#undef GLEAN_WORD
+#undef GLEAN_CODE_WORD
+#undef GLEAN_PRIMITIVE_WORDS
 
 // ---------------------------------------------------------------- a law, made ready
 
@@ -801,24 +838,61 @@ static int journey(const Journey *y) {
 static struct { int names; char **name; int bad; size_t room; } Went;
 static void *goes(void *none) {
     (void)none;
-    volatile char here = 0; const uintptr_t top = (uintptr_t)&here; const size_t kept = Went.room >= (size_t)4 << 20 ? (size_t)1 << 20 : Went.room / 4;
+    volatile char here = 0;
+    const uintptr_t top = (uintptr_t)&here;
+#if defined(_WIN32)
+    ULONG_PTR lower = 0, upper = 0;
+    GetCurrentThreadStackLimits(&lower, &upper);
+    if (!(lower <= top && top < upper)) die("the live machine stack is outside the windows limits");
+    Went.room = upper - lower;
+    const size_t kept = Went.room >= (size_t)4 << 20 ? (size_t)1 << 20 : Went.room / 4;
+    const uintptr_t floor = lower + kept;
+    if (floor > top) die("the windows machine stack has insufficient room");
+    M.floor = floor;
+#ifdef GLEAN_STACK_OBSERVE
+    fprintf(stderr, "windows stack: %zu bytes in the reported stack span, %zu bytes kept below the machine\n", Went.room, kept);
+#endif
+#else
+    const size_t kept = Went.room >= (size_t)4 << 20 ? (size_t)1 << 20 : Went.room / 4;
     M.floor = top > Went.room - kept ? top - (Went.room - kept) : 0;
+#endif
     for (size_t i = 0; i < njourneys; i++) {
         int asked = !Went.names; for (int k = 0; k < Went.names; k++) asked |= !strcmp(journeys[i].name, Went.name[k]);
         if (asked) Went.bad |= journey(&journeys[i]);
     }
     return NULL;
 }
+#if defined(_WIN32)
+static DWORD WINAPI windows_goes(LPVOID unused) {
+    goes(unused);
+    return 0;
+}
+
+static void windows_journeys(void) {
+    for (int shift = 32; shift >= 30; shift -= 2) {
+        HANDLE thread = CreateThread(NULL, (SIZE_T)1 << shift, windows_goes, NULL,
+                                     STACK_SIZE_PARAM_IS_A_RESERVATION, NULL);
+        if (!thread) continue;
+        const DWORD joined = WaitForSingleObject(thread, INFINITE);
+        const BOOL closed = CloseHandle(thread);
+        if (joined != WAIT_OBJECT_0 || !closed) die("the windows machine thread could not be joined");
+        return;
+    }
+    goes(NULL);
+}
+#endif
+
 // what glean was handed in the file at `said`, gone on: every journey, or the ones that are named
-int glean_goes(const char *said, int names, char **name) {
+int glean_goes_text(const char *text, int names, char **name) {
     const union { uint16_t v; uint8_t b[2]; } little = {1};
     if (!little.b[0]) die("this machine keeps the last byte of a number first, and the worlds of glean are laid the other way");
-    char *text = slurp(said, NULL);
-    if (!text) die("what the machine was handed can not be read");
     read_program(text);
     for (int k = 0; k < names; k++) if (!strcmp(name[k], "--code")) {        // the code of the laws is said, and no journey is gone on
         if (!code_program()) die("the laws can not be done as the machine's own code here: %s", code_why());
         code_said(k + 1 < names ? name[k + 1] : NULL);                       // a file named after it keeps the bytes
+#if defined(GLEAN_WIN_SYSV) && !defined(GLEAN_WALKS)
+        code_release();
+#endif
         return 0;
     }
     if (!njourneys) { fprintf(stderr, "there is no journey in it. a journey is written  journey name { law(numbers) ... }\n"); return 1; }
@@ -857,6 +931,9 @@ int glean_goes(const char *said, int names, char **name) {
     // that how deep a fn asks itself is the language's to say (2^20) and not the shell's. where the system gives no such stack, one
     // of a gibibyte is asked for, and failing that they are gone on where the machine stands
     Went.names = names; Went.name = name; Went.bad = 0;
+#if defined(_WIN32)
+    windows_journeys();
+#else
     pthread_attr_t how; pthread_t own; int gone = 0;
     for (int shift = 32; !gone && shift >= 30; shift -= 2) {
         Went.room = (size_t)1 << shift;
@@ -873,6 +950,10 @@ int glean_goes(const char *said, int names, char **name) {
         if (!getrlimit(RLIMIT_STACK, &r) && r.rlim_cur != RLIM_INFINITY && r.rlim_cur < Went.room) Went.room = (size_t)r.rlim_cur;
         goes(NULL);
     }
+#endif
+#if defined(GLEAN_WIN_SYSV) && !defined(GLEAN_WALKS)
+    code_release();
+#endif
     const int bad = Went.bad;
     for (int k = 1; k < PORTS; k++) if (Pt[k].f && fclose(Pt[k].f) && k != TOUCH) die("%s can not be written", Pt[k].path);
     if (bound) printf("the ports: light crossed %" PRIu64 " times and gave %" PRIu64 " bytes, sound crossed %" PRIu64 " times and gave %" PRIu64 " bytes, touch crossed %" PRIu64 " times and gave %" PRIu64 " instructions\n",
@@ -881,4 +962,10 @@ int glean_goes(const char *said, int names, char **name) {
     printf("the machine: %" PRIu64 " words through a bank of %u bytes and a page of %zu, %" PRIu64 " numbers were asked for and %" PRIu64 " of them were wrong\n",
            M.words, (unsigned)pbit_resident_slab_bytes(), sizeof M.page, M.asked, M.wrong);
     return bad || M.wrong;
+}
+
+int glean_goes(const char *said, int names, char **name) {
+    char *text = slurp(said, NULL);
+    if (!text) die("what the machine was handed can not be read");
+    return glean_goes_text(text, names, name);
 }

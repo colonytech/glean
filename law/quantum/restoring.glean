@@ -1,0 +1,219 @@
+/-! one restoring binary division step over a padded unsigned nest.
+    admission checks the bit and that the remainder is below the divisor. -/
+world restoring_words nested where
+  registers
+    residual[v] : u64
+    divisor[v] : u64
+    difference[v] : u64
+    borrows[v] : u64
+    selected[v] : u64
+    result[v] : u64
+    extent[k < 1] : u64
+    incoming[k < 1] : u64
+    order_seen[k < 1] : u64
+    order_less[k < 1] : u64
+    borrow_in[k < 1] : u64
+    choice[k < 1] : u64
+    trim_seen[k < 1] : u64
+    trim_used[k < 1] : u64
+    result_extent[k < 1] : u64
+    quotient_bit[k < 1] : u64
+    admitted[k < 1] : u64
+    off[k < 1] : u64
+
+part compares_inputs {
+  let wide = extent[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = wide - 1 - (start + offset)
+      order_less[0] ^= (order_seen[0] == 0) & (residual[limb] < divisor[limb])
+      order_seen[0] += residual[limb] != divisor[limb]
+    }
+  }
+}
+
+part subtracts_word {
+  let prior = limb == 0 ? incoming[0] : residual[limb - 1] >> 63
+  let moved = residual[limb] + residual[limb] + prior
+  let delta = moved - divisor[limb]
+  difference[limb] ^= delta - borrow_in[0]
+  borrows[limb + 1] ^= (moved < divisor[limb]) | (delta < borrow_in[0])
+}
+
+part drafts_difference {
+  let wide = extent[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      borrow_in[0] ^= borrows[limb]
+      do subtracts_word
+      borrow_in[0] ^= borrows[limb]
+    }
+  }
+}
+
+part chooses_difference {
+  let top = residual[extent[0] - 1] >> 63
+  choice[0] ^= (0 < top) | (borrows[extent[0]] == 0)
+}
+
+part drafts_selected {
+  let wide = extent[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = wide - 1 - (start + offset)
+      let prior = limb == 0 ? incoming[0] : residual[limb - 1] >> 63
+      let moved = residual[limb] + residual[limb] + prior
+      let digit = choice[0] == 1 ? difference[limb] : moved
+      selected[limb] ^= digit
+      trim_seen[0] += 0 < digit
+      trim_used[0] += 0 < trim_seen[0]
+    }
+  }
+}
+
+part retains_result {
+  let wide = extent[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      result[limb] ^= selected[limb]
+    }
+  }
+  result_extent[0] ^= trim_used[0]
+  quotient_bit[0] ^= choice[0]
+}
+
+law restores_bit() of restoring_words {
+  when incoming[0] <= 1 {
+    do compares_inputs
+    when order_less[0] {
+      do drafts_difference
+      do chooses_difference
+      do drafts_selected
+      do retains_result
+      undo drafts_selected
+      undo chooses_difference
+      undo drafts_difference
+      admitted[0] ^= 1
+    }
+    undo compares_inputs
+  }
+}
+
+law places_words(limb, remain, factor) of restoring_words {
+  residual[limb] += remain
+  divisor[limb] += factor
+}
+law shapes_step(width, bit) of restoring_words { extent[0] += width  incoming[0] += bit }
+law read_state(width, bit, quotient, used, accepts) of restoring_words {
+  off[0] ^= (extent[0] ^ width) | (incoming[0] ^ bit) | (quotient_bit[0] ^ quotient) |
+    (result_extent[0] ^ used) | (admitted[0] ^ accepts) |
+    order_seen[0] | order_less[0] | borrow_in[0] | choice[0] | trim_seen[0] | trim_used[0]
+}
+law read_digit(limb, remain, factor, output) of restoring_words {
+  off[0] ^= (residual[limb] ^ remain) | (divisor[limb] ^ factor) | (result[limb] ^ output) |
+    difference[limb] | borrows[limb] | selected[limb]
+}
+
+journey restoring_wide_divisor {
+  places_words(0, 0 - 1, 3)
+  places_words(1, 0 - 1, 0)
+  places_words(2, 0, 1)
+  shapes_step(3, 1)
+  restores_bit()
+  round { read_state(3, 1, 1, 2, 1) }
+  round { read_digit(0, 0 - 1, 3, 0 - 4) }
+  round { read_digit(1, 0 - 1, 0, 0 - 1) }
+  round { read_digit(2, 0, 1, 0) }
+  round { read_digit(3, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(3, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 1, 3, 0) }
+  round { read_digit(1, 0 - 1, 0, 0) }
+  round { read_digit(2, 0, 1, 0) }
+  round { read_digit(3, 0, 0, 0) }
+}
+
+journey restoring_keeps_shift {
+  places_words(0, 9, 5)
+  places_words(1, 1, 3)
+  shapes_step(2, 0)
+  restores_bit()
+  round { read_state(2, 0, 0, 2, 1) }
+  round { read_digit(0, 9, 5, 18) }
+  round { read_digit(1, 1, 3, 2) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 0, 0, 0, 0) }
+  round { read_digit(0, 9, 5, 0) }
+  round { read_digit(1, 1, 3, 0) }
+}
+
+journey restoring_carries_above_extent {
+  places_words(0, 0 - 5, 0 - 4)
+  places_words(1, 0 - 1, 0 - 1)
+  shapes_step(2, 0)
+  restores_bit()
+  round { read_state(2, 0, 1, 2, 1) }
+  round { read_digit(0, 0 - 5, 0 - 4, 0 - 6) }
+  round { read_digit(1, 0 - 1, 0 - 1, 0 - 1) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 5, 0 - 4, 0) }
+  round { read_digit(1, 0 - 1, 0 - 1, 0) }
+}
+
+journey restoring_zero_remainder {
+  places_words(0, 0 - 9223372036854775806, 5)
+  places_words(1, 0, 1)
+  shapes_step(2, 1)
+  restores_bit()
+  round { read_state(2, 1, 1, 0, 1) }
+  round { read_digit(0, 0 - 9223372036854775806, 5, 0) }
+  round { read_digit(1, 0, 1, 0) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 9223372036854775806, 5, 0) }
+}
+
+journey restoring_refuses_unreduced {
+  places_words(0, 5, 5)
+  places_words(1, 1, 1)
+  shapes_step(2, 0)
+  restores_bit()
+  round { read_state(2, 0, 0, 0, 0) }
+  round { read_digit(0, 5, 5, 0) }
+  round { read_digit(1, 1, 1, 0) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 0, 0, 0, 0) }
+}
+
+journey restoring_refuses_wide_bit {
+  places_words(1, 0, 1)
+  shapes_step(2, 2)
+  restores_bit()
+  round { read_state(2, 2, 0, 0, 0) }
+  round { read_digit(0, 0, 0, 0) }
+  round { read_digit(1, 0, 1, 0) }
+  back restores_bit()
+}

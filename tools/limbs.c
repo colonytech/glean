@@ -319,6 +319,21 @@ static void restored(Buf *b, const char *name, int wrong) {
 // binary-division.glean: a number of nought to four limbs is divided by a number of one to four limbs whose last limb is not
 // nought, a bit at a time from the top, and every limb of the quotient and of what is left is read with their lengths. a
 // divisor whose last limb is nought is not taken. what the law keeps while it works is read as nothing afterwards
+static void lays_division(Buf *b, const char *name, const Num *numerator, const Num *divisor) {
+    const int most = numerator->n > divisor->n ? numerator->n : divisor->n;
+    addf(b, "journey %s {\n", name);
+    for (int i = 0; i < most; i++) {
+        const uint64_t amount = i < numerator->n ? numerator->v[i] : 0;
+        const uint64_t factor = i < divisor->n ? divisor->v[i] : 0;
+        if (amount || factor) {
+            add(b, "  "); said_of(b, "lays_words", 3, U(i), amount, factor); add(b, "\n");
+        }
+    }
+    add(b, "  ");
+    said_of(b, "shapes_division", 2, U(numerator->n), U(divisor->n));
+    add(b, "\n");
+}
+
 static void divided_whole(Buf *b, const char *name, int wrong) {
     const int n = below(5), m = 1 + below(4);
     Num x = {0}, d = {0}; x.n = n; d.n = m;
@@ -336,11 +351,8 @@ static void divided_whole(Buf *b, const char *name, int wrong) {
     }
     q.n = n; trim(&q); trim(&r);
     const int most = n > m ? n : m;
-    addf(b, "journey %s {\n", name);
-    for (int i = 0; i < most; i++) if ((i < n && x.v[i]) || (i < m && d.v[i])) {
-        add(b, "  "); said_of(b, "lays_words", 3, U(i), i < n ? x.v[i] : 0, i < m ? d.v[i] : 0); add(b, "\n");
-    }
-    add(b, "  "); said_of(b, "shapes_division", 2, U(n), U(m)); add(b, "\n  divides_full()\n");
+    lays_division(b, name, &x, &d);
+    add(b, "  divides_full()\n");
     round_of(b, "reads_full_shape", 5, U(n), U(m), U(taken ? q.n : 0), U(taken ? r.n : 0), U(taken));
     for (int i = 0; i <= most; i++)
         round_of(b, "reads_full_word", 5, U(i), i < n ? x.v[i] : 0, i < m ? d.v[i] : 0, (i < q.n ? q.v[i] : 0) + (wrong && !i), i < r.n ? r.v[i] : 0);
@@ -349,6 +361,44 @@ static void divided_whole(Buf *b, const char *name, int wrong) {
     round_of(b, "reads_full_shape", 5, U(n), U(m), U(0), U(0), U(0));
     for (int i = 0; i <= most; i++) round_of(b, "reads_full_word", 5, U(i), i < n ? x.v[i] : 0, i < m ? d.v[i] : 0, U(0), U(0));
     round_of(b, "reads_full_scratch", 1, U((64 * n + 1) * m));
+    add(b, "}\n");
+}
+
+// the expected signed quotient is drawn first. multiplying it by a positive divisor
+// makes an exact input. one more in magnitude makes a remainder of one.
+static void divided_signed(Buf *b, const char *name, int exact, int negative) {
+    Num quotient = num_drawn(3), divisor = num_drawn(3);
+    if (!divisor.n || (divisor.n == 1 && divisor.v[0] < 2)) {
+        divisor.n = 1;
+        divisor.v[0] = 2;
+    }
+    divisor.sign = 0;
+    quotient.sign = quotient.n && negative;
+    Num numerator = product(&quotient, &divisor);
+    if (!exact) {
+        numerator = one_more(&numerator);
+        numerator.sign = negative;
+    }
+
+    lays_division(b, name, &numerator, &divisor);
+    add(b, "  "); said_of(b, "lays_division_sign", 1, U(numerator.sign));
+    add(b, "\n  divides_signed_exact()\n");
+    round_of(b, "reads_signed_division_shape", 4, U(numerator.sign), U(exact ? quotient.n : 0),
+             U(exact ? quotient.sign : 0), U(exact));
+    for (int i = 0; i <= numerator.n; i++)
+        round_of(b, "reads_signed_division_word", 2, U(i), exact && i < quotient.n ? quotient.v[i] : 0);
+    round_of(b, "reads_full_shape", 5, U(numerator.n), U(divisor.n), U(0), U(0), U(0));
+    const int most = numerator.n > divisor.n ? numerator.n : divisor.n;
+    for (int i = 0; i < most; i++)
+        round_of(b, "reads_full_word", 5, U(i), i < numerator.n ? numerator.v[i] : 0,
+                 i < divisor.n ? divisor.v[i] : 0, U(0), U(0));
+    const uint64_t work = U((64 * numerator.n + 1) * divisor.n);
+    round_of(b, "reads_full_scratch", 1, work);
+    add(b, "  back divides_signed_exact()\n");
+    round_of(b, "reads_signed_division_shape", 4, U(numerator.sign), U(0), U(0), U(0));
+    for (int i = 0; i <= numerator.n; i++)
+        round_of(b, "reads_signed_division_word", 2, U(i), U(0));
+    round_of(b, "reads_full_scratch", 1, work);
     add(b, "}\n");
 }
 
@@ -361,7 +411,7 @@ static const Held HELD[] = {
     {"product.glean",  "products of numbers of nought to four limbs with their signs", 4},
     {"division.glean", "divisions of nought to five limbs by a factor of at most 2^32", 4},
     {"restoring.glean", "steps of a division by a number of one to five limbs", 4},
-    {"binary-division.glean", "divisions of nought to four limbs by a number of one to four limbs", 2},
+    {"binary-division.glean", "divisions and exact signed reductions past a machine word", 4},
 };
 
 static void journeys_of(Buf *b, size_t file, uint64_t from, size_t holder, int wrong) {
@@ -374,7 +424,8 @@ static void journeys_of(Buf *b, size_t file, uint64_t from, size_t holder, int w
         else if (file == 2) multiplied(b, name, w);
         else if (file == 3) divided(b, name, w);
         else if (file == 4) restored(b, name, w);
-        else divided_whole(b, name, w);
+        else if (k < 2) divided_whole(b, name, w);
+        else divided_signed(b, name, k == 2, (int)(holder & 1));
         if (wrong) return;
     }
 }

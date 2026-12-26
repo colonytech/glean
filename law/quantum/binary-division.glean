@@ -10,6 +10,11 @@ world binary_quotient nested where
     qwork[v] : u64
     quotient[v] : u64
     remainder[v] : u64
+    exact_quotient[v] : u64
+    source_negative[k < 1] : u64
+    exact_extent[k < 1] : u64
+    exact_negative[k < 1] : u64
+    exact_admitted[k < 1] : u64
     input_extent[k < 2] : u64
     quotient_extent[k < 1] : u64
     remainder_extent[k < 1] : u64
@@ -151,7 +156,7 @@ part copies_remainder {
   remainder_extent[0] ^= r_used[0]
 }
 
-law divides_full() of binary_quotient {
+part drafts_full_division {
   let last_address = (input_extent[0] & 0) - 1
   when 0 < input_extent[1] && input_extent[0] <= last_address / 64 {
     let total = input_extent[0] * 64
@@ -169,6 +174,23 @@ law divides_full() of binary_quotient {
         admitted[0] ^= 1
       }
     }
+  }
+}
+
+law divides_full() of binary_quotient { do drafts_full_division }
+
+law divides_signed_exact() of binary_quotient {
+  when source_negative[0] <= 1 {
+    do drafts_full_division
+    when admitted[0] == 1 && remainder_extent[0] == 0 {
+      let span = quotient_extent[0]
+      let row = span & 0
+      do copies_words where drafted_words = quotient, kept_words = exact_quotient
+      exact_extent[0] ^= span
+      exact_negative[0] ^= source_negative[0] & (0 < span)
+      exact_admitted[0] ^= 1
+    }
+    undo drafts_full_division
   }
 }
 
@@ -293,4 +315,71 @@ journey divides_refuses_unaddressable_rows {
   round { reads_full_word(0, 17, 1, 0, 0) }
   round { reads_full_scratch(3) }
   back divides_full()
+}
+
+
+law lays_division_sign(sign) of binary_quotient { source_negative[0] ^= sign }
+
+law reads_signed_division_shape(source, extent, negative, accepts) of binary_quotient {
+  off[0] ^= (source_negative[0] ^ source) | (exact_extent[0] ^ extent) |
+    (exact_negative[0] ^ negative) | (exact_admitted[0] ^ accepts)
+}
+
+law reads_signed_division_word(limb, expected) of binary_quotient {
+  off[0] ^= exact_quotient[limb] ^ expected
+}
+
+journey divides_negative_three_words_exact {
+  lays_words(0, 91, 13)
+  lays_words(1, 20, 1)
+  lays_words(2, 1, 0)
+  lays_division_sign(1)
+  shapes_division(3, 2)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 2, 1, 1) }
+  round { reads_signed_division_word(0, 7) }
+  round { reads_signed_division_word(1, 1) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_full_shape(3, 2, 0, 0, 0) }
+  round { reads_full_word(0, 91, 13, 0, 0) }
+  round { reads_full_word(1, 20, 1, 0, 0) }
+  round { reads_full_word(2, 1, 0, 0, 0) }
+  round { reads_full_scratch(386) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_full_scratch(386) }
+}
+
+journey divides_negative_three_words_refuses_inexact {
+  lays_words(0, 92, 13)
+  lays_words(1, 20, 1)
+  lays_words(2, 1, 0)
+  lays_division_sign(1)
+  shapes_division(3, 2)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_full_shape(3, 2, 0, 0, 0) }
+  round { reads_full_word(0, 92, 13, 0, 0) }
+  round { reads_full_word(1, 20, 1, 0, 0) }
+  round { reads_full_word(2, 1, 0, 0, 0) }
+  round { reads_full_scratch(386) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+}
+
+journey divides_signed_exact_zero {
+  lays_words(0, 0, 13)
+  lays_words(1, 0, 1)
+  shapes_division(0, 2)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 1) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_full_shape(0, 2, 0, 0, 0) }
+  round { reads_full_scratch(2) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
 }

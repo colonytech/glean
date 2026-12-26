@@ -29,19 +29,33 @@
 #define GLEAN_RUNTIME_ONLY
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <unistd.h>
 #endif
 #include "../tools/tool.h"
 #include <inttypes.h>
 #include <setjmp.h>
-#if !defined(_WIN32)
+#if !defined(_WIN32) && !defined(GLEAN_FREESTANDING)
 #include <pthread.h>
 #include <sys/mman.h>
 #include <sys/resource.h>
+#endif
+#if defined(__linux__) && defined(GLEAN_LINUX_SOUND)
+#define GLEAN_NATIVE_PCM
+#include "linux-pcm.inc"
+#endif
+#if defined(__linux__) && defined(GLEAN_LINUX_TABLET)
+#define GLEAN_NATIVE_TABLET
+#include "linux-tablet.inc"
 #endif
 #define GLEAN_NEST_HERE
 #include "glean/nest.h"
 #include "qbit/boundary.h"
 #include "pbit/pbit_window.h"
+#if defined(__linux__) && defined(GLEAN_LINUX_SCREEN)
+#include "linux-screen.h"
+#include "linux-screen.inc"
+static LinuxScreen screen = {.fd = -1};
+#endif
 #include "glean_machine.inc"                     // what glean printed of src/machine.glean: the words every law may use, and the cursor's own step
 
 enum { I32, U32, I64, U64 };                // what a number is, in the order two of them are made one: the later of the two
@@ -587,7 +601,10 @@ static const Step *st(Ctx *c, const J *j) {
     refuse(c, "%s is asked of a look, and a look is not written in glean. write what it finds as a law", j->v[1]->s);
 }
 
+#ifndef GLEAN_FREESTANDING
 #include "code.h"                                 // a law as the machine's own code, written here for the processor it stands on
+
+#endif
 
 // ---------------------------------------------------------------- a program, read
 
@@ -768,13 +785,47 @@ static void cross(int k, int back) {
     const Reg *r = Pt[k].reg; unsigned char *at = r->world->mem + r->off; const size_t size = Pt[k].size;
     Pt[k].times++;
     if (k != TOUCH) {
+#if defined(__linux__) && defined(GLEAN_LINUX_SCREEN)
+        if (k == LIGHT && screen.path) {
+            const char *error = screen_present(&screen, at);
+            if (error) stop("screen %s: %s", screen.path, error);
+            Pt[k].bytes += size;
+            return;
+        }
+#endif
+#ifdef GLEAN_NATIVE_PCM
+        if (k == SOUND && pcm.path) {
+            const char *error = pcm_submit(&pcm, at, size / PCM_FRAME_BYTES);
+            if (error) stop("audio %s: %s", pcm.path, error);
+            Pt[k].bytes += size;
+            return;
+        }
+#endif
         if (!Pt[k].f) return;
         if (fwrite(at, 1, size, Pt[k].f) != size) stop("%s can not be written to %s", PORT_NAME[k], Pt[k].path);
         Pt[k].bytes += size;
         return;
     }
-    const int64_t d = back ? (int64_t)--Pt[k].crossed : (int64_t)Pt[k].crossed++;
+#ifdef GLEAN_NATIVE_TABLET
+    if (tablet.path && !back && Pt[k].crossed == UINT64_MAX)
+        stop("the held glass has too many crossings for the machine cursor");
+#endif
+    const uint64_t seen = back ? --Pt[k].crossed : Pt[k].crossed++;
+#ifdef GLEAN_NATIVE_TABLET
+    // the physical contact is observed only once. the held plane stays in the committed world
+    // until the first crossing is undone, where the pre-contact plane is zero.
+    if (tablet.path && seen) return;
+#endif
+    const int64_t d = (int64_t)seen;
     unsigned char *to = need(size);
+#ifdef GLEAN_NATIVE_TABLET
+    if (tablet.path) {
+        if (!back) {
+            const char *error = tablet_sample(&tablet, to);
+            if (error) { free(to); stop("tablet %s: %s", tablet.path, error); }
+        }
+    } else
+#endif
     for (size_t s = 0; s < size / GLASS; s++) {
         const int64_t want = (back ? d - 1 : d) - (int64_t)s, has = want < (int64_t)Pt[k].planes ? want : (int64_t)Pt[k].planes - 1;
         if (want >= 0 && has >= 0 && (fseek(Pt[k].f, (long)(has * GLASS), SEEK_SET) || fread(to + s * GLASS, 1, GLASS, Pt[k].f) != GLASS)) stop("touch can not be read from %s", Pt[k].path);
@@ -833,6 +884,7 @@ static int journey(const Journey *y) {
     return !ok;
 }
 
+#ifndef GLEAN_FREESTANDING
 // every journey that was asked for, on the stack the run was given. the floor is how far down that stack may go: its depth, less
 // room for the machine's own steps
 static struct { int names; char **name; int bad; size_t room; } Went;
@@ -900,21 +952,93 @@ int glean_goes_text(const char *text, int names, char **name) {
     for (int k = 0; k < names; k++) {
         if (!strcmp(name[k], "--walked")) { walked = 1; continue; }          // the laws are walked, step by step
         if (!strcmp(name[k], "--coded")) { coded = 1; continue; }            // the laws are done as the machine's own code, or the run is refused
+#if defined(__linux__) && defined(GLEAN_LINUX_SCREEN)
+        if (!strcmp(name[k], "--screen")) {
+            if (k + 1 == names) die("--screen is followed by a linux framebuffer device");
+            if (!Pt[LIGHT].reg) die("nothing here is on light");
+            if (screen.path || Pt[LIGHT].path) die("light is given two endpoints");
+            screen.path = name[++k]; bound = 1; continue;
+        }
+#endif
+#ifdef GLEAN_NATIVE_PCM
+        if (!strcmp(name[k], "--audio")) {
+            if (k + 1 == names) die("--audio is followed by a linux pcm playback device");
+            if (!Pt[SOUND].reg) die("nothing here is on sound");
+            if (pcm.path || Pt[SOUND].path) die("sound is given two endpoints");
+            pcm.path = name[++k]; bound = 1; continue;
+        }
+#endif
+#ifdef GLEAN_NATIVE_TABLET
+        if (!strcmp(name[k], "--tablet")) {
+            if (k + 1 == names) die("--tablet is followed by a linux absolute input device");
+            if (!Pt[TOUCH].reg) die("nothing here is on touch");
+            if (tablet.path || Pt[TOUCH].path) die("touch is given two endpoints");
+            tablet.path = name[++k]; bound = 1; continue;
+        }
+#endif
         int port = 1; while (port < PORTS && (strncmp(name[k], "--", 2) || strcmp(name[k] + 2, PORT_NAME[port]))) port++;
         if (port == PORTS) { if (!strncmp(name[k], "--", 2)) die("%s is not a port of the machine. its ports are --light, --sound and --touch", name[k]); name[kept++] = name[k]; continue; }
         if (k + 1 == names) die("%s is followed by the file that stands for the device", name[k]);
         if (!Pt[port].reg) die("nothing here is on %s. a register stands on a port as  name[places] : numbers on %s", PORT_NAME[port], PORT_NAME[port]);
         if (Pt[port].path) die("%s is given two files, and a port has one device", name[k]);
+#if defined(__linux__) && defined(GLEAN_LINUX_SCREEN)
+        if (port == LIGHT && screen.path) die("light is given two endpoints");
+#endif
+#ifdef GLEAN_NATIVE_PCM
+        if (port == SOUND && pcm.path) die("sound is given two endpoints");
+#endif
+#ifdef GLEAN_NATIVE_TABLET
+        if (port == TOUCH && tablet.path) die("touch is given two endpoints");
+#endif
         Pt[port].path = name[++k];             // the file is named here and touched only once the whole request is read
         bound = 1;
     }
     names = kept;
     for (int k = 0; k < names; k++) { size_t i = 0; while (i < njourneys && strcmp(journeys[i].name, name[k])) i++; if (i == njourneys) die("%s is not a journey that is written here", name[k]); }
+#ifdef GLEAN_NATIVE_PCM
+    if (pcm.path) {
+        const Reg *sound = Pt[SOUND].reg;
+        if (sound->dims != 2 || sound->dim[1] != PCM_CHANNELS || sound->bytes != 2 || !sound->sign || !sound->whole)
+            die("the linux pcm endpoint needs a whole signed 16 bit stereo plane");
+        for (int k = 1; k < PORTS; k++)
+            if (Pt[k].path && !strcmp(Pt[k].path, pcm.path)) die("two ports name the same endpoint");
+    }
+#endif
+#if defined(GLEAN_NATIVE_PCM) && defined(GLEAN_LINUX_SCREEN)
+    if (pcm.path && screen.path && !strcmp(pcm.path, screen.path))
+        die("%s is given to --screen and to --audio, and a device has one port", pcm.path);
+#endif
+#ifdef GLEAN_NATIVE_TABLET
+    if (tablet.path) {
+        const Reg *glass = Pt[TOUCH].reg, *light = Pt[LIGHT].reg;
+        if (glass->dims != 2 || Pt[TOUCH].size != GLASS)
+            die("the linux held tablet endpoint needs one glass plane");
+        if (!light || !light->dim[0] || !light->dim[1] ||
+            light->dim[0] > UINT32_C(8388608) || light->dim[1] > UINT32_C(8388608))
+            die("the linux held tablet endpoint needs a light extent that fits the signed glass coordinates");
+        for (int k = 1; k < PORTS; k++)
+            if (Pt[k].path && !strcmp(Pt[k].path, tablet.path)) die("two ports name the same endpoint");
+#if defined(GLEAN_LINUX_SCREEN)
+        if (screen.path && !strcmp(screen.path, tablet.path)) die("two ports name the same endpoint");
+#endif
+#ifdef GLEAN_NATIVE_PCM
+        if (pcm.path && !strcmp(pcm.path, tablet.path)) die("two ports name the same endpoint");
+#endif
+        tablet.width = light->dim[1];
+        tablet.height = light->dim[0];
+    }
+#endif
     if (walked && coded) die("--walked and --coded are two ways of doing a law, and a run takes one");
     M.coded = !walked && code_program();
     if (coded && !M.coded) die("the laws can not be done as the machine's own code here: %s", code_why());
     for (int k = 1; k < PORTS; k++) for (int j = 1; j < k; j++) if (Pt[k].path && Pt[j].path && !strcmp(Pt[k].path, Pt[j].path))
         die("%s is given to --%s and to --%s, and a device has one port", Pt[k].path, PORT_NAME[j], PORT_NAME[k]);
+#if defined(__linux__) && defined(GLEAN_LINUX_SCREEN)
+    if (screen.path) for (int k = 1; k < PORTS; k++) {
+        if (Pt[k].path && !strcmp(screen.path, Pt[k].path))
+            die("%s is given to --screen and to --%s, and a device has one port", screen.path, PORT_NAME[k]);
+    }
+#endif
     // the whole request is read and nothing in it is refused. only now is a file touched: the glass is opened and measured first,
     // and then what the machine writes. every file it writes is opened as it stands, and made where it is not there, before any
     // of them is emptied. so a request that is refused leaves every file as it stood and makes none: a file that was made for
@@ -926,6 +1050,25 @@ int glean_goes_text(const char *text, int names, char **name) {
         if (all < 0 || all % GLASS) die("%s is not a whole number of planes. a plane of touch is %d bytes", Pt[TOUCH].path, GLASS);
         Pt[TOUCH].planes = (uint64_t)all / GLASS;
     }
+#if defined(__linux__) && defined(GLEAN_LINUX_SCREEN)
+    if (screen.path) {
+        const Reg *light = Pt[LIGHT].reg;
+        const char *error = screen_open(&screen, light->dim[1], light->dim[0]);
+        if (error) die("screen %s: %s", screen.path, error);
+    }
+#endif
+#ifdef GLEAN_NATIVE_PCM
+    if (pcm.path) {
+        const char *error = pcm_open(&pcm);
+        if (error) die("audio %s: %s", pcm.path, error);
+    }
+#endif
+#ifdef GLEAN_NATIVE_TABLET
+    if (tablet.path) {
+        const char *error = tablet_open(&tablet);
+        if (error) die("tablet %s: %s", tablet.path, error);
+    }
+#endif
     int made[PORTS] = {0};
     for (int k = 1; k < PORTS; k++) if (k != TOUCH && Pt[k].path) {
         made[k] = access(Pt[k].path, F_OK) != 0;
@@ -965,6 +1108,21 @@ int glean_goes_text(const char *text, int names, char **name) {
     code_release();
 #endif
     const int bad = Went.bad;
+#ifdef GLEAN_NATIVE_TABLET
+    if (tablet.path && close(tablet.fd)) die("tablet %s: %s", tablet.path, strerror(errno));
+#endif
+#ifdef GLEAN_NATIVE_PCM
+    if (pcm.path) {
+        const char *error = pcm_close(&pcm, bad || M.wrong);
+        if (error) die("audio %s: %s", pcm.path, error);
+    }
+#endif
+#if defined(__linux__) && defined(GLEAN_LINUX_SCREEN)
+    if (screen.path) {
+        const char *error = screen_close(&screen);
+        if (error) die("screen %s: %s", screen.path, error);
+    }
+#endif
     for (int k = 1; k < PORTS; k++) if (Pt[k].f && fclose(Pt[k].f) && k != TOUCH) die("%s can not be written", Pt[k].path);
     if (bound) printf("the ports: light crossed %" PRIu64 " times and gave %" PRIu64 " bytes, sound crossed %" PRIu64 " times and gave %" PRIu64 " bytes, touch crossed %" PRIu64 " times and gave %" PRIu64 " instructions\n",
                       Pt[LIGHT].times, Pt[LIGHT].bytes, Pt[SOUND].times, Pt[SOUND].bytes, Pt[TOUCH].times, Pt[TOUCH].given);
@@ -979,3 +1137,4 @@ int glean_goes(const char *said, int names, char **name) {
     if (!text) die("what the machine was handed can not be read");
     return glean_goes_text(text, names, name);
 }
+#endif

@@ -77,3 +77,24 @@ bench: verify $(T)/bench $(T)/compile
 	$(T)/compile
 install: build $(T)/install
 	$(T)/install
+
+# arm64 virt board readbacks for the listed portless examples. use METAL_CASES="stage bridge" for the device cases.
+.PHONY: metal metal-laws metal-readback
+# the board is built by a clang that brings its own headers (stdint.h and the like). the clang inside a lean
+# toolchain comes without them and is first on the path here, so the system's own clang is asked where there is one.
+METAL_CC ?= $(if $(wildcard /usr/bin/clang),/usr/bin/clang,clang)
+METAL_LD ?= ld.lld
+METAL_QEMU ?= qemu-system-aarch64
+metal-laws: build
+	@set -e; checked=$$(mktemp -d); trap 'rm -rf "$$checked"' EXIT; \
+	for proof in large_arena stack quantum_memory runtime_arithmetic light touch sound ports stage_ports bridge; do \
+		LEAN_PATH="$$checked:$(CURDIR)/.build/lean" lean -DwarningAsError=true -o "$$checked/metal_$$proof.olean" "proofs/lean/metal_$$proof.lean"; \
+	done
+metal-readback: metal-laws
+	@mkdir -p $(T)
+	@$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o $(T)/metal tools/metal.c .build/machine.o .build/boundary.o .build/pbit_core.o -lm -pthread
+	@$(T)/metal $(G) "$(METAL_CC)" "$(METAL_LD)" "$(METAL_QEMU)" $(METAL_CASES)
+
+# boot every stock program on the arm64 virt target, including both device geometries.
+metal: override METAL_CASES := --all
+metal: metal-readback

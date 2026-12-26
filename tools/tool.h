@@ -44,7 +44,9 @@
 #ifndef GLEAN_RUNTIME_ONLY
 #include <sys/wait.h>
 #endif
+#ifndef GLEAN_FREESTANDING
 #include <time.h>
+#endif
 #ifndef GLEAN_RUNTIME_ONLY
 #include <unistd.h>
 #endif
@@ -67,6 +69,7 @@ TOOL void put(Buf *b, const void *s, size_t n) {
     if (n) memcpy(b->s + b->n, s, n);
     b->n += n; b->s[b->n] = 0;
 }
+#ifndef GLEAN_FREESTANDING
 TOOL void add(Buf *b, const char *s) { put(b, s, strlen(s)); }
 TOOL void addf(Buf *b, const char *f, ...) {
     va_list a, c; va_start(a, f); va_copy(c, a);
@@ -375,6 +378,8 @@ TOOL char *sha_of(const void *data, size_t n) {
 }
 TOOL char *sha_file(const char *path) { size_t n; char *data = slurp(path, &n); if (!data) return NULL; char *s = sha_of(data, n); free(data); return s; }
 
+#endif
+
 // ---------------------------------------------------------------- json
 
 enum { J_NULL, J_FALSE, J_TRUE, J_NUM, J_STR, J_ARR, J_OBJ };
@@ -471,6 +476,7 @@ TOOL J *at(const J *o, const char *key) {
 }
 TOOL const char *str(const J *j) { return is(j, J_STR) ? j->s : NULL; }
 TOOL int is_whole(const J *j) { return is(j, J_NUM) && j->whole; }
+#ifndef GLEAN_FREESTANDING
 // a string as json writes it with nothing but ascii, the way python's json.dumps does
 TOOL void json_string(Buf *b, const char *s) {
     add(b, "\"");
@@ -705,4 +711,5 @@ TOOL size_t finds(const Re *re, const char *s) {
 // a pattern the tool itself wrote, which has to be read
 TOOL Re *own(const char *text, int lines) { const char *why; Re *re = pattern(text, lines, &why); if (!re) die("%s: %s", text, why); return re; }
 
+#endif
 #endif

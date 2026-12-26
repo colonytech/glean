@@ -67,6 +67,8 @@ where a journey says `light` or `sound`, the register is given to its device as 
 
 `make ports` goes on every program that stands on a port, by the machine and by three builds of the printed c, with one glass ([`tools/ports.c`](../tools/ports.c)). the two say one line and leave one film and one tape, and each of those reads the same from either end. for [`stage`](../examples/stage.glean) the film and the tape are worked out a third time, from the glass alone and by what its two laws say they do.
 
+the settled lattice of liquidlight and the glass of softpoint stand on the same ports ([`settled`](../stack/liquidlight/laws/settled.glean), [`glass`](../stack/softpoint/laws/glass.glean)). they are carried here with the other laws of the stack and go through this gate. in its own repository each core is held to its law. the film the machine leaves on light is the lattice the core of liquidlight holds, frame for frame, and the machine goes on the journey of softpoint with the glass its core wrote.
+
 ## numbers
 
 a register holds eight, sixteen, thirty-two or sixty-four bits, counted with a sign or without one (`i8` to `u64`), or it goes round in numbers of its own (`0 ..< 100`). read, it is a number of thirty-two bits where it holds no more and of sixty-four where it does, with its sign or without. a number written down is thirty-two bits with a sign where it fits them, and sixty-four where it does not. what a law or a fn is given is sixty-four bits with a sign, and so is what a fn is worth. the name of an `each` is thirty-two.

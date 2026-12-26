@@ -1,0 +1,54 @@
+/-! the settled lattice of liquidlight on the light port of the machine.
+
+    an observer is held open as one word: the sample it holds in its lowest thirty bits, red, green and blue of ten bits each, and
+    one bit above them that says it has been asked. the lattice stands on light, one observer for each pixel, so it goes out where
+    a journey says light.
+
+    a law that owns the world finds its own changes. an observer that already holds its sample is not written. any other takes the
+    difference, and a count of its row goes with it: the difference times an odd number that belongs to its column. an odd number
+    has an inverse, so no observer changes alone without the count of its row showing it.
+
+    the picture is three waves that cross. below row 60 nothing moves, so every observer there sleeps after the first frame. -/
+
+world ll_settled closed where
+  registers
+    lattice[y < 90, x < 160] : u32 on light
+    count[y < 90]            : u32
+    off[k < 1]               : u64           -- what is found wrong, which is nothing
+  fns
+    held(v) = (v & 1073741823) | 1073741824
+    column(x) = x * 1013904226 + 1
+    moves(t, y) = y < 60 ? t : 0
+    red(t, y, x) = ((x * 13 + moves(t, y) * 29) ^ (y * 7)) & 1023
+    green(t, y, x) = ((x + y) * 11 + moves(t, y) * 17) & 1023
+    blue(t, y, x) = ((x * y) / 3 + moves(t, y) * 41) & 1023
+    sample(t, y, x) = red(t, y, x) | green(t, y, x) << 10 | blue(t, y, x) << 20
+    holds(t, y, x) = t < 0 ? 0 : held(sample(t, y, x))
+
+/-- the frame t settles: every observer goes from what it held after the frame before to the sample of this one, and the count of
+    its row goes with the difference -/
+law settle(t) of ll_settled {
+  each y < 90 {
+    each x < 160 {
+      lattice[y, x] += holds(t, y, x) - holds(t - 1, y, x)
+      count[y] += (holds(t, y, x) - holds(t - 1, y, x)) * column(x)
+    }
+  }
+}
+
+/-- the count of row y, less what its observers come to. where every change was counted it is nothing -/
+law recount(y) of ll_settled {
+  each x < 160 { count[y] -= lattice[y, x] * column(x) }
+}
+
+/-- nothing is written while the count of row y is nothing -/
+law counted(y) of ll_settled { off[0] ^= count[y] }
+
+/-- twenty-four frames. each settles and goes out, and the count of every row is then what its observers come to -/
+journey shown {
+  each t < 24 {
+    settle(t)
+    light
+    round { each y < 90 { recount(y)  counted(y)  back recount(y) } }
+  }
+}

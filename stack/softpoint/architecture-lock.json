@@ -29,8 +29,8 @@
   "stack": {
     "schema": "colony.stack.v1",
     "glean": {
-      "commit": "202a53a57a148ff6aeaba0f6b7dbda1efc02951c",
-      "version": "0.10.0",
+      "commit": "8c87be7bd9398bf6491eb8795fc4a142733b5582",
+      "version": "0.11.0",
       "kernel": "src/glean/step.lean",
       "sha256": "f9d05bcf4a90ab5ae5394a0d2a24a135be814fcebc1fe2c603f1c4f0a1056d59"
     },
@@ -40,6 +40,13 @@
         "sha256": "5a30269fd023df2c9e85181012bfcf79b169eb9250c55d8b9cf8580029e5f23c",
         "says": [
           "touched: 8719 instructions, seen bed70244da870429, returned"
+        ]
+      },
+      {
+        "file": "laws/glass.glean",
+        "sha256": "f989fdc4f3e6a07ec28144f42294384c2d42ee93fc441f012b2de895fccf75e5",
+        "says": [
+          "met: 2048 instructions, seen a6c6847646e1d7ad, returned"
         ]
       }
     ]

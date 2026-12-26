@@ -85,7 +85,7 @@
     "state": {
       "file": "src/qbit/state.lean",
       "from": "colonytech/qbit",
-      "commit": "c81893ef05dbb648cd4b789fbb70a510f8cfd9ab",
+      "commit": "d604b3e3bb8c8a9819b4be143d2c48c6282a750c",
       "sha256": "ff7254cbfc729154a690120b08ea03eac8f7023a62f67e93b7f936014eb7155d"
     },
     "graph": "graph.json",
@@ -108,35 +108,35 @@
           "file": "src/qbit/boundary.c",
           "from": "colonytech/qbit",
           "at": "nested/boundary.c",
-          "commit": "c81893ef05dbb648cd4b789fbb70a510f8cfd9ab",
+          "commit": "d604b3e3bb8c8a9819b4be143d2c48c6282a750c",
           "sha256": "1775cbc56381c1e3b54797d536b25bfc235ed967a2aa8c4f88df3f135c1f8aff"
         },
         {
           "file": "src/qbit/boundary.h",
           "from": "colonytech/qbit",
           "at": "nested/boundary.h",
-          "commit": "c81893ef05dbb648cd4b789fbb70a510f8cfd9ab",
+          "commit": "d604b3e3bb8c8a9819b4be143d2c48c6282a750c",
           "sha256": "a2b280fcf1637788adebbdc509c5e0c637e7913faf6d59543ee57a9ea69fb438"
         },
         {
           "file": "src/pbit/pbit_core.c",
           "from": "colonytech/pbit",
           "at": "src/pbit_core.c",
-          "commit": "2aa059c491cd87438d2b648534098c627df9fc07",
+          "commit": "fa8a47eb9e36a69adf35a35efc54b5012859b037",
           "sha256": "40bbb6f7d1b45466ed3dc633fe73106d36d32521bd65866c01f80ce7167bf3a6"
         },
         {
           "file": "src/pbit/pbit_core.h",
           "from": "colonytech/pbit",
           "at": "src/pbit_core.h",
-          "commit": "2aa059c491cd87438d2b648534098c627df9fc07",
+          "commit": "fa8a47eb9e36a69adf35a35efc54b5012859b037",
           "sha256": "158101b137028a82bed2f5a931817e567a7258b83c1b316c380c5fc7cf35ab6a"
         },
         {
           "file": "src/pbit/pbit_window.h",
           "from": "colonytech/pbit",
           "at": "src/pbit_window.h",
-          "commit": "2aa059c491cd87438d2b648534098c627df9fc07",
+          "commit": "fa8a47eb9e36a69adf35a35efc54b5012859b037",
           "sha256": "6620c5341a6ae6edac1d64e6f5dc20ea97216b20a34e73757fb3eeab696393b2"
         }
       ]
@@ -151,10 +151,10 @@
     "of": [
       {
         "repo": "qbit",
-        "commit": "c81893ef05dbb648cd4b789fbb70a510f8cfd9ab",
+        "commit": "d604b3e3bb8c8a9819b4be143d2c48c6282a750c",
         "lock": {
           "at": "stack/qbit/architecture-lock.json",
-          "sha256": "829e85b13fa5d7658d8e84f349c37457443cb298f2ace844c6271bda7ba00167"
+          "sha256": "29fbf228375db4df5eccb01b38d0754b021aba3d7e72340c8fe612a45242a973"
         },
         "laws": [
           {
@@ -176,10 +176,10 @@
       },
       {
         "repo": "pbit",
-        "commit": "2aa059c491cd87438d2b648534098c627df9fc07",
+        "commit": "fa8a47eb9e36a69adf35a35efc54b5012859b037",
         "lock": {
           "at": "stack/pbit/architecture-lock.json",
-          "sha256": "16c9a150501567b00d3faa9d6721920ce68bb7fb05606080adee5460e64e7030"
+          "sha256": "270c3edc1585acdc1214a403eb25c2fc2ae4466b012f2dfacd26285bc9fd4109"
         },
         "laws": [
           {
@@ -196,31 +196,41 @@
       },
       {
         "repo": "liquidlight",
-        "commit": "e96b3944c6f6f71be13827d58706ba0918996aaa",
+        "commit": "cfa8791cb161c0d8ea7dd6f55c6ce30d1b01aaf6",
         "lock": {
           "at": "stack/liquidlight/architecture-lock.json",
-          "sha256": "a955bb7cd625721c8becba9f10ba644eac2f477bdd395d60ebd6ea9bea67e8f1"
+          "sha256": "ec633d661f065aacb87b647c3a268d698ffe25b68b14f849dfb32d9ab112b14a"
         },
         "laws": [
           {
             "file": "laws/hilbert3.glean",
             "at": "stack/liquidlight/laws/hilbert3.glean",
             "sha256": "523ebd30285ce20eadef874f6061b0a9daea39faa2cf456d8f634d4aae5586db"
+          },
+          {
+            "file": "laws/settled.glean",
+            "at": "stack/liquidlight/laws/settled.glean",
+            "sha256": "58191d3d0a0c434d14760cec751ca928dd5f0adcee218c2410d65816bc11637e"
           }
         ]
       },
       {
         "repo": "softpoint",
-        "commit": "be3344d3accc955561ec9d924b5f261819f43957",
+        "commit": "572ab5ecc117faead251e5bb73236b7d2c955ecb",
         "lock": {
           "at": "stack/softpoint/architecture-lock.json",
-          "sha256": "20921a77120b68fa96732c81159a12f48d462fdab1a1ab4b40bdd34b59227546"
+          "sha256": "3fb909839b558968483d9f1dc39dd584b8e298584e3a72c3c1bcf0397f5172fd"
         },
         "laws": [
           {
             "file": "laws/plane.glean",
             "at": "stack/softpoint/laws/plane.glean",
             "sha256": "5a30269fd023df2c9e85181012bfcf79b169eb9250c55d8b9cf8580029e5f23c"
+          },
+          {
+            "file": "laws/glass.glean",
+            "at": "stack/softpoint/laws/glass.glean",
+            "sha256": "f989fdc4f3e6a07ec28144f42294384c2d42ee93fc441f012b2de895fccf75e5"
           }
         ]
       }

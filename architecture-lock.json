@@ -85,7 +85,7 @@
     "state": {
       "file": "src/qbit/state.lean",
       "from": "colonytech/qbit",
-      "commit": "d604b3e3bb8c8a9819b4be143d2c48c6282a750c",
+      "commit": "776565698638eff364617525a2c8b64a86f7fcfe",
       "sha256": "ff7254cbfc729154a690120b08ea03eac8f7023a62f67e93b7f936014eb7155d"
     },
     "graph": "graph.json",
@@ -108,35 +108,35 @@
           "file": "src/qbit/boundary.c",
           "from": "colonytech/qbit",
           "at": "nested/boundary.c",
-          "commit": "d604b3e3bb8c8a9819b4be143d2c48c6282a750c",
+          "commit": "776565698638eff364617525a2c8b64a86f7fcfe",
           "sha256": "1775cbc56381c1e3b54797d536b25bfc235ed967a2aa8c4f88df3f135c1f8aff"
         },
         {
           "file": "src/qbit/boundary.h",
           "from": "colonytech/qbit",
           "at": "nested/boundary.h",
-          "commit": "d604b3e3bb8c8a9819b4be143d2c48c6282a750c",
+          "commit": "776565698638eff364617525a2c8b64a86f7fcfe",
           "sha256": "a2b280fcf1637788adebbdc509c5e0c637e7913faf6d59543ee57a9ea69fb438"
         },
         {
           "file": "src/pbit/pbit_core.c",
           "from": "colonytech/pbit",
           "at": "src/pbit_core.c",
-          "commit": "fa8a47eb9e36a69adf35a35efc54b5012859b037",
+          "commit": "41e3b4ed58f59b6a7e82e942621183bc3429c8b8",
           "sha256": "40bbb6f7d1b45466ed3dc633fe73106d36d32521bd65866c01f80ce7167bf3a6"
         },
         {
           "file": "src/pbit/pbit_core.h",
           "from": "colonytech/pbit",
           "at": "src/pbit_core.h",
-          "commit": "fa8a47eb9e36a69adf35a35efc54b5012859b037",
+          "commit": "41e3b4ed58f59b6a7e82e942621183bc3429c8b8",
           "sha256": "158101b137028a82bed2f5a931817e567a7258b83c1b316c380c5fc7cf35ab6a"
         },
         {
           "file": "src/pbit/pbit_window.h",
           "from": "colonytech/pbit",
           "at": "src/pbit_window.h",
-          "commit": "fa8a47eb9e36a69adf35a35efc54b5012859b037",
+          "commit": "41e3b4ed58f59b6a7e82e942621183bc3429c8b8",
           "sha256": "6620c5341a6ae6edac1d64e6f5dc20ea97216b20a34e73757fb3eeab696393b2"
         }
       ]
@@ -151,10 +151,10 @@
     "of": [
       {
         "repo": "qbit",
-        "commit": "d604b3e3bb8c8a9819b4be143d2c48c6282a750c",
+        "commit": "776565698638eff364617525a2c8b64a86f7fcfe",
         "lock": {
           "at": "stack/qbit/architecture-lock.json",
-          "sha256": "29fbf228375db4df5eccb01b38d0754b021aba3d7e72340c8fe612a45242a973"
+          "sha256": "44d89c75b87103bb6181ec1d3bb2a40332ba5beedb6c8699a9be962ec52158b5"
         },
         "laws": [
           {
@@ -176,10 +176,10 @@
       },
       {
         "repo": "pbit",
-        "commit": "fa8a47eb9e36a69adf35a35efc54b5012859b037",
+        "commit": "41e3b4ed58f59b6a7e82e942621183bc3429c8b8",
         "lock": {
           "at": "stack/pbit/architecture-lock.json",
-          "sha256": "270c3edc1585acdc1214a403eb25c2fc2ae4466b012f2dfacd26285bc9fd4109"
+          "sha256": "f6b160e6c07842f286d065424647a4337667f66b27a5292768b492e6be133dab"
         },
         "laws": [
           {
@@ -196,10 +196,10 @@
       },
       {
         "repo": "liquidlight",
-        "commit": "cfa8791cb161c0d8ea7dd6f55c6ce30d1b01aaf6",
+        "commit": "4493953075ed0156f6684595d1ceeaa9a74fb0f4",
         "lock": {
           "at": "stack/liquidlight/architecture-lock.json",
-          "sha256": "ec633d661f065aacb87b647c3a268d698ffe25b68b14f849dfb32d9ab112b14a"
+          "sha256": "ccf6c8e985033f10ad6ed0728287b91c67276f9dce2e62027e59b48afe9e38e4"
         },
         "laws": [
           {
@@ -216,10 +216,10 @@
       },
       {
         "repo": "softpoint",
-        "commit": "572ab5ecc117faead251e5bb73236b7d2c955ecb",
+        "commit": "485704e71fba3e0b7dcf2bb945d950718d34cb26",
         "lock": {
           "at": "stack/softpoint/architecture-lock.json",
-          "sha256": "3fb909839b558968483d9f1dc39dd584b8e298584e3a72c3c1bcf0397f5172fd"
+          "sha256": "a9204e14c7296c72b8fd69ce16501fc49934d3eff3838fc48584296a428a955e"
         },
         "laws": [
           {

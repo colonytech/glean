@@ -58,8 +58,8 @@
   "stack": {
     "schema": "colony.stack.v1",
     "glean": {
-      "commit": "8c87be7bd9398bf6491eb8795fc4a142733b5582",
-      "version": "0.11.0",
+      "commit": "eae84c6c70b245fbc298fdb6a7e0cc06c41ab09e",
+      "version": "0.13.0",
       "kernel": "src/glean/step.lean",
       "sha256": "f9d05bcf4a90ab5ae5394a0d2a24a135be814fcebc1fe2c603f1c4f0a1056d59"
     },

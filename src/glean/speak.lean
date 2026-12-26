@@ -1033,16 +1033,23 @@ def portC : String × String × String → String
   | (port, w, a) =>
     s!"static FILE *glean_dev_{port};\nstatic void glean_cross_{port}(int back) \{\n    (void)back;\n"
     ++ s!"    if (glean_dev_{port} && fwrite(glean_w_{w}.{a}, 1, sizeof glean_w_{w}.{a}, glean_dev_{port}) != sizeof glean_w_{w}.{a}) \{ fprintf(stderr, \"{port} can not be written\\n\"); exit(1); }\n}\n"
-/-- how the plain program is told what stands for each device: --light FILE, --sound FILE and --touch FILE, as the machine is told -/
+/-- how the plain program is told what stands for each device: --light FILE, --sound FILE and --touch FILE, as the machine is told.
+the whole request is read before a file is touched, so a request that is refused leaves every file as it stood and makes none.
+then the glass is opened and measured, and only then what the program writes -/
 def portsMain (on : List (String × String × String)) : String :=
+  let which := String.join (on.map fun (port, _, _) => s!"        if (!strcmp(argv[i], \"--{port}\")) dev = &glean_dev_{port};\n")
+  let touch := on.any (·.1 == "touch")
   "    for (int i = 1; i < argc; i += 2) {\n        FILE **dev = NULL;\n"
-  ++ String.join (on.map fun (port, _, _) => s!"        if (!strcmp(argv[i], \"--{port}\")) dev = &glean_dev_{port};\n")
+  ++ which
   ++ "        if (!dev || i + 1 == argc) { fprintf(stderr, \"%s is not a port of this program\\n\", argv[i]); return 2; }\n"
-  ++ "        *dev = fopen(argv[i + 1], " ++ (if on.any (·.1 == "touch") then "dev == &glean_dev_touch ? \"rb\" : \"wb\"" else "\"wb\"") ++ ");\n"
-  ++ "        if (!*dev) { fprintf(stderr, \"%s can not be opened\\n\", argv[i + 1]); return 2; }\n    }\n"
-  ++ (match on.find? (·.1 == "touch") with
-      | some _ => "    if (glean_dev_touch) { fseek(glean_dev_touch, 0, SEEK_END); const long all = ftell(glean_dev_touch); if (all % 256) { fprintf(stderr, \"touch is not a whole number of planes\\n\"); return 2; } glean_touch_planes = all / 256; }\n"
-      | none => "")
+  ++ "        for (int j = 1; j < i; j += 2) if (!strcmp(argv[j], argv[i])) { fprintf(stderr, \"%s is given two files, and a port has one device\\n\", argv[i]); return 2; }\n    }\n"
+  ++ "    for (int reads = 1; reads >= 0; reads--) for (int i = 1; i < argc; i += 2) {\n        FILE **dev = NULL;\n"
+  ++ which
+  ++ (if touch then "        if ((dev == &glean_dev_touch) != reads) continue;\n" else "        if (reads) continue;\n")
+  ++ "        *dev = fopen(argv[i + 1], reads ? \"rb\" : \"wb\");\n"
+  ++ "        if (!*dev) { fprintf(stderr, \"%s can not be opened\\n\", argv[i + 1]); return 2; }\n"
+  ++ (if touch then "        if (reads) { fseek(glean_dev_touch, 0, SEEK_END); const long all = ftell(glean_dev_touch); if (all % 256) { fprintf(stderr, \"touch is not a whole number of planes\\n\"); return 2; } glean_touch_planes = all / 256; }\n" else "")
+  ++ "    }\n"
 def speakAll (worlds : List Place) (laws : List Law) (journeys : List Journey) : IO Unit := do
   for p in worlds do
     if let some m := p.wrong then throw (IO.userError m)

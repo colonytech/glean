@@ -137,6 +137,41 @@ int main(int argc, char **argv) {
         r = with(NULL, ARGV(g, "--run", stage, "--light")); check(r.code != 0 && strstr(r.err, "is followed by the file that stands for the device"), "a port with nothing said to stand for its device should be refused", r);
         r = with(NULL, ARGV(g, "--run", stage, "--touch", file("cut.planes", "seventeen bytes.."))); check(r.code != 0 && strstr(r.err, "is not a whole number of planes"), "a glass that is not whole planes should be refused", r);
         r = with(NULL, ARGV(g, "--run", real("examples/one.glean"), "--light", at_path(tmp, "film"))); check(r.code != 0 && strstr(r.err, "nothing here is on light"), "a device for a port nothing stands on should be refused", r);
+        // the whole request is read before a file is touched: a request that is refused leaves every file as it stood, and makes none
+        {
+            char *film = at_path(tmp, "kept.film"), *tape = at_path(tmp, "kept.tape");
+            spit_text(film, "known film"); spit_text(tape, "known tape");
+            #define KEPT (!strcmp(slurp(film, NULL), "known film") && !strcmp(slurp(tape, NULL), "known tape"))
+            r = with(NULL, ARGV(g, "--run", stage, "played", "nosuch", "--light", film, "--sound", tape));
+            check(r.code != 0 && strstr(r.err, "nosuch is not a journey that is written here") && !strstr(r.out, "instructions") && KEPT, "a journey that is not written should be refused before a file is touched", r);
+            r = with(NULL, ARGV(g, "--run", stage, "played", "--walked", "--coded", "--light", film, "--sound", tape));
+            check(r.code != 0 && strstr(r.err, "are two ways of doing a law") && !strstr(r.out, "instructions") && KEPT, "a run asked for both ways should be refused before a file is touched", r);
+            r = with(NULL, ARGV(g, "--run", stage, "played", "--light", film, "--sound", tape, "--light", tape));
+            check(r.code != 0 && strstr(r.err, "is given two files") && KEPT, "a port given two files should be refused before a file is touched", r);
+            r = with(NULL, ARGV(g, "--run", stage, "played", "--light", film, "--sound", tape, "--touch", at_path(tmp, "cut.planes")));
+            check(r.code != 0 && strstr(r.err, "is not a whole number of planes") && KEPT, "a glass that is not whole planes should be refused before a file is touched", r);
+            unlink(film); unlink(tape);
+            r = with(NULL, ARGV(g, "--run", stage, "played", "nosuch", "--light", film, "--sound", tape));
+            check(r.code != 0 && !is_there(film) && !is_there(tape), "a request that is refused should make no file", r);
+            // the same of the program glean prints whole in c
+            char *bin = copy_of(g); if (strrchr(bin, '/')) *strrchr(bin, '/') = 0;
+            char *whole = at_path(tmp, "stage.c"), *exe = at_path(tmp, "stage-whole"); const char *cc = getenv("CC") ? getenv("CC") : "cc";
+            r = with(NULL, ARGV(g, "--whole", stage)); check(r.code == 0 && r.out_n, "the stage should be said whole in c", r);
+            spit(whole, r.out, r.out_n);
+            r = run(ARGV((char *)cc, "-O2", "-std=c11", "-Wall", "-Wextra", "-Werror", "-Wno-sign-compare", "-I", say("%s/../lib/glean", bin), whole, "-o", exe, "-lm"), (How){0});
+            check(r.code == 0, "the stage said whole in c should compile", r);
+            spit_text(film, "known film"); spit_text(tape, "known tape");
+            r = run(ARGV(exe, "--light", film, "--sound", tape, "--glow", film), (How){0});
+            check(r.code != 0 && strstr(r.err, "is not a port of this program") && KEPT, "the printed c should refuse a port it does not have before a file is touched", r);
+            r = run(ARGV(exe, "--light", film, "--sound", tape, "--touch", file("cut2.planes", "seventeen bytes..")), (How){0});
+            check(r.code != 0 && strstr(r.err, "is not a whole number of planes") && KEPT, "the printed c should refuse a glass that is not whole planes before a file is touched", r);
+            r = run(ARGV(exe, "--light", film, "--light", tape), (How){0});
+            check(r.code != 0 && strstr(r.err, "is given two files") && KEPT, "the printed c should refuse a port given two files before a file is touched", r);
+            unlink(film); unlink(tape);
+            r = run(ARGV(exe, "--light", film, "--sound"), (How){0});
+            check(r.code != 0 && !is_there(film) && !is_there(tape), "the printed c should make no file where the request is refused", r);
+            #undef KEPT
+        }
         // a stage whose ink is another colour is not the stage the gate works out
         char *root = at_path(tmp, "ports_root"), *tool = real(".build/tools/ports"), *was = slurp(stage, NULL);
         mkdirs(at_path(root, "examples"));

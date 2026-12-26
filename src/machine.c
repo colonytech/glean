@@ -830,13 +830,8 @@ int glean_goes(const char *said, int names, char **name) {
         if (port == PORTS) { if (!strncmp(name[k], "--", 2)) die("%s is not a port of the machine. its ports are --light, --sound and --touch", name[k]); name[kept++] = name[k]; continue; }
         if (k + 1 == names) die("%s is followed by the file that stands for the device", name[k]);
         if (!Pt[port].reg) die("nothing here is on %s. a register stands on a port as  name[places] : numbers on %s", PORT_NAME[port], PORT_NAME[port]);
-        Pt[port].path = name[++k]; Pt[port].f = fopen(Pt[port].path, port == TOUCH ? "rb" : "wb");
-        if (!Pt[port].f) die("%s can not be opened", Pt[port].path);
-        if (port == TOUCH) {
-            fseek(Pt[port].f, 0, SEEK_END); const long all = ftell(Pt[port].f);
-            if (all < 0 || all % GLASS) die("%s is not a whole number of planes. a plane of touch is %d bytes", Pt[port].path, GLASS);
-            Pt[port].planes = (uint64_t)all / GLASS;
-        }
+        if (Pt[port].path) die("%s is given two files, and a port has one device", name[k]);
+        Pt[port].path = name[++k];             // the file is named here and touched only once the whole request is read
         bound = 1;
     }
     names = kept;
@@ -844,6 +839,19 @@ int glean_goes(const char *said, int names, char **name) {
     if (walked && coded) die("--walked and --coded are two ways of doing a law, and a run takes one");
     M.coded = !walked && code_program();
     if (coded && !M.coded) die("the laws can not be done as the machine's own code here: %s", code_why());
+    // the whole request is read and nothing in it is refused. only now is a file touched: the glass is opened and measured first,
+    // and then what the machine writes. a request that is refused leaves every file as it stood, and makes none
+    if (Pt[TOUCH].path) {
+        Pt[TOUCH].f = fopen(Pt[TOUCH].path, "rb");
+        if (!Pt[TOUCH].f) die("%s can not be opened", Pt[TOUCH].path);
+        fseek(Pt[TOUCH].f, 0, SEEK_END); const long all = ftell(Pt[TOUCH].f);
+        if (all < 0 || all % GLASS) die("%s is not a whole number of planes. a plane of touch is %d bytes", Pt[TOUCH].path, GLASS);
+        Pt[TOUCH].planes = (uint64_t)all / GLASS;
+    }
+    for (int k = 1; k < PORTS; k++) if (k != TOUCH && Pt[k].path) {
+        Pt[k].f = fopen(Pt[k].path, "wb");
+        if (!Pt[k].f) die("%s can not be opened", Pt[k].path);
+    }
     pbit_init(1, 51);
     // the journeys are gone on with a stack of their own, four gibibytes of addresses that cost nothing until they are stood on, so
     // that how deep a fn asks itself is the language's to say (2^20) and not the shell's. where the system gives no such stack, one

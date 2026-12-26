@@ -26,7 +26,14 @@
       "Glean.rewind_path",
       "Glean.path_confined",
       "Glean.select_frame",
-      "Glean.header_exact"
+      "Glean.header_exact",
+      "Glean.Quantum.unitary_meant",
+      "Glean.Quantum.given_adds",
+      "Glean.Quantum.unitary_returned",
+      "Glean.Quantum.relative_meant",
+      "Glean.Quantum.complex_meant",
+      "Glean.Quantum.interference_meant",
+      "Glean.Quantum.wide_meant"
     ],
     "allowed_axioms": [
       "propext",

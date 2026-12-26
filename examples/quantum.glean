@@ -1,9 +1,10 @@
 /-! a quantum program. the state is every address that has an amplitude. an amplitude is four whole numbers, a + b w + c w^2 +
-d w^3 with w the eighth root of one, over a power of the root of two that the whole state shares. an address is the set of the
-sites that stand at one, and a site is a number of as many bits as the journey says, so the width is not a number of the
+d w^3 with w the eighth root of one, over the root of a whole number that the whole state shares, its weight. an address is the
+set of the sites that stand at one, and a site is a number of as many bits as the journey says, so the width is not a number of the
 machine. a set is kept as qbit keeps a state: a pair of halves at every bit of the site, a half that is nothing kept nowhere,
-equal halves kept once. a gate is a table of amplitudes that the journey gives, on as many sites as it says. the cursor is
-these 160 bytes at every width, and the state, the sets and the tables are of the nest -/
+equal halves kept once. a gate is a table of amplitudes that the journey gives, on as many sites as it says, and with its adjoint
+it makes a whole number on every row: 2 for a split, 25 for a turn by 3/5 and 4/5. the cursor is these 160 bytes at every width,
+and the state, the sets and the tables are of the nest -/
 
 world quantum nested where
   registers
@@ -11,7 +12,7 @@ world quantum nested where
     count[k < 1] : u64            -- the addresses that have an amplitude
     made[k < 1] : u64             -- the pairs of halves that were made
     clock[k < 2] : u64            -- the gates done, in two words
-    scale[k < 1] : u64            -- the power of the root of two under every amplitude
+    weight[k < 1] : i64           -- what the likelihoods of all the addresses add up to, as whole numbers
     old[k < 1] : u64
     row[k < 1] : u64
     fresh[k < 2] : u64
@@ -45,13 +46,12 @@ world quantum nested where
     m2[v] : i64
     m3[v] : i64
     arity[v] : u64                -- the sites gate g is on
-    power[v] : u64                -- the power of two that gate g and its adjoint make
+    norm[v] : i64                 -- the whole number that gate g and its adjoint make on every row
   fns
     p0(a0, a1, a2, a3, b0, b1, b2, b3) = a0 * b0 - a1 * b3 - a2 * b2 - a3 * b1
     p1(a0, a1, a2, a3, b0, b1, b2, b3) = a0 * b1 + a1 * b0 - a2 * b3 - a3 * b2
     p2(a0, a1, a2, a3, b0, b1, b2, b3) = a0 * b2 + a1 * b1 + a2 * b0 - a3 * b3
     p3(a0, a1, a2, a3, b0, b1, b2, b3) = a0 * b3 + a1 * b2 + a2 * b1 + a3 * b0
-    one(n) = n < 1 ? 1 : 2 * one(n - 1)
 
 /- from the set in hand down the bits of site t, the highest first. every set passed is left on the path -/
 part descends of quantum {
@@ -155,7 +155,7 @@ part outweighs of quantum {
 }
 
 /-- a site is a number of this many bits -/
-law wide(bits) of quantum { deep[0] += bits }
+law spans(bits) of quantum { deep[0] += bits }
 
 /-- the program has run this long already -/
 law dated(low, high) of quantum { clock[0] += low  clock[1] += high }
@@ -163,8 +163,8 @@ law dated(low, high) of quantum { clock[0] += low  clock[1] += high }
 /-- word j of the site that stands t-th under a gate -/
 law sited(t, j, word) of quantum { site[(t << 32) | j] ^= word }
 
-/-- gate g is on k sites, and with its adjoint it makes two to the q -/
-law shaped(g, k, q) of quantum { arity[g] += k  power[g] += q }
+/-- gate g is on k sites, and with its adjoint it makes n on every row -/
+law shaped(g, k, n) of quantum { arity[g] += k  norm[g] += n }
 
 /-- the amplitude of gate g from column c to row r -/
 law given(g, r, c, a0, a1, a2, a3) of quantum {
@@ -174,12 +174,12 @@ law given(g, r, c, a0, a1, a2, a3) of quantum {
   m3[(g << 16) | (r << 8) | c] += a3
 }
 
-/-- nothing is written while gate g and its adjoint make two to the q on every row and nothing between two rows: the gate is
-unitary, as it was given -/
+/-- nothing is written while gate g and its adjoint make its whole number on every row and nothing between two rows: over the
+root of that number the gate is unitary, as it was given -/
 law sound(g) of quantum {
   each r < (1 << arity[g]) { each c < (1 << arity[g]) {
     each j < (1 << arity[g]) { do meets }
-    off[1] += ((sum[0] ^ (r == c ? one(power[g]) : 0)) | sum[1] | rest[0] | rest[1]) != 0
+    off[1] += ((sum[0] ^ (r == c ? norm[g] : 0)) | sum[1] | rest[0] | rest[1]) != 0
     each j < (1 << arity[g]) { undo meets }
   } }
 }
@@ -205,13 +205,17 @@ law lays(k, c, a0, a1, a2, a3) of quantum {
   undo names
 }
 
+/-- the likelihoods of what was laid add up to n -/
+law weighed(n) of quantum { weight[0] += n }
+
 /-- gate g acts on the sites that stand under it. every address that has an amplitude gets the addresses the gate can carry it
 to. the new amplitudes are worked out beside the old, row by row, the two change places, and the old are taken off again by the
-adjoint of the gate, which is its table read the other way with every w turned. so interference is a sum that comes to nothing,
-and nothing is kept of the gate but the state it left -/
+adjoint of the gate, which is its table read the other way with every w turned. the adjoint gives each old amplitude back as
+many times as the gate's whole number, so the old are first made that many times themselves. so interference is a sum that
+comes to nothing, nothing is kept of the gate but the state it left, and the weight is that many times what it was -/
 law acts(g) of quantum {
   let k = arity[g]
-  let q = power[g]
+  let q = norm[g]
   do ticks
   old[0] += count[0]
   each r < old[0] {
@@ -243,10 +247,10 @@ law acts(g) of quantum {
   }
   each r < count[0] { w0[r] <-> u0[r]  w1[r] <-> u1[r]  w2[r] <-> u2[r]  w3[r] <-> u3[r] }
   each r < count[0] {
-    sum[0] += u0[r] << q  u0[r] -= sum[0] >> q  u0[r] <-> sum[0]
-    sum[0] += u1[r] << q  u1[r] -= sum[0] >> q  u1[r] <-> sum[0]
-    sum[0] += u2[r] << q  u2[r] -= sum[0] >> q  u2[r] <-> sum[0]
-    sum[0] += u3[r] << q  u3[r] -= sum[0] >> q  u3[r] <-> sum[0]
+    sum[0] += u0[r] * q  u0[r] -= sum[0] / q  u0[r] <-> sum[0]
+    sum[0] += u1[r] * q  u1[r] -= sum[0] / q  u1[r] <-> sum[0]
+    sum[0] += u2[r] * q  u2[r] -= sum[0] / q  u2[r] <-> sum[0]
+    sum[0] += u3[r] * q  u3[r] -= sum[0] / q  u3[r] <-> sum[0]
   }
   each r < count[0] {
     each c < (1 << k) {
@@ -257,11 +261,11 @@ law acts(g) of quantum {
       undo reaches
     }
   }
-  scale[0] += q
+  sum[0] += weight[0] * q  weight[0] -= sum[0] / q  weight[0] <-> sum[0]
 }
 
 /-- every amplitude over the root of two, where every one can be: the first and the third of its four numbers are both odd or
-both even, and so are the second and the fourth. the scale is one less -/
+both even, and so are the second and the fourth. the weight is half what it was -/
 law eases() of quantum {
   each x < count[0] {
     u0[x] += (w1[x] - w3[x]) >> 1
@@ -274,7 +278,18 @@ law eases() of quantum {
     w3[x] -= u2[x] - u0[x]
     w0[x] <-> u0[x]  w1[x] <-> u1[x]  w2[x] <-> u2[x]  w3[x] <-> u3[x]
   }
-  scale[0] -= 1
+  sum[0] += weight[0] >> 1  weight[0] -= sum[0] << 1  weight[0] <-> sum[0]
+}
+
+/-- every amplitude over the whole number n, where every one of its four numbers can be. the weight is over n twice -/
+law lessens(n) of quantum {
+  each x < count[0] {
+    u0[x] += w0[x] / n  w0[x] -= u0[x] * n  w0[x] <-> u0[x]
+    u1[x] += w1[x] / n  w1[x] -= u1[x] * n  w1[x] <-> u1[x]
+    u2[x] += w2[x] / n  w2[x] -= u2[x] * n  w2[x] <-> u2[x]
+    u3[x] += w3[x] / n  w3[x] -= u3[x] * n  w3[x] <-> u3[x]
+  }
+  sum[0] += weight[0] / (n * n)  weight[0] -= sum[0] * (n * n)  weight[0] <-> sum[0]
 }
 
 /-- nothing is written while the amplitude at the address where the first k sites stand as c says is a0 + a1 w + a2 w^2 + a3 w^3 -/
@@ -284,69 +299,68 @@ law holds(k, c, a0, a1, a2, a3) of quantum {
   undo names
 }
 
-/-- nothing is written while that address is met with likelihood p + r root two, over two to the scale -/
+/-- nothing is written while that address is met with likelihood p + r root two, over the weight -/
 law weighs(k, c, p, r) of quantum {
   do names
   do outweighs
   undo names
 }
 
-/-- nothing is written while the likelihoods of all the addresses add up to one: two to the scale, with no part in the root of
-two -/
+/-- nothing is written while the likelihoods of all the addresses add up to one: the weight, with no part in the root of two -/
 law whole() of quantum {
   each x < count[0] {
     sum[0] += w0[x] * w0[x] + w1[x] * w1[x] + w2[x] * w2[x] + w3[x] * w3[x]
     sum[1] += w0[x] * (w1[x] - w3[x]) + w2[x] * (w1[x] + w3[x])
   }
-  off[0] += ((sum[0] ^ one(scale[0])) | sum[1]) != 0
+  off[0] += ((sum[0] ^ weight[0]) | sum[1]) != 0
   each x < count[0] {
     sum[0] -= w0[x] * w0[x] + w1[x] * w1[x] + w2[x] * w2[x] + w3[x] * w3[x]
     sum[1] -= w0[x] * (w1[x] - w3[x]) + w2[x] * (w1[x] + w3[x])
   }
 }
 
-/-- nothing is written while nothing is left beside the amplitudes and the scale is n -/
+/-- nothing is written while nothing is left beside the amplitudes and the weight is n -/
 law clean(n) of quantum {
   each x < count[0] { off[1] += (u0[x] | u1[x] | u2[x] | u3[x]) != 0 }
-  off[1] += scale[0] != n
+  off[1] += ((weight[0] ^ n) | sum[0] | sum[1] | rest[0] | rest[1]) != 0
 }
 
 /-- one site, the 2^70th, in a program that has already run three gates short of 2^64, so its clock goes past a machine word
 while it runs. the gate is a split into two equal branches. done once, both addresses have the amplitude one over the root of
 two. done twice, the two branches meet again: at one address they add up, at the other they come to nothing -/
 journey crossed {
-  wide(72)
+  spans(72)
   dated(0 - 3, 0)
   sited(0, 1, 64)
-  shaped(0, 1, 1)
+  shaped(0, 1, 2)
   given(0, 0, 0, 1, 0, 0, 0)  given(0, 0, 1, 1, 0, 0, 0)  given(0, 1, 0, 1, 0, 0, 0)  given(0, 1, 1, 0 - 1, 0, 0, 0)
   round { sound(0) }
-  lays(0, 0, 1, 0, 0, 0)
+  lays(0, 0, 1, 0, 0, 0)  weighed(1)
   acts(0)
-  round { holds(1, 0, 1, 0, 0, 0)  holds(1, 1, 1, 0, 0, 0)  weighs(1, 0, 1, 0)  weighs(1, 1, 1, 0)  whole()  clean(1) }
+  round { holds(1, 0, 1, 0, 0, 0)  holds(1, 1, 1, 0, 0, 0)  weighs(1, 0, 1, 0)  weighs(1, 1, 1, 0)  whole()  clean(2) }
   acts(0)
-  round { holds(1, 0, 2, 0, 0, 0)  holds(1, 1, 0, 0, 0, 0)  whole()  clean(2) }
+  round { holds(1, 0, 2, 0, 0, 0)  holds(1, 1, 0, 0, 0, 0)  whole()  clean(4) }
   eases()
-  round { holds(1, 0, 0, 1, 0, 0 - 1)  holds(1, 1, 0, 0, 0, 0)  whole()  clean(1) }
+  round { holds(1, 0, 0, 1, 0, 0 - 1)  holds(1, 1, 0, 0, 0, 0)  whole()  clean(2) }
   eases()
-  round { holds(1, 0, 1, 0, 0, 0)  holds(1, 1, 0, 0, 0, 0)  whole()  clean(0) }
+  round { holds(1, 0, 1, 0, 0, 0)  holds(1, 1, 0, 0, 0, 0)  whole()  clean(1) }
   2 times { acts(0) }
-  round { holds(1, 0, 2, 0, 0, 0)  holds(1, 1, 0, 0, 0, 0)  whole()  clean(2) }
+  round { holds(1, 0, 2, 0, 0, 0)  holds(1, 1, 0, 0, 0, 0)  whole()  clean(4) }
 }
 
 /-- three sites, the 3rd, the 2^64th and the 2^100th, tied by two gates: the first is split, and the second and the third
 follow it. the two addresses left are every site at nought and every site at one. then the middle site is turned an eighth where
 it stands at one, and the amplitude there is w over the root of two -/
 journey tied {
-  wide(128)
-  shaped(0, 1, 1)
+  spans(128)
+  shaped(0, 1, 2)
   given(0, 0, 0, 1, 0, 0, 0)  given(0, 0, 1, 1, 0, 0, 0)  given(0, 1, 0, 1, 0, 0, 0)  given(0, 1, 1, 0 - 1, 0, 0, 0)
-  shaped(1, 2, 0)
+  shaped(1, 2, 1)
   each c < 4 { given(1, c ^ ((c & 1) << 1), c, 1, 0, 0, 0) }
-  shaped(2, 1, 0)
+  shaped(2, 1, 1)
   given(2, 0, 0, 1, 0, 0, 0)  given(2, 1, 1, 0, 1, 0, 0)
   round { sound(0)  sound(1)  sound(2) }
-  lays(0, 0, 1, 0, 0, 0)
+  lays(0, 0, 1, 0, 0, 0)  weighed(1)
   sited(0, 0, 3)
   acts(0)
   sited(1, 1, 1)
@@ -360,45 +374,176 @@ journey tied {
   sited(0, 0, 3)  sited(1, 1, 1)  sited(2, 1, 68719476736)
   round {
     each c < 8 { holds(3, c, c == 0, c == 7, 0, 0) }
-    weighs(3, 0, 1, 0)  weighs(3, 7, 1, 0)  whole()  clean(1)
+    weighs(3, 0, 1, 0)  weighs(3, 7, 1, 0)  whole()  clean(2)
   }
 }
 
 /-- a gate on three sites that the journey gives entry by entry: row r and column c hold w to the r times c, which over the
 root of eight is the fourier transform of eight addresses. from the address 5 it leaves every one of the eight with an amplitude
 of the same size and its own turn. done again, the turns meet and all of it stands at the address 3, which is 5 taken from 8.
-done four times it is back at 5, and eased twelve times the amplitude there is one -/
+done four times it is back at 5, and over 64 the amplitude there is one -/
 journey turned {
-  wide(128)
+  spans(128)
   sited(0, 0, 3)  sited(1, 1, 1)  sited(2, 1, 68719476736)
-  shaped(7, 3, 3)
+  shaped(7, 3, 8)
   each r < 8 { each c < 8 { given(7, r, c, (r * c % 8 == 0) - (r * c % 8 == 4), (r * c % 8 == 1) - (r * c % 8 == 5), (r * c % 8 == 2) - (r * c % 8 == 6), (r * c % 8 == 3) - (r * c % 8 == 7)) } }
   round { sound(7) }
-  lays(3, 5, 1, 0, 0, 0)
+  lays(3, 5, 1, 0, 0, 0)  weighed(1)
   acts(7)
-  round { each k < 8 { holds(3, k, (5 * k % 8 == 0) - (5 * k % 8 == 4), (5 * k % 8 == 1) - (5 * k % 8 == 5), (5 * k % 8 == 2) - (5 * k % 8 == 6), (5 * k % 8 == 3) - (5 * k % 8 == 7))  weighs(3, k, 1, 0) }  whole()  clean(3) }
+  round { each k < 8 { holds(3, k, (5 * k % 8 == 0) - (5 * k % 8 == 4), (5 * k % 8 == 1) - (5 * k % 8 == 5), (5 * k % 8 == 2) - (5 * k % 8 == 6), (5 * k % 8 == 3) - (5 * k % 8 == 7))  weighs(3, k, 1, 0) }  whole()  clean(8) }
   acts(7)
-  round { each k < 8 { holds(3, k, (k == 3) * 8, 0, 0, 0) }  whole()  clean(6) }
+  round { each k < 8 { holds(3, k, (k == 3) * 8, 0, 0, 0) }  whole()  clean(64) }
   2 times { acts(7) }
-  round { each k < 8 { holds(3, k, (k == 5) * 64, 0, 0, 0) }  whole()  clean(12) }
-  12 times { eases() }
-  round { each k < 8 { holds(3, k, k == 5, 0, 0, 0) }  whole()  clean(0) }
+  round { each k < 8 { holds(3, k, (k == 5) * 64, 0, 0, 0) }  whole()  clean(4096) }
+  lessens(64)
+  round { each k < 8 { holds(3, k, k == 5, 0, 0, 0) }  whole()  clean(1) }
 }
 
 /-- a number is hidden in a gate: on four sites, the gate turns the fourth over wherever the first three and the number 5
 have an odd count of sites in common. every site is split, the gate is asked once, every site is split again, and all of the
 state stands at one address. its first three sites say 5 -/
 journey found {
-  wide(128)
+  spans(128)
   sited(0, 0, 1)  sited(1, 0, 4294967296)  sited(2, 1, 1)  sited(3, 1, 4294967296 << 31)
-  shaped(0, 4, 4)
+  shaped(0, 4, 16)
   each r < 16 { each c < 16 { given(0, r, c, 1 - 2 * (((r & c) ^ ((r & c) >> 1) ^ ((r & c) >> 2) ^ ((r & c) >> 3)) & 1), 0, 0, 0) } }
-  shaped(1, 4, 0)
+  shaped(1, 4, 1)
   each c < 16 { given(1, c ^ ((((c & 5) ^ ((c & 5) >> 2)) & 1) << 3), c, 1, 0, 0, 0) }
   round { sound(0)  sound(1) }
-  lays(4, 8, 1, 0, 0, 0)
+  lays(4, 8, 1, 0, 0, 0)  weighed(1)
   acts(0)
   acts(1)
   acts(0)
-  round { each c < 16 { holds(4, c, (c == 13) * 16, 0, 0, 0) }  weighs(4, 13, 256, 0)  whole()  clean(8) }
+  round { each c < 16 { holds(4, c, (c == 13) * 16, 0, 0, 0) }  weighs(4, 13, 256, 0)  whole()  clean(256) }
+}
+
+/-- the cases of the common order that this program does, each named as the order names it. no site and no gate: one address,
+the empty one, with the amplitude one -/
+journey identity {
+  lays(0, 0, 1, 0, 0, 0)  weighed(1)
+  round { holds(0, 0, 1, 0, 0, 0)  weighs(0, 0, 1, 0)  whole()  clean(1) }
+}
+
+/-- a split, an eighth turn and a split on one site, and a second site that follows it. the two addresses left are met with
+(2 + root two) over 4 and (2 - root two) over 4 -/
+journey interference {
+  spans(8)
+  shaped(0, 1, 2)
+  given(0, 0, 0, 1, 0, 0, 0)  given(0, 0, 1, 1, 0, 0, 0)  given(0, 1, 0, 1, 0, 0, 0)  given(0, 1, 1, 0 - 1, 0, 0, 0)
+  shaped(1, 1, 1)
+  given(1, 0, 0, 1, 0, 0, 0)  given(1, 1, 1, 0, 1, 0, 0)
+  shaped(2, 2, 1)
+  each c < 4 { given(2, c ^ ((c & 1) << 1), c, 1, 0, 0, 0) }
+  round { sound(0)  sound(1)  sound(2) }
+  lays(0, 0, 1, 0, 0, 0)  weighed(1)
+  acts(0)  acts(1)  acts(0)
+  sited(1, 0, 1)
+  acts(2)
+  round {
+    holds(2, 0, 1, 1, 0, 0)  holds(2, 3, 1, 0 - 1, 0, 0)
+    weighs(2, 0, 2, 1)  weighs(2, 3, 2, 0 - 1)  weighs(2, 1, 0, 0)  weighs(2, 2, 0, 0)  whole()  clean(4)
+  }
+}
+
+/-- a split, a half turn and a split: all of the state stands at one -/
+journey phase {
+  spans(8)
+  shaped(0, 1, 2)
+  given(0, 0, 0, 1, 0, 0, 0)  given(0, 0, 1, 1, 0, 0, 0)  given(0, 1, 0, 1, 0, 0, 0)  given(0, 1, 1, 0 - 1, 0, 0, 0)
+  shaped(3, 1, 1)
+  given(3, 0, 0, 1, 0, 0, 0)  given(3, 1, 1, 0 - 1, 0, 0, 0)
+  round { sound(0)  sound(3) }
+  lays(0, 0, 1, 0, 0, 0)  weighed(1)
+  acts(0)  acts(3)  acts(0)
+  round { holds(1, 0, 0, 0, 0, 0)  holds(1, 1, 2, 0, 0, 0)  weighs(1, 1, 4, 0)  whole()  clean(4) }
+}
+
+/-- the gate with the rows 3/5, -4/5 and 4/5, 3/5, given as whole numbers that make 25 with their adjoint. from nought it leaves
+3/5 and 4/5. the way back leaves one and nothing. then the gate again, and its adjoint given as a gate of its own: 25 and nothing
+over a weight of 625, which over 25 is one and nothing -/
+journey unitary {
+  spans(8)
+  shaped(0, 1, 25)
+  given(0, 0, 0, 3, 0, 0, 0)  given(0, 0, 1, 0 - 4, 0, 0, 0)  given(0, 1, 0, 4, 0, 0, 0)  given(0, 1, 1, 3, 0, 0, 0)
+  shaped(1, 1, 25)
+  given(1, 0, 0, 3, 0, 0, 0)  given(1, 0, 1, 4, 0, 0, 0)  given(1, 1, 0, 0 - 4, 0, 0, 0)  given(1, 1, 1, 3, 0, 0, 0)
+  round { sound(0)  sound(1) }
+  lays(0, 0, 1, 0, 0, 0)  weighed(1)
+  acts(0)
+  round { holds(1, 0, 3, 0, 0, 0)  holds(1, 1, 4, 0, 0, 0)  weighs(1, 0, 9, 0)  weighs(1, 1, 16, 0)  whole()  clean(25) }
+  back acts(0)
+  round { holds(1, 0, 1, 0, 0, 0)  holds(1, 1, 0, 0, 0, 0)  whole()  clean(1) }
+  acts(0)
+  acts(1)
+  round { holds(1, 0, 25, 0, 0, 0)  holds(1, 1, 0, 0, 0, 0)  whole()  clean(625) }
+  lessens(25)
+  round { holds(1, 0, 1, 0, 0, 0)  holds(1, 1, 0, 0, 0, 0)  whole()  clean(1) }
+}
+
+/-- the same turn done only where another site stands at one, on that site split and the turned site at nought. with the
+deciding site said first, the four amplitudes are 1, 0, 3/5 and 4/5 over the root of two -/
+journey relative {
+  spans(8)
+  sited(1, 0, 1)
+  shaped(0, 1, 2)
+  given(0, 0, 0, 1, 0, 0, 0)  given(0, 0, 1, 1, 0, 0, 0)  given(0, 1, 0, 1, 0, 0, 0)  given(0, 1, 1, 0 - 1, 0, 0, 0)
+  shaped(1, 2, 25)
+  given(1, 0, 0, 5, 0, 0, 0)  given(1, 2, 2, 5, 0, 0, 0)
+  given(1, 1, 1, 3, 0, 0, 0)  given(1, 1, 3, 0 - 4, 0, 0, 0)  given(1, 3, 1, 4, 0, 0, 0)  given(1, 3, 3, 3, 0, 0, 0)
+  round { sound(0)  sound(1) }
+  lays(0, 0, 1, 0, 0, 0)  weighed(1)
+  acts(0)
+  acts(1)
+  round {
+    holds(2, 0, 5, 0, 0, 0)  holds(2, 2, 0, 0, 0, 0)  holds(2, 1, 3, 0, 0, 0)  holds(2, 3, 4, 0, 0, 0)
+    weighs(2, 0, 25, 0)  weighs(2, 1, 9, 0)  weighs(2, 3, 16, 0)  whole()  clean(50)
+  }
+}
+
+/-- a turn by (3 + 4i)/5 where the site stands at one, between two splits. the amplitudes are (4 + 2i)/5 and (1 - 2i)/5, met
+with 4/5 and 1/5 -/
+journey complex {
+  spans(8)
+  shaped(0, 1, 2)
+  given(0, 0, 0, 1, 0, 0, 0)  given(0, 0, 1, 1, 0, 0, 0)  given(0, 1, 0, 1, 0, 0, 0)  given(0, 1, 1, 0 - 1, 0, 0, 0)
+  shaped(1, 1, 25)
+  given(1, 0, 0, 5, 0, 0, 0)  given(1, 1, 1, 3, 0, 4, 0)
+  round { sound(0)  sound(1) }
+  lays(0, 0, 1, 0, 0, 0)  weighed(1)
+  acts(0)  acts(1)  acts(0)
+  round { holds(1, 0, 8, 0, 4, 0)  holds(1, 1, 2, 0, 0 - 4, 0)  weighs(1, 0, 80, 0)  weighs(1, 1, 20, 0)  whole()  clean(100) }
+  lessens(2)
+  round { holds(1, 0, 4, 0, 2, 0)  holds(1, 1, 1, 0, 0 - 2, 0)  weighs(1, 0, 20, 0)  weighs(1, 1, 5, 0)  whole()  clean(25) }
+}
+
+/-- a split and a second site that follows it: one half at both sites at nought and one half at both at one. the way back
+leaves the first address alone -/
+journey entangled {
+  spans(8)
+  sited(1, 0, 1)
+  shaped(0, 1, 2)
+  given(0, 0, 0, 1, 0, 0, 0)  given(0, 0, 1, 1, 0, 0, 0)  given(0, 1, 0, 1, 0, 0, 0)  given(0, 1, 1, 0 - 1, 0, 0, 0)
+  shaped(2, 2, 1)
+  each c < 4 { given(2, c ^ ((c & 1) << 1), c, 1, 0, 0, 0) }
+  round { sound(0)  sound(2) }
+  lays(0, 0, 1, 0, 0, 0)  weighed(1)
+  acts(0)  acts(2)
+  round { weighs(2, 0, 1, 0)  weighs(2, 3, 1, 0)  weighs(2, 1, 0, 0)  weighs(2, 2, 0, 0)  whole()  clean(2) }
+  back acts(2)  back acts(0)
+  round { holds(2, 0, 1, 0, 0, 0)  holds(2, 3, 0, 0, 0, 0)  whole()  clean(1) }
+}
+
+/-- a width of 2^64 + 3 sites. the first is split and the last, site 2^64 + 2, follows it: one half where both stand at nought
+and one half where both stand at one, on the page, the bank and the cursor of every other journey -/
+journey wide {
+  spans(65)
+  sited(1, 0, 2)  sited(1, 1, 1)
+  shaped(0, 1, 2)
+  given(0, 0, 0, 1, 0, 0, 0)  given(0, 0, 1, 1, 0, 0, 0)  given(0, 1, 0, 1, 0, 0, 0)  given(0, 1, 1, 0 - 1, 0, 0, 0)
+  shaped(2, 2, 1)
+  each c < 4 { given(2, c ^ ((c & 1) << 1), c, 1, 0, 0, 0) }
+  round { sound(0)  sound(2) }
+  lays(0, 0, 1, 0, 0, 0)  weighed(1)
+  acts(0)  acts(2)
+  round { weighs(2, 0, 1, 0)  weighs(2, 3, 1, 0)  weighs(2, 1, 0, 0)  weighs(2, 2, 0, 0)  whole()  clean(2) }
 }

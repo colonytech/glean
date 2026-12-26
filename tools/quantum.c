@@ -5,14 +5,15 @@
 // it does a gate as a table of amplitudes on the sites that stand under it. this tool is the other side. for every number it is
 // given it draws a width of site, some sites of that width, a first state and a few gates. each gate is a run of small steps on
 // one, two or three sites, drawn here and written nowhere else: a split, a turn of an eighth, of a quarter or of a half, a
-// crossing, and a crossing that one or two other sites decide. the tool multiplies the steps into one table and hands glean the
+// crossing, a crossing that one or two other sites decide, and a turn by a fraction such as 3/5 and 4/5, about the site or where
+// the site stands at one. the tool multiplies the steps into one table of whole numbers and hands glean the
 // table, entry by entry. it keeps its own state as a plain row of amplitudes, one for every address of the sites in play, and does
 // the small steps on that row one after another. it never does the table.
 //
 // after every gate the journey it writes says what each address has to hold, and glean goes on the journey with its laws walked
 // and with its laws done as the machine's own code. both have to say the same line and both have to return. so the gate glean was
 // handed is the gate the steps make, amplitude for amplitude, on sites whose numbers run to 256 bits. one journey with one number
-// put wrong has to be lost.
+// put wrong has to be lost, walked and as code, in the same words.
 #include "tool.h"
 
 static int bad, good;
@@ -38,9 +39,13 @@ typedef struct { int64_t v[4]; } Amp;
 static Amp sum_of(Amp x, Amp y) { for (int i = 0; i < 4; i++) x.v[i] += y.v[i]; return x; }
 static Amp less(Amp x, Amp y) { for (int i = 0; i < 4; i++) x.v[i] -= y.v[i]; return x; }
 static Amp turned(Amp x, int eighths) { for (; eighths > 0; eighths--) x = (Amp){{-x.v[3], x.v[0], x.v[1], x.v[2]}}; return x; }
+static Amp times(Amp x, int64_t n) { for (int i = 0; i < 4; i++) x.v[i] *= n; return x; }
 
-// a small step on the sites a, b and c of a gate
-typedef struct { char kind; int a, b, c; } Step;
+// three sides of a right triangle in whole numbers: p/h and q/h are a turn
+static const int64_t SIDES[3][3] = {{3, 4, 5}, {5, 12, 13}, {8, 15, 17}};
+
+// a small step on the sites a, b and c of a gate, with the triangle of a turn by a fraction
+typedef struct { char kind; int a, b, c, sides; } Step;
 enum { SITES = 5, WORDS = 4, STEPS = 12, GATES = 4 };
 
 // the step done on a row of amplitudes, where site i of the gate is bit at[i] of an address
@@ -56,22 +61,33 @@ static void step(Amp *row, int bits, Step s, const int *at) {
         case 'x': if (!(x & a)) { row[x] = row[x | a]; row[x | a] = p; } break;
         case 'c': if ((x & a) && !(x & b)) { row[x] = row[x | b]; row[x | b] = p; } break;
         case 'o': if ((x & a) && (x & b) && !(x & c)) { row[x] = row[x | c]; row[x | c] = p; } break;
+        case 'r': if (!(x & a)) {                                     // the rows p, -q and q, p, which make h * h with their adjoint
+            Amp r = row[x | a]; const int64_t *t = SIDES[s.sides];
+            row[x] = less(times(p, t[0]), times(r, t[1])); row[x | a] = sum_of(times(p, t[1]), times(r, t[0]));
+        } break;
+        case 'g': {                                                   // h where the site stands at nought, p + q i where it stands at one
+            const int64_t *t = SIDES[s.sides];
+            row[x] = x & a ? sum_of(times(p, t[0]), times(turned(p, 2), t[1])) : times(p, t[2]);
+        } break;
         }
     }
 }
 
-typedef struct { int sites, steps, splits; Step step[STEPS]; int order[SITES]; Amp table[8][8]; } Gate;
+typedef struct { int sites, steps; int64_t norm; Step step[STEPS]; int order[SITES]; Amp table[8][8]; } Gate;
 
 static Gate gate_drawn(int in_play) {
     Gate g = {0};
     g.sites = 1 + below(in_play < 3 ? in_play : 3);
     g.steps = 3 + below(STEPS - 2);
+    g.norm = 1;
     for (int i = 0; i < g.steps; i++) {
-        const char *kinds = g.sites == 1 ? "hhtszx" : g.sites == 2 ? "hhtszxcc" : "hhtszxcco";
-        Step s = {kinds[below((int)strlen(kinds))], below(g.sites), 0, 0};
+        const char *kinds = g.sites == 1 ? "hhtszxrg" : g.sites == 2 ? "hhtszxccrg" : "hhtszxccorg";
+        Step s = {kinds[below((int)strlen(kinds))], below(g.sites), 0, 0, below(3)};
+        const int64_t makes = s.kind == 'h' ? 2 : s.kind == 'r' || s.kind == 'g' ? SIDES[s.sides][2] * SIDES[s.sides][2] : 1;
+        if (g.norm * makes > 8192) s.kind = "tszx"[below(4)];          // a gate makes at most 8192, so four of them stay in a word
+        else g.norm *= makes;
         if (s.kind == 'c' || s.kind == 'o') s.b = (s.a + 1 + below(g.sites - 1)) % g.sites;
         if (s.kind == 'o') s.c = 3 - s.a - s.b;
-        g.splits += s.kind == 'h';
         g.step[i] = s;
     }
     for (int i = 0; i < in_play; i++) g.order[i] = i;                 // which site stands where under the gate
@@ -126,9 +142,9 @@ static char *journey(const char *name, uint64_t from, int wrong, Buf *about) {
     int plain[SITES]; for (int i = 0; i < SITES; i++) plain[i] = i;
 
     Buf b = {0};
-    addf(&b, "journey %s {\n  wide(%d)\n", name, f.bits);
+    addf(&b, "journey %s {\n  spans(%d)\n  weighed(1)\n", name, f.bits);
     for (int i = 0; i < gates; i++) {
-        addf(&b, "  shaped(%d, %d, %d)\n ", i, g[i].sites, g[i].splits);
+        addf(&b, "  shaped(%d, %d, %lld)\n ", i, g[i].sites, (long long)g[i].norm);
         for (int r = 0; r < 1 << g[i].sites; r++) for (int c = 0; c < 1 << g[i].sites; c++) {
             Amp x = g[i].table[r][c]; if (!(x.v[0] | x.v[1] | x.v[2] | x.v[3])) continue;
             addf(&b, " given(%d, %d, %d", i, r, c); amp_out(&b, x); add(&b, ")");
@@ -148,10 +164,10 @@ static char *journey(const char *name, uint64_t from, int wrong, Buf *about) {
     add(&b, "\n");
     sited(&b, &f, plain);
 
-    int scale = 0, left = wrong;
+    int64_t weight = 1; int left = wrong;
     for (int i = 0; i < gates; i++) {
         for (int k = 0; k < g[i].steps; k++) step(row, f.sites, g[i].step[k], g[i].order);
-        scale += g[i].splits;
+        weight *= g[i].norm;
         sited(&b, &f, g[i].order);
         addf(&b, "  acts(%d)\n  round {\n   ", i);
         for (int c = 0; c < wide; c++) {
@@ -160,7 +176,7 @@ static char *journey(const char *name, uint64_t from, int wrong, Buf *about) {
             addf(&b, " holds(%d, %d", f.sites, c); amp_out(&b, said); add(&b, ")");
             if (c % 4 == 3 && c + 1 < wide) add(&b, "\n   ");
         }
-        addf(&b, "\n    clean(%d)%s\n  }\n", scale, whole ? "  whole()" : "");
+        addf(&b, "\n    clean(%lld)%s\n  }\n", (long long)weight, whole ? "  whole()" : "");
         sited(&b, &f, g[i].order);
     }
     add(&b, "}\n");
@@ -203,9 +219,13 @@ int main(int argc, char **argv) {
 
     Buf lost = {0}; add(&lost, world); add(&lost, "\n"); add(&lost, journey("held1", strtoull(from.v[0], NULL, 10), 1, NULL));
     char *wrong = at_path(tmp, "lost.glean"); spit_text(wrong, lost.s);
-    Ran l = run(ARGV((char *)glean, "--run", wrong, "--walked"), (How){0});
-    told(strstr(l.out, "held1: ") && strstr(l.out, ", LOST") && !strstr(l.out, ", returned"), "quantum: one amplitude put wrong by one, and the journey is lost");
-    if (!strstr(l.out, ", LOST")) printf("%s%s\n", l.out, l.err);
+    Ran l = run(ARGV((char *)glean, "--run", wrong, "--walked"), (How){0}), m = run(ARGV((char *)glean, "--run", wrong, "--coded"), (How){0});
+    List lw = lines(l.out), lm = lines(m.out);
+    const int gone = strstr(l.out, "held1: ") && strstr(l.out, ", LOST") && !strstr(l.out, ", returned")
+                  && strstr(m.out, "held1: ") && strstr(m.out, ", LOST") && !strstr(m.out, ", returned")
+                  && lw.n > 0 && lm.n > 0 && !strcmp(lw.v[0], lm.v[0]) && !strcmp(l.err, m.err);
+    told(gone, "quantum: one amplitude put wrong by one, and the journey is lost, in the same words walked and as code");
+    if (!gone) printf("walked, exit %d:\n%s%s\nas code, exit %d:\n%s%s\n", l.code, l.out, l.err, m.code, m.out, m.err);
     rmtree(tmp);
     if (!bad) printf("quantum: %zu journeys walked in %.2f s and as the machine's own code in %.2f s\n"
                      "quantum: %d gates that glean had not seen, from %zu holders, on sites of up to 256 bits, every amplitude as it was worked out another way\n",

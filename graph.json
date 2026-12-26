@@ -491,7 +491,7 @@
   {
    "id": "g24",
    "of": "its own language",
-   "does": "a quantum program is a .glean file, and nothing in the compiler or the machine is about it. its state is every address that has an amplitude, an amplitude is four whole numbers over a power of the root of two, an address is a set of sites, and a site is a number as wide as the journey says, so the width is not a number of the machine. a gate is a table of amplitudes the journey gives: one that glean has not seen acts on the amplitudes, the branches interfere, the answer is read, and the journey returns through the same page, the same bank and the same cursor at every width",
+   "does": "a quantum program is a .glean file, and nothing in the compiler or the machine is about it. its state is every address that has an amplitude, an amplitude is four whole numbers over the root of a weight the state carries, an address is a set of sites, and a site is a number as wide as the journey says, so the width is not a number of the machine. a gate is a table of amplitudes the journey gives, such as the rows 3/5, -4/5 and 4/5, 3/5: one that glean has not seen acts on the amplitudes, the branches interfere, the answer is read, and the journey returns through the same page, the same bank and the same cursor at every width",
    "needs": [
     "g14",
     "g22"
@@ -504,7 +504,7 @@
     "harmonia.boundary"
    ],
    "erases": "what crosses the page: 4,096 bytes, whatever the journey",
-   "measures": "sixteen holders, each with a width of site from 6 bits to 256, two to five sites, a first state and two to four gates of small steps multiplied into one table. glean is handed the tables, the holder does the small steps on a plain row of amplitudes, and every address has to hold what the row holds after every gate, with the laws walked and as the machine's own code. one number put wrong by one loses the journey",
+   "measures": "sixteen holders, each with a width of site from 6 bits to 256, two to five sites, a first state and two to four gates of small steps, turns by fractions among them, multiplied into one table of whole numbers. glean is handed the tables, the holder does the small steps on a plain row of amplitudes, and every address has to hold what the row holds after every gate, with the laws walked and as the machine's own code. one number put wrong by one loses the journey, walked and as code, in the same words. the meaning of the commands is written apart in proofs/lean/model.lean, and seven cases are proved from it by the kernel of lean",
    "gate": {
     "run": [
      "make",

@@ -10,8 +10,14 @@
   "glean.ladder": "n dates crossed on a ladder that lifts are n dates walked, in one rung for every one n is written with (ladder, ladder_rungs, ones_le)",
   "glean.rotor": "a register turned by the same amount at every date lifts, so it is at any date in those rungs, and comes back (rotor_crossed, rotor_back)",
   "glean.sight": "where what an observer keeps has a law of its own, n steps of the world and then the look is the look and then n steps of what he keeps (sight, sight_reads)",
-  "braid.reading": "what the places say together is brought to any one of them, read there, and the same steps backwards return them as they were (ternary braiding of ordered dimensions, theorem 1, proved in lean: 10.5281/zenodo.25585728)",
-  "glean.cursor": "a nested world is a cursor of scalars and pairs within 4,096 bytes, and every other register of it is of the nest: one address, reached and not held (src/glean/step.lean, cursor_bound)"
+  "braid.reading": "what the places say together is brought to any one of them, read there, and the same steps backwards return them as they were (ternary braiding of ordered dimensions, theorem 1, proved in lean: 10.5281/zenodo.25603513)",
+  "glean.cursor": "a nested world is a cursor of scalars and pairs within 4,096 bytes, and every other register of it is of the nest: one address, reached and not held (src/glean/step.lean, cursor_bound)",
+  "harmonia.letters": "a letter reads some places and applies to another a permutation that the reading selects, and a word is taken back by its letters, each inverted, from the last to the first (harmonia computationis, books VII and XIV, written proof: 10.5281/zenodo.25648308)",
+  "harmonia.borrowing": "a permutation of data and borrowed places, a reading that adds to a kept register, and the permutation taken back leave the reading and nothing else, and clean places are restored when the word ends (harmonia computationis VIII.3 and book XIV, de consummatione VIII.1, written proofs: 10.5281/zenodo.25648308, 10.5281/zenodo.25648326)",
+  "harmonia.boundary": "a run and its return stay within the largest state, the largest scratch, a bank that returns between visits, what is kept and the schedule, and where every command is public and every letter a permutation a state needs one name at every date (harmonia computationis XII.6, XII.7, XIV.1, XIV.3 and XIV.4, de geometria computationis 3.2, written proofs: 10.5281/zenodo.25648308, 10.5281/zenodo.25648337)",
+  "harmonia.universal": "one fixed reversible law, with its program and its input laid directly, computes every computable function, and its step is a bijection of every configuration (harmonia computationis VIII.5 and XI.5, de geometria computationis 8.1, written proofs: 10.5281/zenodo.25648308, 10.5281/zenodo.25648337)",
+  "geometria.realization": "two realizations of one law differ by a renaming of what they hold and are compared where both decode, and an implementation is certified by trying every admitted input and command for its successor, its restoration and its inverse (de geometria computationis 4.4 and 7, harmonia computationis XV.2, written proofs: 10.5281/zenodo.25648337, 10.5281/zenodo.25648308)",
+  "informatio.descent": "a summary of a state moves by a step of its own exactly where equal summaries stay equal after a step, and that step is a bijection where the step of the state is (geometria informationis I.3, de potentia et actu IV.1 and IV.2, written proofs: 10.5281/zenodo.25648275, 10.5281/zenodo.25648310)"
  },
  "nodes": [
   {
@@ -19,7 +25,8 @@
    "of": "kernel",
    "does": "one theorem for every law: out and back is where it began",
    "by": [
-    "glean.returns"
+    "glean.returns",
+    "harmonia.letters"
    ],
    "erases": "0 bits inside a law",
    "gate": {
@@ -164,7 +171,8 @@
    "by": [
     "glean.returns",
     "glean.strung",
-    "braid.reading"
+    "braid.reading",
+    "harmonia.borrowing"
    ],
    "erases": "0 bits; what was borrowed is empty again by the form of the borrowing, and the run is asked nothing of it",
    "measures": "every root of 4,096 threads braided two ways and read, seen by the machine and by the printed c on three builds",
@@ -238,7 +246,8 @@
    ],
    "by": [
     "glean.returns",
-    "glean.strung"
+    "glean.strung",
+    "harmonia.borrowing"
    ],
    "erases": "0 bits",
    "measures": "what a run is asked: nothing of the strung borrowings, and 16,384 numbers of 4,096 that go back by a longer road, out and back",
@@ -273,7 +282,8 @@
    "by": [
     "glean.returns",
     "glean.cursor",
-    "qbit.coordinates"
+    "qbit.coordinates",
+    "harmonia.universal"
    ],
    "erases": "0 bits",
    "measures": "a cursor of 16 bytes, 300,000 places and one a million million addresses away, out and back with zero halves kept, by the machine and by the printed c on three builds",
@@ -354,7 +364,8 @@
    "by": [
     "glean.returns",
     "glean.nest",
-    "glean.cursor"
+    "glean.cursor",
+    "harmonia.boundary"
    ],
    "erases": "what crosses the page: 4,096 bytes, whatever the journey",
    "gate": [
@@ -439,7 +450,8 @@
     "g14"
    ],
    "by": [
-    "glean.returns"
+    "glean.returns",
+    "geometria.realization"
    ],
    "erases": "0 bits",
    "measures": "one closed world, one nested cursor, one nest, a part done in two worlds, an each past 2^31, a stage on the three ports and two worlds that reach one nest, each worked without the machine",
@@ -460,7 +472,8 @@
     "g14"
    ],
    "by": [
-    "glean.returns"
+    "glean.returns",
+    "geometria.realization"
    ],
    "erases": "0 bits",
    "measures": "how long every journey takes walked, and as the machine's own code",
@@ -548,7 +561,8 @@
     "g14"
    ],
    "by": [
-    "glean.sight"
+    "glean.sight",
+    "informatio.descent"
    ],
    "erases": "what crosses a port",
    "gate": {
@@ -593,7 +607,8 @@
     "g22"
    ],
    "by": [
-    "glean.cursor"
+    "glean.cursor",
+    "geometria.realization"
    ],
    "erases": "what crosses a port",
    "gate": {

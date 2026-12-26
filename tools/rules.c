@@ -323,7 +323,7 @@ int main(int argc, char **argv) {
     const char *glean = argc > 1 ? argv[1] : ".build/toolchain/bin/glean";
     if (!is_file(glean)) die("rules: build glean first");
     char *tmp = tempdir(".build"), *with = glass_file(tmp);
-    drafted(glean, "docs/ietf/draft-lmtlssss-glean-03.xml", with);
+    drafted(glean, "docs/ietf/draft-lmtlssss-glean-04.xml", with);
     struct { const char *program; char *line; const char *with; } all[] = {
         {"examples/one.glean", figured(), NULL}, {"examples/cursor.glean", crossed(), NULL}, {"examples/heap.glean", heaped(), NULL},
         {"examples/stage.glean", played(0), NULL}, {"examples/stage.glean", played(1), with},

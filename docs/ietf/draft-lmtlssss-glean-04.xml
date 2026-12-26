@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<rfc xmlns:xi="http://www.w3.org/2001/XInclude" category="info" docName="draft-lmtlssss-glean-03" ipr="trust200902" submissionType="IETF" consensus="false" version="3" xml:lang="en" tocInclude="true" sortRefs="true" symRefs="true">
+<rfc xmlns:xi="http://www.w3.org/2001/XInclude" category="info" docName="draft-lmtlssss-glean-04" ipr="trust200902" submissionType="IETF" consensus="false" version="3" xml:lang="en" tocInclude="true" sortRefs="true" symRefs="true">
   <front>
     <title abbrev="The glean Law Language">The glean Law Language for Reversible State Computation in softspace</title>
-    <seriesInfo name="Internet-Draft" value="draft-lmtlssss-glean-03"/>
+    <seriesInfo name="Internet-Draft" value="draft-lmtlssss-glean-04"/>
     <author fullname="lmtlssss">
       <organization>colony.technology</organization>
       <address>
@@ -35,7 +35,10 @@ Revision -00 of this document described glean as it was embedded in a host langu
 Revision -02 added three things. The machine has ports (<xref target="ports"/>), through which a program is shown, heard and touched, and what crosses them is laid by instructions like every other (<xref target="crossings"/>). A closed world reaches the nest (<xref target="nested"/>), so that the worlds of a program hand each other what they hold. A program is kept in one file or in a folder of files (<xref target="folder"/>).
       </t>
       <t>
-This revision has the language say everything in its own words. The name of an <tt>each</tt> takes the width of its bound, so that a law counts past 2^31 (<xref target="numbers"/>). A part is of no world and is done in the world of the law that does it (<xref target="laws-in-laws"/>). The seal says a world as a program writes it (<xref target="seal"/>). A refusal quotes the statement as it is written and is reported once (<xref target="refusals"/>).
+Revision -03 had the language say everything in its own words. The name of an <tt>each</tt> takes the width of its bound, so that a law counts past 2^31 (<xref target="numbers"/>). A part is of no world and is done in the world of the law that does it (<xref target="laws-in-laws"/>). The seal says a world as a program writes it (<xref target="seal"/>). A refusal quotes the statement as it is written and is reported once (<xref target="refusals"/>).
+      </t>
+      <t>
+This revision sets each construct of the language beside the result that governs it. Nine works of J. "greebledMind" A. give the geometry in which a reversible program is written: what a state is, what it costs to read and to change a representation of it, and what has to be kept so that a change can be taken back. <xref target="works"/> lists each construct of this document with the result it is a case of. No rule of the language changes.
       </t>
       <t>
 The properties this document relies on are proved in <xref target="REVERTERE"/>, where they are numbered R0 to R14. <xref target="theorems"/> lists them beside the sections that use them. The reference implementation is glean 0.13.0 <xref target="glean"/>, and each statement of this document about refusals, the seal, the machine and the checked run describes that implementation. The page is that of <xref target="qbit"/> and the bank is that of <xref target="pbit"/>. The word of light is that of <xref target="liquidlight"/> and the glass of touch is that of <xref target="softpoint"/>.
@@ -384,7 +387,7 @@ A law of a world that is not written in the program; a <tt>do</tt> or an <tt>und
         </li>
       </ol>
       <t>
-Rules 1 to 7 are the conditions under which a statement is a lawful letter, or a word of lawful letters, in the sense of <xref target="REVERTERE"/>. A law that passes them is a bijection of the states of its world. Rules 13 and 14 make a journey a sequence of such bijections whose arguments depend on nothing the laws change, so that the sequence read backwards is its inverse (Theorem R8). Rule 17 leaves what touch brings in to the port alone, so that the way back of a crossing finds what the way out left (<xref target="crossings"/>).
+Rules 1 to 7 are the conditions under which a statement is a lawful letter, or a word of lawful letters, in the sense of <xref target="REVERTERE"/>. A law that passes them is a bijection of the states of its world. Rules 13 and 14 make a journey a sequence of such bijections whose arguments depend on nothing the laws change, so that the sequence read backwards is its inverse (Theorem R8). Rule 17 leaves what touch brings in to the port alone, so that the way back of a crossing finds what the way out left (<xref target="crossings"/>). Book XIV of <xref target="HARMONIA"/> states the letter in its general form: a letter reads some places and applies to another place a permutation that the reading selects, it leaves the places it reads as they were, and the same reading therefore selects the inverse on the way back.
       </t>
     </section>
     <section anchor="strung">
@@ -539,12 +542,12 @@ The way back of a journey is the sequence of its instructions and crossings from
     <section anchor="machine">
       <name>The Machine</name>
       <t>
-The machine goes on a journey of a program whose worlds are all closed. It meets what is outside it at its ports and nowhere else (<xref target="ports"/>). An implementation of the machine MUST behave as this section describes. How it does the statements of a law is not constrained, provided that every place holds after each instruction what <xref target="meaning"/> and <xref target="numbers"/> give.
+The machine goes on a journey of a program whose worlds are all closed. It meets what is outside it at its ports and nowhere else (<xref target="ports"/>). An implementation of the machine MUST behave as this section describes. How it does the statements of a law is not constrained, provided that every place holds after each instruction what <xref target="meaning"/> and <xref target="numbers"/> give. Two ways of doing a law that agree there are two realizations of one law in the sense of Section 7 of <xref target="GEOMETRIA"/>, and the end of an instruction is the boundary at which they are held to each other.
       </t>
       <section anchor="page-bank">
         <name>The Page and the Bank</name>
         <t>
-The page is one softspace boundary page of 4,096 bytes: 256 cells of 16 bytes that carry 128 words (<xref target="I-D.lmtlssss-softspace"/>, <xref target="qbit"/>). The bank is one resident store of 237,600 bytes with its window, through which a sequence of words of any length is streamed out and back (<xref target="pbit"/>). Both are fixed. Neither grows with the journey, with the worlds or with the nest.
+The page is one softspace boundary page of 4,096 bytes: 256 cells of 16 bytes that carry 128 words (<xref target="I-D.lmtlssss-softspace"/>, <xref target="qbit"/>). The bank is one resident store of 237,600 bytes with its window, through which a sequence of words of any length is streamed out and back (<xref target="pbit"/>). Both are fixed. Neither grows with the journey, with the worlds or with the nest. By Theorem XIV.1 of <xref target="HARMONIA"/>, a run and its return through such a fixed boundary stay within the largest state, the largest scratch of an instruction, a bank that returns between visits, what is retained and the schedule.
         </t>
         <t>
 An instruction is eight words. The first names the law and the direction in which it is done, and the other seven are the numbers the law is given, with zeros for those it does not take. An instruction of a port is eight words as well: the first says that it is of a port, the second names the port and a place of its register, and the other six hold what is laid there (<xref target="crossings"/>). The instructions of a journey are produced in order and never all held: at most fifteen instructions, 120 words, are in a window at a time. A window passes from the bank into the words 5 to 124 of the page, word 4 of the page holds how many instructions it has, each instruction is done from the page, and the window is then taken out of the page again, which leaves those words nothing. Words 0, 2 and 125 of the page hold the root, the clock and what was seen (<xref target="cursor"/>) after each instruction.
@@ -610,7 +613,7 @@ NAME: COUNT instructions, seen SEEN, returned
 and says LOST in place of the last word for a journey that has not returned. The line is the same on every machine, because it is made of where the worlds stand after each instruction and of nothing else. Two implementations agree on a journey exactly when they say the same line. A journey that crosses touch says one line for each glass, and the count of its instructions includes those of the port.
         </t>
         <t>
-A law that is not refused is undone exactly by its way back (Theorem R1), and a sequence of dates is undone by the same sequence of ways back (Theorem R8). A journey whose instructions the machine has done and undone therefore returns unless a round fails, a requirement of <xref target="checked"/> fails, or the machine stops.
+A law that is not refused is undone exactly by its way back (Theorem R1), and a sequence of dates is undone by the same sequence of ways back (Theorem R8). A journey whose instructions the machine has done and undone therefore returns unless a round fails, a requirement of <xref target="checked"/> fails, or the machine stops. A journey is a public word, the same on the way out and on the way back, and every instruction of it is a bijection of the state. A state then needs one name at every date, however long the journey is (Theorems XIV.3 and XIV.4 of <xref target="HARMONIA"/>, Theorem 3.2 of <xref target="GEOMETRIA"/>), and the machine keeps no record of the instructions it has done.
         </t>
       </section>
       <section anchor="checked">
@@ -1332,6 +1335,105 @@ This document has no IANA actions.
           <refcontent>Version 1.4.0</refcontent>
           <seriesInfo name="DOI" value="10.5281/zenodo.25633004"/>
         </reference>
+        <reference anchor="GEOMETRIA-INF" target="https://doi.org/10.5281/zenodo.25648275">
+          <front>
+            <title>Geometria Informationis. De structura informationis et complexitate evolutionis eius</title>
+            <author>
+              <organization>J. "greebledMind" A.</organization>
+            </author>
+            <date year="2026" month="December" day="26"/>
+          </front>
+          <refcontent>Draft</refcontent>
+          <seriesInfo name="DOI" value="10.5281/zenodo.25648275"/>
+        </reference>
+        <reference anchor="ARCHITECTURA" target="https://doi.org/10.5281/zenodo.25648306">
+          <front>
+            <title>Architectura Computationis. De geometria informationis et electione formae computatoriae</title>
+            <author>
+              <organization>J. "greebledMind" A.</organization>
+            </author>
+            <date year="2026" month="December" day="26"/>
+          </front>
+          <refcontent>Draft</refcontent>
+          <seriesInfo name="DOI" value="10.5281/zenodo.25648306"/>
+        </reference>
+        <reference anchor="HARMONIA" target="https://doi.org/10.5281/zenodo.25648308">
+          <front>
+            <title>Harmonia Computationis. De compositione, consonantia et evolutione formarum computatoriarum</title>
+            <author>
+              <organization>J. "greebledMind" A.</organization>
+            </author>
+            <date year="2026" month="December" day="26"/>
+          </front>
+          <refcontent>Draft</refcontent>
+          <seriesInfo name="DOI" value="10.5281/zenodo.25648308"/>
+        </reference>
+        <reference anchor="POTENTIA" target="https://doi.org/10.5281/zenodo.25648310">
+          <front>
+            <title>De Potentia et Actu. Geometria Distinctionum et Complexitas Evolutionis</title>
+            <author>
+              <organization>J. "greebledMind" A.</organization>
+            </author>
+            <date year="2026" month="December" day="26"/>
+          </front>
+          <refcontent>Draft</refcontent>
+          <seriesInfo name="DOI" value="10.5281/zenodo.25648310"/>
+        </reference>
+        <reference anchor="SITU" target="https://doi.org/10.5281/zenodo.25648316">
+          <front>
+            <title>De Situ et Motu. Geometria Accessus, Mutationis et Reditus</title>
+            <author>
+              <organization>J. "greebledMind" A.</organization>
+            </author>
+            <date year="2026" month="December" day="26"/>
+          </front>
+          <refcontent>Draft</refcontent>
+          <seriesInfo name="DOI" value="10.5281/zenodo.25648316"/>
+        </reference>
+        <reference anchor="CONSUMMATIO" target="https://doi.org/10.5281/zenodo.25648326">
+          <front>
+            <title>De Consummatione. De Limitibus et Perfectione Computationis Harmonicae</title>
+            <author>
+              <organization>J. "greebledMind" A.</organization>
+            </author>
+            <date year="2026" month="December" day="26"/>
+          </front>
+          <refcontent>Draft</refcontent>
+          <seriesInfo name="DOI" value="10.5281/zenodo.25648326"/>
+        </reference>
+        <reference anchor="DIMIDIA" target="https://doi.org/10.5281/zenodo.25648333">
+          <front>
+            <title>De Dimidia Parte. De Limite Consultationis, Harmonia Characterum et Geometria Spectrali</title>
+            <author>
+              <organization>J. "greebledMind" A.</organization>
+            </author>
+            <date year="2026" month="December" day="26"/>
+          </front>
+          <refcontent>Draft</refcontent>
+          <seriesInfo name="DOI" value="10.5281/zenodo.25648333"/>
+        </reference>
+        <reference anchor="ARITHMETICA" target="https://doi.org/10.5281/zenodo.25648335">
+          <front>
+            <title>De Harmonia Arithmetica. De Characteribus, Distributionibus et Geometria Spectrali</title>
+            <author>
+              <organization>J. "greebledMind" A.</organization>
+            </author>
+            <date year="2026" month="December" day="26"/>
+          </front>
+          <refcontent>Draft</refcontent>
+          <seriesInfo name="DOI" value="10.5281/zenodo.25648335"/>
+        </reference>
+        <reference anchor="GEOMETRIA" target="https://doi.org/10.5281/zenodo.25648337">
+          <front>
+            <title>De Geometria Computationis. State, transformation, realization and computational optimality</title>
+            <author>
+              <organization>J. "greebledMind" A.</organization>
+            </author>
+            <date year="2026" month="December" day="26"/>
+          </front>
+          <refcontent>Draft</refcontent>
+          <seriesInfo name="DOI" value="10.5281/zenodo.25648337"/>
+        </reference>
         <reference anchor="glean" target="https://git.colony.technology/glean">
           <front>
             <title>glean, one reversible law language for classical and quantum computation</title>
@@ -1437,6 +1539,51 @@ The theorems are those of <xref target="REVERTERE"/>, where each is checked by m
         </tbody>
       </table>
     </section>
+    <section anchor="works">
+      <name>The Works the Constructs Stand Beside</name>
+      <t>
+Nine works of J. "greebledMind" A., published on 26 December 2026, set out the geometry in which a reversible program is written. They are <xref target="GEOMETRIA-INF"/>, <xref target="ARCHITECTURA"/>, <xref target="HARMONIA"/>, <xref target="POTENTIA"/>, <xref target="SITU"/>, <xref target="CONSUMMATIO"/>, <xref target="DIMIDIA"/>, <xref target="ARITHMETICA"/> and <xref target="GEOMETRIA"/>. <xref target="HARMONIA"/> takes the letters of <xref target="REVERTERE"/> as its reversible vocabulary, and it treats the bank of <xref target="pbit"/> and the boundary of <xref target="I-D.lmtlssss-softspace"/> among its models. The table sets each construct of this document beside the result it is a case of. Each result has a written proof in the work cited. The theorems of <xref target="theorems"/>, which are checked by machine, are what this document relies on for the way back.
+      </t>
+      <table>
+        <thead>
+          <tr><th>In this document</th><th>The result</th><th>Where it is proved</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>A statement that changes a place (<xref target="changes"/>)</td><td>A letter reads some places and applies to another place a permutation that the reading selects. It leaves the places it reads as they were.</td><td><xref target="HARMONIA"/>, Books VII and XIV</td></tr>
+          <tr><td>The way back of a sequence (<xref target="wayback"/>)</td><td>The inverse of a word is its letters, each inverted, from the last to the first.</td><td><xref target="HARMONIA"/>, Book XIV</td></tr>
+          <tr><td><tt>when</tt> and <tt>each</tt> (rule 5 of <xref target="refusals"/>)</td><td>A branch is taken back by a test that identifies it, and a loop by a count that can be recovered.</td><td><xref target="HARMONIA"/>, Book XIV</td></tr>
+          <tr><td>Statements on separate places (Theorem R5)</td><td>Letters with distinct targets, neither a control of the other, commute. Where every two events that are not ordered commute, every order of doing them ends in the same state with the same readings.</td><td><xref target="HARMONIA"/>, VII.1 and Book XIV</td></tr>
+          <tr><td>A borrowing, and a strung borrowing (<xref target="strung"/>)</td><td>A permutation of data and borrowed places, a reading that adds to a retained register, and the inverse of the permutation leave the reading and nothing else. Clean places are restored when the word ends.</td><td><xref target="HARMONIA"/>, VIII.3 and Book XIV; <xref target="CONSUMMATIO"/>, VIII.1</td></tr>
+          <tr><td>A journey read from its end (<xref target="line"/>)</td><td>Where every command is public and every letter is a permutation, a state needs one name at every date. The count of names stays bounded exactly where the letters are permutations.</td><td><xref target="HARMONIA"/>, XIV.3 and XIV.4; <xref target="GEOMETRIA"/>, 3.1 and 3.2</td></tr>
+          <tr><td>The page, the bank and the window (<xref target="page-bank"/>)</td><td>A run and its return stay within the largest state, the largest scratch, a bank that returns between visits, what is retained and the schedule. The work of a run through successive windows is its setup, the overhead of each window and the cost of each visit. A universal law is served through one port of fixed width.</td><td><xref target="HARMONIA"/>, XIV.1, XII.6 and XII.7</td></tr>
+          <tr><td>A nested world and its nest (<xref target="nested"/>)</td><td>One fixed reversible law, with its program and its input laid directly, computes every computable function, and its step is a bijection of every configuration.</td><td><xref target="HARMONIA"/>, VIII.5 and XI.5; <xref target="GEOMETRIA"/>, 8.1</td></tr>
+          <tr><td>Ways of doing a law, and a program in another form (<xref target="machine"/>, <xref target="printed"/>)</td><td>Two realizations of one law differ by a renaming of what they hold, and they are compared at a boundary where both decode. What each costs is a point of a finite frontier. An implementation is certified by trying every admitted input and command for its successor, its restoration and its inverse.</td><td><xref target="GEOMETRIA"/>, 4.4, Section 7 and 9.1; <xref target="HARMONIA"/>, XV.1 and XV.2</td></tr>
+          <tr><td>What a port gives an observer (<xref target="ports"/>)</td><td>A summary of a state moves by a step of its own exactly where equal summaries stay equal after a step, and that step is a bijection where the step of the state is.</td><td><xref target="GEOMETRIA-INF"/>, I.3; <xref target="POTENTIA"/>, IV.1 and IV.2</td></tr>
+          <tr><td>The layout of a closed world (<xref target="layout"/>)</td><td>A layout supports a reading exactly where states with one name give one answer, and the least width in bits is the logarithm of the count of states, rounded up.</td><td><xref target="POTENTIA"/>, II.1; <xref target="GEOMETRIA"/>, Section 4</td></tr>
+          <tr><td>Where the worlds stand (<xref target="standing"/>)</td><td>A sum kept beside the places costs two changes for an update and one consultation for a reading, where reading it afresh costs every place.</td><td><xref target="GEOMETRIA"/>, Section 7</td></tr>
+        </tbody>
+      </table>
+      <t>
+<xref target="GEOMETRIA-INF"/> and <xref target="ARCHITECTURA"/> count what has to cross a cut by each date, on chains, on trees and through a relay. A port is the cut of the machine of this document, and the number of a crossing is its date (<xref target="crossings"/>).
+      </t>
+      <t>
+<xref target="SITU"/>, <xref target="CONSUMMATIO"/> and <xref target="DIMIDIA"/> count what a reading costs. Where n bits are stored so that a change of one of them changes at most two stored places, some parity of them takes at least n/2 consultations, rounded up, in the worst case, for every n through 8. That the same holds for every n is the conjecture of the half part stated there, and the limit of the least count over n is shown to lie above 0.2212059 and at most one half. <xref target="ARITHMETICA"/> sets apart what a family of cells detects from what it reads exactly. An implementation that keeps where the worlds stand beside the places pays two changes for an update and one reading for an instruction, which is the trade of Section 7 of <xref target="GEOMETRIA"/>.
+      </t>
+    </section>
+    <section anchor="changes-from-03">
+      <name>Changes from -03</name>
+      <ul>
+        <li>
+Nine works of J. "greebledMind" A. are cited, and <xref target="works"/> sets each construct of this document beside the result it is a case of.
+        </li>
+        <li>
+The fixed boundary of the machine (<xref target="page-bank"/>), the public word of a journey (<xref target="line"/>), the lawful letter (<xref target="refusals"/>) and the ways of doing a law (<xref target="machine"/>) are named in the terms of those works.
+        </li>
+        <li>
+No rule, no refusal and no conformance vector changes. The reference implementation is glean 0.13.0, and the lines it is held to by a program that uses none of the machine are nine, of seven journeys.
+        </li>
+      </ul>
+    </section>
     <section anchor="changes-from-02">
       <name>Changes from -02</name>
       <ul>
@@ -1518,7 +1665,7 @@ The theorems relied on are R0 to R14 of version 1.4.0 of <xref target="REVERTERE
     <section anchor="acknowledgments" numbered="false">
       <name>Acknowledgments</name>
       <t>
-The reversible lift of a rule, the contract between a native law and the ordinary machine it stands for, and the minimal reversible allocation that a borrowing realizes are due to J. "greebledmind" A. The construction by which a computation copies its answer and undoes its work is due to Bennett <xref target="BENNETT"/>, and the cost of erasure that a law avoids is due to Landauer <xref target="LANDAUER"/>.
+The reversible lift of a rule, the contract between a native law and the ordinary machine it stands for, and the minimal reversible allocation that a borrowing realizes are due to J. "greebledMind" A., whose nine works are set beside this document in <xref target="works"/>. The construction by which a computation copies its answer and undoes its work is due to Bennett <xref target="BENNETT"/>, and the cost of erasure that a law avoids is due to Landauer <xref target="LANDAUER"/>.
       </t>
     </section>
   </back>

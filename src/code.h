@@ -15,8 +15,10 @@
 //
 // the code is written into one buffer and holds no address of its own, so it is laid where the system lets code run and is
 // entered there. where the processor is another, or the system gives no such room, the laws are walked.
-#if (defined(__x86_64__) || defined(__aarch64__)) && !defined(GLEAN_WALKS) && !defined(_WIN32)
+#if (defined(__x86_64__) || defined(__aarch64__)) && !defined(GLEAN_WALKS) && (!defined(_WIN32) || defined(GLEAN_WIN_SYSV))
+#if !defined(_WIN32)
 #include <sys/mman.h>
+#endif
 #if defined(__APPLE__)
 #include <pthread.h>
 #include <libkern/OSCacheControl.h>
@@ -279,22 +281,22 @@ static void e_guard(const void *floor, const void *roomless) {
 // ---------------------------------------------------------------- the words the code asks of the machine
 
 static Place at_of(const Reg *r, void *p) { Place at = {r, NULL, NULL}; if (r->lent || r->nest) at.w = p; else at.p = p; return at; }
-static void h_past(const Reg *r, uint64_t i, uint64_t n) { past(r, i, n); }
-static void h_far(void) { stop("%s: each counts as far as 2^63 - 1 and no further", M.law); }
-static void h_deep(void) { deep(); }
-static void h_roomless(void) { roomless(); }
-static uint64_t h_nest_get(const Reg *r, uint64_t at) { return fit(r, glean_nest_get(&M.token, r->key, at)); }
-static uint64_t *h_nest_put(const Reg *r, uint64_t at) { return glean_nest_put(&M.token, r->key, at); }
-static void h_store(const Reg *r, unsigned char *p, uint64_t v) { store(r, p, v); }
-static void h_act(const Step *s, void *p, uint64_t x) { act_at(s, at_of(s->r, p), x); }
-static void h_swap(const Step *s, void *a, void *b) { swap_at(at_of(s->r, a), at_of(s->q, b)); }
-static void h_trade(const Step *s, void *a, void *b, const uint64_t *by) { trade_at(s, at_of(s->r, a), at_of(s->q, b), (int64_t)by[0], (int64_t)by[1]); }
-static uint64_t h_once_out(const Step *s, void *p, uint64_t now) { return (uint64_t)once_out(s, at_of(s->r, p), now); }
-static uint64_t h_once_back(const Step *s, void *p, uint64_t now) { return (uint64_t)once_back(s, at_of(s->r, p), now); }
-static void h_strike(const Step *s, void *p, uint64_t v) { set(at_of(s->r, p), v); }
-static void h_ask(uint64_t so) { ask(so != 0); }
-static void h_zero(uint64_t *w, uint64_t n) { memset(w, 0, sizeof *w * (size_t)n); }
-static void h_lent(const uint64_t *w, uint64_t n) { for (uint64_t i = 0; i < n; i++) ask(w[i] == 0); }
+static void GLEAN_EMITTED_ABI h_past(const Reg *r, uint64_t i, uint64_t n) { past(r, i, n); }
+static void GLEAN_EMITTED_ABI h_far(void) { stop("%s: each counts as far as 2^63 - 1 and no further", M.law); }
+static void GLEAN_EMITTED_ABI h_deep(void) { deep(); }
+static void GLEAN_EMITTED_ABI h_roomless(void) { roomless(); }
+static uint64_t GLEAN_EMITTED_ABI h_nest_get(const Reg *r, uint64_t at) { return fit(r, glean_nest_get(&M.token, r->key, at)); }
+static uint64_t * GLEAN_EMITTED_ABI h_nest_put(const Reg *r, uint64_t at) { return glean_nest_put(&M.token, r->key, at); }
+static void GLEAN_EMITTED_ABI h_store(const Reg *r, unsigned char *p, uint64_t v) { store(r, p, v); }
+static void GLEAN_EMITTED_ABI h_act(const Step *s, void *p, uint64_t x) { act_at(s, at_of(s->r, p), x); }
+static void GLEAN_EMITTED_ABI h_swap(const Step *s, void *a, void *b) { swap_at(at_of(s->r, a), at_of(s->q, b)); }
+static void GLEAN_EMITTED_ABI h_trade(const Step *s, void *a, void *b, const uint64_t *by) { trade_at(s, at_of(s->r, a), at_of(s->q, b), (int64_t)by[0], (int64_t)by[1]); }
+static uint64_t GLEAN_EMITTED_ABI h_once_out(const Step *s, void *p, uint64_t now) { return (uint64_t)once_out(s, at_of(s->r, p), now); }
+static uint64_t GLEAN_EMITTED_ABI h_once_back(const Step *s, void *p, uint64_t now) { return (uint64_t)once_back(s, at_of(s->r, p), now); }
+static void GLEAN_EMITTED_ABI h_strike(const Step *s, void *p, uint64_t v) { set(at_of(s->r, p), v); }
+static void GLEAN_EMITTED_ABI h_ask(uint64_t so) { ask(so != 0); }
+static void GLEAN_EMITTED_ABI h_zero(uint64_t *w, uint64_t n) { memset(w, 0, sizeof *w * (size_t)n); }
+static void GLEAN_EMITTED_ABI h_lent(const uint64_t *w, uint64_t n) { for (uint64_t i = 0; i < n; i++) ask(w[i] == 0); }
 
 // ---------------------------------------------------------------- a number, written out
 
@@ -313,7 +315,7 @@ static const struct { int op, after, cc; } MEET[Q_ALL] = {            // what tw
     [Q_lt_s] = {0, 0, C_LTS}, [Q_lt_u] = {0, 0, C_LTU}, [Q_le_s] = {0, 0, C_LES}, [Q_le_u] = {0, 0, C_LEU},
     [Q_gt_s] = {0, 0, C_GTS}, [Q_gt_u] = {0, 0, C_GTU}, [Q_ge_s] = {0, 0, C_GES}, [Q_ge_u] = {0, 0, C_GEU},
     [Q_eq] = {0, 0, C_EQ}, [Q_ne] = {0, 0, C_NE}};
-static const struct { Val f; uint64_t (*q)(uint64_t, uint64_t); const char *name; } OVERS[] = {
+static const struct { Val f; uint64_t (GLEAN_EMITTED_ABI *q)(uint64_t, uint64_t); const char *name; } OVERS[] = {
     {v_div_i, q_div_i, "div_i"}, {v_div_u, q_div_u, "div_u"}, {v_div_l, q_div_l, "div_l"}, {v_div_w, q_div_w, "div_w"},
     {v_mod_i, q_mod_i, "mod_i"}, {v_mod_u, q_mod_u, "mod_u"}, {v_mod_l, q_mod_l, "mod_l"}, {v_mod_w, q_mod_w, "mod_w"}};
 
@@ -404,8 +406,11 @@ static void gen(const Node *n, int d) {
         const int k = f == v_word1 ? 1 : f == v_word2 ? 2 : 3; const Node *of[3] = {n->a, n->b, n->c};
         for (int i = 0; i < k; i++) { gen(of[i], d + i); e_st_tmp(d + i, ACC); }
         for (int i = 0; i < k; i++) e_ld_tmp(T1 + i, d + i);
-        const char *word = "word"; for (size_t i = 0; i < sizeof WORDS / sizeof *WORDS; i++) if (WORDS[i].f == n->call) word = WORDS[i].name;
-        e_call(n->call, word, k, (Arg[]){AR(T1), AR(T2), AR(T3)});
+        for (size_t i = 0; i < sizeof WORDS / sizeof *WORDS; i++) if (WORDS[i].f == n->call) {
+            e_call(WORDS[i].coded, WORDS[i].name, k, (Arg[]){AR(T1), AR(T2), AR(T3)});
+            return;
+        }
+        die("a word of the machine has no coded entry");
         return;
     }
     if (f == v_laid1 || f == v_laid) {
@@ -520,8 +525,40 @@ static void gs(const Step *s, int d) {
 
 // ---------------------------------------------------------------- a program, written out and laid where it runs
 
+#if defined(GLEAN_WIN_SYSV)
+static void code_free(void *memory) {
+    if (!VirtualFree(memory, 0, MEM_RELEASE)) die("windows could not release the machine's code");
+}
+
+static int code_pages(const void *memory, DWORD protection) {
+    MEMORY_BASIC_INFORMATION info;
+    return VirtualQuery(memory, &info, sizeof info) == sizeof info && info.Protect == protection && info.RegionSize >= K.n;
+}
+
+static void code_release(void) {
+    if (!K.runs) return;
+    for (size_t i = 0; i < nlaws; i++) laws[i].code = laws[i].code_back = NULL;
+    code_free(K.runs);
+    K.runs = NULL;
+}
+#endif
+
 static void *lay(void) {
-#if defined(__APPLE__) && defined(__aarch64__)
+#if defined(GLEAN_WIN_SYSV)
+    void *m = VirtualAlloc(NULL, K.n, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    if (!m) return NULL;
+    if (!code_pages(m, PAGE_READWRITE)) { code_free(m); return NULL; }
+    memcpy(m, K.b, K.n);
+    DWORD before = 0;
+    if (!VirtualProtect(m, K.n, PAGE_EXECUTE_READ, &before) || before != PAGE_READWRITE ||
+        !FlushInstructionCache(GetCurrentProcess(), m, K.n) || !code_pages(m, PAGE_EXECUTE_READ)) {
+        code_free(m);
+        return NULL;
+    }
+#ifdef GLEAN_STACK_OBSERVE
+    fprintf(stderr, "windows code: read-write copy, then read-execute after flush\n");
+#endif
+#elif defined(__APPLE__) && defined(__aarch64__)
     void *m = mmap(NULL, K.n, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANON | MAP_JIT, -1, 0);
     if (m == MAP_FAILED) return NULL;
     pthread_jit_write_protect_np(0); memcpy(m, K.b, K.n); pthread_jit_write_protect_np(1);

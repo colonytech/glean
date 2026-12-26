@@ -158,6 +158,29 @@ int main(int argc, char **argv) {
             unlink(film); unlink(tape);
             r = with(NULL, ARGV(g, "--run", stage, "played", "nosuch", "--light", film, "--sound", tape));
             check(r.code != 0 && !is_there(film) && !is_there(tape), "a request that is refused should make no file", r);
+            // what the machine writes is opened whole or not at all. a file that can not be opened leaves the file before it as it
+            // stood, one file is not given to two ports, and a file made for a request that is then refused is taken away again
+            char *nowhere = at_path(tmp, "nowhere/kept.tape");
+            spit_text(film, "known film"); spit_text(tape, "known tape");
+            r = with(NULL, ARGV(g, "--run", stage, "played", "--walked", "--light", film, "--sound", nowhere));
+            check(r.code != 0 && strstr(r.err, "can not be opened") && KEPT, "a file that can not be opened should leave the file before it as it stood, with the laws walked", r);
+            r = with(NULL, ARGV(g, "--run", stage, "played", "--coded", "--light", film, "--sound", nowhere));
+            check(r.code != 0 && strstr(r.err, "can not be opened") && KEPT, "a file that can not be opened should leave the file before it as it stood, with the laws as code", r);
+            r = with(NULL, ARGV(g, "--run", stage, "played", "--light", film, "--sound", film));
+            check(r.code != 0 && strstr(r.err, "and a device has one port") && KEPT, "one file given to two ports should be refused before it is touched", r);
+            unlink(film);
+            r = with(NULL, ARGV(g, "--run", stage, "played", "--light", film, "--sound", nowhere));
+            check(r.code != 0 && !is_there(film), "a file made for a request that is then refused should be taken away again", r);
+            // and a request that is taken empties what stood there: the film is the film of a run that began with no file
+            {
+                unlink(film); unlink(tape);
+                r = with(NULL, ARGV(g, "--run", stage, "played", "--light", film, "--sound", tape));
+                size_t fresh_n = 0, again_n = 0; char *fresh = slurp(film, &fresh_n);
+                char *long_film = need(1 << 16); memset(long_film, 'x', (1 << 16) - 1); long_film[(1 << 16) - 1] = 0; spit_text(film, long_film);
+                Ran again_run = with(NULL, ARGV(g, "--run", stage, "played", "--light", film, "--sound", tape));
+                char *again = slurp(film, &again_n);
+                check(r.code == 0 && again_run.code == 0 && fresh && again && fresh_n > 0 && again_n == fresh_n && !memcmp(fresh, again, fresh_n), "a film that stood there should be emptied before the run writes it", again_run);
+            }
             // the same of the program glean prints whole in c
             char *bin = copy_of(g); if (strrchr(bin, '/')) *strrchr(bin, '/') = 0;
             char *whole = at_path(tmp, "stage.c"), *exe = at_path(tmp, "stage-whole"); const char *cc = getenv("CC") ? getenv("CC") : "cc";
@@ -175,6 +198,23 @@ int main(int argc, char **argv) {
             unlink(film); unlink(tape);
             r = run(ARGV(exe, "--light", film, "--sound"), (How){0});
             check(r.code != 0 && !is_there(film) && !is_there(tape), "the printed c should make no file where the request is refused", r);
+            spit_text(film, "known film"); spit_text(tape, "known tape");
+            r = run(ARGV(exe, "--light", film, "--sound", nowhere), (How){0});
+            check(r.code != 0 && strstr(r.err, "can not be opened") && KEPT, "the printed c should leave the file before it as it stood where a file can not be opened", r);
+            r = run(ARGV(exe, "--light", film, "--sound", film), (How){0});
+            check(r.code != 0 && strstr(r.err, "and a device has one port") && KEPT, "the printed c should refuse one file given to two ports before it is touched", r);
+            unlink(film);
+            r = run(ARGV(exe, "--light", film, "--sound", nowhere), (How){0});
+            check(r.code != 0 && !is_there(film), "the printed c should take away a file it made for a request that is then refused", r);
+            {
+                unlink(film); unlink(tape);
+                r = run(ARGV(exe, "--light", film, "--sound", tape), (How){0});
+                size_t fresh_n = 0, again_n = 0; char *fresh = slurp(film, &fresh_n);
+                char *long_film = need(1 << 16); memset(long_film, 'x', (1 << 16) - 1); long_film[(1 << 16) - 1] = 0; spit_text(film, long_film);
+                Ran again_run = run(ARGV(exe, "--light", film, "--sound", tape), (How){0});
+                char *again = slurp(film, &again_n);
+                check(r.code == 0 && again_run.code == 0 && fresh && again && fresh_n > 0 && again_n == fresh_n && !memcmp(fresh, again, fresh_n), "the printed c should empty a film that stood there before it writes it", again_run);
+            }
             #undef KEPT
         }
         // a stage whose ink is another colour is not the stage the gate works out

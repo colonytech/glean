@@ -134,7 +134,11 @@ def Ex.truth : Ex → Bool
   | .seen f [_, _] => ["<", "<=", ">", ">=", "==", "!=", "&&", "||"].contains f | .seen "!" [_] => true | _ => false
 mutual
 def Ex.c (p : Place) (n : Said) : Ex → String
-  | .num k => if k < 0 then s!"({k})" else if k < 2147483648 then toString k else s!"INT64_C({k})"
+  | .num k =>
+    if k < 0 then s!"({k})"
+    else if k < 2147483648 then toString k
+    else if k < 9223372036854775808 then s!"INT64_C({k})"
+    else s!"UINT64_C({k})"
   | .var x => (n.lookup x).getD (cname x) | .at a i => let r := p.decl.reg a; fill (p.read r) r.index (cs p n i)
   -- two truths met by & or | are met as the numbers 1 and 0 they are: a compiler that asks whether && was meant is told
   | .seen f i => if (f == "&" || f == "|") && i.all Ex.truth then saying p f ((cs p n i).map fun s => s!"(int32_t){s}") else saying p f (cs p n i)
@@ -1038,9 +1042,17 @@ def portC : String × String × String → String
   | (port, w, a) =>
     s!"static FILE *glean_dev_{port};\nstatic void glean_cross_{port}(int back) \{\n    (void)back;\n"
     ++ s!"    if (glean_dev_{port} && fwrite(glean_w_{w}.{a}, 1, sizeof glean_w_{w}.{a}, glean_dev_{port}) != sizeof glean_w_{w}.{a}) \{ fprintf(stderr, \"{port} can not be written\\n\"); exit(1); }\n}\n"
+/-- what the plain program asks of the system it stands on to open what it writes without emptying it: whether a file is
+there, and a file emptied once it is open. a device that has no length is written as it is -/
+def portsHost : String :=
+  "#if defined(_WIN32)\n#include <io.h>\n#define glean_there(path) (!_access((path), 0))\n#define glean_empty(f) ((void)(_chsize(_fileno(f), 0) && (clearerr(f), 0)))\n"
+  ++ "#else\n#include <unistd.h>\n#define glean_there(path) (!access((path), F_OK))\n#define glean_empty(f) ((void)(ftruncate(fileno(f), 0) && (clearerr(f), 0)))\n#endif\n"
+/-- before every other line of a plain program that stands on a port: the names above are asked of the system by this -/
+def portsTop : String := "#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)\n#define _POSIX_C_SOURCE 200809L\n#endif\n"
 /-- how the plain program is told what stands for each device: --light FILE, --sound FILE and --touch FILE, as the machine is told.
 the whole request is read before a file is touched, so a request that is refused leaves every file as it stood and makes none.
-then the glass is opened and measured, and only then what the program writes -/
+then the glass is opened and measured, and only then what the program writes. every file it writes is opened as it stands, and
+made where it is not there, before any of them is emptied, and a file made for a request that is then refused is taken away -/
 def portsMain (on : List (String × String × String)) : String :=
   let which := String.join (on.map fun (port, _, _) => s!"        if (!strcmp(argv[i], \"--{port}\")) dev = &glean_dev_{port};\n")
   let touch := on.any (·.1 == "touch")
@@ -1048,13 +1060,20 @@ def portsMain (on : List (String × String × String)) : String :=
   ++ which
   ++ "        if (!dev || i + 1 == argc) { fprintf(stderr, \"%s is not a port of this program\\n\", argv[i]); return 2; }\n"
   ++ "        for (int j = 1; j < i; j += 2) if (!strcmp(argv[j], argv[i])) { fprintf(stderr, \"%s is given two files, and a port has one device\\n\", argv[i]); return 2; }\n    }\n"
+  ++ "    for (int i = 1; i < argc; i += 2) for (int j = 1; j < i; j += 2) if (!strcmp(argv[j + 1], argv[i + 1])) { fprintf(stderr, \"%s is given to %s and to %s, and a device has one port\\n\", argv[i + 1], argv[j], argv[i]); return 2; }\n"
+  ++ "    int made[8] = {0};\n"
   ++ "    for (int reads = 1; reads >= 0; reads--) for (int i = 1; i < argc; i += 2) {\n        FILE **dev = NULL;\n"
   ++ which
   ++ (if touch then "        if ((dev == &glean_dev_touch) != reads) continue;\n" else "        if (reads) continue;\n")
-  ++ "        *dev = fopen(argv[i + 1], reads ? \"rb\" : \"wb\");\n"
-  ++ "        if (!*dev) { fprintf(stderr, \"%s can not be opened\\n\", argv[i + 1]); return 2; }\n"
+  ++ "        made[i / 2] = !reads && !glean_there(argv[i + 1]);\n"
+  ++ "        *dev = fopen(argv[i + 1], reads ? \"rb\" : \"ab\");\n"
+  ++ "        if (!*dev) {\n            fprintf(stderr, \"%s can not be opened\\n\", argv[i + 1]);\n            for (int j = 1; j < i; j += 2) if (made[j / 2]) remove(argv[j + 1]);\n            return 2;\n        }\n"
   ++ (if touch then "        if (reads) { fseek(glean_dev_touch, 0, SEEK_END); const long all = ftell(glean_dev_touch); if (all % 256) { fprintf(stderr, \"touch is not a whole number of planes\\n\"); return 2; } glean_touch_planes = all / 256; }\n" else "")
   ++ "    }\n"
+  ++ "    for (int i = 1; i < argc; i += 2) {\n        FILE **dev = NULL;\n"
+  ++ which
+  ++ (if touch then "        if (dev == &glean_dev_touch) continue;\n" else "")
+  ++ "        glean_empty(*dev);\n    }\n"
 def speakAll (worlds : List Place) (laws : List Law) (journeys : List Journey) : IO Unit := do
   for p in worlds do
     if let some m := p.wrong then throw (IO.userError m)
@@ -1079,11 +1098,11 @@ def speakAll (worlds : List Place) (laws : List Law) (journeys : List Journey) :
     ++ s!"    printf(\"{j.name}: %llu instructions, seen %016llx, %s\\n\", (unsigned long long)count, (unsigned long long)seen, ok ? \"returned\" : \"LOST\");\n    return !ok;\n}\n")
   let main := (if on.isEmpty then "int main(void) {\n    int bad = 0;\n" else "int main(int argc, char **argv) {\n    int bad = 0;\n" ++ portsMain on) ++ (if reaches.isEmpty then "" else "    glean_n = glean_nest_new();\n" ++ String.join (reaches.map fun p => s!"    glean_nest_bind(&glean_w_{p.name}, glean_n);\n"))
     ++ String.join (journeys.map fun j => s!"    bad |= glean_journey_{j.name}();\n") ++ "    return bad;\n}\n"
-  IO.print (top ++ head ++ said ++ "#include \"glean_machine.inc\"\n#include <stdio.h>\n#include <string.h>\n"
+  IO.print ((if on.isEmpty then "" else portsTop) ++ top ++ head ++ said ++ "#include \"glean_machine.inc\"\n#include <stdio.h>\n#include <string.h>\n"
     ++ "static uint64_t glean_fold64(uint64_t h, uint64_t v) { h = (h ^ v) * UINT64_C(0x9E3779B97F4A7C15); return h ^ (h >> 29); }\n"
     ++ stands ++ "static glean_machine glean_m; static uint64_t glean_count; static int glean_lost;\n" ++ (if reaches.isEmpty then "" else "static glean_nest *glean_n;\n")
     ++ standing
     ++ "static void glean_stepped(int back) {\n    const uint64_t delta = glean_standing() ^ glean_m.root[0];\n    if (back) glean_step_back(&glean_m, (int64_t)delta); else { glean_step(&glean_m, (int64_t)delta); glean_count++; }\n}\n"
-    ++ (if on.isEmpty then "" else "#include <stdlib.h>\n") ++ crossings ++ goes ++ main)
+    ++ (if on.isEmpty then "" else "#include <stdlib.h>\n" ++ portsHost) ++ crossings ++ goes ++ main)
 
 end glean

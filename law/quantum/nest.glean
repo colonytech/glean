@@ -43,11 +43,11 @@ journey shares_until_changed {
 
 journey full_address {
   adds_at(1, 17, 3, 0 - 2, 0)
-  adds_at(0 - 9223372036854775807 - 1, 5, 0, 0, 11)
-  adds_at(0 - 1, 0 - 23, 0 - 2, 1, 5)
+  adds_at(9223372036854775808, 5, 0, 0, 11)
+  adds_at(18446744073709551615, 0 - 23, 0 - 2, 1, 5)
   round { checks_at(0, 0, 0, 0, 0) }
   round { checks_at(1, 17, 3, 0 - 2, 0) }
-  round { checks_at(0 - 9223372036854775807 - 1, 5, 0, 0, 11) }
+  round { checks_at(9223372036854775808, 5, 0, 0, 11) }
   round { checks_at(0 - 2, 0, 0, 0, 0) }
-  round { checks_at(0 - 1, 0 - 23, 0 - 2, 1, 5) }
+  round { checks_at(18446744073709551615, 0 - 23, 0 - 2, 1, 5) }
 }

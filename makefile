@@ -1,4 +1,4 @@
-.PHONY: all tools build laws machine words alone stack carry rules ports code quantum graph verify bench install
+.PHONY: all tools build laws machine words alone stack carry rules ports code quantum limbs graph verify bench install
 CC ?= cc
 T = .build/tools
 all: build
@@ -6,7 +6,16 @@ $(T)/%: tools/%.c tools/tool.h
 	@mkdir -p $(T)
 	@$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o $@ $< -lm
 G = .build/toolchain/bin/glean
-tools: $(T)/build $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words $(T)/alone $(T)/stack $(T)/carry $(T)/rules $(T)/ports $(T)/code $(T)/quantum $(T)/bench $(T)/compile $(T)/paper $(T)/install
+tools: $(T)/build $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words $(T)/alone $(T)/stack $(T)/carry $(T)/rules $(T)/ports $(T)/code $(T)/quantum $(T)/limbs $(T)/bench $(T)/compile $(T)/paper $(T)/install
+ifeq ($(shell uname -s),Darwin)
+.PHONY: packable
+$(T)/package: src/package.h
+.build/package-main.o: src/package-main.c src/package.h
+	@mkdir -p .build
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -c $< -o $@
+packable: build $(T)/package .build/package-main.o
+	$(AR) rcs .build/packable.a .build/package-main.o .build/machine.o .build/boundary.o .build/pbit_core.o
+endif
 build: $(T)/build
 	$(T)/build
 laws: build
@@ -42,9 +51,14 @@ code: $(T)/code
 	@$(if $(KEEP),GLEAN_CODE_KEEP=1 )$(T)/code $(G)
 # gates that glean has not seen, drawn by a holder that works them out another way: every amplitude of examples/quantum.glean after
 # every gate, walked and as the machine's own code. make quantum NUMBERS="7 2026" draws from other numbers
-quantum: $(T)/quantum
+quantum: $(T)/quantum $(T)/limbs
 	@$(G) --laws law/quantum
+	@$(T)/limbs $(G) $(NUMBERS)
 	@$(T)/quantum $(G) $(NUMBERS)
+# numbers past a machine word that the laws under law/quantum have not seen, drawn by a holder that adds, takes away, multiplies
+# and divides them another way: every limb of every answer, walked and as the machine's own code
+limbs: $(T)/limbs
+	@$(T)/limbs $(G) $(NUMBERS)
 # one program through its phases, for a gate of the graph
 phases.%:
 	@$(G) --laws examples $*

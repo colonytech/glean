@@ -1,0 +1,296 @@
+/-! complete binary restoring division. rows of the nest hold successive remainders
+    until the quotient and terminal remainder have been retained. -/
+world binary_quotient nested where
+  registers
+    numerator[v] : u64
+    divisor[v] : u64
+    remainders[v] : u64
+    difference[v] : u64
+    borrows[v] : u64
+    qwork[v] : u64
+    quotient[v] : u64
+    remainder[v] : u64
+    input_extent[k < 2] : u64
+    quotient_extent[k < 1] : u64
+    remainder_extent[k < 1] : u64
+    admitted[k < 1] : u64
+    borrow_in[k < 1] : u64
+    choice[k < 1] : u64
+    saved_word[k < 1] : u64
+    q_seen[k < 1] : u64
+    q_used[k < 1] : u64
+    r_seen[k < 1] : u64
+    r_used[k < 1] : u64
+    off[k < 1] : u64
+
+part subtracts_step_word {
+  let prior = limb == 0 ? in_bit : remainders[row + (limb - 1)] >> 63
+  let moved = remainders[row + limb] + remainders[row + limb] + prior
+  let delta = moved - divisor[limb]
+  difference[limb] ^= delta - borrow_in[0]
+  borrows[limb + 1] ^= (moved < divisor[limb]) | (delta < borrow_in[0])
+}
+
+part drafts_step_difference {
+  let stride = (span & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < span ? span - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      borrow_in[0] ^= borrows[limb]
+      do subtracts_step_word
+      borrow_in[0] ^= borrows[limb]
+    }
+  }
+}
+
+part chooses_step {
+  let top = remainders[row + (span - 1)] >> 63
+  choice[0] ^= (0 < top) | (borrows[span] == 0)
+}
+
+part drafts_saved_word {
+  let prior = limb == 0 ? in_bit : remainders[row + (limb - 1)] >> 63
+  let moved = remainders[row + limb] + remainders[row + limb] + prior
+  saved_word[0] ^= choice[0] == 1 ? difference[limb] : moved
+}
+
+part saves_restoring_step {
+  do drafts_step_difference
+  do chooses_step
+  let stride = (span & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < span ? span - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      do drafts_saved_word
+      remainders[next_row + limb] ^= saved_word[0]
+      undo drafts_saved_word
+    }
+  }
+  qwork[word_index] += choice[0] << bit_index
+  undo chooses_step
+  undo drafts_step_difference
+}
+
+part drafts_division {
+  let words = input_extent[0]
+  let span = input_extent[1]
+  let total = words * 64
+  let stride = (total & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < total ? total - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let position = start + offset
+      let word_index = words - 1 - position / 64
+      let bit_index = 63 - position % 64
+      let in_bit = (numerator[word_index] >> bit_index) % 2
+      let row = position * span
+      let next_row = (position + 1) * span
+      do saves_restoring_step
+    }
+  }
+}
+
+part measures_extent {
+  let stride = (span & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < span ? span - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = span - 1 - (start + offset)
+      tally_seen[0] += 0 < measure_words[row + limb]
+      tally_used[0] += 0 < tally_seen[0]
+    }
+  }
+}
+
+part measures_quotient {
+  let span = input_extent[0]
+  let row = span & 0
+  do measures_extent where measure_words = qwork, tally_seen = q_seen, tally_used = q_used
+}
+
+part measures_remainder {
+  let span = input_extent[1]
+  let row = (input_extent[0] * 64) * span
+  do measures_extent where measure_words = remainders, tally_seen = r_seen, tally_used = r_used
+}
+
+part copies_words {
+  let stride = (span & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < span ? span - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      kept_words[limb] ^= drafted_words[row + limb]
+    }
+  }
+}
+
+part copies_quotient {
+  let span = input_extent[0]
+  let row = span & 0
+  do copies_words where drafted_words = qwork, kept_words = quotient
+  quotient_extent[0] ^= q_used[0]
+}
+
+part copies_remainder {
+  let span = input_extent[1]
+  let row = (input_extent[0] * 64) * span
+  do copies_words where drafted_words = remainders, kept_words = remainder
+  remainder_extent[0] ^= r_used[0]
+}
+
+law divides_full() of binary_quotient {
+  let last_address = (input_extent[0] & 0) - 1
+  when 0 < input_extent[1] && input_extent[0] <= last_address / 64 {
+    let total = input_extent[0] * 64
+    let span = input_extent[1]
+    when total <= (last_address - (span - 1)) / span {
+      when 0 < divisor[span - 1] {
+        do drafts_division
+        do measures_quotient
+        do measures_remainder
+        do copies_quotient
+        do copies_remainder
+        undo measures_remainder
+        undo measures_quotient
+        undo drafts_division
+        admitted[0] ^= 1
+      }
+    }
+  }
+}
+
+law lays_words(limb, amount, factor) of binary_quotient {
+  numerator[limb] += amount
+  divisor[limb] += factor
+}
+law shapes_division(words, span) of binary_quotient {
+  input_extent[0] += words
+  input_extent[1] += span
+}
+law reads_full_shape(words, span, q_extent, r_extent, accepts) of binary_quotient {
+  off[0] ^= (input_extent[0] ^ words) | (input_extent[1] ^ span) |
+    (quotient_extent[0] ^ q_extent) | (remainder_extent[0] ^ r_extent) |
+    (admitted[0] ^ accepts) | borrow_in[0] | choice[0] | saved_word[0] |
+    q_seen[0] | q_used[0] | r_seen[0] | r_used[0]
+}
+law reads_full_word(limb, amount, factor, out_q, out_r) of binary_quotient {
+  off[0] ^= (numerator[limb] ^ amount) | (divisor[limb] ^ factor) |
+    (quotient[limb] ^ out_q) | (remainder[limb] ^ out_r)
+}
+law reads_full_scratch(stop) of binary_quotient {
+  each slot < stop {
+    off[0] += 0 < (remainders[slot] | difference[slot] | borrows[slot] | qwork[slot])
+  }
+}
+
+journey divides_three_words_exact {
+  lays_words(0, 91, 13)
+  lays_words(1, 20, 1)
+  lays_words(2, 1, 0)
+  shapes_division(3, 2)
+  divides_full()
+  round { reads_full_shape(3, 2, 2, 0, 1) }
+  round { reads_full_word(0, 91, 13, 7, 0) }
+  round { reads_full_word(1, 20, 1, 1, 0) }
+  round { reads_full_word(2, 1, 0, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(386) }
+  back divides_full()
+  round { reads_full_shape(3, 2, 0, 0, 0) }
+  round { reads_full_word(0, 91, 13, 0, 0) }
+  round { reads_full_word(1, 20, 1, 0, 0) }
+  round { reads_full_word(2, 1, 0, 0, 0) }
+  round { reads_full_scratch(386) }
+}
+
+journey divides_three_words_with_remainder {
+  lays_words(0, 0 - 1, 3)
+  lays_words(1, 3, 0)
+  lays_words(2, 0 - 1, 1)
+  shapes_division(3, 3)
+  divides_full()
+  round { reads_full_shape(3, 3, 1, 2, 1) }
+  round { reads_full_word(0, 0 - 1, 3, 0 - 1, 2) }
+  round { reads_full_word(1, 3, 0, 0, 1) }
+  round { reads_full_word(2, 0 - 1, 1, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(579) }
+  back divides_full()
+  round { reads_full_shape(3, 3, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 1, 3, 0, 0) }
+  round { reads_full_word(1, 3, 0, 0, 0) }
+  round { reads_full_word(2, 0 - 1, 1, 0, 0) }
+  round { reads_full_scratch(579) }
+}
+
+journey divides_padded_zero_quotient {
+  lays_words(0, 17, 13)
+  lays_words(1, 0, 1)
+  shapes_division(3, 2)
+  divides_full()
+  round { reads_full_shape(3, 2, 0, 1, 1) }
+  round { reads_full_word(0, 17, 13, 0, 17) }
+  round { reads_full_word(1, 0, 1, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(386) }
+  back divides_full()
+  round { reads_full_shape(3, 2, 0, 0, 0) }
+  round { reads_full_word(0, 17, 13, 0, 0) }
+  round { reads_full_scratch(386) }
+}
+
+journey divides_empty_numerator {
+  lays_words(0, 0, 13)
+  lays_words(1, 0, 1)
+  shapes_division(0, 2)
+  divides_full()
+  round { reads_full_shape(0, 2, 0, 0, 1) }
+  round { reads_full_word(0, 0, 13, 0, 0) }
+  round { reads_full_word(1, 0, 1, 0, 0) }
+  round { reads_full_scratch(2) }
+  back divides_full()
+  round { reads_full_shape(0, 2, 0, 0, 0) }
+}
+
+journey divides_refuses_unaddressable {
+  lays_words(1, 0, 1)
+  shapes_division(0 - 1, 2)
+  divides_full()
+  round { reads_full_shape(0 - 1, 2, 0, 0, 0) }
+  round { reads_full_word(1, 0, 1, 0, 0) }
+  round { reads_full_scratch(3) }
+  back divides_full()
+}
+
+journey divides_refuses_zero_divisor {
+  lays_words(0, 17, 0)
+  shapes_division(3, 2)
+  divides_full()
+  round { reads_full_shape(3, 2, 0, 0, 0) }
+  round { reads_full_word(0, 17, 0, 0, 0) }
+  round { reads_full_scratch(3) }
+  back divides_full()
+}
+
+journey divides_refuses_unaddressable_rows {
+  lays_words(0, 17, 1)
+  shapes_division(1, 0 - 1)
+  divides_full()
+  round { reads_full_shape(1, 0 - 1, 0, 0, 0) }
+  round { reads_full_word(0, 17, 1, 0, 0) }
+  round { reads_full_scratch(3) }
+  back divides_full()
+}

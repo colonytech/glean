@@ -2071,4 +2071,109 @@ def speakAll (worlds : List Place) (laws : List Law) (journeys : List Journey) :
     ++ "static void glean_stepped(int back) {\n    const uint64_t delta = glean_standing() ^ glean_m.root[0];\n    if (back) glean_step_back(&glean_m, (int64_t)delta); else { glean_step(&glean_m, (int64_t)delta); glean_count++; }\n}\n"
     ++ goes ++ main)
 
+/-- Emit an incremental shadow-diff world digest function for `--journey-aot`:
+    skips unchanged cells word-for-word and updates `glean_h_<world>` in a 4x-unrolled pass,
+    preserving 100% bit-exact parity with `machine.c`'s `standing()` / `seen` digest. -/
+private def aotStandWorld (p : Place) : String :=
+  let key := nestName p.name
+  let regLoops := String.join ((laidAt p.regs p.counts 0).map fun (r, off, cells) =>
+    if (r.octets == 4 || r.octets == 8) && cells >= 4 then
+      let ut := if r.octets == 4 then "uint32_t" else "uint64_t"
+      let sc := r.octets
+      let tail :=
+        if cells % 4 == 0 then ""
+        else
+          s!"        for (; i < {cells}; i++) \{\n" ++
+          s!"            const {ut} nv = cur[i], ov = old[i];\n" ++
+          s!"            if (nv != ov) \{ old[i] = nv; const uint64_t a = glean_fold64(UINT64_C({key}), {off} + i * {sc}); h ^= (ov ? glean_fold64(a, ov) : 0) ^ (nv ? glean_fold64(a, nv) : 0); }\n" ++
+          s!"        }\n"
+      s!"    \{\n" ++
+      s!"        const {ut} *cur = (const {ut} *)(p + {off});\n" ++
+      s!"        {ut} *old = ({ut} *)(s + {off});\n" ++
+      s!"        size_t i = 0; uint64_t h0 = 0, h1 = 0, h2 = 0, h3 = 0;\n" ++
+      s!"        for (; i + 4 <= {cells}; i += 4) \{\n" ++
+      s!"            const {ut} n0 = cur[i], o0 = old[i], n1 = cur[i+1], o1 = old[i+1], n2 = cur[i+2], o2 = old[i+2], n3 = cur[i+3], o3 = old[i+3];\n" ++
+      s!"            const {ut} d0 = n0 ^ o0, d1 = n1 ^ o1, d2 = n2 ^ o2, d3 = n3 ^ o3;\n" ++
+      s!"            if (!(d0 | d1 | d2 | d3)) continue;\n" ++
+      s!"            if (d0 && d1 && d2 && d3) \{\n" ++
+      s!"                old[i] = n0; old[i+1] = n1; old[i+2] = n2; old[i+3] = n3;\n" ++
+      s!"                const uint64_t a0 = glean_fold64(UINT64_C({key}), {off} + i * {sc}), a1 = glean_fold64(UINT64_C({key}), {off} + (i + 1) * {sc});\n" ++
+      s!"                const uint64_t a2 = glean_fold64(UINT64_C({key}), {off} + (i + 2) * {sc}), a3 = glean_fold64(UINT64_C({key}), {off} + (i + 3) * {sc});\n" ++
+      s!"                h0 ^= (glean_fold64(a0, o0) & (0 - (uint64_t)(o0 != 0))) ^ (glean_fold64(a0, n0) & (0 - (uint64_t)(n0 != 0)));\n" ++
+      s!"                h1 ^= (glean_fold64(a1, o1) & (0 - (uint64_t)(o1 != 0))) ^ (glean_fold64(a1, n1) & (0 - (uint64_t)(n1 != 0)));\n" ++
+      s!"                h2 ^= (glean_fold64(a2, o2) & (0 - (uint64_t)(o2 != 0))) ^ (glean_fold64(a2, n2) & (0 - (uint64_t)(n2 != 0)));\n" ++
+      s!"                h3 ^= (glean_fold64(a3, o3) & (0 - (uint64_t)(o3 != 0))) ^ (glean_fold64(a3, n3) & (0 - (uint64_t)(n3 != 0)));\n" ++
+      s!"            } else \{\n" ++
+      s!"                if (d0) \{ old[i] = n0; const uint64_t a = glean_fold64(UINT64_C({key}), {off} + i * {sc}); h0 ^= (o0 ? glean_fold64(a, o0) : 0) ^ (n0 ? glean_fold64(a, n0) : 0); }\n" ++
+      s!"                if (d1) \{ old[i+1] = n1; const uint64_t a = glean_fold64(UINT64_C({key}), {off} + (i + 1) * {sc}); h1 ^= (o1 ? glean_fold64(a, o1) : 0) ^ (n1 ? glean_fold64(a, n1) : 0); }\n" ++
+      s!"                if (d2) \{ old[i+2] = n2; const uint64_t a = glean_fold64(UINT64_C({key}), {off} + (i + 2) * {sc}); h2 ^= (o2 ? glean_fold64(a, o2) : 0) ^ (n2 ? glean_fold64(a, n2) : 0); }\n" ++
+      s!"                if (d3) \{ old[i+3] = n3; const uint64_t a = glean_fold64(UINT64_C({key}), {off} + (i + 3) * {sc}); h3 ^= (o3 ? glean_fold64(a, o3) : 0) ^ (n3 ? glean_fold64(a, n3) : 0); }\n" ++
+      s!"            }\n" ++
+      s!"        }\n" ++
+      s!"        h ^= h0 ^ h1 ^ h2 ^ h3;\n" ++ tail ++
+      s!"    }\n"
+    else
+      s!"    for (size_t i = 0; i < {cells}; i++) \{ uint{r.octets * 8}_t nv, ov; memcpy(&nv, p + {off} + i * {r.octets}, {r.octets}); memcpy(&ov, s + {off} + i * {r.octets}, {r.octets}); if (nv != ov) \{ memcpy(s + {off} + i * {r.octets}, &nv, {r.octets}); const uint64_t a = glean_fold64(UINT64_C({key}), {off} + i * {r.octets}); h ^= (ov ? glean_fold64(a, ov) : 0) ^ (nv ? glean_fold64(a, nv) : 0); } }\n")
+  s!"static {p.name} glean_w_{p.name};\nstatic {p.name} glean_sh_{p.name};\nstatic uint64_t glean_h_{p.name};\n" ++
+  s!"static uint64_t glean_stand_{p.name}(void) \{\n" ++
+  s!"    const unsigned char *p = (const unsigned char *)&glean_w_{p.name};\n" ++
+  s!"    unsigned char *s = (unsigned char *)&glean_sh_{p.name};\n" ++
+  s!"    uint64_t h = glean_h_{p.name};\n" ++ regLoops ++
+  s!"    glean_h_{p.name} = h;\n    return h;\n}\n"
+
+/-- Self-contained AOT C journey driver (`--journey-aot` / `--law --opt --journey-aot`):
+    executes compiled C laws forward & backward directly with incremental shadow-diff
+    `standing()`/`seen` verification at full native `-O3` speed (no external include needed for closed worlds). -/
+def speakJourneyAot (worlds : List Place) (laws : List Law) (journeys : List Journey) : IO Unit := do
+  for p in worlds do
+    if let some m := p.wrong then throw (IO.userError m)
+  for l in laws do
+    if let some m := l.place.shut l.step l.named then throw (IO.userError m)
+  if journeys.isEmpty then
+    throw (IO.userError "there is no journey in it. a journey is written  journey name { law(numbers) ... }")
+  let optMode := (← IO.getEnv "GLEAN_OPT").isSome
+  let reaches := worlds.filter fun p => !p.nests.isEmpty
+  let laid := worlds.filter fun p => p.regs.any (·.2 ≠ [])
+  let top := "#pragma GCC diagnostic ignored \"-Wunused-function\"\n" ++ (if reaches.isEmpty then "" else "#define GLEAN_NEST_HERE\n#include \"nest.h\"\n")
+  let said := String.join (worlds.map fun p => p.print optMode ++ (if p.nested then s!"_Static_assert(sizeof({p.name}) <= 4096, \"nested cursor exceeds 4096 bytes\");\n" else "")
+    ++ String.join ((laws.filter (·.place.name == p.name)).map (Law.print · false optMode false)))
+  let stands := String.join (laid.map aotStandWorld)
+  let resetWorlds := String.join (laid.map fun p => s!"    memset(&glean_w_{p.name}, 0, sizeof glean_w_{p.name}); memset(&glean_sh_{p.name}, 0, sizeof glean_sh_{p.name}); glean_h_{p.name} = 0;\n")
+  let zeroCheck := String.join (laid.map fun p =>
+    s!"    \{ const unsigned char *q = (const unsigned char *)&glean_w_{p.name}; for (size_t i = 0; i < sizeof glean_w_{p.name}; i++) all_zero &= !q[i]; }\n")
+  let standing := s!"static uint64_t glean_standing(void) \{ return {if reaches.isEmpty then "0" else "glean_nest_settle(glean_n)"}{String.join (laid.map fun p => s!" ^ glean_stand_{p.name}()")}; }\n"
+  let cursorCode :=
+    "#include <stdio.h>\n#include <string.h>\n" ++
+    "static inline uint64_t glean_fold64(uint64_t h, uint64_t v) { h = (h ^ v) * UINT64_C(0x9E3779B97F4A7C15); return h ^ (h >> 29); }\n" ++
+    "typedef struct { uint64_t root[1], clock[1], seen[1]; } glean_aot_cursor;\n" ++
+    "static inline void glean_aot_step(glean_aot_cursor *w, int64_t delta) {\n" ++
+    "    w->root[0] ^= (uint64_t)delta; w->clock[0] += 1u;\n" ++
+    "    w->seen[0] += glean_fold64(glean_fold64(1u, w->root[0]), w->clock[0]);\n" ++
+    "}\n" ++
+    "static inline void glean_aot_step_back(glean_aot_cursor *w, int64_t delta) {\n" ++
+    "    w->seen[0] -= glean_fold64(glean_fold64(1u, w->root[0]), w->clock[0]);\n" ++
+    "    w->clock[0] -= 1u; w->root[0] ^= (uint64_t)delta;\n" ++
+    "}\n"
+  let goes := String.join (journeys.map fun j =>
+    s!"static int glean_journey_{j.name}(void) \{\n" ++ resetWorlds ++
+    (if reaches.isEmpty then "" else "    glean_n = glean_nest_new();\n" ++ String.join (reaches.map fun p => s!"    glean_nest_bind(&glean_w_{p.name}, glean_n);\n")) ++
+    s!"    memset(&glean_m, 0, sizeof glean_m); glean_count = 0; glean_lost = 0;\n{jocs laws "    " false 0 j.steps}" ++
+    s!"    const uint64_t seen = glean_m.seen[0], count = glean_count;\n{jocs laws "    " true 0 j.steps.reverse}" ++
+    "    int all_zero = 1;\n" ++ zeroCheck ++
+    s!"    const int ok = !glean_lost && !glean_m.root[0] && !glean_m.clock[0] && !glean_m.seen[0] && !glean_standing() && all_zero{if reaches.isEmpty then "" else " && !glean_nest_kept(glean_n)"};\n" ++
+    (if reaches.isEmpty then "" else "    glean_nest_end(glean_n); glean_n = NULL;\n") ++
+    s!"    printf(\"{j.name}: %llu instructions, seen %016llx, %s\\n\", (unsigned long long)count, (unsigned long long)seen, ok ? \"returned\" : \"LOST\");\n    return !ok;\n}\n")
+  let dispatch := String.join (journeys.map fun j =>
+    s!"    \{ int ask = argc <= 1; for (int i = 1; i < argc; i++) ask |= !strcmp(argv[i], \"{j.name}\"); if (ask) bad |= glean_journey_{j.name}(); }\n")
+  let main := "int main(int argc, char **argv) {\n    int bad = 0;\n" ++ dispatch ++ "    return bad;\n}\n"
+  let code := top ++ head ++ said ++ cursorCode ++ stands ++
+    "static glean_aot_cursor glean_m; static uint64_t glean_count; static int glean_lost;\n" ++
+    (if reaches.isEmpty then "" else "static glean_nest *glean_n;\n") ++ standing ++
+    "static void glean_stepped(int back) {\n    const uint64_t delta = glean_standing() ^ glean_m.root[0];\n    if (back) glean_aot_step_back(&glean_m, (int64_t)delta); else { glean_aot_step(&glean_m, (int64_t)delta); glean_count++; }\n}\n" ++
+    goes ++ main
+  if let some outPath := (← IO.getEnv "GLEAN_OUT") then
+    IO.FS.writeFile outPath code
+  else
+    IO.print code
+
 end glean

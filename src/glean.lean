@@ -27,7 +27,14 @@ structure Session where
   cursor : Cursor := origin
   memo : Std.HashMap UInt64 (List (String × MemoEntry)) := {}
   lru : Array Nat := #[]
+  snapRing : Array Nat := #[]
   maxSnapshots : Option Nat := none
+
+private def snapRingCap : Nat := 16
+
+private def pushSnapRing (ring : Array Nat) (idx : Nat) : Array Nat :=
+  let r := (ring.filter (· != idx)).push idx
+  if r.size <= snapRingCap then r else r.extract (r.size - snapRingCap) r.size
 
 def current (s : Session) : Option Frame :=
   s.frames[s.cursor.particle.w0.toNat - 1]?.filter fun _ => s.cursor.particle.w0 != 0
@@ -37,12 +44,13 @@ private def nearestSnap (s : Session) (text : String) : Option InitialSnapshot :
   let mut bestScore : USize := match best with
     | some sn => Glean.Editor.commonBytes sn.ictx.inputString text
     | none => 0
-  for f in s.frames do
-    if let some sn := f.snap? then
-      let sc := Glean.Editor.commonBytes sn.ictx.inputString text
-      if best.isNone || sc > bestScore then
-        best := some sn
-        bestScore := sc
+  for idx in s.snapRing do
+    if let some f := s.frames[idx]? then
+      if let some sn := f.snap? then
+        let sc := Glean.Editor.commonBytes sn.ictx.inputString text
+        if best.isNone || sc > bestScore then
+          best := some sn
+          bestScore := sc
   return best
 
 private def lookupMemo (s : Session) (text : String) (wantMsgs : Bool) : Option MemoEntry :=
@@ -71,14 +79,15 @@ private def collectDiagnostics (snap : InitialSnapshot) (wantMsgs : Bool) :
         messages := messages.push (← msg.toJson)
   return (errors, messages)
 
-private def touchLru (s : Session) (idx : Nat) : Array Frame × Array Nat := Id.run do
+private def touchLru (s : Session) (idx : Nat) : Array Frame × Array Nat × Array Nat := Id.run do
+  let mut ring := pushSnapRing s.snapRing idx
   match s.maxSnapshots with
-  | none => (s.frames, s.lru)
+  | none => (s.frames, s.lru, ring)
   | some limit =>
     let cap := max 1 limit
     let lru' := (s.lru.filter (· != idx)).push idx
     if lru'.size <= cap then
-      (s.frames, lru')
+      (s.frames, lru', ring)
     else
       let evictCount := lru'.size - cap
       let mut frames := s.frames
@@ -86,7 +95,8 @@ private def touchLru (s : Session) (idx : Nat) : Array Frame × Array Nat := Id.
         let evIdx := lru'[i]!
         if let some fr := frames[evIdx]? then
           frames := frames.set! evIdx { fr with snap? := none }
-      (frames, lru'.extract evictCount lru'.size)
+        ring := ring.filter (· != evIdx)
+      (frames, lru'.extract evictCount lru'.size, ring)
 
 def moduleFor (file : String) : IO Name := do
   try moduleNameOfFileName file none catch _ => pure `_stdin
@@ -144,8 +154,8 @@ def submitCached (s : Session) (text : String) (snap : InitialSnapshot) (errors 
   let newIdx := s.frames.size
   let memo := insertMemo s text { snap, errors, messages, hasMessages := wantMsgs }
   let s1 : Session := { s with frames := s.frames.push frame, cursor := (move parent addr).fwd s.cursor, memo }
-  let (frames', lru') := touchLru s1 newIdx
-  return { s1 with frames := frames', lru := lru' }
+  let (frames', lru', ring') := touchLru s1 newIdx
+  return { s1 with frames := frames', lru := lru', snapRing := ring' }
 
 def submit (s : Session) (file text : String) (m : Name) (wantMsgs : Bool := true) : IO Session := do
   if let some hit := lookupMemo s text wantMsgs then
@@ -230,21 +240,30 @@ private def forkCheck (s : Session) (file : String) (m : Name) (req : Json) : IO
     | .error _ => 4
   -- Disable inner async tactic fan-out when fanning out >= 4 concurrent branches.
   let branchOpts : Options := if cands.size >= 4 then Elab.async.set {} false else options
-  let indexed := (List.range cands.size).zip cands.toList
-  let mut results : Array (Nat × String × Option InitialSnapshot × Nat × Array Json) := #[]
-  for chunk in splitChunks jobs indexed do
-    let tasks ← chunk.mapM fun (idx, txt) => do
-      let base := nearestSnap s txt
-      IO.asTask do
-        match lookupMemo s txt wantMsgs with
-        | some hit => pure (idx, txt, some hit.snap, hit.errors, if wantMsgs then hit.messages else #[])
-        | none =>
-          let snap ← check file txt m base branchOpts
-          let (errs, msgs) ← collectDiagnostics snap wantMsgs
-          pure (idx, txt, some snap, errs, msgs)
-    for t in tasks do
-      let row ← IO.ofExcept t.get
-      results := results.push row
+  -- Work-stealing atomic-index pool so one slow candidate never stalls the remaining cores.
+  let nextIdx ← IO.mkRef (0 : Nat)
+  let outRef ← IO.mkRef (Array.replicate cands.size
+    (none : Option (Nat × String × Option InitialSnapshot × Nat × Array Json)))
+  let workerCount := min jobs cands.size
+  let mut workers : Array (Task (Except IO.Error Unit)) := #[]
+  for _ in [:workerCount] do
+    let t ← IO.asTask do
+      repeat
+        let idx ← nextIdx.modifyGet fun i => (i, i + 1)
+        if idx >= cands.size then break
+        let txt := cands[idx]!
+        let row ← match lookupMemo s txt wantMsgs with
+          | some hit => pure (idx, txt, some hit.snap, hit.errors, if wantMsgs then hit.messages else #[])
+          | none =>
+            let base := nearestSnap s txt
+            let snap ← check file txt m base branchOpts
+            let (errs, msgs) ← collectDiagnostics snap wantMsgs
+            pure (idx, txt, some snap, errs, msgs)
+        outRef.modify fun arr => arr.set! idx (some row)
+    workers := workers.push t
+  for t in workers do
+    IO.ofExcept t.get
+  let results := (← outRef.get).filterMap id
   let mut nextSession := s
   let mut committedRev : Option Nat := none
   if commitMode == "first_accepted" then
@@ -341,6 +360,7 @@ private structure Input where
   headerStx : Syntax
   imports : Array Import
   valid : Bool
+deriving Inhabited
 
 private def entryLt (a b : ImportEntry) : Bool :=
   if a.module != b.module then a.module < b.module
@@ -563,41 +583,137 @@ def batch (files : List String) (out : Option System.FilePath := none)
           if let some d := sub then collectObjects d dir
     return status
 
-/-- Compile a dependency DAG of modules in topological wavefronts, sharing one
-    post-import environment per canonical import group within each wavefront. -/
+/-- Compile a dependency DAG of modules using a continuous ready-queue scheduler
+    (`IO.waitAny`) that launches newly-ready modules the instant their dependencies finish
+    (never blocking on slow siblings), while still grouping independent leaf fan-outs
+    with matching canonical import sets to share one post-import header snapshot. -/
 def compileDag (outDir : System.FilePath) (jobs : Nat) (baseOpts : Options)
     (fwdFlags : Array String) (files : List String) : IO UInt32 := do
   if files.isEmpty then throw <| IO.userError "supply at least one Lean file"
   let plan ← files.mapM (readInput · true)
-  let mut names : NameSet := {}
-  for f in plan do
+  let planArr := plan.toArray
+  let n := planArr.size
+  let mut nameToIdx : Std.HashMap Name Nat := {}
+  for i in [:n] do
+    let f := planArr[i]!
     if !f.file.endsWith ".lean" then throw <| IO.userError s!"expected a .lean file: {f.file}"
-    if names.contains f.name then throw <| IO.userError s!"duplicate module {f.name}"
-    names := names.insert f.name
+    if nameToIdx.contains f.name then throw <| IO.userError s!"duplicate module {f.name}"
+    nameToIdx := nameToIdx.insert f.name i
+  let mut inDeg : Array Nat := Array.replicate n 0
+  let mut dependents : Array (Array Nat) := Array.replicate n #[]
+  for i in [:n] do
+    let f := planArr[i]!
+    let mut seenDeps : Std.HashMap Nat Unit := {}
+    for imp in f.imports do
+      if let some depIdx := nameToIdx[imp.module]? then
+        if !seenDeps.contains depIdx then
+          seenDeps := seenDeps.insert depIdx ()
+          inDeg := inDeg.set! i (inDeg[i]! + 1)
+          dependents := dependents.set! depIdx (dependents[depIdx]!.push i)
+  -- Fail-closed Kahn cycle pre-check before spawning any worker.
+  let mut kDeg := inDeg
+  let mut kQueue : Array Nat := #[]
+  for i in [:n] do
+    if kDeg[i]! == 0 then kQueue := kQueue.push i
+  let mut kHead : Nat := 0
+  while kHead < kQueue.size do
+    let u := kQueue[kHead]!
+    kHead := kHead + 1
+    for v in dependents[u]! do
+      let d := kDeg[v]! - 1
+      kDeg := kDeg.set! v d
+      if d == 0 then kQueue := kQueue.push v
+  if kQueue.size < n then
+    let mut stuck : List String := []
+    for i in [:n] do
+      if kDeg[i]! > 0 then stuck := stuck ++ [planArr[i]!.name.toString]
+    throw <| IO.userError s!"cyclic or unresolved module dependencies: {", ".intercalate stuck}"
   IO.FS.createDirAll outDir
   let curPath := (← IO.getEnv "LEAN_PATH").getD ""
   let sep := if System.Platform.isWindows then ";" else ":"
   let newPath := if curPath.isEmpty then outDir.toString else s!"{outDir.toString}{sep}{curPath}"
   setEnvVar "LEAN_PATH" newPath
   initSearchPath (← getBuildDir)
-  let mut remaining : List (Input × List Name) := plan.map fun f =>
-    (f, (f.imports.toList.map (·.module)).filter names.contains)
-  let mut built : NameSet := {}
-  let mut wave : Nat := 0
-  while !remaining.isEmpty do
-    let (ready, pending) := remaining.partition fun (_, ds) => ds.all built.contains
-    if ready.isEmpty then
-      let stuck := ", ".intercalate (remaining.map fun (f, _) => f.name.toString)
-      throw <| IO.userError s!"cyclic or unresolved module dependencies: {stuck}"
-    let waveDir := outDir / s!".glean-wave-{wave}"
-    let waveFiles := ready.map fun (f, _) => f.file
-    let rc ← batch waveFiles (some waveDir) jobs baseOpts fwdFlags false
-    if rc != 0 then return rc
-    collectObjects waveDir outDir
-    for (f, _) in ready do
-      built := built.insert f.name
-    remaining := pending
-    wave := wave + 1
+  let app := (← IO.appPath).toString
+  let maxWorkers := max 1 jobs
+  let mut ready : Array Nat := #[]
+  for i in [:n] do
+    if inDeg[i]! == 0 then ready := ready.push i
+  let mut active : List (Nat × Array Nat × System.FilePath × Task (Except IO.Error (Nat × UInt32 × String))) := []
+  let mut builtCount : Nat := 0
+  let mut nextJobId : Nat := 0
+  let mut failedRc : UInt32 := 0
+  let baseFlags := fwdFlags.filter (fun s => !s.startsWith "-j")
+  while builtCount < n && failedRc == 0 do
+    while active.length < maxWorkers && !ready.isEmpty do
+      -- Prioritize internal DAG nodes (with downstream dependents) so dependent chains start immediately.
+      let mut pickPos : Nat := 0
+      for pos in [:ready.size] do
+        if !dependents[ready[pos]!]!.isEmpty then
+          pickPos := pos
+          break
+      let firstIdx := ready[pickPos]!
+      ready := ready.eraseIdx! pickPos
+      let mut unitIdxs : Array Nat := #[firstIdx]
+      -- Group independent leaf modules sharing the same canonical import key into one header-sharing batch.
+      if dependents[firstIdx]!.isEmpty then
+        let firstInp := planArr[firstIdx]!
+        let mut keepReady : Array Nat := #[]
+        for rIdx in ready do
+          if dependents[rIdx]!.isEmpty && sameHeader firstInp planArr[rIdx]! then
+            unitIdxs := unitIdxs.push rIdx
+          else
+            keepReady := keepReady.push rIdx
+        ready := keepReady
+      let jid := nextJobId
+      nextJobId := nextJobId + 1
+      let subDir := outDir / s!".glean-dag-{jid}"
+      let unitFiles := unitIdxs.map fun idx => planArr[idx]!.file
+      let innerJobs := if unitIdxs.size > 1 then max 1 (maxWorkers - active.length) else 1
+      let childArgs := #["--compile-batch", subDir.toString] ++ baseFlags.push s!"-j{innerJobs}" ++ unitFiles
+      let t ← IO.asTask do
+        let child ← IO.Process.spawn {
+          cmd := app
+          args := childArgs
+          stdin := .null
+          stdout := .piped
+          stderr := .inherit
+        }
+        let outText ← child.stdout.readToEnd
+        let rc ← child.wait
+        pure (jid, rc, outText)
+      active := active ++ [(jid, unitIdxs, subDir, t)]
+    match active with
+    | [] =>
+      let mut stuck : List String := []
+      for i in [:n] do
+        if inDeg[i]! > 0 then stuck := stuck ++ [planArr[i]!.name.toString]
+      throw <| IO.userError s!"cyclic or unresolved module dependencies: {", ".intercalate stuck}"
+    | firstAct :: restAct =>
+      let tasks := (firstAct :: restAct).map (·.2.2.2)
+      let doneRes ← IO.waitAny tasks (by simp [tasks])
+      let (doneId, rc, outText) ← IO.ofExcept doneRes
+      let (doneList, stillActive) := active.partition fun entry => entry.1 == doneId
+      active := stillActive
+      if !outText.isEmpty then
+        (← IO.getStdout).putStr outText
+        (← IO.getStdout).flush
+      if rc != 0 then
+        failedRc := rc
+      else
+        for (_, unitIdxs, subDir, _) in doneList do
+          collectObjects subDir outDir
+          builtCount := builtCount + unitIdxs.size
+          for u in unitIdxs do
+            for v in dependents[u]! do
+              let d := inDeg[v]! - 1
+              inDeg := inDeg.set! v d
+              if d == 0 then ready := ready.push v
+  if failedRc != 0 then
+    for (_, _, _, t) in active do
+      let _ ← IO.ofExcept t.get
+    return failedRc
+  let _ := baseOpts
   return 0
 
 private unsafe def runLawMain (env : Environment) (opts : Options) : IO Unit := do
@@ -605,28 +721,72 @@ private unsafe def runLawMain (env : Environment) (opts : Options) : IO Unit := 
   | .ok act => act
   | .error e => throw <| IO.userError s!"failed to run law main: {e}"
 
-/-- Check and emit C (and optionally JSON seals) for a batch of `.lean` law files
-    while loading `import glean.speak` only once across the entire folder. -/
-def lawBatch (outDir : System.FilePath) (withSeal : Bool) (files : List String) : IO UInt32 := do
-  if files.isEmpty then throw <| IO.userError "supply at least one law file"
+private structure LawBatchConfig where
+  jobs : Nat := 4
+  withSeal : Bool := false
+  optMode : Bool := false
+  emitCuda : Bool := false
+  cudaOcc : Bool := false
+  opts : Options := options.setBool `warningAsError true
+  files : List String := []
+
+private def parseLawBatchFlags (args : List String) : IO LawBatchConfig := do
+  let mut cfg : LawBatchConfig := {}
+  let mut rest := args
+  while !rest.isEmpty do
+    match rest with
+    | "-j" :: nStr :: tail =>
+      match nStr.toNat? with
+      | some n => cfg := { cfg with jobs := max 1 n }; rest := tail
+      | none => throw <| IO.userError s!"invalid -j value: {nStr}"
+    | "--seal" :: tail => cfg := { cfg with withSeal := true }; rest := tail
+    | "--opt" :: tail => cfg := { cfg with optMode := true }; rest := tail
+    | "--law-cuda" :: tail => cfg := { cfg with emitCuda := true }; rest := tail
+    | "--cuda-occ" :: tail => cfg := { cfg with cudaOcc := true }; rest := tail
+    | flag :: tail =>
+      if let some nStr := flag.dropPrefix? "-j" then
+        if !nStr.isEmpty then
+          match nStr.toNat? with
+          | some n => cfg := { cfg with jobs := max 1 n }; rest := tail
+          | none => throw <| IO.userError s!"invalid -j value: {nStr}"
+        else
+          cfg := { cfg with files := cfg.files ++ [flag] }; rest := tail
+      else if let some dOpt := flag.dropPrefix? "-D" then
+        if !dOpt.isEmpty then
+          let o ← Glean.Editor.setConfigOption cfg.opts dOpt.copy
+          cfg := { cfg with opts := o }; rest := tail
+        else
+          cfg := { cfg with files := cfg.files ++ [flag] }; rest := tail
+      else
+        cfg := { cfg with files := cfg.files ++ [flag] }; rest := tail
+    | [] => break
+  return cfg
+
+/-- Check and emit C (and optionally CUDA & JSON seals) for a batch of `.lean` law files
+    while loading `import glean.speak` only once on the first file, elaborating all remaining
+    files in a work-stealing `IO.asTask` pool, and serializing only the final `< 1 ms` file
+    writes on the main thread so process-global `setenv` never races across workers. -/
+def lawBatch (outDir : System.FilePath) (cfg : LawBatchConfig) : IO UInt32 := do
+  if cfg.files.isEmpty then throw <| IO.userError "supply at least one law file"
   IO.FS.createDirAll outDir
-  let plan ← files.mapM (readInput · false)
-  let opts := options.setBool `warningAsError true
-  let mut slots : List (ImportKey × InitialSnapshot) := []
-  let mut failed := false
-  for f in plan do
-    let prev := (selectImportHeader f.importKey slots).bind fun item =>
-      rebase item.2 f.name (some f.headerStx)
-    let snap ← check f.file f.source f.name prev opts
-    let errors ← (toSnapshotTree snap).runAndReport opts
-    let some finalState := waitForFinalCmdState? snap
-      | do failed := true; continue
-    if errors then
-      failed := true
-    else
+  let plan ← cfg.files.mapM (readInput · false)
+  let opts := cfg.opts
+  let prevOpt := (← IO.getEnv "GLEAN_OPT").getD ""
+  let prevCuda := (← IO.getEnv "GLEAN_CUDA").getD ""
+  let prevOcc := (← IO.getEnv "GLEAN_CUDA_OCC").getD ""
+  if cfg.optMode then setEnvVar "GLEAN_OPT" "1"
+  if cfg.emitCuda then setEnvVar "GLEAN_CUDA" "1"
+  if cfg.cudaOcc then setEnvVar "GLEAN_CUDA_OCC" "1"
+  try
+    let emitOne (f : Input) (snap : InitialSnapshot) : IO Bool := do
+      let errors ← (toSnapshotTree snap).runAndReport opts
+      let some finalState := waitForFinalCmdState? snap
+        | return true
+      if errors then
+        return true
       let stem := (System.FilePath.mk f.file).fileStem.getD "law"
       let outPath := (outDir / (stem ++ ".inc")).toString
-      let sealPath := if withSeal then (outDir / (stem ++ ".seal")).toString else ""
+      let sealPath := if cfg.withSeal then (outDir / (stem ++ ".seal")).toString else ""
       setEnvVar "GLEAN_OUT" outPath
       setEnvVar "GLEAN_SEAL_OUT" sealPath
       try
@@ -634,11 +794,62 @@ def lawBatch (outDir : System.FilePath) (withSeal : Bool) (files : List String) 
       finally
         setEnvVar "GLEAN_OUT" ""
         setEnvVar "GLEAN_SEAL_OUT" ""
-    let h := truncateToHeader snap
-    if h.processedResult.get.isSome &&
-        (toSnapshotTree h).getAll.all (fun n => n.diagnostics.msgLog.toArray.isEmpty) then
-      slots := [(f.importKey, h)]
-  return if failed then 1 else 0
+      return false
+    match plan with
+    | [] => return 0
+    | first :: rest =>
+      let mut failed := false
+      let planArr := plan.toArray
+      if cfg.jobs > 1 && planArr.size >= 2 && first.valid then
+        -- Warm the shared post-import header snapshot ONCE using only the header slice (~200 ms),
+        -- then elaborate ALL N law files (including the first!) in parallel via work-stealing tasks.
+        let hdrSnap ← check first.file first.key first.name none opts
+        let h0 := truncateToHeader hdrSnap
+        let mut slots : List (ImportKey × InitialSnapshot) := []
+        if h0.processedResult.get.isSome &&
+            (toSnapshotTree h0).getAll.all (fun n => n.diagnostics.msgLog.toArray.isEmpty) then
+          slots := [(first.importKey, h0)]
+        let nextIdx ← IO.mkRef (0 : Nat)
+        let snapsRef ← IO.mkRef (Array.replicate planArr.size (none : Option InitialSnapshot))
+        let workerCount := min cfg.jobs planArr.size
+        let workerOpts := if workerCount >= 2 then Elab.async.set opts false else opts
+        let mut workers : Array (Task (Except IO.Error Unit)) := #[]
+        for _ in [:workerCount] do
+          let t ← IO.asTask do
+            repeat
+              let idx ← nextIdx.modifyGet fun i => (i, i + 1)
+              if idx >= planArr.size then break
+              let f := planArr[idx]!
+              let prev := (selectImportHeader f.importKey slots).bind fun item =>
+                rebase item.2 f.name (some f.headerStx)
+              let snap ← check f.file f.source f.name prev workerOpts
+              let _ := waitForFinalCmdState? snap
+              let _ := (toSnapshotTree snap).getAll
+              snapsRef.modify fun arr => arr.set! idx (some snap)
+          workers := workers.push t
+        for t in workers do
+          IO.ofExcept t.get
+        let snaps ← snapsRef.get
+        for i in [:planArr.size] do
+          match snaps[i]! with
+          | some snap => if ← emitOne planArr[i]! snap then failed := true
+          | none => failed := true
+      else
+        let mut slots : List (ImportKey × InitialSnapshot) := []
+        for f in first :: rest do
+          let prev := (selectImportHeader f.importKey slots).bind fun item =>
+            rebase item.2 f.name (some f.headerStx)
+          let snap ← check f.file f.source f.name prev opts
+          if ← emitOne f snap then failed := true
+          let h := truncateToHeader snap
+          if h.processedResult.get.isSome &&
+              (toSnapshotTree h).getAll.all (fun n => n.diagnostics.msgLog.toArray.isEmpty) then
+            slots := [(f.importKey, h)]
+      return if failed then 1 else 0
+  finally
+    setEnvVar "GLEAN_OPT" prevOpt
+    setEnvVar "GLEAN_CUDA" prevCuda
+    setEnvVar "GLEAN_CUDA_OCC" prevOcc
 
 end Glean
 
@@ -657,9 +868,10 @@ def main (args : List String) : IO UInt32 := do
   | "--compile-dag" :: out :: rest => do
       let (jobs, opts, fwd, files) ← Glean.parseBatchFlags rest
       Glean.compileDag out jobs opts fwd files
-  | "--law-batch" :: out :: "--seal" :: files => Glean.lawBatch out true files
-  | "--law-batch" :: out :: files => Glean.lawBatch out false files
+  | "--law-batch" :: out :: rest => do
+      let cfg ← Glean.parseLawBatchFlags rest
+      Glean.lawBatch out cfg
   | "--batch" :: rest => do
       let (jobs, opts, fwd, files) ← Glean.parseBatchFlags rest
       Glean.batch files none jobs opts fwd
-  | _ => IO.eprintln "usage: glean --session file.lean | --batch file.lean ... | --compile-batch new_dir file.lean ... | --compile-dag dir file.lean ... | --law-batch dir [--seal] file.lean ..."; return 2
+  | _ => IO.eprintln "usage: glean --session file.lean | --batch file.lean ... | --compile-batch new_dir file.lean ... | --compile-dag dir file.lean ... | --law-batch dir [-j N] [--opt] [--law-cuda] [--cuda-occ] [--seal] file.lean ..."; return 2

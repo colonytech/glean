@@ -165,7 +165,11 @@ int main(void) {
     // the suite and the graph stand inside glean: one command checks a program, runs a folder through its phases and works a graph out
     must(ARGV(cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Dmain=glean_laws", "-c", "tools/law.c", "-o", at_path(build, "laws.o")));
     must(ARGV(cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Dmain=glean_graph", "-c", "tools/graph.c", "-o", at_path(build, "graph.o")));
-    must(ARGV(cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Isrc", say("-I%s", build), "-c", "src/machine.c", "-o", at_path(build, "machine.o")));
+#if defined(__x86_64__) || defined(_M_X64)
+    must(ARGV(cc, "-std=c11", "-O3", "-mno-fma", "-Wall", "-Wextra", "-Werror", "-Isrc", say("-I%s", build), "-c", "src/machine.c", "-o", at_path(build, "machine.o")));
+#else
+    must(ARGV(cc, "-std=c11", "-O3", "-Wall", "-Wextra", "-Werror", "-Isrc", say("-I%s", build), "-c", "src/machine.c", "-o", at_path(build, "machine.o")));
+#endif
     must(ARGV(cc, "-O2", "-c", "src/qbit/boundary.c", "-o", at_path(build, "boundary.o")));
     must(ARGV(cc, "-O2", "-c", "src/pbit/pbit_core.c", "-o", at_path(build, "pbit_core.o")));
 #ifdef __APPLE__

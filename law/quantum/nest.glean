@@ -1,0 +1,53 @@
+/-! a nested amplitude has four signed coefficient words. each observed occurrence is addressed
+separately, even when the nest shares its untouched storage with another occurrence. -/
+world quantum_nest nested where
+  registers
+    a[v] : u64
+    b[v] : u64
+    c[v] : u64
+    d[v] : u64
+    off[k < 1] : u64
+
+law adds_at(index, real, east, imag, west) of quantum_nest {
+  a[index] += real
+  b[index] += east
+  c[index] += imag
+  d[index] += west
+}
+
+law checks_at(index, real, east, imag, west) of quantum_nest {
+  off[0] ^= (a[index] ^ real) | (b[index] ^ east) | (c[index] ^ imag) | (d[index] ^ west)
+}
+
+journey zero_depth {
+  adds_at(0, 7, 0 - 3, 5, 0 - 1)
+  round { checks_at(0, 7, 0 - 3, 5, 0 - 1) }
+  back adds_at(0, 7, 0 - 3, 5, 0 - 1)
+  round { checks_at(0, 0, 0, 0, 0) }
+}
+
+journey shares_until_changed {
+  adds_at(0, 3, 7, 4, 0 - 1)
+  adds_at(8, 3, 7, 4, 0 - 1)
+  round { checks_at(0, 3, 7, 4, 0 - 1) }
+  round { checks_at(8, 3, 7, 4, 0 - 1) }
+  round { checks_at(16, 0, 0, 0, 0) }
+  adds_at(8, 0, 0, 0 - 8, 2)
+  round { checks_at(0, 3, 7, 4, 0 - 1) }
+  round { checks_at(8, 3, 7, 0 - 4, 1) }
+  round { checks_at(16, 0, 0, 0, 0) }
+  back adds_at(8, 0, 0, 0 - 8, 2)
+  round { checks_at(0, 3, 7, 4, 0 - 1) }
+  round { checks_at(8, 3, 7, 4, 0 - 1) }
+}
+
+journey full_address {
+  adds_at(1, 17, 3, 0 - 2, 0)
+  adds_at(0 - 9223372036854775807 - 1, 5, 0, 0, 11)
+  adds_at(0 - 1, 0 - 23, 0 - 2, 1, 5)
+  round { checks_at(0, 0, 0, 0, 0) }
+  round { checks_at(1, 17, 3, 0 - 2, 0) }
+  round { checks_at(0 - 9223372036854775807 - 1, 5, 0, 0, 11) }
+  round { checks_at(0 - 2, 0, 0, 0, 0) }
+  round { checks_at(0 - 1, 0 - 23, 0 - 2, 1, 5) }
+}

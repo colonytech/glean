@@ -43,6 +43,7 @@ code: $(T)/code
 # gates that glean has not seen, drawn by a holder that works them out another way: every amplitude of examples/quantum.glean after
 # every gate, walked and as the machine's own code. make quantum NUMBERS="7 2026" draws from other numbers
 quantum: $(T)/quantum
+	@$(G) --laws law/quantum
 	@$(T)/quantum $(G) $(NUMBERS)
 # one program through its phases, for a gate of the graph
 phases.%:

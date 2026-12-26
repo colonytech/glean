@@ -154,6 +154,138 @@ def place (x : Address) : List Nat → Nat → Address
   | [], _ => x
   | s :: rest, r => place (put x s (r % 2 = 1)) rest (r / 2)
 
+private theorem mem_put_other (x : Address) (s t : Nat) (bit : Bool) (different : t ≠ s) :
+    t ∈ put x s bit ↔ t ∈ x := by
+  induction x with
+  | nil => cases bit <;> simp_all [put]
+  | cons a xs ih =>
+    rw [put]
+    split
+    · cases bit <;> simp_all
+    · split
+      · cases bit <;> simp_all
+      · simp only [List.mem_cons, ih]
+
+private theorem mem_put_self (x : Address) (s : Nat) (bit : Bool) (ordered : x.Pairwise (· < ·)) :
+    s ∈ put x s bit ↔ bit = true := by
+  induction x with
+  | nil => cases bit <;> simp [put]
+  | cons a xs ih =>
+    obtain ⟨ahead, tail⟩ := List.pairwise_cons.mp ordered
+    by_cases lt : s < a
+    · have missing : s ∉ a :: xs := by
+        intro h
+        rcases List.mem_cons.mp h with h | h
+        · omega
+        · have := ahead s h
+          omega
+      rw [put, ite_eq_left lt]
+      cases bit <;> simp_all
+    · rw [put, ite_eq_right lt]
+      by_cases equal : s = a
+      · have missing : s ∉ xs := by
+          intro h
+          have := ahead s h
+          omega
+        rw [ite_eq_left equal]
+        cases bit <;> simp_all
+      · rw [ite_eq_right equal]
+        simp [equal, ih tail]
+
+theorem put_ordered (x : Address) (s : Nat) (bit : Bool) (ordered : x.Pairwise (· < ·)) :
+    (put x s bit).Pairwise (· < ·) := by
+  induction x with
+  | nil => cases bit <;> simp [put]
+  | cons a xs ih =>
+    obtain ⟨ahead, tail⟩ := List.pairwise_cons.mp ordered
+    by_cases lt : s < a
+    · rw [put, ite_eq_left lt]
+      cases bit
+      · exact ordered
+      · apply List.pairwise_cons.mpr
+        refine ⟨?_, ordered⟩
+        intro t ht
+        rcases List.mem_cons.mp ht with rfl | ht
+        · exact lt
+        · exact Nat.lt_trans lt (ahead t ht)
+    · rw [put, ite_eq_right lt]
+      by_cases equal : s = a
+      · rw [ite_eq_left equal]
+        cases bit
+        · exact tail
+        · exact ordered
+      · rw [ite_eq_right equal]
+        refine List.pairwise_cons.mpr ⟨?_, ih tail⟩
+        intro t ht
+        by_cases h : t = s
+        · omega
+        · exact ahead t ((mem_put_other xs s t bit h).mp ht)
+
+theorem stands_put_self (x : Address) (s : Nat) (bit : Bool) (ordered : x.Pairwise (· < ·)) :
+    stands (put x s bit) s = bit := by
+  apply Bool.eq_iff_iff.mpr
+  simpa only [stands, List.contains_iff_mem] using mem_put_self x s bit ordered
+
+theorem stands_put_other (x : Address) (s t : Nat) (bit : Bool) (different : t ≠ s) :
+    stands (put x s bit) t = stands x t := by
+  apply Bool.eq_iff_iff.mpr
+  simpa only [stands, List.contains_iff_mem] using mem_put_other x s t bit different
+
+theorem place_spectator (x : Address) (sites : List Nat) (row t : Nat) (spectator : t ∉ sites) :
+    stands (place x sites row) t = stands x t := by
+  induction sites generalizing x row with
+  | nil => rfl
+  | cons s tail ih =>
+    have other : t ≠ s := fun h => spectator (List.mem_cons.mpr (Or.inl h))
+    have outside : t ∉ tail := fun h => spectator (List.mem_cons.mpr (Or.inr h))
+    rw [place, ih _ _ outside, stands_put_other x s t _ other]
+
+theorem place_ordered (x : Address) (sites : List Nat) (row : Nat) (ordered : x.Pairwise (· < ·)) :
+    (place x sites row).Pairwise (· < ·) := by
+  induction sites generalizing x row with
+  | nil => exact ordered
+  | cons s tail ih =>
+    rw [place]
+    exact ih _ _ (put_ordered x s _ ordered)
+
+theorem pattern_place (x : Address) (sites : List Nat) (row : Nat)
+    (ordered : x.Pairwise (· < ·)) (distinct : sites.Nodup) (bound : row < 2 ^ sites.length) :
+    pattern (place x sites row) sites = row := by
+  induction sites generalizing x row with
+  | nil =>
+    have zero : row = 0 := by
+      simp only [List.length_nil, Nat.pow_zero] at bound
+      omega
+    exact zero.symm
+  | cons s tail ih =>
+    obtain ⟨outside, remainder⟩ := List.nodup_cons.mp distinct
+    have half : row / 2 < 2 ^ tail.length := by
+      simp only [List.length_cons, Nat.pow_succ] at bound
+      omega
+    let bit := decide (row % 2 = 1)
+    let entry := put x s bit
+    change (if stands (place entry tail (row / 2)) s then 1 else 0) +
+      2 * pattern (place entry tail (row / 2)) tail = row
+    rw [place_spectator entry tail (row / 2) s outside]
+    rw [show stands entry s = bit from stands_put_self x s bit ordered]
+    rw [ih entry (row / 2) (put_ordered x s bit ordered) remainder half]
+    have low : (if bit then 1 else 0) = row % 2 := by
+      by_cases one : row % 2 = 1
+      · simp [bit, one]
+      · have zero : row % 2 = 0 := by omega
+        simp [bit, zero]
+    rw [low]
+    omega
+
+/-- add to a sparse table, where an absent entry carries the zero amplitude -/
+def bump {Key : Type} [DecidableEq Key] : List (Key × Amp) → Key → Amp → List (Key × Amp)
+  | [], x, v => if v = Amp.zero then [] else [(x, v)]
+  | (y, u) :: rest, x, v =>
+    if y = x then
+      let sum := u.add v
+      if sum = Amp.zero then rest else (y, sum) :: rest
+    else (y, u) :: bump rest x v
+
 /-- a gate: the sites it is on, the whole number it makes with its adjoint, and its table from column to row -/
 structure Gate where
   arity : Nat
@@ -169,10 +301,8 @@ abbrev Amps := List (Address × Amp)
 
 def at_ (ψ : Amps) (x : Address) : Amp := (ψ.lookup x).getD Amp.zero
 
-/-- an amplitude added where one stands under the same key, an address or a row and column -/
-def bump {Key : Type} [DecidableEq Key] : List (Key × Amp) → Key → Amp → List (Key × Amp)
-  | [], x, v => [(x, v)]
-  | (y, u) :: rest, x, v => if y = x then (y, u.add v) :: rest else (y, u) :: bump rest x v
+def mapAmps (f : Amp → Amp) (ψ : Amps) : Amps :=
+  ψ.filterMap fun (x, a) => let b := f a; if b = Amp.zero then none else some (x, b)
 
 /-- the gate done: every amplitude is sent from its column to every row -/
 def scatter (g : Gate) (sites : List Nat) (ψ : Amps) : Amps :=
@@ -223,9 +353,9 @@ def step (w : World) : Command → World
   | .acts g => let x := w.gate g
     { w with amps := scatter x (w.under x.arity) w.amps, weight := w.weight * x.norm }
   | .back g => let x := w.gate g
-    { w with amps := (scatter x.adjoint (w.under x.arity) w.amps).map (fun xv => (xv.1, xv.2.over x.norm)), weight := w.weight / x.norm }
-  | .eases => { w with amps := w.amps.map (fun xv => (xv.1, xv.2.eased)), weight := w.weight / 2 }
-  | .lessens n => { w with amps := w.amps.map (fun xv => (xv.1, xv.2.over n)), weight := w.weight / (n * n) }
+    { w with amps := mapAmps (fun a => a.over x.norm) (scatter x.adjoint (w.under x.arity) w.amps), weight := w.weight / x.norm }
+  | .eases => { w with amps := mapAmps Amp.eased w.amps, weight := w.weight / 2 }
+  | .lessens n => { w with amps := mapAmps (fun a => a.over n) w.amps, weight := w.weight / (n * n) }
 
 /-- the meaning of a stream from an entry state -/
 def run (entry : World) (stream : List Command) : World := stream.foldl step entry
@@ -263,6 +393,20 @@ theorem given_adds :
 theorem unitary_returned :
     let w := run {} (unitary ++ [.back 0])
     (w.holds 1 0 ⟨1, 0, 0, 0⟩ && w.holds 1 1 ⟨0, 0, 0, 0⟩ && w.whole && w.weight == 1) = true := by
+  decide
+
+theorem unitary_split_entry :
+    let commands := unitary.flatMap fun command => match command with
+      | .given 0 0 0 _ => [.given 0 0 0 ⟨1, 0, 0, 0⟩, .given 0 0 0 ⟨2, 0, 0, 0⟩]
+      | _ => [command]
+    (run {} commands).amps = (run {} unitary).amps ∧
+      (run {} commands).weight = (run {} unitary).weight := by
+  decide
+
+theorem unitary_sparse_returned :
+    let entry := run {} unitary.dropLast
+    let returned := run {} (unitary ++ [.back 0])
+    returned.amps = entry.amps ∧ returned.weight = entry.weight := by
   decide
 
 /-- case 5: the same turn where another site stands at one, on that site split -/
@@ -314,9 +458,158 @@ end Quantum
 #print axioms Quantum.unitary_meant
 #print axioms Quantum.given_adds
 #print axioms Quantum.unitary_returned
+#print axioms Quantum.unitary_split_entry
+#print axioms Quantum.unitary_sparse_returned
 #print axioms Quantum.relative_meant
 #print axioms Quantum.complex_meant
 #print axioms Quantum.interference_meant
 #print axioms Quantum.wide_meant
 
 end Glean
+
+namespace glean
+
+namespace quantum_return
+
+open leanonme.cavity_core
+
+/-- the ordered composition of the admitted instructions. the source is indexed by its
+    natural length. reversal starts with the last instruction and uses the same source. -/
+def cavity_word : (n : Nat) → (Fin n → cavity_transition) → cavity_transition
+  | 0, _ =>
+      { fwd := id
+        rev := id
+        h_left_inv := fun _ => rfl
+        h_right_inv := fun _ => rfl
+        h_preserves_confinement := fun _ h => h }
+  | n + 1, instruction =>
+      let earlier := cavity_word n (fun i => instruction i.castSucc)
+      let last := instruction (Fin.last n)
+      { fwd := fun s => last.fwd (earlier.fwd s)
+        rev := fun s => earlier.rev (last.rev s)
+        h_left_inv := fun s => by rw [last.h_left_inv, earlier.h_left_inv]
+        h_right_inv := fun s => by rw [earlier.h_right_inv, last.h_right_inv]
+        h_preserves_confinement := fun s h =>
+          last.h_preserves_confinement _ (earlier.h_preserves_confinement s h) }
+
+theorem cavity_word_reverse_order (n : Nat) (instruction : Fin (n + 1) → cavity_transition)
+    (s : unified_cavity) :
+    (cavity_word (n + 1) instruction).rev s =
+      (cavity_word n (fun i => instruction i.castSucc)).rev ((instruction (Fin.last n)).rev s) := rfl
+
+theorem cavity_word_forward_backward (n : Nat) (instruction : Fin n → cavity_transition)
+    (s : unified_cavity) : (cavity_word n instruction).rev ((cavity_word n instruction).fwd s) = s :=
+  (cavity_word n instruction).h_left_inv s
+
+theorem cavity_word_backward_forward (n : Nat) (instruction : Fin n → cavity_transition)
+    (s : unified_cavity) : (cavity_word n instruction).fwd ((cavity_word n instruction).rev s) = s :=
+  (cavity_word n instruction).h_right_inv s
+
+theorem cavity_word_confined (n : Nat) (instruction : Fin n → cavity_transition)
+    (s : unified_cavity) (h : cavity_confined s) : cavity_confined ((cavity_word n instruction).fwd s) :=
+  (cavity_word n instruction).h_preserves_confinement s h
+
+/-- the first inverse step from an executed endpoint recovers the entire preceding prefix state. -/
+theorem cavity_word_previous_prefix (n : Nat) (instruction : Fin (n + 1) → cavity_transition)
+    (s : unified_cavity) :
+    (instruction (Fin.last n)).rev ((cavity_word (n + 1) instruction).fwd s) =
+      (cavity_word n (fun i => instruction i.castSucc)).fwd s :=
+  (instruction (Fin.last n)).h_left_inv _
+
+/-- derive an address move from the current and preceding source slots. -/
+def address_step (first : Glean.Address) {n : Nat} (source : Fin n → Glean.Address)
+    (i : Fin n) : cavity_transition :=
+  Glean.move (if i.val = 0 then first else
+    source ⟨i.val - 1, Nat.lt_of_le_of_lt (Nat.sub_le ..) i.isLt⟩) (source i)
+
+private theorem address_step_prefix (first : Glean.Address) (n : Nat) (source : Fin (n + 1) → Glean.Address) :
+    (fun i : Fin n => address_step first source i.castSucc) =
+      address_step first (fun i : Fin n => source i.castSucc) := by
+  funext i
+  simp only [address_step, Fin.val_castSucc]
+  rfl
+
+private theorem address_step_last (first : Glean.Address) (n : Nat) (source : Fin (n + 2) → Glean.Address) :
+    address_step first source (Fin.last (n + 1)) =
+      Glean.move (source (Fin.last n).castSucc) (source (Fin.last (n + 1))) := by
+  simp [address_step, Fin.val_last]
+  rfl
+
+/-- the word on native moves visits its last source address. -/
+theorem address_word_follows (n : Nat) (source : Fin (n + 1) → Glean.Address)
+    (entry : unified_cavity) :
+    ((cavity_word (n + 1) (address_step entry.particle source)).fwd entry).particle =
+      source (Fin.last n) := by
+  induction n with
+  | zero =>
+    change ((address_step entry.particle source (Fin.last 0)).fwd entry).particle = _
+    simpa [address_step] using Glean.follow entry (source (Fin.last 0))
+  | succ n prior =>
+    change ((address_step entry.particle source (Fin.last (n + 1))).fwd
+      ((cavity_word (n + 1) (fun i => address_step entry.particle source i.castSucc)).fwd entry)).particle = _
+    rw [address_step_last, address_step_prefix]
+    let earlier := (cavity_word (n + 1) (address_step entry.particle (fun i => source i.castSucc))).fwd entry
+    have hp : earlier.particle = source (Fin.last n).castSucc := prior (fun i => source i.castSucc)
+    change ((Glean.move (source (Fin.last n).castSucc) (source (Fin.last (n + 1)))).fwd earlier).particle = _
+    rw [← hp]
+    exact Glean.follow earlier (source (Fin.last (n + 1)))
+
+/-- the address word rewinds all coupled state, including generations. -/
+theorem address_word_returned (n : Nat) (source : Fin n → Glean.Address)
+    (entry : unified_cavity) :
+    let path := cavity_word n (address_step entry.particle source)
+    path.rev (path.fwd entry) = entry ∧ path.fwd (path.rev entry) = entry :=
+  ⟨cavity_word_forward_backward n (address_step entry.particle source) entry,
+   cavity_word_backward_forward n (address_step entry.particle source) entry⟩
+
+/-- the two parts of the source retain their original positions. -/
+theorem cavity_word_forward_cut (n m : Nat) (instruction : Fin (n + m) → cavity_transition)
+    (entry : unified_cavity) :
+    (cavity_word (n + m) instruction).fwd entry =
+      (cavity_word m (fun j => instruction (Fin.natAdd n j))).fwd
+        ((cavity_word n (fun i => instruction (Fin.castAdd m i))).fwd entry) := by
+  induction m with
+  | zero => rfl
+  | succ m prior =>
+    change (instruction (Fin.last (n + m))).fwd
+        ((cavity_word (n + m) (fun i => instruction i.castSucc)).fwd entry) = _
+    rw [prior (fun i => instruction i.castSucc)]
+    rfl
+
+theorem cavity_word_backward_cut (n m : Nat) (instruction : Fin (n + m) → cavity_transition)
+    (ending : unified_cavity) :
+    (cavity_word (n + m) instruction).rev ending =
+      (cavity_word n (fun i => instruction (Fin.castAdd m i))).rev
+        ((cavity_word m (fun j => instruction (Fin.natAdd n j))).rev ending) := by
+  induction m generalizing ending with
+  | zero => rfl
+  | succ m prior =>
+    change (cavity_word (n + m) (fun i => instruction i.castSucc)).rev
+        ((instruction (Fin.last (n + m))).rev ending) = _
+    rw [prior (fun i => instruction i.castSucc)]
+    rfl
+
+theorem cavity_word_resume (n m : Nat) (instruction : Fin (n + m) → cavity_transition)
+    (entry : unified_cavity) :
+    (cavity_word m (fun j => instruction (Fin.natAdd n j))).rev
+        ((cavity_word (n + m) instruction).fwd entry) =
+      (cavity_word n (fun i => instruction (Fin.castAdd m i))).fwd entry := by
+  rw [cavity_word_forward_cut n m instruction, cavity_word_forward_backward]
+
+end quantum_return
+
+end glean
+
+#print axioms glean.quantum_return.cavity_word_reverse_order
+#print axioms glean.quantum_return.cavity_word_forward_backward
+#print axioms glean.quantum_return.cavity_word_backward_forward
+#print axioms glean.quantum_return.cavity_word_confined
+#print axioms glean.quantum_return.cavity_word_previous_prefix
+#print axioms glean.quantum_return.address_word_follows
+#print axioms glean.quantum_return.address_word_returned
+#print axioms Glean.Quantum.place_spectator
+#print axioms Glean.Quantum.place_ordered
+#print axioms Glean.Quantum.pattern_place
+#print axioms glean.quantum_return.cavity_word_forward_cut
+#print axioms glean.quantum_return.cavity_word_backward_cut
+#print axioms glean.quantum_return.cavity_word_resume

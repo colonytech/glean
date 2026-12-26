@@ -1,0 +1,202 @@
+world limb_index nested where
+  registers
+    limbs[v] : u64
+    length[k < 1] : u64
+    extent[k < 1] : u64
+    nonzero[k < 1] : u64
+    off[k < 1] : u64
+
+law sized(used) of limb_index { length[0] += used }
+law loaded(position, word) of limb_index { limbs[position] += word }
+
+/- the low positions already visited determine whether the carry reaches i. -/
+part carry_digit of limb_index {
+  when nonzero[0] == 0 {
+    limbs[i] += 1
+  }
+  nonzero[0] += limbs[i] != 0
+}
+
+law advances() of limb_index {
+  extent[0] += length[0]
+  {
+    let stride = 4611686018427387904 + (extent[0] & 0)
+    each tile < 4 {
+      let first = tile * stride
+      when first < extent[0] {
+        let remaining = extent[0] - first
+        let here = remaining < stride ? remaining : stride
+        each offset < here {
+          let i = first + offset
+          do carry_digit
+        }
+      }
+    }
+    {
+      let i = extent[0]
+      do carry_digit
+    }
+  }
+  length[0] += limbs[extent[0]] != 0
+  extent[0] -= length[0] - ((limbs[length[0] - 1] == 1) & (nonzero[0] == 1))
+  {
+    let stride = 4611686018427387904 + (length[0] & 0)
+    each tile < 4 {
+      let first = tile * stride
+      when first < length[0] {
+        let remaining = length[0] - first
+        let here = remaining < stride ? remaining : stride
+        each offset < here {
+          nonzero[0] -= limbs[first + offset] != 0
+        }
+      }
+    }
+  }
+}
+
+law checked(position, word, used) of limb_index {
+  off[0] ^= (limbs[position] ^ word) | (length[0] ^ used) | extent[0] | nonzero[0]
+}
+
+journey rollover {
+  sized(1)
+  loaded(0, 0 - 2)
+  round { checked(0, 0 - 2, 1) }
+  advances()
+  round { checked(0, 0 - 1, 1) }
+  advances()
+  round { checked(0, 0, 2) }
+  round { checked(1, 1, 2) }
+  back advances()
+  round { checked(0, 0 - 1, 1) }
+  round { checked(1, 0, 1) }
+  back advances()
+  round { checked(0, 0 - 2, 1) }
+  back loaded(0, 0 - 2)
+  back sized(1)
+  round { checked(0, 0, 0) }
+}
+
+journey empty_index {
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+  advances()
+  round { checked(0, 1, 1) }
+  round { checked(1, 0, 1) }
+  back advances()
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+}
+
+journey four_limb_carry {
+  sized(4)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 0 - 1)
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 1, 4) }
+  round { checked(2, 0 - 1, 4) }
+  round { checked(3, 0 - 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  advances()
+  round { checked(0, 0, 5) }
+  round { checked(1, 0, 5) }
+  round { checked(2, 0, 5) }
+  round { checked(3, 0, 5) }
+  round { checked(4, 1, 5) }
+  round { checked(5, 0, 5) }
+  back advances()
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 1, 4) }
+  round { checked(2, 0 - 1, 4) }
+  round { checked(3, 0 - 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+}
+
+journey carry_stops {
+  sized(4)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 9)
+  loaded(3, 17)
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 1, 4) }
+  round { checked(2, 9, 4) }
+  round { checked(3, 17, 4) }
+  round { checked(4, 0, 4) }
+  advances()
+  round { checked(0, 0, 4) }
+  round { checked(1, 0, 4) }
+  round { checked(2, 10, 4) }
+  round { checked(3, 17, 4) }
+  round { checked(4, 0, 4) }
+  back advances()
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 1, 4) }
+  round { checked(2, 9, 4) }
+  round { checked(3, 17, 4) }
+  round { checked(4, 0, 4) }
+}
+
+journey top_one {
+  sized(3)
+  loaded(0, 0 - 1)
+  loaded(1, 9)
+  loaded(2, 1)
+  round { checked(0, 0 - 1, 3) }
+  round { checked(1, 9, 3) }
+  round { checked(2, 1, 3) }
+  round { checked(3, 0, 3) }
+  advances()
+  round { checked(0, 0, 3) }
+  round { checked(1, 10, 3) }
+  round { checked(2, 1, 3) }
+  round { checked(3, 0, 3) }
+  back advances()
+  round { checked(0, 0 - 1, 3) }
+  round { checked(1, 9, 3) }
+  round { checked(2, 1, 3) }
+  round { checked(3, 0, 3) }
+}
+
+journey zero_low {
+  sized(3)
+  loaded(1, 0 - 1)
+  loaded(2, 12)
+  round { checked(0, 0, 3) }
+  round { checked(1, 0 - 1, 3) }
+  round { checked(2, 12, 3) }
+  round { checked(3, 0, 3) }
+  advances()
+  round { checked(0, 1, 3) }
+  round { checked(1, 0 - 1, 3) }
+  round { checked(2, 12, 3) }
+  round { checked(3, 0, 3) }
+  back advances()
+  round { checked(0, 0, 3) }
+  round { checked(1, 0 - 1, 3) }
+  round { checked(2, 12, 3) }
+  round { checked(3, 0, 3) }
+}
+
+journey borrow_releases {
+  sized(3)
+  loaded(2, 1)
+  round { checked(0, 0, 3) }
+  round { checked(1, 0, 3) }
+  round { checked(2, 1, 3) }
+  round { checked(3, 0, 3) }
+  back advances()
+  round { checked(0, 0 - 1, 2) }
+  round { checked(1, 0 - 1, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  advances()
+  round { checked(0, 0, 3) }
+  round { checked(1, 0, 3) }
+  round { checked(2, 1, 3) }
+  round { checked(3, 0, 3) }
+}

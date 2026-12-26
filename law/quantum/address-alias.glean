@@ -1,0 +1,115 @@
+/- a path consumes the complete little-endian limb sequence. each interior edge
+   stores its parent and its whole limb separately. the head is one word. -/
+world address_alias nested where
+  registers
+    length[k < 1] : u64
+    nodes[k < 1] : u64
+    head[k < 1] : u64
+    next[k < 1] : u64
+    fresh[k < 1] : u64
+    wrong[k < 1] : u64
+    limbs[v] : u64
+    parent[v] : u64
+    label[v] : u64
+    visits[v] : u64
+    payload[v] : u64
+
+law sized(used) of address_alias { length[0] += used }
+law loaded(position, word) of address_alias { limbs[position] += word }
+
+/- find the unique occupied edge with a matching parent and full limb. -/
+part chooses of address_alias {
+  each j < nodes[0] {
+    let row = j + 1
+    next[0] += ((parent[row] == head[0]) & (label[row] == limbs[i])) ? row : 0
+  }
+}
+
+part moves of address_alias {
+  head[0] -= parent[next[0]]
+  head[0] <-> next[0]
+}
+
+law tracks() of address_alias {
+  each i < length[0] {
+    do chooses
+    do moves
+  }
+}
+
+/- the first visit owns creation. the visit count recovers that choice on return. -/
+law grows() of address_alias {
+  each i < length[0] {
+    do chooses
+    fresh[0] ^= next[0] == 0
+    when fresh[0] {
+      parent[nodes[0] + 1] += head[0]
+      label[nodes[0] + 1] += limbs[i]
+      next[0] += nodes[0] + 1
+      nodes[0] += 1
+    }
+    visits[next[0]] += 1
+    fresh[0] ^= visits[next[0]] == 1
+    do moves
+  }
+}
+
+law marks(value) of address_alias { payload[head[0]] += value }
+
+law checks(which, value, occupied) of address_alias {
+  wrong[0] += ((head[0] ^ which) | (payload[head[0]] ^ value) |
+    (nodes[0] ^ occupied) | next[0] | fresh[0]) != 0
+}
+
+law checks_edge(row, before, word, held) of address_alias {
+  wrong[0] += ((parent[row] ^ before) | (label[row] ^ word) | (visits[row] ^ held)) != 0
+}
+
+law released(row) of address_alias {
+  wrong[0] += (parent[row] | label[row] | visits[row] | payload[row]) != 0
+}
+
+journey full_alias {
+  marks(101)
+  sized(2)
+  loaded(1, 1)
+  grows()
+  marks(201)
+  round { checks(2, 201, 2) }
+  back tracks()
+  round { checks(0, 101, 2) }
+  back loaded(1, 1)
+  loaded(1, 2)
+  grows()
+  marks(301)
+  round {
+    checks(3, 301, 3)
+    checks_edge(1, 0, 0, 2)
+    checks_edge(2, 1, 1, 1)
+    checks_edge(3, 1, 2, 1)
+  }
+  back tracks()
+  round { checks(0, 101, 3) }
+  back loaded(1, 2)
+  loaded(1, 1)
+  tracks()
+  round { checks(2, 201, 3) }
+  back tracks()
+  back loaded(1, 1)
+  loaded(1, 2)
+  tracks()
+  round { checks(3, 301, 3) }
+  back marks(301)
+  back grows()
+  round { checks(0, 101, 2)  checks_edge(1, 0, 0, 1)  released(3) }
+  back loaded(1, 2)
+  loaded(1, 1)
+  tracks()
+  round { checks(2, 201, 2) }
+  back marks(201)
+  back grows()
+  back loaded(1, 1)
+  back sized(2)
+  back marks(101)
+  round { checks(0, 0, 0)  released(1)  released(2)  released(3) }
+}

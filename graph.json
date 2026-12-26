@@ -504,7 +504,7 @@
     "harmonia.boundary"
    ],
    "erases": "what crosses the page: 4,096 bytes, whatever the journey",
-   "measures": "sixteen holders, each with a width of site from 6 bits to 256, two to five sites, a first state and two to four gates of small steps, turns by fractions among them, multiplied into one table of whole numbers. glean is handed the tables, the holder does the small steps on a plain row of amplitudes, and every address has to hold what the row holds after every gate, with the laws walked and as the machine's own code. one number put wrong by one loses the journey, walked and as code, in the same words. the meaning of the commands is written apart in proofs/lean/model.lean, and seven cases are proved from it by the kernel of lean",
+   "measures": "sixteen holders, each with a width of site from 6 bits to 256, two to five sites, a first state and two to four gates of small steps, turns by fractions among them, multiplied into one table of whole numbers. glean is handed the tables, the holder does the small steps on a plain row of amplitudes, and every address has to hold what the row holds after every gate, with the laws walked and as the machine's own code. one number put wrong by one loses the journey, walked and as code, in the same words. the meaning of the commands is written apart in proofs/lean/model.lean, and 161 theorems of it and of numbers past a word are proved by the kernel of lean",
    "gate": {
     "run": [
      "make",

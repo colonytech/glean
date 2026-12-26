@@ -107,17 +107,20 @@ int main(void) {
     setenv("LEAN_PATH", lib, 1);
     allowed = words_of(at(spec, "allowed_axioms"));
 
+    // the language stands on qbit's arbitrary state, held here byte for byte at its commit
+    char *held = sha_file(str(at(state, "file")));
+    if (!held || strcmp(held, str(at(state, "sha256")))) die("%s is not the file of %s at %.7s", str(at(state, "file")), str(at(state, "from")), str(at(state, "commit")));
+    reports(module("src", "qbit/state"));
+    reports(module("src", "glean/step"));
+
     List files = words_of(at(spec, "required_files")); const char *proofs = str(at(spec, "root"));
     for (size_t i = 0; i < files.n; i++) {
         const char *name = strrchr(files.v[i], '/') ? strrchr(files.v[i], '/') + 1 : files.v[i], *dot = strrchr(name, '.');
         reports(module(proofs, keep(name, dot ? (size_t)(dot - name) : strlen(name))));
     }
     reports(module("src", "history"));
-    // the language stands on qbit's arbitrary state, held here byte for byte at its commit
-    char *held = sha_file(str(at(state, "file")));
-    if (!held || strcmp(held, str(at(state, "sha256")))) die("%s is not the file of %s at %.7s", str(at(state, "file")), str(at(state, "from")), str(at(state, "commit")));
-    const char *parts[] = {"glean/step", "qbit/state", "glean/protocol", "glean/speak"};
-    for (int i = 0; i < 4; i++) reports(module("src", parts[i]));
+    const char *parts[] = {"qbit/state", "glean/step", "glean/protocol", "glean/speak"};
+    for (int i = 2; i < 4; i++) reports(module("src", parts[i]));
     // the machine: its page and its bank are the files of qbit and pbit, and its cursor is printed from its own glean program by the language just checked
     const J *machine = at(law, "machine"), *hardware = at(machine, "hardware");
     if (!is(hardware, J_ARR) || !str(at(machine, "cursor"))) die("architecture-lock.json does not say law.machine");

@@ -1,0 +1,499 @@
+/-! signed magnitudes of a + b w + c w^2 + d w^3, with w the eighth root of one. -/
+world coefficients nested where
+  registers
+    a[v] : u64
+    b[v] : u64
+    c[v] : u64
+    d[v] : u64
+    extent[v] : u64
+    negative[v] : u64
+    result[v] : u64
+    result_extent[k < 2] : u64
+    result_sign[k < 1] : u64
+    admitted[k < 1] : u64
+    draft[v] : u64
+    carries[v] : u64
+    incoming[k < 1] : u64
+    pair_word[k < 1] : u64
+    digit_word[k < 1] : u64
+    sum_seen[k < 1] : u64
+    sum_less[k < 1] : u64
+    sum_subtract[k < 1] : u64
+    sum_right_first[k < 1] : u64
+    sum_negative[k < 1] : u64
+    sum_zero[k < 1] : u64
+    difference_borrow[k < 1] : u64
+    difference_seen[k < 1] : u64
+    difference_top[k < 1] : u64
+    off[k < 1] : u64
+
+part turns_sign {
+  negative[lane] ^= 0 < extent[lane]
+}
+
+law negates(lane) of coefficients { do turns_sign }
+
+part swaps_digits {
+  let wide = extent[1] < extent[3] ? extent[3] : extent[1]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      b[limb] <-> d[limb]
+    }
+  }
+}
+
+law conjugates() of coefficients {
+  do swaps_digits
+  extent[1] <-> extent[3]
+  negative[1] <-> negative[3]
+  each i < 3 { let lane = i + 1  do turns_sign }
+}
+
+law places_digits(limb, wa, wb, wc, wd) of coefficients {
+  a[limb] += wa  b[limb] += wb  c[limb] += wc  d[limb] += wd
+}
+law shapes(lane, count, sign) of coefficients {
+  extent[lane] += count  negative[lane] += sign
+}
+law read_words(limb, wa, wb, wc, wd) of coefficients {
+  off[0] ^= (a[limb] ^ wa) | (b[limb] ^ wb) | (c[limb] ^ wc) | (d[limb] ^ wd)
+}
+law read_shape(lane, count, sign) of coefficients {
+  off[0] ^= (extent[lane] ^ count) | (negative[lane] ^ sign)
+}
+
+/- each source is a normalized, zero-extended magnitude. the result receives an xor
+   copy. the carry and digit lanes begin empty and return before the law exits. -/
+part drafts_magnitude {
+  let wide = extent[0] < extent[1] ? extent[1] : extent[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      incoming[0] ^= carries[limb]
+      pair_word[0] += a[limb] + b[limb]
+      digit_word[0] += pair_word[0] + incoming[0]
+      carries[limb + 1] ^= (pair_word[0] < a[limb]) | (digit_word[0] < pair_word[0])
+      draft[limb] ^= digit_word[0]
+      digit_word[0] -= pair_word[0] + incoming[0]
+      pair_word[0] -= a[limb] + b[limb]
+      incoming[0] ^= carries[limb]
+    }
+  }
+}
+
+part retains_magnitude {
+  let wide = extent[0] < extent[1] ? extent[1] : extent[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      result[limb] ^= draft[limb]
+    }
+  }
+  let carry = carries[wide]
+  let count = wide + carry
+  result[wide] ^= carry
+  result_extent[0] ^= count
+  result_extent[1] ^= count < wide
+}
+
+law adds_magnitudes() of coefficients {
+  do drafts_magnitude
+  do retains_magnitude
+  undo drafts_magnitude
+}
+
+law adds_same_sign() of coefficients {
+  when negative[0] == negative[1] {
+    do adds_magnitudes
+    result_sign[0] ^= negative[0] & (0 < (extent[0] | extent[1]))
+    admitted[0] ^= 1
+  }
+}
+
+law read_add_shape(low, high, sign, accepted) of coefficients {
+  off[0] ^= (result_extent[0] ^ low) | (result_extent[1] ^ high) |
+    (result_sign[0] ^ sign) | (admitted[0] ^ accepted)
+}
+
+law read_add_digit(limb, expected) of coefficients {
+  off[0] ^= (result[limb] ^ expected) | draft[limb] | carries[limb] |
+    incoming[0] | pair_word[0] | digit_word[0]
+}
+
+journey conjugate_wide {
+  places_digits(0, 7, 11, 0, 13)
+  places_digits(1, 1, 2, 4, 0)
+  places_digits(2, 0, 0, 0, 3)
+  shapes(0, 2, 1)
+  shapes(1, 2, 1)
+  shapes(2, 2, 0)
+  shapes(3, 3, 0)
+  conjugates()
+  round { read_shape(0, 2, 1) }
+  round { read_shape(1, 3, 1) }
+  round { read_shape(2, 2, 1) }
+  round { read_shape(3, 2, 0) }
+  round { read_words(0, 7, 13, 0, 11) }
+  round { read_words(1, 1, 0, 4, 2) }
+  round { read_words(2, 0, 3, 0, 0) }
+  round { read_words(3, 0, 0, 0, 0) }
+  back conjugates()
+  round { read_shape(0, 2, 1) }
+  round { read_shape(1, 2, 1) }
+  round { read_shape(2, 2, 0) }
+  round { read_shape(3, 3, 0) }
+  round { read_words(0, 7, 11, 0, 13) }
+  round { read_words(1, 1, 2, 4, 0) }
+  round { read_words(2, 0, 0, 0, 3) }
+}
+
+journey conjugate_empty_lane {
+  places_digits(0, 0, 0, 0, 19)
+  shapes(3, 1, 1)
+  conjugates()
+  round { read_shape(1, 1, 0) }
+  round { read_shape(2, 0, 0) }
+  round { read_shape(3, 0, 0) }
+  round { read_words(0, 0, 19, 0, 0) }
+  conjugates()
+  round { read_shape(1, 0, 0) }
+  round { read_shape(3, 1, 1) }
+  round { read_words(0, 0, 0, 0, 19) }
+}
+
+journey negate_wide_and_zero {
+  places_digits(0, 0, 0, 0, 0 - 1)
+  places_digits(1, 0, 0, 0, 5)
+  shapes(3, 2, 0)
+  negates(3)
+  round { read_shape(3, 2, 1) }
+  round { read_words(0, 0, 0, 0, 0 - 1) }
+  round { read_words(1, 0, 0, 0, 5) }
+  back negates(3)
+  round { read_shape(3, 2, 0) }
+  negates(1)
+  round { read_shape(1, 0, 0) }
+  back negates(1)
+  round { read_shape(1, 0, 0) }
+}
+
+journey conjugate_zero {
+  conjugates()
+  round { read_shape(0, 0, 0) }
+  round { read_shape(1, 0, 0) }
+  round { read_shape(2, 0, 0) }
+  round { read_shape(3, 0, 0) }
+  round { read_words(0, 0, 0, 0, 0) }
+  back conjugates()
+}
+
+journey magnitude_carry {
+  places_digits(0, 0 - 1, 1, 0, 0)
+  places_digits(1, 0 - 1, 0, 0, 0)
+  places_digits(2, 0 - 1, 0, 0, 0)
+  shapes(0, 3, 0)
+  shapes(1, 1, 0)
+  adds_magnitudes()
+  round { read_add_shape(4, 0, 0, 0) }
+  round { read_add_digit(0, 0) }
+  round { read_add_digit(1, 0) }
+  round { read_add_digit(2, 0) }
+  round { read_add_digit(3, 1) }
+  round { read_add_digit(4, 0) }
+  round { read_shape(0, 3, 0) }
+  round { read_shape(1, 1, 0) }
+  round { read_words(0, 0 - 1, 1, 0, 0) }
+  round { read_words(1, 0 - 1, 0, 0, 0) }
+  round { read_words(2, 0 - 1, 0, 0, 0) }
+  back adds_magnitudes()
+  round { read_add_shape(0, 0, 0, 0) }
+  round { read_add_digit(0, 0) }
+  round { read_add_digit(1, 0) }
+  round { read_add_digit(2, 0) }
+  round { read_add_digit(3, 0) }
+}
+
+journey magnitude_zero {
+  adds_magnitudes()
+  round { read_add_shape(0, 0, 0, 0) }
+  round { read_add_digit(0, 0) }
+  back adds_magnitudes()
+  adds_same_sign()
+  round { read_add_shape(0, 0, 0, 1) }
+  round { read_add_digit(0, 0) }
+  back adds_same_sign()
+  round { read_add_shape(0, 0, 0, 0) }
+}
+
+journey magnitude_negative_pair {
+  places_digits(0, 0 - 1, 1, 0, 0)
+  places_digits(1, 4, 2, 0, 0)
+  shapes(0, 2, 1)
+  shapes(1, 2, 1)
+  adds_same_sign()
+  round { read_add_shape(2, 0, 1, 1) }
+  round { read_add_digit(0, 0) }
+  round { read_add_digit(1, 7) }
+  round { read_add_digit(2, 0) }
+  round { read_shape(0, 2, 1) }
+  round { read_shape(1, 2, 1) }
+  round { read_words(0, 0 - 1, 1, 0, 0) }
+  round { read_words(1, 4, 2, 0, 0) }
+  back adds_same_sign()
+  round { read_add_shape(0, 0, 0, 0) }
+  round { read_add_digit(0, 0) }
+  round { read_add_digit(1, 0) }
+  round { read_add_digit(2, 0) }
+}
+
+journey magnitude_mixed_sign {
+  places_digits(0, 2, 1, 0, 0)
+  shapes(0, 1, 0)
+  shapes(1, 1, 1)
+  adds_same_sign()
+  round { read_add_shape(0, 0, 0, 0) }
+  round { read_add_digit(0, 0) }
+  round { read_words(0, 2, 1, 0, 0) }
+  back adds_same_sign()
+}
+
+part scans_coefficient_order {
+  let wide = extent[0] < extent[1] ? extent[1] : extent[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = wide - 1 - (start + offset)
+      sum_less[0] ^= (sum_seen[0] == 0) & (a[limb] < b[limb])
+      sum_seen[0] += a[limb] != b[limb]
+    }
+  }
+}
+
+part copies_coefficient_choice {
+  let different = negative[0] ^ negative[1]
+  let swap = different & sum_less[0]
+  let cancel = different & (sum_seen[0] == 0)
+  let empty = (extent[0] == 0) & (extent[1] == 0)
+  let chosen_sign = swap ? negative[1] : negative[0]
+  sum_subtract[0] ^= different
+  sum_right_first[0] ^= swap
+  sum_negative[0] ^= chosen_sign & !cancel
+  sum_zero[0] ^= cancel | empty
+}
+
+part scans_borrow {
+  let wide = extent[0] < extent[1] ? extent[1] : extent[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      let larger = sum_right_first[0] ? b[limb] : a[limb]
+      let smaller = sum_right_first[0] ? a[limb] : b[limb]
+      let plain = larger - smaller
+      draft[limb] += plain - difference_borrow[0]
+      difference_borrow[0] ^= draft[limb] != plain
+      difference_borrow[0] ^= (larger < smaller) | ((plain == 0) & (draft[limb] != plain))
+    }
+  }
+}
+
+part selects_top {
+  let wide = extent[0] < extent[1] ? extent[1] : extent[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = wide - 1 - (start + offset)
+      difference_top[0] += ((difference_seen[0] == 0) & (draft[limb] != 0)) ? limb + 1 : 0
+      difference_seen[0] += draft[limb] != 0
+    }
+  }
+}
+
+part copies_result {
+  let wide = difference_top[0]
+  let stride = (wide & 0) + 4611686018427387904
+  each tile < 4 {
+    let start = tile * stride
+    let remaining = start < wide ? wide - start : 0
+    let count = remaining < stride ? remaining : stride
+    each offset < count {
+      let limb = start + offset
+      result[limb] ^= draft[limb]
+    }
+  }
+}
+
+law retains_subtraction() of coefficients {
+  do scans_borrow
+  do selects_top
+  result_extent[0] ^= difference_top[0]
+  do copies_result
+  undo selects_top
+  undo scans_borrow
+}
+
+part chooses_signed_route {
+  do scans_coefficient_order
+  do copies_coefficient_choice
+  undo scans_coefficient_order
+}
+
+law sums_coefficients() of coefficients {
+  do chooses_signed_route
+  when sum_subtract[0] { do retains_subtraction }
+  when !sum_subtract[0] { do adds_magnitudes }
+  result_sign[0] ^= sum_negative[0] & !sum_zero[0]
+  undo chooses_signed_route
+}
+
+law subtracts_coefficients() of coefficients {
+  let lane = 1
+  do turns_sign
+  do sums_coefficients
+  undo turns_sign
+}
+
+law read_sum_shape(low, high, sign) of coefficients {
+  off[0] ^= (result_extent[0] ^ low) | (result_extent[1] ^ high) | (result_sign[0] ^ sign) |
+    sum_seen[0] | sum_less[0] | sum_subtract[0] | sum_right_first[0] | sum_negative[0] | sum_zero[0] |
+    difference_borrow[0] | difference_seen[0] | difference_top[0]
+}
+
+journey signed_left_large_positive {
+  places_digits(0, 0, 1, 0, 0)
+  places_digits(3, 1, 0, 0, 0)
+  shapes(0, 4, 0)
+  shapes(1, 1, 1)
+  sums_coefficients()
+  round { read_sum_shape(3, 0, 0) }
+  round { read_add_digit(0, 0 - 1) }
+  round { read_add_digit(1, 0 - 1) }
+  round { read_add_digit(2, 0 - 1) }
+  round { read_add_digit(3, 0) }
+  round { read_shape(0, 4, 0) }
+  round { read_shape(1, 1, 1) }
+  round { read_words(3, 1, 0, 0, 0) }
+  back sums_coefficients()
+  round { read_sum_shape(0, 0, 0) }
+  round { read_add_digit(0, 0) }
+  round { read_add_digit(1, 0) }
+  round { read_add_digit(2, 0) }
+  round { read_add_digit(3, 0) }
+}
+
+journey signed_right_large_positive {
+  places_digits(0, 1, 0, 0, 0)
+  places_digits(3, 0, 1, 0, 0)
+  shapes(0, 1, 1)
+  shapes(1, 4, 0)
+  sums_coefficients()
+  round { read_sum_shape(3, 0, 0) }
+  round { read_add_digit(0, 0 - 1) }
+  round { read_add_digit(1, 0 - 1) }
+  round { read_add_digit(2, 0 - 1) }
+  round { read_add_digit(3, 0) }
+  round { read_shape(0, 1, 1) }
+  round { read_shape(1, 4, 0) }
+  round { read_words(3, 0, 1, 0, 0) }
+  back sums_coefficients()
+  round { read_sum_shape(0, 0, 0) }
+  round { read_add_digit(0, 0) }
+  round { read_add_digit(1, 0) }
+  round { read_add_digit(2, 0) }
+  round { read_add_digit(3, 0) }
+}
+
+journey signed_right_large_negative {
+  places_digits(0, 1, 0, 0, 0)
+  places_digits(3, 0, 1, 0, 0)
+  shapes(0, 1, 0)
+  shapes(1, 4, 1)
+  sums_coefficients()
+  round { read_sum_shape(3, 0, 1) }
+  round { read_add_digit(0, 0 - 1) }
+  round { read_add_digit(1, 0 - 1) }
+  round { read_add_digit(2, 0 - 1) }
+  round { read_add_digit(3, 0) }
+  round { read_shape(0, 1, 0) }
+  round { read_shape(1, 4, 1) }
+  back sums_coefficients()
+  round { read_sum_shape(0, 0, 0) }
+  round { read_add_digit(0, 0) }
+  round { read_add_digit(1, 0) }
+  round { read_add_digit(2, 0) }
+}
+
+journey signed_exact_cancellation {
+  places_digits(0, 19, 19, 0, 0)
+  places_digits(2, 1, 1, 0, 0)
+  shapes(0, 3, 1)
+  shapes(1, 3, 0)
+  sums_coefficients()
+  round { read_sum_shape(0, 0, 0) }
+  round { read_add_digit(0, 0) }
+  round { read_add_digit(1, 0) }
+  round { read_add_digit(2, 0) }
+  round { read_shape(0, 3, 1) }
+  round { read_shape(1, 3, 0) }
+  back sums_coefficients()
+  round { read_sum_shape(0, 0, 0) }
+  round { read_add_digit(2, 0) }
+}
+
+journey signed_high_carry {
+  places_digits(0, 0 - 1, 1, 0, 0)
+  places_digits(1, 0 - 1, 0, 0, 0)
+  shapes(0, 2, 1)
+  shapes(1, 1, 1)
+  sums_coefficients()
+  round { read_sum_shape(3, 0, 1) }
+  round { read_add_digit(0, 0) }
+  round { read_add_digit(1, 0) }
+  round { read_add_digit(2, 1) }
+  round { read_shape(0, 2, 1) }
+  round { read_shape(1, 1, 1) }
+  back sums_coefficients()
+  round { read_sum_shape(0, 0, 0) }
+  round { read_add_digit(2, 0) }
+}
+
+journey signed_subtracts_via_negation {
+  places_digits(0, 1, 0, 0, 0)
+  places_digits(2, 0, 1, 0, 0)
+  shapes(0, 1, 1)
+  shapes(1, 3, 1)
+  subtracts_coefficients()
+  round { read_sum_shape(2, 0, 0) }
+  round { read_add_digit(0, 0 - 1) }
+  round { read_add_digit(1, 0 - 1) }
+  round { read_add_digit(2, 0) }
+  round { read_shape(0, 1, 1) }
+  round { read_shape(1, 3, 1) }
+  back subtracts_coefficients()
+  round { read_sum_shape(0, 0, 0) }
+  round { read_add_digit(0, 0) }
+  round { read_add_digit(1, 0) }
+  round { read_shape(1, 3, 1) }
+}

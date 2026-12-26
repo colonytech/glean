@@ -68,6 +68,15 @@ int main(int argc, char **argv) {
     check(r.code != 0 && strstr(r.err, "is past the 4 that are laid"), "a place past what is laid should stop the machine", r);
     r = with(NULL, ARGV(glean, "--run", file("nothing.glean", say("%slaw over(n) of w { a[0] += 7 / n }\njourney j { over(0) }\n", w4))));
     check(r.code != 0 && strstr(r.err, "is divided by nothing"), "a number divided by nothing should stop the machine", r);
+    const char *asks = "world w closed where\n  registers\n    a[k < 1] : i64\n    off[k < 1] : i64\n  fns\n    down(n) = n < 1 ? 0 : 1 + down(n - 1)\n    twice(x) = x + x\n    stepped(n) = n < 1 ? 0 : twice(n + 1) + stepped(n - 1) + n\n";
+    r = with(NULL, ARGV(glean, "--run", file("frame.glean", say("%slaw lays(n) of w { a[0] += stepped(n) }\nlaw holds(v) of w { off[0] ^= a[0] ^ v }\njourney j { lays(3) round { holds(24) } }\n", asks))));
+    check(r.code == 0 && strstr(r.out, "j: 2 instructions") && strstr(r.out, ", returned"), "a fn that asks itself should keep what it was given while a fn it asks is given its own", r);
+    r = with(NULL, ARGV(glean, "--run", at_path(tmp, "frame.glean"), "--walked"));
+    check(r.code == 0 && strstr(r.out, "j: 2 instructions") && strstr(r.out, ", returned"), "a fn that asks itself should keep what it was given where the law is walked", r);
+    r = with(NULL, ARGV(glean, "--run", file("deep.glean", say("%slaw lays(n) of w { a[0] += down(n) }\njourney j { lays(1048576) }\n", asks))));
+    check(r.code != 0 && strstr(r.err, "a fn asks itself 1048576 deep and no deeper"), "a fn that asks itself deeper than 2^20 should stop the machine", r);
+    r = with(NULL, ARGV(glean, "--run", at_path(tmp, "good.glean"), "--walked", "--coded"));
+    check(r.code != 0 && strstr(r.err, "are two ways of doing a law"), "a run asked for both walked and as code should be refused", r);
     r = with(NULL, ARGV(glean, "--run", file("none.glean", say("%slaw up() of w { a[0] += 1 }\n", w4))));
     check(r.code != 0 && strstr(r.err, "there is no journey in it"), "a program with no journey should not run", r);
     r = with(NULL, ARGV(glean, "--run", file("gap.glean", "world w closed where\n  registers\n    a[k < 1] : u8\n    b[k < 1] : u64\nlaw up() of w { a[0] += 1 }\njourney j { up() }\n")));

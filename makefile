@@ -1,4 +1,4 @@
-.PHONY: all tools build laws machine words alone stack carry rules ports graph verify bench install
+.PHONY: all tools build laws machine words alone stack carry rules ports code graph verify bench install
 CC ?= cc
 T = .build/tools
 all: build
@@ -6,7 +6,7 @@ $(T)/%: tools/%.c tools/tool.h
 	@mkdir -p $(T)
 	@$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o $@ $< -lm
 G = .build/toolchain/bin/glean
-tools: $(T)/build $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words $(T)/alone $(T)/stack $(T)/carry $(T)/rules $(T)/ports $(T)/bench $(T)/compile $(T)/paper $(T)/install
+tools: $(T)/build $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words $(T)/alone $(T)/stack $(T)/carry $(T)/rules $(T)/ports $(T)/code $(T)/bench $(T)/compile $(T)/paper $(T)/install
 build: $(T)/build
 	$(T)/build
 laws: build
@@ -35,12 +35,17 @@ rules: $(T)/rules
 # line, one film of light and one tape of sound, each the same read from either end
 ports: $(T)/ports
 	@$(T)/ports $(G)
+# every program that has a journey, with its laws walked and with its laws done as the machine's own code: one line both ways,
+# the same bytes of code written twice and kept in receipts/code.txt, and every stop in the same words. make code KEEP=1 keeps
+# what is written now for this processor
+code: $(T)/code
+	@$(if $(KEEP),GLEAN_CODE_KEEP=1 )$(T)/code $(G)
 # one program through its phases, for a gate of the graph
 phases.%:
 	@$(G) --laws examples $*
 graph: laws
 	-@$(G) --graph graph.json --write docs/graph.md > .build/graph.txt; cat .build/graph.txt
-	@! grep -E "^g([1-9]|1[0-6]|18|21|23) +open" .build/graph.txt     # what stood still stands. the other nodes are open until they are true
+	@! grep -E "^g([1-9]|1[0-6]|18|2[1-3]) +open" .build/graph.txt     # what stood still stands. the other nodes are open until they are true
 	$(G) --graph examples/said.json --refuses
 verify: graph $(T)/stack $(T)/ports $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words
 	$(T)/words

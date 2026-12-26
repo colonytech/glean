@@ -230,12 +230,15 @@ static void heard(void) {
     fflush(stdout); dup2(kept, 1); close(kept); kept = -1;
     said_where(shown, shown_of); unlink(shown);
 }
-// a program checked: printed with --law, sealed with --seal, gone on with --run, said whole in c with --whole, and otherwise only
-// read, with whatever else was asked for passed on
+// a program checked: printed with --law, sealed with --seal, gone on with --run, said whole in c with --whole, handed over with
+// --said, its code said with --code, and otherwise only read, with whatever else was asked for passed on
 static char said_file[4096];
 static void unsaid(void) { if (*said_file) unlink(said_file); }
 static int program(int argc, char **argv, int file) {
     int law = !strcmp(argv[1], "--law"), seal = !strcmp(argv[1], "--seal"), go = !strcmp(argv[1], "--run"), whole = !strcmp(argv[1], "--whole");
+    const int said = !strcmp(argv[1], "--said");          // the program as it is handed to the machine, and not gone on
+    const int coding = !strcmp(argv[1], "--code");        // the code the machine writes of its laws, said, and no journey gone on
+    go |= said | coding;
     const int folder = is_folder(argv[file]);
     Text text = {0};
     put(&text, "", 0);
@@ -278,7 +281,12 @@ static int program(int argc, char **argv, int file) {
     forget(); *setup_file = 0;
     fflush(stdout);
     heard();
-    if (go && !code) code = glean_goes(said_file, argc - file - 1, argv + file + 1);
+    if (said && !code) {                                // what was handed over is what a package carries: the machine needs nothing else
+        FILE *f = fopen(said_file, "rb"); char b[65536]; size_t n;
+        if (!f) { fprintf(stderr, "glean: what was said can not be read\n"); code = 1; }
+        else { while ((n = fread(b, 1, sizeof b, f)) > 0) fwrite(b, 1, n, stdout); fclose(f); fflush(stdout); }
+    } else if (coding && !code) code = glean_goes(said_file, argc > file + 1 ? 2 : 1, (char *[]){"--code", argc > file + 1 ? argv[file + 1] : NULL});
+    else if (go && !code) code = glean_goes(said_file, argc - file - 1, argv + file + 1);
     unsaid(); *said_file = 0;
     return code;
 }
@@ -311,14 +319,19 @@ int main(int argc, char **argv) {
         return lean_main(argc + 1, own);
     }
     if (argc > 1 && !strcmp(argv[1], "--glean-version")) {
-        puts("glean 0.13.0 / Lean 4.35.0");
+        puts("glean 0.14.0 / Lean 4.35.0");
         return 0;
     }
     if (argc > 1 && (!strcmp(argv[1], "-h") || !strcmp(argv[1], "--help"))) {
-        puts("glean 0.13.0\n  FILE.glean         check a program: its worlds, its laws, its parts and its journeys"
+        puts("glean 0.14.0\n  FILE.glean         check a program: its worlds, its laws, its parts and its journeys"
              "\n  FOLDER             a program in several files: every .glean file in the folder and in the folders in it, in the order of the names"
              "\n  --run FILE.glean [JOURNEY...]   check it and go on its journeys, out and back, on the page and the bank"
              "\n      --light FILM --sound TAPE --touch GLASS   what stands for the device of each port the program stands on"
+             "\n      --walked           its laws are walked step by step"
+             "\n      --coded            its laws are done as the machine's own code, or the run is refused"
+             "\n  --code FILE.glean [OUT]   check it and say the code the machine writes of its laws: how many bytes each law is, where the"
+             "\n                     code of each step begins and where each address stands. OUT keeps the bytes"
+             "\n  --said FILE.glean  check it and print it as it is handed to the machine"
              "\n  --law FILE.glean   check it and print its laws as c, out and back"
              "\n  --whole FILE.glean check it and say all of it as one program in c"
              "\n  --seal FILE.glean  check it and say what its world is made of"

@@ -1,0 +1,41 @@
+/-! a fn that asks itself. the greatest measure of two numbers is the greatest measure of the smaller and of what is left when
+the smaller is taken from the greater as often as it goes (euclid, elements vii.2), so the fn asks itself of those two and ends
+where nothing is left. a power is asked of the square and of half the count. a sum is asked of the sum before it, twenty
+thousand deep, and two fns that say whether a count is even ask each other. every asking has a frame of its own: what a fn is
+given stands while the fns it asks are given theirs -/
+
+world asks closed where
+  registers
+    said[k < 5] : i64
+    off[k < 1]  : i64               -- what is found wrong, which is nothing
+  fns
+    measure(a, b) = b == 0 ? a : measure(b, a % b)
+    raised(b, e, m) = e < 1 ? 1 % m : ((e & 1) == 1 ? b : 1) * raised(b * b % m, e >> 1, m) % m
+    summed(n) = n < 1 ? 0 : n + summed(n - 1)
+    even(n) = n < 1 ? 1 : odd(n - 1)
+    odd(n) = n < 1 ? 0 : even(n - 1)
+    twice(x) = x + x
+    stepped(n) = n < 1 ? 0 : twice(n + 1) + stepped(n - 1) + n
+
+/-- what the fns say of a and b: their greatest measure, a raised to b and counted round 1000000007, the sum of every number
+    as far as b, whether b is even, and a fn that asks itself beside one that does not -/
+law says(a, b) of asks {
+  said[0] += measure(a, b)
+  said[1] += raised(a, b, 1000000007)
+  said[2] += summed(b)
+  said[3] += even(b) + 2 * odd(b)
+  said[4] += stepped(a % 5)
+}
+/-- nothing is written while what was said is g, p, s, e and t -/
+law holds(g, p, s, e, t) of asks { off[0] ^= (said[0] ^ g) | (said[1] ^ p) | (said[2] ^ s) | (said[3] ^ e) | (said[4] ^ t) }
+
+/-- 21 measures 1071 and 462 and no greater number does. then 3 and 20000 have no measure but 1, and the sum as far as 20000 is
+    asked twenty thousand and one askings deep. each is read, and the way back is the same askings taken back -/
+journey asked {
+  says(1071, 462)
+  round { holds(21, 819943791, 106953, 1, 5) }
+  back says(1071, 462)
+  says(3, 20000)
+  round { holds(1, 883496652, 200010000, 1, 24) }
+  round { back says(3, 20000)  says(3, 20000) }
+}

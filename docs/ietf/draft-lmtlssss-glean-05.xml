@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<rfc xmlns:xi="http://www.w3.org/2001/XInclude" category="info" docName="draft-lmtlssss-glean-04" ipr="trust200902" submissionType="IETF" consensus="false" version="3" xml:lang="en" tocInclude="true" sortRefs="true" symRefs="true">
+<rfc xmlns:xi="http://www.w3.org/2001/XInclude" category="info" docName="draft-lmtlssss-glean-05" ipr="trust200902" submissionType="IETF" consensus="false" version="3" xml:lang="en" tocInclude="true" sortRefs="true" symRefs="true">
   <front>
     <title abbrev="The glean Law Language">The glean Law Language for Reversible State Computation in softspace</title>
-    <seriesInfo name="Internet-Draft" value="draft-lmtlssss-glean-04"/>
+    <seriesInfo name="Internet-Draft" value="draft-lmtlssss-glean-05"/>
     <author fullname="lmtlssss">
       <organization>colony.technology</organization>
       <address>
@@ -38,10 +38,13 @@ Revision -02 added three things. The machine has ports (<xref target="ports"/>),
 Revision -03 had the language say everything in its own words. The name of an <tt>each</tt> takes the width of its bound, so that a law counts past 2^31 (<xref target="numbers"/>). A part is of no world and is done in the world of the law that does it (<xref target="laws-in-laws"/>). The seal says a world as a program writes it (<xref target="seal"/>). A refusal quotes the statement as it is written and is reported once (<xref target="refusals"/>).
       </t>
       <t>
-This revision sets each construct of the language beside the result that governs it. Nine works of J. "greebledMind" A. give the geometry in which a reversible program is written: what a state is, what it costs to read and to change a representation of it, and what has to be kept so that a change can be taken back. <xref target="works"/> lists each construct of this document with the result it is a case of. No rule of the language changes.
+Revision -04 set each construct of the language beside the result that governs it. Nine works of J. "greebledMind" A. give the geometry in which a reversible program is written: what a state is, what it costs to read and to change a representation of it, and what has to be kept so that a change can be taken back. <xref target="works"/> lists each construct of this document with the result it is a case of. No rule of the language changed in it.
       </t>
       <t>
-The properties this document relies on are proved in <xref target="REVERTERE"/>, where they are numbered R0 to R14. <xref target="theorems"/> lists them beside the sections that use them. The reference implementation is glean 0.13.0 <xref target="glean"/>, and each statement of this document about refusals, the seal, the machine and the checked run describes that implementation. The page is that of <xref target="qbit"/> and the bank is that of <xref target="pbit"/>. The word of light is that of <xref target="liquidlight"/> and the glass of touch is that of <xref target="softpoint"/>.
+This revision lets a fn ask itself. A fn may ask itself, directly or through other fns, and every asking has its own names for what it is given (<xref target="numbers"/>). The askings of such fns that are open at one time go 2^20 deep, and past that depth the machine stops and says so (<xref target="checked"/>). <xref target="vector-asks"/> and <xref target="vector-brim"/> are the vectors. The machine of the reference implementation does a law in two ways, walked and as code written for the processor it stands on, and holds the two to each other at the end of every instruction (<xref target="machine"/>).
+      </t>
+      <t>
+The properties this document relies on are proved in <xref target="REVERTERE"/>, where they are numbered R0 to R14. <xref target="theorems"/> lists them beside the sections that use them. The reference implementation is glean 0.14.0 <xref target="glean"/>, and each statement of this document about refusals, the seal, the machine and the checked run describes that implementation. The page is that of <xref target="qbit"/> and the bank is that of <xref target="pbit"/>. The word of light is that of <xref target="liquidlight"/> and the glass of touch is that of <xref target="softpoint"/>.
       </t>
       <t>
 This document specifies the language and its machine. The carriage, sealing and nesting of the state a law acts on are specified in <xref target="I-D.lmtlssss-softspace"/>.
@@ -68,7 +71,7 @@ A statement changes places of the world. A law is a named sequence of statements
 A lent register is a register that is no part of the state. It is nothing before it is borrowed and nothing after it is given back, and it exists only inside a borrowing. A borrowing is a block that has the use of a stated number of places of one lent register.
       </t>
       <t>
-A fn is a named expression over what it is given. A table and a look belong to open worlds. A table is an array that program text outside glean keeps, and a look is a call to such text that makes tables from the registers it is handed and changes no register.
+A fn is a named expression over what it is given, and it may ask itself. A table and a look belong to open worlds. A table is an array that program text outside glean keeps, and a look is a call to such text that makes tables from the registers it is handed and changes no register.
       </t>
       <t>
 A stamp is a register with a clock. It holds its starting number until a statement strikes it with the value of the clock, once.
@@ -218,7 +221,13 @@ A value moved by <tt>&lt;&lt;</tt> or <tt>&gt;&gt;</tt> keeps its own kind, what
 An expression reads registers and changes none. A value that is put into a place is taken onto the circle of the register as the statement says (<xref target="meaning"/>).
         </t>
         <t>
-glean 0.13.0 provides, as fns that are part of the implementation, the words addl, subl, mull, shll and shrl for 64-bit sums, differences, products and shifts that bring nothing in, words for numbers with thirty-two bits after the point, and words for the single and double formats of <xref target="IEEE754"/>, each with one answer on every machine. These words are named in <xref target="glean"/> and are outside the grammar.
+The value of a fn where it is asked is the value of its expression, with each of its names standing for the number the fn is given there. What a fn is given is evaluated first, from the first number to the last. Every asking has its own names: the numbers one asking was given stand unchanged while another asking of the same fn is given its own. A fn asks another where its expression names that fn with numbers in parentheses. A fn asks itself where such askings lead from the fn back to it, through any number of fns. The expression of such a fn ends the chain by a conditional or by <tt>&amp;&amp;</tt> or <tt>||</tt>, which evaluate one side only.
+        </t>
+        <t>
+The askings of fns that ask themselves are counted while they are open. An asking is open from the moment the numbers it is given have been evaluated until its value is given. Within one law at most 2^20, that is 1,048,576, of them are open at one time. Where one more would be opened the run MUST stop, and the implementation MUST say so in words. An asking of a fn that does not ask itself is not counted.
+        </t>
+        <t>
+glean 0.14.0 provides, as fns that are part of the implementation, the words addl, subl, mull, shll and shrl for 64-bit sums, differences, products and shifts that bring nothing in, words for numbers with thirty-two bits after the point, and words for the single and double formats of <xref target="IEEE754"/>, each with one answer on every machine. These words are named in <xref target="glean"/> and are outside the grammar.
         </t>
       </section>
     </section>
@@ -402,7 +411,7 @@ For a strung borrowing, the lent places are zero when the statement ends, every 
 The usual way to write a strung borrowing is <tt>borrow t[n] { do P  R  undo P }</tt> with P a part.
       </t>
       <t>
-An implementation SHOULD decide for each borrowing, and for its way back, whether it is strung. For a borrowing that is not strung, or that the implementation has not decided, the requirement of <xref target="borrowing"/> that the places be zero at the end is a question about the numbers, and the checked run (<xref target="checked"/>) MUST ask it. glean 0.13.0 decides every borrowing. Its kernel proves that the lent places of a strung borrowing are zero at the end on every state that fits the world, and that the questions left to the checked run are enough for every way back <xref target="glean"/>. Its checked run asks nothing of a strung borrowing.
+An implementation SHOULD decide for each borrowing, and for its way back, whether it is strung. For a borrowing that is not strung, or that the implementation has not decided, the requirement of <xref target="borrowing"/> that the places be zero at the end is a question about the numbers, and the checked run (<xref target="checked"/>) MUST ask it. glean 0.14.0 decides every borrowing. Its kernel proves that the lent places of a strung borrowing are zero at the end on every state that fits the world, and that the questions left to the checked run are enough for every way back <xref target="glean"/>. Its checked run asks nothing of a strung borrowing.
       </t>
     </section>
     <section anchor="worlds">
@@ -542,7 +551,7 @@ The way back of a journey is the sequence of its instructions and crossings from
     <section anchor="machine">
       <name>The Machine</name>
       <t>
-The machine goes on a journey of a program whose worlds are all closed. It meets what is outside it at its ports and nowhere else (<xref target="ports"/>). An implementation of the machine MUST behave as this section describes. How it does the statements of a law is not constrained, provided that every place holds after each instruction what <xref target="meaning"/> and <xref target="numbers"/> give. Two ways of doing a law that agree there are two realizations of one law in the sense of Section 7 of <xref target="GEOMETRIA"/>, and the end of an instruction is the boundary at which they are held to each other.
+The machine goes on a journey of a program whose worlds are all closed. It meets what is outside it at its ports and nowhere else (<xref target="ports"/>). An implementation of the machine MUST behave as this section describes. How it does the statements of a law is not constrained, provided that every place holds after each instruction what <xref target="meaning"/> and <xref target="numbers"/> give. Two ways of doing a law that agree there are two realizations of one law in the sense of Section 7 of <xref target="GEOMETRIA"/>, and the end of an instruction is the boundary at which they are held to each other. glean 0.14.0 does a law in two such ways. It walks the statements of the law, and on an arm64 or x86-64 processor it also writes the law as code for that processor and enters the code. A run may be asked for either way, and the implementation holds every program of its own tests to one line both ways <xref target="glean"/>.
       </t>
       <section anchor="page-bank">
         <name>The Page and the Bank</name>
@@ -577,7 +586,7 @@ The machine keeps the root of every round that is open. Where a round closes, th
       <section anchor="crossings">
         <name>Crossings</name>
         <t>
-Each port has a device. What stands for a device is outside this document. glean 0.13.0 takes a file for each: a film that keeps every plane of light, a tape that keeps every plane of sound, and a glass that holds the planes of touch. The crossings of a port are counted within a journey from 0, in the order in which the way out meets them. A crossing has one number, on the way out and on the way back.
+Each port has a device. What stands for a device is outside this document. glean 0.14.0 takes a file for each: a film that keeps every plane of light, a tape that keeps every plane of sound, and a glass that holds the planes of touch. The crossings of a port are counted within a journey from 0, in the order in which the way out meets them. A crossing has one number, on the way out and on the way back.
         </t>
         <t>
 When the machine comes to a crossing, every instruction that stands before it in the reading has been done, or on the way back undone.
@@ -595,7 +604,7 @@ The register is brought to its planes by instructions of the port. The register 
 On the way back the spans are taken from the last to the first, and each instruction is undone as every instruction is: the places are changed as before, a change by exclusive or being its own way back, and the cursor steps back. No law has written the register (rule 17), so it holds at each crossing of the way back what the way out left there. The instructions of the way back are therefore those of the way out from the last to the first, and after the first crossing is undone the register is nothing.
         </t>
         <t>
-In glean 0.13.0 the first word of an instruction of a port is 2^64 - 2. The second is 3 * 2^56, for touch, plus the offset of the span in the register, and the other six hold the 48 bytes of the difference, least significant byte first. When something stands for a device it reports, after the lines of the journeys, how often each port crossed and what it gave.
+In glean 0.14.0 the first word of an instruction of a port is 2^64 - 2. The second is 3 * 2^56, for touch, plus the offset of the span in the register, and the other six hold the 48 bytes of the difference, least significant byte first. When something stands for a device it reports, after the lines of the journeys, how often each port crossed and what it gave.
         </t>
       </section>
       <section anchor="line">
@@ -604,7 +613,7 @@ In glean 0.13.0 the first word of an instruction of a port is 2^64 - 2. The seco
 Before a journey every world of the program, the nest, the page and the cursor are nothing, the bank is empty, and no port has crossed. The machine does the instructions and the crossings of the journey in order. It then notes the clock, which is the count of instructions, and what was seen. It then undoes the instructions from the last to the first, stepping the cursor back after each, and meets every crossing from its other side.
         </t>
         <t>
-A journey has returned if no round closed on another root than it opened on, and if after the last instruction is undone the three words of the cursor, the page, every byte of every world and every place of the nest are nothing and the bank is empty. The machine MUST report, for each journey, its name, the count of its instructions, what was seen as sixteen digits in base sixteen, and whether it returned. glean 0.13.0 says
+A journey has returned if no round closed on another root than it opened on, and if after the last instruction is undone the three words of the cursor, the page, every byte of every world and every place of the nest are nothing and the bank is empty. The machine MUST report, for each journey, its name, the count of its instructions, what was seen as sixteen digits in base sixteen, and whether it returned. glean 0.14.0 says
         </t>
         <sourcecode type="text"><![CDATA[
 NAME: COUNT instructions, seen SEEN, returned
@@ -636,23 +645,23 @@ A look sees afterwards what it saw before.
           </li>
         </ol>
         <t>
-The machine MUST report how many numbers were examined and how many were wrong. glean 0.13.0 reports "N numbers were asked for and M of them were wrong" after the lines of the journeys. A conforming run reports M equal to zero.
+The machine MUST report how many numbers were examined and how many were wrong. glean 0.14.0 reports "N numbers were asked for and M of them were wrong" after the lines of the journeys. A conforming run reports M equal to zero.
         </t>
         <t>
-The machine MUST stop, and say so in words, where an index names a place past what is laid or past what was borrowed, and where a number is divided by zero.
+The machine MUST stop, and say so in words, where an index names a place past what is laid or past what was borrowed, where a number is divided by zero, where an <tt>each</tt> is given a bound of the kind u64 that is 2^63 or more, and where an asking would be the first past 2^20 open askings of fns that ask themselves (<xref target="numbers"/>). glean 0.14.0 says of the last, after the name of the journey and the name of the law, "a fn asks itself 1048576 deep and no deeper".
         </t>
       </section>
     </section>
     <section anchor="printed">
       <name>A Program in Another Form</name>
       <t>
-An implementation MAY give a program in another language, to be built by the tools of that language. It MUST then give the law and its way back from the one source text, MUST lay the state of a closed world as in <xref target="layout"/>, MUST give the ports so that the built program takes the same devices and makes the same instructions at a crossing (<xref target="crossings"/>), and MUST give the journeys of the program so that the built program reports for each of them the line of <xref target="line"/>. The other form is correct when it says the same lines as the machine and gives the same planes to the same devices. glean 0.13.0 gives a program in one other language and holds every program of its own tests to the machine in three builds of that form <xref target="glean"/>.
+An implementation MAY give a program in another language, to be built by the tools of that language. It MUST then give the law and its way back from the one source text, MUST lay the state of a closed world as in <xref target="layout"/>, MUST give the ports so that the built program takes the same devices and makes the same instructions at a crossing (<xref target="crossings"/>), and MUST give the journeys of the program so that the built program reports for each of them the line of <xref target="line"/>. The other form is correct when it says the same lines as the machine and gives the same planes to the same devices. glean 0.14.0 gives a program in one other language and holds every program of its own tests to the machine in three builds of that form <xref target="glean"/>.
       </t>
     </section>
     <section anchor="conformance">
       <name>Conformance</name>
       <t>
-An implementation conforms to this document if it accepts the file of <xref target="file"/>, the folder of <xref target="folder"/> and the grammar of <xref target="grammar"/>, gives numbers the meaning of <xref target="numbers"/> and each statement the meaning of <xref target="meaning"/>, derives the way back as in <xref target="wayback"/>, refuses as in <xref target="refusals"/>, lays a closed world as in <xref target="layout"/>, gives the seal of <xref target="seal"/>, stands registers on the ports of <xref target="ports"/>, and goes on a journey as in <xref target="machine"/>. The programs of this section are among the reference implementation's own tests <xref target="glean"/>. glean 0.13.0 was given every vector of this section. It also holds its machine to the lines of <xref target="vector-one"/>, <xref target="vector-cursor"/>, <xref target="vector-nest"/>, <xref target="vector-shared"/>, <xref target="vector-far"/>, <xref target="vector-stage"/> and <xref target="vector-bridge"/>, nine lines of seven journeys, by a separate program that works them out from <xref target="standing"/>, <xref target="nest-root"/>, <xref target="cursor"/> and <xref target="crossings"/> and uses none of the machine.
+An implementation conforms to this document if it accepts the file of <xref target="file"/>, the folder of <xref target="folder"/> and the grammar of <xref target="grammar"/>, gives numbers the meaning of <xref target="numbers"/> and each statement the meaning of <xref target="meaning"/>, derives the way back as in <xref target="wayback"/>, refuses as in <xref target="refusals"/>, lays a closed world as in <xref target="layout"/>, gives the seal of <xref target="seal"/>, stands registers on the ports of <xref target="ports"/>, and goes on a journey as in <xref target="machine"/>. The programs of this section are among the reference implementation's own tests <xref target="glean"/>. glean 0.14.0 was given every vector of this section. It also holds its machine to the lines of <xref target="vector-one"/>, <xref target="vector-cursor"/>, <xref target="vector-nest"/>, <xref target="vector-shared"/>, <xref target="vector-far"/>, <xref target="vector-asks"/>, <xref target="vector-stage"/> and <xref target="vector-bridge"/>, ten lines of eight journeys, by a separate program that works them out from <xref target="standing"/>, <xref target="nest-root"/>, <xref target="cursor"/> and <xref target="crossings"/> and uses none of the machine.
       </t>
       <section anchor="vector-one">
         <name>A Law, Its Way Back and a Journey</name>
@@ -870,6 +879,81 @@ The bound of the first <tt>each</tt> is given, so it has the kind i64 and so has
         <sourcecode type="text"><![CDATA[
 passed: 3 instructions, seen 30afa827cbc65c51, returned
 ]]></sourcecode>
+      </section>
+      <section anchor="vector-asks">
+        <name>Fns That Ask Themselves</name>
+        <sourcecode type="glean"><![CDATA[
+world asks closed where
+  registers
+    said[k < 5] : i64
+    off[k < 1]  : i64
+  fns
+    measure(a, b) = b == 0 ? a : measure(b, a % b)
+    raised(b, e, m) = e < 1 ? 1 % m
+                      : ((e & 1) == 1 ? b : 1)
+                        * raised(b * b % m, e >> 1, m) % m
+    summed(n) = n < 1 ? 0 : n + summed(n - 1)
+    even(n) = n < 1 ? 1 : odd(n - 1)
+    odd(n) = n < 1 ? 0 : even(n - 1)
+    twice(x) = x + x
+    stepped(n) = n < 1 ? 0 : twice(n + 1) + stepped(n - 1) + n
+
+law says(a, b) of asks {
+  said[0] += measure(a, b)
+  said[1] += raised(a, b, 1000000007)
+  said[2] += summed(b)
+  said[3] += even(b) + 2 * odd(b)
+  said[4] += stepped(a % 5)
+}
+law holds(g, p, s, e, t) of asks {
+  off[0] ^= (said[0] ^ g) | (said[1] ^ p) | (said[2] ^ s)
+            | (said[3] ^ e) | (said[4] ^ t)
+}
+
+journey asked {
+  says(1071, 462)
+  round { holds(21, 819943791, 106953, 1, 5) }
+  back says(1071, 462)
+  says(3, 20000)
+  round { holds(1, 883496652, 200010000, 1, 24) }
+  round { back says(3, 20000)  says(3, 20000) }
+}
+]]></sourcecode>
+        <t>
+Six of the seven fns ask themselves: measure, raised, summed and stepped directly, and even and odd through each other. The fn twice does not, and its askings are not counted. The greatest measure of 1071 and 462 is 21, 1071 raised to 462 leaves 819943791 when it is divided by 1000000007, the numbers as far as 462 come to 106953, 462 is even, and stepped(1) is 5. In stepped the number n has to stand while twice is given n + 1, so the fifth place holds 5 only where every asking has its own names. With 3 and 20000 the sum is asked 20001 askings deep, and so are even and odd together. The five places then hold 1, 883496652, 200010000, 1 and 24.
+        </t>
+        <sourcecode type="text"><![CDATA[
+asked: 7 instructions, seen a0407e60ced3aa03, returned
+]]></sourcecode>
+      </section>
+      <section anchor="vector-brim">
+        <name>A Fn Asked 2^20 Deep</name>
+        <sourcecode type="glean"><![CDATA[
+world well closed where
+  registers
+    out[k < 1] : i64
+  fns
+    down(n) = n < 1 ? 0 : 1 + down(n - 1)
+
+law lays(n) of well { out[0] += down(n) }
+
+journey brim { lays(1048575) }
+]]></sourcecode>
+        <t>
+The law asks down of 1048575, which asks it of 1048574, and so on to down of 0: 1,048,576 askings are open at one time, and the place holds 1048575.
+        </t>
+        <sourcecode type="text"><![CDATA[
+brim: 1 instructions, seen 518c79d72a30bdd1, returned
+]]></sourcecode>
+        <t>
+The same law given 1048576 would open one asking more. The machine stops there, the journey does not return, and the run does not conform. glean 0.14.0 then says
+        </t>
+        <sourcecode type="text"><![CDATA[
+NAME: lays: a fn asks itself 1048576 deep and no deeper
+]]></sourcecode>
+        <t>
+with the name of the journey first.
+        </t>
       </section>
       <section anchor="vector-glass">
         <name>A Glass</name>
@@ -1442,7 +1526,7 @@ This document has no IANA actions.
             </author>
             <date year="2026" month="December"/>
           </front>
-          <refcontent>Version 0.13.0</refcontent>
+          <refcontent>Version 0.14.0</refcontent>
         </reference>
         <reference anchor="qbit" target="https://git.colony.technology/qbit">
           <front>
@@ -1569,6 +1653,20 @@ Nine works of J. "greebledMind" A., published on 26 December 2026, set out the g
       <t>
 <xref target="SITU"/>, <xref target="CONSUMMATIO"/> and <xref target="DIMIDIA"/> count what a reading costs. Where n bits are stored so that a change of one of them changes at most two stored places, some parity of them takes at least n/2 consultations, rounded up, in the worst case, for every n through 8. That the same holds for every n is the conjecture of the half part stated there, and the limit of the least count over n is shown to lie above 0.2212059 and at most one half. <xref target="ARITHMETICA"/> sets apart what a family of cells detects from what it reads exactly. An implementation that keeps where the worlds stand beside the places pays two changes for an update and one reading for an instruction, which is the trade of Section 7 of <xref target="GEOMETRIA"/>.
       </t>
+    </section>
+    <section anchor="changes-from-04">
+      <name>Changes from -04</name>
+      <ul>
+        <li>
+A fn may ask itself, directly or through other fns. Every asking has its own names, and the askings of such fns that are open at one time number at most 2^20 (<xref target="numbers"/>). Past that the machine stops and says so (<xref target="checked"/>).
+        </li>
+        <li>
+<xref target="vector-asks"/> and <xref target="vector-brim"/> are added. The reference implementation is glean 0.14.0, and the lines it is held to by a program that uses none of the machine are ten, of eight journeys.
+        </li>
+        <li>
+The machine of the reference implementation does a law in two ways, walked and as code written for the processor it stands on, and holds the two to each other at the end of every instruction (<xref target="machine"/>). No rule of an earlier revision changes.
+        </li>
+      </ul>
     </section>
     <section anchor="changes-from-03">
       <name>Changes from -03</name>

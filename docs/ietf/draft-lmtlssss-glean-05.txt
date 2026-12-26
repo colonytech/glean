@@ -9,7 +9,7 @@ Expires: 29 June 2027
 
 
   The glean Law Language for Reversible State Computation in softspace
-                        draft-lmtlssss-glean-04
+                        draft-lmtlssss-glean-05
 
 Abstract
 
@@ -78,34 +78,34 @@ Table of Contents
    2.  Conventions and Requirements Language . . . . . . . . . . . .   5
    3.  Terminology and System Model  . . . . . . . . . . . . . . . .   5
    4.  Source Form . . . . . . . . . . . . . . . . . . . . . . . . .   6
-     4.1.  The File  . . . . . . . . . . . . . . . . . . . . . . . .   6
+     4.1.  The File  . . . . . . . . . . . . . . . . . . . . . . . .   7
      4.2.  A Program in Several Files  . . . . . . . . . . . . . . .   7
      4.3.  Grammar . . . . . . . . . . . . . . . . . . . . . . . . .   7
      4.4.  Numbers . . . . . . . . . . . . . . . . . . . . . . . . .   9
-   5.  Meaning of Statements . . . . . . . . . . . . . . . . . . . .  10
-     5.1.  Changes . . . . . . . . . . . . . . . . . . . . . . . . .  10
-     5.2.  Exchanges . . . . . . . . . . . . . . . . . . . . . . . .  10
-     5.3.  Where, How Often, and When  . . . . . . . . . . . . . . .  11
-     5.4.  Stamps  . . . . . . . . . . . . . . . . . . . . . . . . .  11
-     5.5.  Laws and Parts within Laws  . . . . . . . . . . . . . . .  11
-     5.6.  Borrowing . . . . . . . . . . . . . . . . . . . . . . . .  11
-     5.7.  Rungs . . . . . . . . . . . . . . . . . . . . . . . . . .  12
-     5.8.  Tables and Looks  . . . . . . . . . . . . . . . . . . . .  12
-   6.  The Way Back  . . . . . . . . . . . . . . . . . . . . . . . .  12
-   7.  Refusals  . . . . . . . . . . . . . . . . . . . . . . . . . .  14
-   8.  Strung Borrowings . . . . . . . . . . . . . . . . . . . . . .  16
-   9.  Closed Worlds . . . . . . . . . . . . . . . . . . . . . . . .  16
-     9.1.  Layout  . . . . . . . . . . . . . . . . . . . . . . . . .  17
-     9.2.  The Seal  . . . . . . . . . . . . . . . . . . . . . . . .  17
-   10. Nested Worlds and the Nest  . . . . . . . . . . . . . . . . .  19
-     10.1.  The Root of the Nest . . . . . . . . . . . . . . . . . .  20
-   11. Ports . . . . . . . . . . . . . . . . . . . . . . . . . . . .  20
-   12. Journeys  . . . . . . . . . . . . . . . . . . . . . . . . . .  21
-   13. The Machine . . . . . . . . . . . . . . . . . . . . . . . . .  22
-     13.1.  The Page and the Bank  . . . . . . . . . . . . . . . . .  22
-     13.2.  Where the Worlds Stand . . . . . . . . . . . . . . . . .  23
-     13.3.  The Cursor . . . . . . . . . . . . . . . . . . . . . . .  23
-     13.4.  Crossings  . . . . . . . . . . . . . . . . . . . . . . .  24
+   5.  Meaning of Statements . . . . . . . . . . . . . . . . . . . .  11
+     5.1.  Changes . . . . . . . . . . . . . . . . . . . . . . . . .  11
+     5.2.  Exchanges . . . . . . . . . . . . . . . . . . . . . . . .  11
+     5.3.  Where, How Often, and When  . . . . . . . . . . . . . . .  12
+     5.4.  Stamps  . . . . . . . . . . . . . . . . . . . . . . . . .  12
+     5.5.  Laws and Parts within Laws  . . . . . . . . . . . . . . .  12
+     5.6.  Borrowing . . . . . . . . . . . . . . . . . . . . . . . .  12
+     5.7.  Rungs . . . . . . . . . . . . . . . . . . . . . . . . . .  13
+     5.8.  Tables and Looks  . . . . . . . . . . . . . . . . . . . .  13
+   6.  The Way Back  . . . . . . . . . . . . . . . . . . . . . . . .  13
+   7.  Refusals  . . . . . . . . . . . . . . . . . . . . . . . . . .  15
+   8.  Strung Borrowings . . . . . . . . . . . . . . . . . . . . . .  17
+   9.  Closed Worlds . . . . . . . . . . . . . . . . . . . . . . . .  17
+     9.1.  Layout  . . . . . . . . . . . . . . . . . . . . . . . . .  18
+     9.2.  The Seal  . . . . . . . . . . . . . . . . . . . . . . . .  18
+   10. Nested Worlds and the Nest  . . . . . . . . . . . . . . . . .  20
+     10.1.  The Root of the Nest . . . . . . . . . . . . . . . . . .  21
+   11. Ports . . . . . . . . . . . . . . . . . . . . . . . . . . . .  21
+   12. Journeys  . . . . . . . . . . . . . . . . . . . . . . . . . .  22
+   13. The Machine . . . . . . . . . . . . . . . . . . . . . . . . .  23
+     13.1.  The Page and the Bank  . . . . . . . . . . . . . . . . .  24
+     13.2.  Where the Worlds Stand . . . . . . . . . . . . . . . . .  24
+     13.3.  The Cursor . . . . . . . . . . . . . . . . . . . . . . .  25
+     13.4.  Crossings  . . . . . . . . . . . . . . . . . . . . . . .  25
 
 
 
@@ -114,35 +114,38 @@ lmtlssss                  Expires 29 June 2027                  [Page 2]
 Internet-Draft           The glean Law Language            December 2026
 
 
-     13.5.  Out and Back . . . . . . . . . . . . . . . . . . . . . .  25
-     13.6.  The Checked Run  . . . . . . . . . . . . . . . . . . . .  26
-   14. A Program in Another Form . . . . . . . . . . . . . . . . . .  26
-   15. Conformance . . . . . . . . . . . . . . . . . . . . . . . . .  27
-     15.1.  A Law, Its Way Back and a Journey  . . . . . . . . . . .  27
-     15.2.  A Nested World . . . . . . . . . . . . . . . . . . . . .  29
-     15.3.  The Nest . . . . . . . . . . . . . . . . . . . . . . . .  29
-     15.4.  A Part in Two Worlds . . . . . . . . . . . . . . . . . .  30
-     15.5.  Each, Past 2^31  . . . . . . . . . . . . . . . . . . . .  31
-     15.6.  A Glass  . . . . . . . . . . . . . . . . . . . . . . . .  32
-     15.7.  A Stage on the Ports . . . . . . . . . . . . . . . . . .  33
-     15.8.  Two Worlds, One Nest, Three Files  . . . . . . . . . . .  35
-     15.9.  The Cursor of the Machine  . . . . . . . . . . . . . . .  38
-     15.10. Refused Laws . . . . . . . . . . . . . . . . . . . . . .  38
-     15.11. Refused Worlds . . . . . . . . . . . . . . . . . . . . .  39
-     15.12. Refused Journeys . . . . . . . . . . . . . . . . . . . .  41
-   16. Security Considerations . . . . . . . . . . . . . . . . . . .  42
-   17. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  43
-   18. References  . . . . . . . . . . . . . . . . . . . . . . . . .  43
-     18.1.  Normative References . . . . . . . . . . . . . . . . . .  43
-     18.2.  Informative References . . . . . . . . . . . . . . . . .  44
-   Appendix A.  The Theorems Relied On . . . . . . . . . . . . . . .  46
-   Appendix B.  The Works the Constructs Stand Beside  . . . . . . .  47
-   Appendix C.  Changes from -03 . . . . . . . . . . . . . . . . . .  50
-   Appendix D.  Changes from -02 . . . . . . . . . . . . . . . . . .  50
-   Appendix E.  Changes from -01 . . . . . . . . . . . . . . . . . .  51
-   Appendix F.  Changes from -00 . . . . . . . . . . . . . . . . . .  52
-   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  52
-   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  52
+     13.5.  Out and Back . . . . . . . . . . . . . . . . . . . . . .  26
+     13.6.  The Checked Run  . . . . . . . . . . . . . . . . . . . .  27
+   14. A Program in Another Form . . . . . . . . . . . . . . . . . .  28
+   15. Conformance . . . . . . . . . . . . . . . . . . . . . . . . .  28
+     15.1.  A Law, Its Way Back and a Journey  . . . . . . . . . . .  28
+     15.2.  A Nested World . . . . . . . . . . . . . . . . . . . . .  30
+     15.3.  The Nest . . . . . . . . . . . . . . . . . . . . . . . .  30
+     15.4.  A Part in Two Worlds . . . . . . . . . . . . . . . . . .  31
+     15.5.  Each, Past 2^31  . . . . . . . . . . . . . . . . . . . .  32
+     15.6.  Fns That Ask Themselves  . . . . . . . . . . . . . . . .  33
+     15.7.  A Fn Asked 2^20 Deep . . . . . . . . . . . . . . . . . .  35
+     15.8.  A Glass  . . . . . . . . . . . . . . . . . . . . . . . .  35
+     15.9.  A Stage on the Ports . . . . . . . . . . . . . . . . . .  36
+     15.10. Two Worlds, One Nest, Three Files  . . . . . . . . . . .  37
+     15.11. The Cursor of the Machine  . . . . . . . . . . . . . . .  40
+     15.12. Refused Laws . . . . . . . . . . . . . . . . . . . . . .  40
+     15.13. Refused Worlds . . . . . . . . . . . . . . . . . . . . .  41
+     15.14. Refused Journeys . . . . . . . . . . . . . . . . . . . .  43
+   16. Security Considerations . . . . . . . . . . . . . . . . . . .  44
+   17. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  45
+   18. References  . . . . . . . . . . . . . . . . . . . . . . . . .  45
+     18.1.  Normative References . . . . . . . . . . . . . . . . . .  45
+     18.2.  Informative References . . . . . . . . . . . . . . . . .  46
+   Appendix A.  The Theorems Relied On . . . . . . . . . . . . . . .  48
+   Appendix B.  The Works the Constructs Stand Beside  . . . . . . .  49
+   Appendix C.  Changes from -04 . . . . . . . . . . . . . . . . . .  52
+   Appendix D.  Changes from -03 . . . . . . . . . . . . . . . . . .  52
+   Appendix E.  Changes from -02 . . . . . . . . . . . . . . . . . .  53
+   Appendix F.  Changes from -01 . . . . . . . . . . . . . . . . . .  53
+   Appendix G.  Changes from -00 . . . . . . . . . . . . . . . . . .  54
+   Acknowledgments . . . . . . . . . . . . . . . . . . . . . . . . .  55
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  55
 
 1.  Introduction
 
@@ -159,9 +162,6 @@ Internet-Draft           The glean Law Language            December 2026
    implementation reads a law once, in the forward direction, decides
    from the form of its statements that it loses nothing, and derives
    the inverse from the same text.  A law that could lose something is
-   refused where it stands, with the reason.  The decision does not
-   evaluate any expression of the law.  It inspects which registers each
-   statement changes and which it reads.
 
 
 
@@ -169,6 +169,10 @@ lmtlssss                  Expires 29 June 2027                  [Page 3]
 
 Internet-Draft           The glean Law Language            December 2026
 
+
+   refused where it stands, with the reason.  The decision does not
+   evaluate any expression of the law.  It inspects which registers each
+   statement changes and which it reads.
 
    Revision -00 of this document described glean as it was embedded in a
    host language and printed in another.  Since revision -01 glean is
@@ -195,26 +199,22 @@ Internet-Draft           The glean Law Language            December 2026
    as a program writes it (Section 9.2).  A refusal quotes the statement
    as it is written and is reported once (Section 7).
 
-   This revision sets each construct of the language beside the result
+   Revision -04 set each construct of the language beside the result
    that governs it.  Nine works of J. "greebledMind" A. give the
    geometry in which a reversible program is written: what a state is,
    what it costs to read and to change a representation of it, and what
    has to be kept so that a change can be taken back.  Appendix B lists
    each construct of this document with the result it is a case of.  No
-   rule of the language changes.
+   rule of the language changed in it.
 
-   The properties this document relies on are proved in [REVERTERE],
-   where they are numbered R0 to R14.  Appendix A lists them beside the
-   sections that use them.  The reference implementation is glean 0.13.0
-   [glean], and each statement of this document about refusals, the
-   seal, the machine and the checked run describes that implementation.
-   The page is that of [qbit] and the bank is that of [pbit].  The word
-   of light is that of [liquidlight] and the glass of touch is that of
-   [softpoint].
-
-   This document specifies the language and its machine.  The carriage,
-   sealing and nesting of the state a law acts on are specified in
-   [I-D.lmtlssss-softspace].
+   This revision lets a fn ask itself.  A fn may ask itself, directly or
+   through other fns, and every asking has its own names for what it is
+   given (Section 4.4).  The askings of such fns that are open at one
+   time go 2^20 deep, and past that depth the machine stops and says so
+   (Section 13.6).  Section 15.6 and Section 15.7 are the vectors.  The
+   machine of the reference implementation does a law in two ways,
+   walked and as code written for the processor it stands on, and holds
+   the two to each other at the end of every instruction (Section 13).
 
 
 
@@ -225,6 +225,19 @@ lmtlssss                  Expires 29 June 2027                  [Page 4]
 
 Internet-Draft           The glean Law Language            December 2026
 
+
+   The properties this document relies on are proved in [REVERTERE],
+   where they are numbered R0 to R14.  Appendix A lists them beside the
+   sections that use them.  The reference implementation is glean 0.14.0
+   [glean], and each statement of this document about refusals, the
+   seal, the machine and the checked run describes that implementation.
+   The page is that of [qbit] and the bank is that of [pbit].  The word
+   of light is that of [liquidlight] and the glass of touch is that of
+   [softpoint].
+
+   This document specifies the language and its machine.  The carriage,
+   sealing and nesting of the state a law acts on are specified in
+   [I-D.lmtlssss-softspace].
 
 2.  Conventions and Requirements Language
 
@@ -261,10 +274,19 @@ Internet-Draft           The glean Law Language            December 2026
    it exists only inside a borrowing.  A borrowing is a block that has
    the use of a stated number of places of one lent register.
 
-   A fn is a named expression over what it is given.  A table and a look
-   belong to open worlds.  A table is an array that program text outside
-   glean keeps, and a look is a call to such text that makes tables from
-   the registers it is handed and changes no register.
+
+
+
+lmtlssss                  Expires 29 June 2027                  [Page 5]
+
+Internet-Draft           The glean Law Language            December 2026
+
+
+   A fn is a named expression over what it is given, and it may ask
+   itself.  A table and a look belong to open worlds.  A table is an
+   array that program text outside glean keeps, and a look is a call to
+   such text that makes tables from the registers it is handed and
+   changes no register.
 
    A stamp is a register with a clock.  It holds its starting number
    until a statement strikes it with the value of the clock, once.
@@ -274,14 +296,6 @@ Internet-Draft           The glean Law Language            December 2026
    a nest: its registers of the nest have a place at every address of 64
    bits and are reached through the cursor without being held in it
    (Section 10).  A closed world that is not nested may reach registers
-
-
-
-lmtlssss                  Expires 29 June 2027                  [Page 5]
-
-Internet-Draft           The glean Law Language            December 2026
-
-
    of the nest beside the registers it holds.  An open world takes
    registers, tables or looks from program text outside glean.  The seal
    of a world (Section 9.2) lists everything the world takes from
@@ -309,6 +323,21 @@ Internet-Draft           The glean Law Language            December 2026
 
 4.  Source Form
 
+
+
+
+
+
+
+
+
+
+
+lmtlssss                  Expires 29 June 2027                  [Page 6]
+
+Internet-Draft           The glean Law Language            December 2026
+
+
 4.1.  The File
 
    A glean program is a text in UTF-8.  It is kept in one file, by
@@ -328,15 +357,6 @@ Internet-Draft           The glean Law Language            December 2026
    underscores.  The words of the grammar in Section 4.3 that stand in
    quotation marks are reserved and are not names.  An implementation
    MAY accept further characters in names.
-
-
-
-
-
-lmtlssss                  Expires 29 June 2027                  [Page 6]
-
-Internet-Draft           The glean Law Language            December 2026
-
 
 4.2.  A Program in Several Files
 
@@ -360,6 +380,19 @@ Internet-Draft           The glean Law Language            December 2026
    files in ASCII, so that the names are the same bytes on both.
 
 4.3.  Grammar
+
+
+
+
+
+
+
+
+
+lmtlssss                  Expires 29 June 2027                  [Page 7]
+
+Internet-Draft           The glean Law Language            December 2026
+
 
    program   = *(world / law / part / journey)
 
@@ -386,14 +419,6 @@ Internet-Draft           The glean Law Language            December 2026
    block     = "{" *statement "}"
    statement = block / change / turn / swap / trade / when / let
              / each / once / with / do / undo / rungs / borrow
-
-
-
-lmtlssss                  Expires 29 June 2027                  [Page 7]
-
-Internet-Draft           The glean Law Language            December 2026
-
-
    change    = place ("+=" / "-=" / "^=") expr
    turn      = "turn" place
    swap      = place "<->" place
@@ -416,6 +441,14 @@ Internet-Draft           The glean Law Language            December 2026
    times     = expr "times" "{" *item "}"
    counted   = "each" name "<" expr "{" *item "}"
    round     = "round" "{" *item "}"
+
+
+
+
+lmtlssss                  Expires 29 June 2027                  [Page 8]
+
+Internet-Draft           The glean Law Language            December 2026
+
 
    place     = name "[" [exprs] "]"
    exprs     = expr *("," expr)
@@ -441,15 +474,6 @@ Internet-Draft           The glean Law Language            December 2026
    there and uses a comparison, a bitwise or logical operator or a
    conditional is written in parentheses.
 
-
-
-
-
-lmtlssss                  Expires 29 June 2027                  [Page 8]
-
-Internet-Draft           The glean Law Language            December 2026
-
-
    A string is text between double quotation marks.  It occurs only in
    open worlds, where it is handed unread to the program text outside
    glean.
@@ -471,6 +495,16 @@ Internet-Draft           The glean Law Language            December 2026
    A place of a ranged register is kept in the type named after as.
    Where no type is named, it is kept as i32 if the size of the circle
    is at most 2 to the power 30, and as i64 otherwise.
+
+
+
+
+
+
+lmtlssss                  Expires 29 June 2027                  [Page 9]
+
+Internet-Draft           The glean Law Language            December 2026
+
 
    The value of an expression has one of four kinds: i32, u32, i64 and
    u64, that is 32 or 64 bits, with a sign or without.  The kinds are
@@ -498,14 +532,6 @@ Internet-Draft           The glean Law Language            December 2026
    made a wider kind, and a value made a kind of the same width without
    a sign is taken modulo 2 to the power of that width.  A sum, a
    difference and a product are taken modulo 2 to the power of the width
-
-
-
-lmtlssss                  Expires 29 June 2027                  [Page 9]
-
-Internet-Draft           The glean Law Language            December 2026
-
-
    and read in the kind.  A quotient is rounded toward zero and a
    remainder has the sign of what was divided.  A division or a
    remainder by zero stops the run, and the implementation MUST say so
@@ -525,7 +551,34 @@ Internet-Draft           The glean Law Language            December 2026
    into a place is taken onto the circle of the register as the
    statement says (Section 5).
 
-   glean 0.13.0 provides, as fns that are part of the implementation,
+   The value of a fn where it is asked is the value of its expression,
+   with each of its names standing for the number the fn is given there.
+   What a fn is given is evaluated first, from the first number to the
+
+
+
+lmtlssss                  Expires 29 June 2027                 [Page 10]
+
+Internet-Draft           The glean Law Language            December 2026
+
+
+   last.  Every asking has its own names: the numbers one asking was
+   given stand unchanged while another asking of the same fn is given
+   its own.  A fn asks another where its expression names that fn with
+   numbers in parentheses.  A fn asks itself where such askings lead
+   from the fn back to it, through any number of fns.  The expression of
+   such a fn ends the chain by a conditional or by && or ||, which
+   evaluate one side only.
+
+   The askings of fns that ask themselves are counted while they are
+   open.  An asking is open from the moment the numbers it is given have
+   been evaluated until its value is given.  Within one law at most
+   2^20, that is 1,048,576, of them are open at one time.  Where one
+   more would be opened the run MUST stop, and the implementation MUST
+   say so in words.  An asking of a fn that does not ask itself is not
+   counted.
+
+   glean 0.14.0 provides, as fns that are part of the implementation,
    the words addl, subl, mull, shll and shrl for 64-bit sums,
    differences, products and shifts that bring nothing in, words for
    numbers with thirty-two bits after the point, and words for the
@@ -557,7 +610,10 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 10]
+
+
+
+lmtlssss                  Expires 29 June 2027                 [Page 11]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -613,7 +669,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 11]
+lmtlssss                  Expires 29 June 2027                 [Page 12]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -669,7 +725,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 12]
+lmtlssss                  Expires 29 June 2027                 [Page 13]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -725,7 +781,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 13]
+lmtlssss                  Expires 29 June 2027                 [Page 14]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -781,7 +837,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 14]
+lmtlssss                  Expires 29 June 2027                 [Page 15]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -837,7 +893,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 15]
+lmtlssss                  Expires 29 June 2027                 [Page 16]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -882,7 +938,7 @@ Internet-Draft           The glean Law Language            December 2026
    that the implementation has not decided, the requirement of
    Section 5.6 that the places be zero at the end is a question about
    the numbers, and the checked run (Section 13.6) MUST ask it. glean
-   0.13.0 decides every borrowing.  Its kernel proves that the lent
+   0.14.0 decides every borrowing.  Its kernel proves that the lent
    places of a strung borrowing are zero at the end on every state that
    fits the world, and that the questions left to the checked run are
    enough for every way back [glean].  Its checked run asks nothing of a
@@ -893,7 +949,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 16]
+lmtlssss                  Expires 29 June 2027                 [Page 17]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -949,7 +1005,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 17]
+lmtlssss                  Expires 29 June 2027                 [Page 18]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -1005,7 +1061,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 18]
+lmtlssss                  Expires 29 June 2027                 [Page 19]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -1061,7 +1117,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 19]
+lmtlssss                  Expires 29 June 2027                 [Page 20]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -1117,7 +1173,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 20]
+lmtlssss                  Expires 29 June 2027                 [Page 21]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -1173,7 +1229,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 21]
+lmtlssss                  Expires 29 June 2027                 [Page 22]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -1216,7 +1272,23 @@ Internet-Draft           The glean Law Language            December 2026
    what Section 5 and Section 4.4 give.  Two ways of doing a law that
    agree there are two realizations of one law in the sense of Section 7
    of [GEOMETRIA], and the end of an instruction is the boundary at
-   which they are held to each other.
+   which they are held to each other. glean 0.14.0 does a law in two
+   such ways.  It walks the statements of the law, and on an arm64 or
+   x86-64 processor it also writes the law as code for that processor
+   and enters the code.  A run may be asked for either way, and the
+   implementation holds every program of its own tests to one line both
+   ways [glean].
+
+
+
+
+
+
+
+lmtlssss                  Expires 29 June 2027                 [Page 23]
+
+Internet-Draft           The glean Law Language            December 2026
+
 
 13.1.  The Page and the Bank
 
@@ -1226,14 +1298,6 @@ Internet-Draft           The glean Law Language            December 2026
    through which a sequence of words of any length is streamed out and
    back ([pbit]).  Both are fixed.  Neither grows with the journey, with
    the worlds or with the nest.  By Theorem XIV.1 of [HARMONIA], a run
-
-
-
-lmtlssss                  Expires 29 June 2027                 [Page 22]
-
-Internet-Draft           The glean Law Language            December 2026
-
-
    and its return through such a fixed boundary stay within the largest
    state, the largest scratch of an instruction, a bank that returns
    between visits, what is retained and the schedule.
@@ -1273,24 +1337,26 @@ Internet-Draft           The glean Law Language            December 2026
    world of the file contributes and of the root of the nest.  When
    every world and the nest are nothing, it is 0.
 
-13.3.  The Cursor
-
-   The cursor is three words: the root, the clock and what was seen.  It
-   is a nested world of glean, and its one law is given in Section 15.9.
-   When an instruction has been done, the cursor steps: the root becomes
-   where the worlds stand, the clock is increased by 1, and what was
-   seen is increased, in a word, by mix(mix(1, the root), the clock).
-   When an instruction has been undone, the cursor steps back: what was
-   seen is decreased by mix(mix(1, the root), the clock), the clock is
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 23]
+
+lmtlssss                  Expires 29 June 2027                 [Page 24]
 
 Internet-Draft           The glean Law Language            December 2026
 
 
-   decreased by 1, and the root becomes where the worlds stand.
+13.3.  The Cursor
+
+   The cursor is three words: the root, the clock and what was seen.  It
+   is a nested world of glean, and its one law is given in
+   Section 15.11.  When an instruction has been done, the cursor steps:
+   the root becomes where the worlds stand, the clock is increased by 1,
+   and what was seen is increased, in a word, by mix(mix(1, the root),
+   the clock).  When an instruction has been undone, the cursor steps
+   back: what was seen is decreased by mix(mix(1, the root), the clock),
+   the clock is decreased by 1, and the root becomes where the worlds
+   stand.
 
    The machine keeps the root of every round that is open.  Where a
    round closes, the root MUST be the root that was kept when it opened.
@@ -1299,7 +1365,7 @@ Internet-Draft           The glean Law Language            December 2026
 13.4.  Crossings
 
    Each port has a device.  What stands for a device is outside this
-   document. glean 0.13.0 takes a file for each: a film that keeps every
+   document. glean 0.14.0 takes a file for each: a film that keeps every
    plane of light, a tape that keeps every plane of sound, and a glass
    that holds the planes of touch.  The crossings of a port are counted
    within a journey from 0, in the order in which the way out meets
@@ -1327,6 +1393,15 @@ Internet-Draft           The glean Law Language            December 2026
    register is brought to P(d - s) on the way out, and to P(d - 1 - s)
    on the way back.  A register of sixteen points has the one plane 0.
 
+
+
+
+
+lmtlssss                  Expires 29 June 2027                 [Page 25]
+
+Internet-Draft           The glean Law Language            December 2026
+
+
    The register is brought to its planes by instructions of the port.
    The register is taken in spans of 48 bytes from its first byte, the
    last span being what is left.  For each span in which the register
@@ -1339,13 +1414,6 @@ Internet-Draft           The glean Law Language            December 2026
    it is counted among the instructions of the journey.  A span that
    does not differ makes no instruction.
 
-
-
-lmtlssss                  Expires 29 June 2027                 [Page 24]
-
-Internet-Draft           The glean Law Language            December 2026
-
-
    On the way back the spans are taken from the last to the first, and
    each instruction is undone as every instruction is: the places are
    changed as before, a change by exclusive or being its own way back,
@@ -1355,7 +1423,7 @@ Internet-Draft           The glean Law Language            December 2026
    the way out from the last to the first, and after the first crossing
    is undone the register is nothing.
 
-   In glean 0.13.0 the first word of an instruction of a port is 2^64 -
+   In glean 0.14.0 the first word of an instruction of a port is 2^64 -
    2.  The second is 3 * 2^56, for touch, plus the offset of the span in
    the register, and the other six hold the 48 bytes of the difference,
    least significant byte first.  When something stands for a device it
@@ -1378,9 +1446,17 @@ Internet-Draft           The glean Law Language            December 2026
    place of the nest are nothing and the bank is empty.  The machine
    MUST report, for each journey, its name, the count of its
    instructions, what was seen as sixteen digits in base sixteen, and
-   whether it returned. glean 0.13.0 says
+   whether it returned. glean 0.14.0 says
 
    NAME: COUNT instructions, seen SEEN, returned
+
+
+
+
+lmtlssss                  Expires 29 June 2027                 [Page 26]
+
+Internet-Draft           The glean Law Language            December 2026
+
 
    and says LOST in place of the last word for a journey that has not
    returned.  The line is the same on every machine, because it is made
@@ -1394,14 +1470,6 @@ Internet-Draft           The glean Law Language            December 2026
    back (Theorem R8).  A journey whose instructions the machine has done
    and undone therefore returns unless a round fails, a requirement of
    Section 13.6 fails, or the machine stops.  A journey is a public
-
-
-
-lmtlssss                  Expires 29 June 2027                 [Page 25]
-
-Internet-Draft           The glean Law Language            December 2026
-
-
    word, the same on the way out and on the way back, and every
    instruction of it is a bijection of the state.  A state then needs
    one name at every date, however long the journey is (Theorems XIV.3
@@ -1425,13 +1493,26 @@ Internet-Draft           The glean Law Language            December 2026
    4.  A look sees afterwards what it saw before.
 
    The machine MUST report how many numbers were examined and how many
-   were wrong. glean 0.13.0 reports "N numbers were asked for and M of
+   were wrong. glean 0.14.0 reports "N numbers were asked for and M of
    them were wrong" after the lines of the journeys.  A conforming run
    reports M equal to zero.
 
    The machine MUST stop, and say so in words, where an index names a
-   place past what is laid or past what was borrowed, and where a number
-   is divided by zero.
+   place past what is laid or past what was borrowed, where a number is
+   divided by zero, where an each is given a bound of the kind u64 that
+   is 2^63 or more, and where an asking would be the first past 2^20
+   open askings of fns that ask themselves (Section 4.4). glean 0.14.0
+   says of the last, after the name of the journey and the name of the
+   law, "a fn asks itself 1048576 deep and no deeper".
+
+
+
+
+
+lmtlssss                  Expires 29 June 2027                 [Page 27]
+
+Internet-Draft           The glean Law Language            December 2026
+
 
 14.  A Program in Another Form
 
@@ -1443,20 +1524,9 @@ Internet-Draft           The glean Law Language            December 2026
    (Section 13.4), and MUST give the journeys of the program so that the
    built program reports for each of them the line of Section 13.5.  The
    other form is correct when it says the same lines as the machine and
-   gives the same planes to the same devices. glean 0.13.0 gives a
+   gives the same planes to the same devices. glean 0.14.0 gives a
    program in one other language and holds every program of its own
    tests to the machine in three builds of that form [glean].
-
-
-
-
-
-
-
-lmtlssss                  Expires 29 June 2027                 [Page 26]
-
-Internet-Draft           The glean Law Language            December 2026
-
 
 15.  Conformance
 
@@ -1468,10 +1538,10 @@ Internet-Draft           The glean Law Language            December 2026
    Section 9.1, gives the seal of Section 9.2, stands registers on the
    ports of Section 11, and goes on a journey as in Section 13.  The
    programs of this section are among the reference implementation's own
-   tests [glean]. glean 0.13.0 was given every vector of this section.
+   tests [glean]. glean 0.14.0 was given every vector of this section.
    It also holds its machine to the lines of Section 15.1, Section 15.2,
-   Section 15.3, Section 15.4, Section 15.5, Section 15.7 and
-   Section 15.8, nine lines of seven journeys, by a separate program
+   Section 15.3, Section 15.4, Section 15.5, Section 15.6, Section 15.9
+   and Section 15.10, ten lines of eight journeys, by a separate program
    that works them out from Section 13.2, Section 10.1, Section 13.3 and
    Section 13.4 and uses none of the machine.
 
@@ -1495,21 +1565,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-lmtlssss                  Expires 29 June 2027                 [Page 27]
+lmtlssss                  Expires 29 June 2027                 [Page 28]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -1565,7 +1621,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 28]
+lmtlssss                  Expires 29 June 2027                 [Page 29]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -1621,7 +1677,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 29]
+lmtlssss                  Expires 29 June 2027                 [Page 30]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -1677,7 +1733,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 30]
+lmtlssss                  Expires 29 June 2027                 [Page 31]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -1733,7 +1789,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 31]
+lmtlssss                  Expires 29 June 2027                 [Page 32]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -1772,63 +1828,7 @@ Internet-Draft           The glean Law Language            December 2026
 
    passed: 3 instructions, seen 30afa827cbc65c51, returned
 
-15.6.  A Glass
-
-   The two vectors that follow stand on touch.  Each states the line
-   with nothing on touch, and under it the line with the glass of this
-   section.  The glass has 64 planes, numbered d from 0, of sixteen
-   points, numbered f from 0.
-
-
-
-
-
-
-
-
-
-
-
-lmtlssss                  Expires 29 June 2027                 [Page 32]
-
-Internet-Draft           The glean Law Language            December 2026
-
-
-   In plane d the point f is nothing while d is less than f.  From d
-   equal to f on, let t be d - f while d is less than f + 24, and 23
-   after that.  The point then stands across at 256 * (5 + 7 * f + 3 *
-   t) + 16 * f + 5 * t and down at 256 * (2 + 4 * f + t) + 9 * t, with
-   three exceptions: point 13 stands across at 256 * (20 - 3 * t), point
-   14 across at 256 * (110 + 2 * t) + 128, and point 15 down at 256 *
-   (60 + t).  Its third word is 100 + f.  Its fourth word is 640 + 65536
-   * f + 1 while d is less than f + 24, and 640 + 65536 * f + 2 after
-   that.
-
-   Each point comes down at the date of its number, moves for twenty-
-   four dates and is lifted where it last was.  Points 13, 14 and 15
-   leave the stage of Section 15.7 to the left, to the right and below.
-
-15.7.  A Stage on the Ports
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+15.6.  Fns That Ask Themselves
 
 
 
@@ -1849,6 +1849,120 @@ lmtlssss                  Expires 29 June 2027                 [Page 33]
 
 Internet-Draft           The glean Law Language            December 2026
 
+
+   world asks closed where
+     registers
+       said[k < 5] : i64
+       off[k < 1]  : i64
+     fns
+       measure(a, b) = b == 0 ? a : measure(b, a % b)
+       raised(b, e, m) = e < 1 ? 1 % m
+                         : ((e & 1) == 1 ? b : 1)
+                           * raised(b * b % m, e >> 1, m) % m
+       summed(n) = n < 1 ? 0 : n + summed(n - 1)
+       even(n) = n < 1 ? 1 : odd(n - 1)
+       odd(n) = n < 1 ? 0 : even(n - 1)
+       twice(x) = x + x
+       stepped(n) = n < 1 ? 0 : twice(n + 1) + stepped(n - 1) + n
+
+   law says(a, b) of asks {
+     said[0] += measure(a, b)
+     said[1] += raised(a, b, 1000000007)
+     said[2] += summed(b)
+     said[3] += even(b) + 2 * odd(b)
+     said[4] += stepped(a % 5)
+   }
+   law holds(g, p, s, e, t) of asks {
+     off[0] ^= (said[0] ^ g) | (said[1] ^ p) | (said[2] ^ s)
+               | (said[3] ^ e) | (said[4] ^ t)
+   }
+
+   journey asked {
+     says(1071, 462)
+     round { holds(21, 819943791, 106953, 1, 5) }
+     back says(1071, 462)
+     says(3, 20000)
+     round { holds(1, 883496652, 200010000, 1, 24) }
+     round { back says(3, 20000)  says(3, 20000) }
+   }
+
+   Six of the seven fns ask themselves: measure, raised, summed and
+   stepped directly, and even and odd through each other.  The fn twice
+   does not, and its askings are not counted.  The greatest measure of
+   1071 and 462 is 21, 1071 raised to 462 leaves 819943791 when it is
+   divided by 1000000007, the numbers as far as 462 come to 106953, 462
+   is even, and stepped(1) is 5.  In stepped the number n has to stand
+   while twice is given n + 1, so the fifth place holds 5 only where
+   every asking has its own names.  With 3 and 20000 the sum is asked
+   20001 askings deep, and so are even and odd together.  The five
+   places then hold 1, 883496652, 200010000, 1 and 24.
+
+   asked: 7 instructions, seen a0407e60ced3aa03, returned
+
+
+
+lmtlssss                  Expires 29 June 2027                 [Page 34]
+
+Internet-Draft           The glean Law Language            December 2026
+
+
+15.7.  A Fn Asked 2^20 Deep
+
+   world well closed where
+     registers
+       out[k < 1] : i64
+     fns
+       down(n) = n < 1 ? 0 : 1 + down(n - 1)
+
+   law lays(n) of well { out[0] += down(n) }
+
+   journey brim { lays(1048575) }
+
+   The law asks down of 1048575, which asks it of 1048574, and so on to
+   down of 0: 1,048,576 askings are open at one time, and the place
+   holds 1048575.
+
+   brim: 1 instructions, seen 518c79d72a30bdd1, returned
+
+   The same law given 1048576 would open one asking more.  The machine
+   stops there, the journey does not return, and the run does not
+   conform. glean 0.14.0 then says
+
+   NAME: lays: a fn asks itself 1048576 deep and no deeper
+
+   with the name of the journey first.
+
+15.8.  A Glass
+
+   The two vectors that follow stand on touch.  Each states the line
+   with nothing on touch, and under it the line with the glass of this
+   section.  The glass has 64 planes, numbered d from 0, of sixteen
+   points, numbered f from 0.
+
+   In plane d the point f is nothing while d is less than f.  From d
+   equal to f on, let t be d - f while d is less than f + 24, and 23
+   after that.  The point then stands across at 256 * (5 + 7 * f + 3 *
+   t) + 16 * f + 5 * t and down at 256 * (2 + 4 * f + t) + 9 * t, with
+   three exceptions: point 13 stands across at 256 * (20 - 3 * t), point
+   14 across at 256 * (110 + 2 * t) + 128, and point 15 down at 256 *
+   (60 + t).  Its third word is 100 + f.  Its fourth word is 640 + 65536
+   * f + 1 while d is less than f + 24, and 640 + 65536 * f + 2 after
+   that.
+
+   Each point comes down at the date of its number, moves for twenty-
+   four dates and is lifted where it last was.  Points 13, 14 and 15
+   leave the stage of Section 15.9 to the left, to the right and below.
+
+
+
+
+
+lmtlssss                  Expires 29 June 2027                 [Page 35]
+
+Internet-Draft           The glean Law Language            December 2026
+
+
+15.9.  A Stage on the Ports
 
    world stage closed where
      registers
@@ -1895,17 +2009,18 @@ Internet-Draft           The glean Law Language            December 2026
      }
    }
 
-   The registers light, glass, air and off are laid at the offsets 0,
-   36864, 37120 and 40320, and the state is 40,328 bytes.  A point that
-   is down and on the stage leaves its ink on the pixel it stands on and
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 34]
+
+lmtlssss                  Expires 29 June 2027                 [Page 36]
 
 Internet-Draft           The glean Law Language            December 2026
 
 
+   The registers light, glass, air and off are laid at the offsets 0,
+   36864, 37120 and 40320, and the state is 40,328 bytes.  A point that
+   is down and on the stage leaves its ink on the pixel it stands on and
    sounds in the channel of its number.  The band is taken back while
    the glass still stands, so the air is still again at the end of every
    date, whatever came in.  With nothing on touch the glass gives
@@ -1913,7 +2028,7 @@ Internet-Draft           The glean Law Language            December 2026
 
    played: 240 instructions, seen 85382ffcdd1ae613, returned
 
-   With the glass of Section 15.6 on touch, 160 instructions of the way
+   With the glass of Section 15.8 on touch, 160 instructions of the way
    out are of the port, and the machine MUST say
 
    played: 400 instructions, seen 5a9b3425097c5e5e, returned
@@ -1923,7 +2038,7 @@ Internet-Draft           The glean Law Language            December 2026
    of 36,864 bytes of light and 96 planes of 3,200 bytes of sound, and
    each of the two sequences reads the same from either end.
 
-15.8.  Two Worlds, One Nest, Three Files
+15.10.  Two Worlds, One Nest, Three Files
 
    This program is a folder of three files.  The deck stands on the
    three ports and works nothing out.  The mind is a nested world of
@@ -1954,10 +2069,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-
-
-
-lmtlssss                  Expires 29 June 2027                 [Page 35]
+lmtlssss                  Expires 29 June 2027                 [Page 37]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -2013,7 +2125,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 36]
+lmtlssss                  Expires 29 June 2027                 [Page 38]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -2069,14 +2181,14 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 37]
+lmtlssss                  Expires 29 June 2027                 [Page 39]
 
 Internet-Draft           The glean Law Language            December 2026
 
 
    crossed: 3744 instructions, seen 8f1a2cf358bc376f, returned
 
-   With the glass of Section 15.6 on touch, 140 instructions of the way
+   With the glass of Section 15.8 on touch, 140 instructions of the way
    out are of the port, and the machine MUST say
 
    crossed: 3884 instructions, seen 3d617a2af8ed353c, returned
@@ -2087,7 +2199,7 @@ Internet-Draft           The glean Law Language            December 2026
    MUST report a statement of the second file as standing in mind.glean,
    at its line in that file.
 
-15.9.  The Cursor of the Machine
+15.11.  The Cursor of the Machine
 
    The cursor of Section 13.3 is this world, and a step of the cursor is
    this law, done after an instruction and undone after an instruction
@@ -2114,7 +2226,7 @@ Internet-Draft           The glean Law Language            December 2026
    The number delta that a step is given is the XOR of where the worlds
    stand and the root, so that the root becomes where the worlds stand.
 
-15.10.  Refused Laws
+15.12.  Refused Laws
 
    Each law of this section MUST be refused, under the rule named beside
    it.  In the open world small, the registers x and v hold 32-bit
@@ -2125,7 +2237,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 38]
+lmtlssss                  Expires 29 June 2027                 [Page 40]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -2164,7 +2276,7 @@ Internet-Draft           The glean Law Language            December 2026
    law c6() of shut { do missing }                   -- rule 19
    part peeks { with pulls() { v[0] += pull(0) } }   -- rule 19
 
-15.11.  Refused Worlds
+15.13.  Refused Worlds
 
    Each world of this section MUST be refused, under the rule named
    beside it.
@@ -2181,7 +2293,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 39]
+lmtlssss                  Expires 29 June 2027                 [Page 41]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -2237,7 +2349,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 40]
+lmtlssss                  Expires 29 June 2027                 [Page 42]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -2279,7 +2391,7 @@ Internet-Draft           The glean Law Language            December 2026
        a[i < 4] : i32
        wire[k] : u32 lent on light
 
-15.12.  Refused Journeys
+15.14.  Refused Journeys
 
    Each journey of this section MUST be refused, under the rule named
    beside it.  The law d1 of the closed world shut takes one number.
@@ -2293,7 +2405,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 41]
+lmtlssss                  Expires 29 June 2027                 [Page 43]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -2344,12 +2456,12 @@ Internet-Draft           The glean Law Language            December 2026
    to lose state by it, and an index made of it that names a place past
    what is laid stops the machine (Section 13.6).  A program SHOULD test
    what it reads of touch before it uses it as an index, as the programs
-   of Section 15.7 and Section 15.8 do.
+   of Section 15.9 and Section 15.10 do.
 
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 42]
+lmtlssss                  Expires 29 June 2027                 [Page 44]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -2405,7 +2517,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 43]
+lmtlssss                  Expires 29 June 2027                 [Page 45]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -2461,13 +2573,13 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 44]
+lmtlssss                  Expires 29 June 2027                 [Page 46]
 
 Internet-Draft           The glean Law Language            December 2026
 
 
    [glean]    colony.technology, "glean, one reversible law language for
-              classical and quantum computation", Version 0.13.0,
+              classical and quantum computation", Version 0.14.0,
               December 2026, <https://git.colony.technology/glean>.
 
    [HARMONIA] J. "greebledMind" A., "Harmonia Computationis. De
@@ -2517,7 +2629,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 45]
+lmtlssss                  Expires 29 June 2027                 [Page 47]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -2573,7 +2685,7 @@ Appendix A.  The Theorems Relied On
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 46]
+lmtlssss                  Expires 29 June 2027                 [Page 48]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -2629,7 +2741,7 @@ Appendix B.  The Works the Constructs Stand Beside
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 47]
+lmtlssss                  Expires 29 June 2027                 [Page 49]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -2685,7 +2797,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 48]
+lmtlssss                  Expires 29 June 2027                 [Page 50]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -2741,7 +2853,7 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-lmtlssss                  Expires 29 June 2027                 [Page 49]
+lmtlssss                  Expires 29 June 2027                 [Page 51]
 
 Internet-Draft           The glean Law Language            December 2026
 
@@ -2772,10 +2884,35 @@ Internet-Draft           The glean Law Language            December 2026
    pays two changes for an update and one reading for an instruction,
    which is the trade of Section 7 of [GEOMETRIA].
 
-Appendix C.  Changes from -03
+Appendix C.  Changes from -04
+
+   *  A fn may ask itself, directly or through other fns.  Every asking
+      has its own names, and the askings of such fns that are open at
+      one time number at most 2^20 (Section 4.4).  Past that the machine
+      stops and says so (Section 13.6).
+
+   *  Section 15.6 and Section 15.7 are added.  The reference
+      implementation is glean 0.14.0, and the lines it is held to by a
+      program that uses none of the machine are ten, of eight journeys.
+
+   *  The machine of the reference implementation does a law in two
+      ways, walked and as code written for the processor it stands on,
+      and holds the two to each other at the end of every instruction
+      (Section 13).  No rule of an earlier revision changes.
+
+Appendix D.  Changes from -03
 
    *  Nine works of J. "greebledMind" A. are cited, and Appendix B sets
       each construct of this document beside the result it is a case of.
+
+
+
+
+
+lmtlssss                  Expires 29 June 2027                 [Page 52]
+
+Internet-Draft           The glean Law Language            December 2026
+
 
    *  The fixed boundary of the machine (Section 13.1), the public word
       of a journey (Section 13.5), the lawful letter (Section 7) and the
@@ -2787,20 +2924,11 @@ Appendix C.  Changes from -03
       to by a program that uses none of the machine are nine, of seven
       journeys.
 
-Appendix D.  Changes from -02
+Appendix E.  Changes from -02
 
    *  The name of an each in a law takes the width of its bound, i32
       where the bound has the kind i32 and i64 otherwise, and the bound
       is not cut to 32 bits (Section 4.4).  A law counts past 2^31.
-
-
-
-
-
-lmtlssss                  Expires 29 June 2027                 [Page 50]
-
-Internet-Draft           The glean Law Language            December 2026
-
 
    *  A place kept in 8 or 16 bits is read in the kind i32, whether its
       register has a sign or not.  Revision -02 gave the kind u32 to
@@ -2821,7 +2949,7 @@ Internet-Draft           The glean Law Language            December 2026
       is glean 0.13.0, and the lines it is held to by a program that
       uses none of the machine are nine, of seven journeys.
 
-Appendix E.  Changes from -01
+Appendix F.  Changes from -01
 
    *  The machine has three ports, light, sound and touch (Section 11).
       A register stands on a port by on in its declaration, and a
@@ -2833,6 +2961,14 @@ Appendix E.  Changes from -01
       touch is brought in by instructions of the port, which pass
       through the bank and the page, step the cursor and are undone on
       the way back.
+
+
+
+
+lmtlssss                  Expires 29 June 2027                 [Page 53]
+
+Internet-Draft           The glean Law Language            December 2026
+
 
    *  A closed world that is not nested reaches the nest, a program has
       one nest, and a register of the nest is one register in every
@@ -2850,19 +2986,11 @@ Appendix E.  Changes from -01
       files with its two lines, and the worlds, the law and the journey
       that rules 15 to 18 refuse.
 
-
-
-
-lmtlssss                  Expires 29 June 2027                 [Page 51]
-
-Internet-Draft           The glean Law Language            December 2026
-
-
    *  The reference implementation is glean 0.12.0, and the lines it is
       held to by a program that uses none of the machine are seven, of
       five journeys.
 
-Appendix F.  Changes from -00
+Appendix G.  Changes from -00
 
    *  glean is defined as a language of its own.  The section on
       embedding is replaced by the file (Section 4.1), and no rule of
@@ -2890,6 +3018,14 @@ Appendix F.  Changes from -00
       cursor of the machine as a glean program, two refused worlds and
       seven refused journeys.
 
+
+
+
+lmtlssss                  Expires 29 June 2027                 [Page 54]
+
+Internet-Draft           The glean Law Language            December 2026
+
+
    *  The theorems relied on are R0 to R14 of version 1.4.0 of
       [REVERTERE].
 
@@ -2904,15 +3040,6 @@ Acknowledgments
    avoids is due to Landauer [LANDAUER].
 
 Author's Address
-
-
-
-
-
-lmtlssss                  Expires 29 June 2027                 [Page 52]
-
-Internet-Draft           The glean Law Language            December 2026
-
 
    lmtlssss
    colony.technology
@@ -2950,19 +3077,4 @@ Internet-Draft           The glean Law Language            December 2026
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-lmtlssss                  Expires 29 June 2027                 [Page 53]
+lmtlssss                  Expires 29 June 2027                 [Page 55]

@@ -190,14 +190,26 @@ def St.c (p : Place) (names : Said) (d : String) (k : Nat) : St → String
 def St.print (s : St) (p : Place) (name args : String) : String :=
   s!"static void {name}({args}) \{\n{s.c p [] "    " 0}}\nstatic void {name}_back({args}) \{\n{s.back.c p [] "    " 0}}\n"
 
+mutual
+def Ex.calls : Ex → List String | .num _ | .var _ => [] | .at _ i => callss i | .seen f i => f :: callss i
+def callss : List Ex → List String | [] => [] | e :: l => e.calls ++ callss l
+end
 def Fn.c (p : Place) (f : Fn) : String :=
   s!"static inline __attribute__((unused)) int64_t {f.name}({if f.args.isEmpty then "void" else ", ".intercalate (f.args.map fun a => s!"int64_t {cname a}")}) \{ return {bare (f.body.c p [])}; }\n"
+/-- a fn that one written before it asks is named ahead of them all, so that the c knows it where it is asked. a fn that only asks
+itself, or is asked only by those written after it, is known where it is asked already, and nothing is said ahead for it -/
+def aheads : List Fn → List Fn → String
+  | _, [] => ""
+  | before, f :: rest =>
+    (if before.any (fun g => g.body.calls.contains f.name)
+     then s!"static inline __attribute__((unused)) int64_t {f.name}({if f.args.isEmpty then "void" else ", ".intercalate (f.args.map fun a => s!"int64_t {cname a}")});\n" else "")
+    ++ aheads (before ++ [f]) rest
 /-- the bytes of a world, as c counts them -/
 def Place.bytes (p : Place) : String := " + ".intercalate ((p.regs.filter (·.2 ≠ [])).map fun (r, n) => " * ".intercalate (s!"sizeof({r.type})" :: n.map (s!"({·})")))
 /-- the memory of a world that glean lays out itself: every byte of it belongs to a register -/
 def Place.print (p : Place) : String :=
   let own := p.regs.filter (·.2 ≠ [])
-  String.join (p.fns.map (Fn.c p)) ++ if own.isEmpty then "" else
+  aheads [] p.fns ++ String.join (p.fns.map (Fn.c p)) ++ if own.isEmpty then "" else
     s!"typedef struct {p.name} \{\n" ++ String.join (own.map fun (r, n) => s!"    {r.type} {r.name}{String.join (n.map fun k => s!"[{k}]")};\n") ++ s!"} {p.name};\n_Static_assert(sizeof({p.name}) == {" + ".intercalate (own.map fun (r, n) => " * ".intercalate (s!"sizeof({r.type})" :: n.map (s!"({·})")))}, \"every byte is a register's\");\n"
 
 def head : String := "#ifndef GLEAN_SAID
@@ -365,10 +377,6 @@ def St.loses (p : Place) : St → Option String
 
 /-! ### a closed world -/
 
-mutual
-def Ex.calls : Ex → List String | .num _ | .var _ => [] | .at _ i => callss i | .seen f i => f :: callss i
-def callss : List Ex → List String | [] => [] | e :: l => e.calls ++ callss l
-end
 def St.exs : St → List Ex
   | .skip => [] | .act _ _ i e => e :: i | .swap _ i _ j => i ++ j | .trade _ i m _ j n => m :: n :: i ++ j
   | .seq s t => s.exs ++ t.exs | .when c s => c :: s.exs | .let _ e s => e :: s.exs | .each _ _ n s => n :: s.exs
@@ -746,7 +754,7 @@ def Place.seal (p : Place) (above : String) (laws : List Law) : String :=
   let own := p.regs.filter (·.2 ≠ [])
   let wide (r : Reg) : Nat := (String.ofList (r.type.toList.filter Char.isDigit)).toNat! / 8
   let bytes := if own.all (fun (_, n) => n.all String.isNat) then toString ((own.map fun (r, n) => wide r * (n.map String.toNat!).foldl (· * ·) 1).foldl (· + ·) 0) else jstr p.bytes
-  s!"\{\"glean\": \"0.13.0\", \"world\": {jstr p.name}, \"closed\": {p.closed},{layout} \"bytes\": {bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
+  s!"\{\"glean\": \"0.14.0\", \"world\": {jstr p.name}, \"closed\": {p.closed},{layout} \"bytes\": {bytes},\n \"registers\": {jlist regs},\n \"lent\": {jlist (p.lent.map jstr)},\n \"fns\": {jlist (p.fns.map (jstr ·.name))},\n \"laws\": {jlist said},\n \"foreign\": {jlist (foreign.map jstr)}}"
 /-- a whole file of c: what stands above it, the memory, and the laws. asked for its seal, it says what it is instead -/
 def speak (above : String) (p : Place) (laws : List Law) : IO Unit := do
   if p.nested then
@@ -929,7 +937,7 @@ elab_rules : command
 a program as it was checked: its worlds with every register and how it is laid, its laws with the way back the kernel made of each,
 and its journeys. the machine reads this and nothing else, so it does a law's way back without making one. -/
 
-def version : String := "0.13.0"
+def version : String := "0.14.0"
 mutual
 def Ex.j : Ex → String
   | .num n => s!"[\"n\", \"{n}\"]" | .var x => s!"[\"v\", {jstr x}]"

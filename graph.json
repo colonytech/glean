@@ -389,6 +389,7 @@
     {
      "absent": "(^|\\n)world \\w+ where\\b",
      "in": [
+      "examples/asks.glean",
       "examples/braid.glean",
       "examples/bridge/deck.glean",
       "examples/bridge/mind.glean",
@@ -445,7 +446,7 @@
   {
    "id": "g23",
    "of": "its own language",
-   "does": "the line a journey says follows from rules that fit on a page: the key of a name, where a world stands, the root of the nest, the step of the cursor and what a crossing of touch lays. seven journeys worked by hand from those rules alone say the lines the machine says, two of them with a glass on touch as well",
+   "does": "the line a journey says follows from rules that fit on a page: the key of a name, where a world stands, the root of the nest, the step of the cursor and what a crossing of touch lays. eight journeys worked by hand from those rules alone say the lines the machine says, two of them with a glass on touch as well",
    "needs": [
     "g14"
    ],
@@ -454,7 +455,7 @@
     "geometria.realization"
    ],
    "erases": "0 bits",
-   "measures": "one closed world, one nested cursor, one nest, a part done in two worlds, an each past 2^31, a stage on the three ports and two worlds that reach one nest, each worked without the machine",
+   "measures": "one closed world, one nested cursor, one nest, a part done in two worlds, an each past 2^31, fns that ask themselves, a stage on the three ports and two worlds that reach one nest, each worked without the machine",
    "gate": {
     "run": [
      "make",
@@ -467,7 +468,7 @@
   {
    "id": "g22",
    "of": "its own language",
-   "does": "a law is done as the machine's own code, written by glean for the processor it stands on, and the roots it sees are the roots seen when the law is walked",
+   "does": "a law is done as the machine's own code, written by glean for the processor it stands on, arm64 or x86-64, and the roots it sees are the roots seen when the law is walked. a law that stops, stops both ways in the same words, and the code is the same bytes wherever the machine is laid, with every address read as nothing",
    "needs": [
     "g14"
    ],
@@ -476,7 +477,7 @@
     "geometria.realization"
    ],
    "erases": "0 bits",
-   "measures": "how long every journey takes walked, and as the machine's own code",
+   "measures": "how long every journey takes walked, and as the machine's own code. how many bytes of code each program is, and how many addresses stand in them",
    "gate": {
     "run": [
      "make",

@@ -47,6 +47,9 @@ world quantum nested where
     m[v] : i64                    -- the tables: number j of gate g from column c to row r stands at ((g << 16) + (r << 8) + c) * 4 + j
     arity[v] : u64                -- the sites gate g is on
     norm[v] : i64                 -- the whole number that gate g and its adjoint make on every row
+    reading[v] : u64
+    polarity[v] : u64
+    channel[v] : u64
   fns
     lo(x) = x & 4294967295
     hi(x) = shrl(x, 32)
@@ -564,6 +567,40 @@ law clean(h, n) of quantum {
   off[1] += (hours[0] != 0) & (clock[hours[0] - 1] == 0)
 }
 
+/- read the same set that acts reaches. where the set is absent its likelihood is zero.
+   the two numbers past the amplitudes hold the whole part and the part in the root of two -/
+part likelihood of quantum {
+  do names
+  when entry[hand[0]] != 0 {
+    let x = entry[hand[0]] - 1
+    do spreads_one
+    do squares
+  }
+}
+
+/-- keep the exact likelihood beside the state. the first word is the length of the weight.
+    for each h keep the two signed words of the numerator and the word of the weight -/
+law reads_likelihood(k, c) of quantum {
+  question likelihood {
+    reading[0] ^= heavy[0]
+    each h < ((heavy[0] >> 1) << 1) + 4 {
+      reading[shll(h, 2) | 1] ^= u[spot(count[0], 0) + h]
+      reading[shll(h, 2) | 2] ^= u[spot(count[0], 1) + h]
+    }
+    each h < heavy[0] { reading[shll(h, 2) | 3] ^= weight[h] }
+  }
+}
+
+/-- j runs from zero to three. the sign comes from the top word of that coefficient -/
+law reads_sign(k, c, j) of quantum {
+  off[0] += (j < 0) | (j >= 4)
+  question names {
+    when (entry[hand[0]] != 0) & (j >= 0) & (j < 4) {
+      polarity[0] ^= shrl(w[spot(entry[hand[0]] - 1, j) | (heavy[0] >> 1)], 63)
+    }
+  }
+}
+
 /-- one site, the 2^70th, in a program that has already run three gates short of 2^64, so its clock goes past a machine word
 while it runs. the gate is a split into two equal branches. done once, both addresses have the amplitude one over the root of
 two. done twice, the two branches meet again: at one address they add up, at the other they come to nothing -/
@@ -879,4 +916,79 @@ journey aged {
   round { holds(1, 0, 0, 4, 0, 0, 0)  holds(1, 1, 0, 0, 0, 0, 0)  whole()  clean(0, 16)  timed(0, 3)  timed(1, 0)  timed(2, 1)  timed(3, 0) }
   4 times { eases() }
   round { holds(1, 0, 0, 1, 0, 0, 0)  holds(1, 1, 0, 0, 0, 0, 0)  whole()  clean(0, 1) }
+}
+
+/- the laws below see the kept answer after the question has returned its workspace -/
+law directs(word) of quantum { channel[polarity[0]] += word }
+
+law received(x, y) of quantum { off[0] += (channel[0] != x) | (channel[1] != y) }
+
+law digit(h, p, r, d) of quantum {
+  off[0] += ((reading[shll(h, 2) | 1] ^ p) | (reading[shll(h, 2) | 2] ^ r) | (reading[shll(h, 2) | 3] ^ d)) != 0
+}
+
+law size_and_sign(n, b) of quantum { off[0] += (reading[0] != n) | (polarity[0] != b) }
+
+journey chosen {
+  spans(8)
+  shaped(0, 1, 2)
+  given(0, 0, 0, 1, 0, 0, 0)  given(0, 0, 1, 1, 0, 0, 0)  given(0, 1, 0, 1, 0, 0, 0)  given(0, 1, 1, 0 - 1, 0, 0, 0)
+  shaped(3, 1, 1)
+  given(3, 0, 0, 1, 0, 0, 0)  given(3, 1, 1, 0 - 1, 0, 0, 0)
+  round { sound(0)  sound(3) }
+  lays(0, 0, 0, 1, 0, 0, 0)  weighed(0, 1)
+  round {
+    reads_likelihood(1, 1)  reads_sign(1, 1, 0)
+    digit(0, 0, 0, 1)  size_and_sign(1, 0)
+    back reads_sign(1, 1, 0)  back reads_likelihood(1, 1)
+  }
+  acts(0)
+  reads_likelihood(1, 1)  reads_sign(1, 1, 0)
+  round { digit(0, 1, 0, 2)  size_and_sign(1, 0)  whole()  clean(0, 2) }
+  directs(1)
+  back reads_sign(1, 1, 0)  back reads_likelihood(1, 1)
+  acts(3)
+  reads_likelihood(1, 1)  reads_sign(1, 1, 0)
+  back acts(3)  back acts(0)
+  round { digit(0, 1, 0, 2)  size_and_sign(1, 1)  holds(0, 0, 0, 1, 0, 0, 0)  whole()  clean(0, 1) }
+  directs(8)
+  round { received(1, 8) }
+}
+
+journey irrational {
+  spans(8)
+  shaped(0, 1, 2)
+  given(0, 0, 0, 1, 0, 0, 0)  given(0, 0, 1, 1, 0, 0, 0)  given(0, 1, 0, 1, 0, 0, 0)  given(0, 1, 1, 0 - 1, 0, 0, 0)
+  shaped(1, 1, 1)
+  given(1, 0, 0, 1, 0, 0, 0)  given(1, 1, 1, 0, 1, 0, 0)
+  round { sound(0)  sound(1) }
+  lays(0, 0, 0, 1, 0, 0, 0)  weighed(0, 1)
+  acts(0)  acts(1)  acts(0)
+  round {
+    reads_likelihood(1, 0)  reads_sign(1, 0, 1)
+    size_and_sign(1, 0)  digit(0, 2, 1, 4)  digit(3, 0, 0, 0)
+    back reads_sign(1, 0, 1)  back reads_likelihood(1, 0)
+  }
+  reads_likelihood(1, 1)  reads_sign(1, 1, 1)
+  back acts(0)  back acts(1)  back acts(0)
+  round { size_and_sign(1, 1)  digit(0, 2, 0 - 1, 4)  digit(3, 0, 0 - 1, 0)  whole()  clean(0, 1) }
+}
+
+journey kept_words {
+  spans(8)
+  shaped(0, 1, 25)
+  given(0, 0, 0, 3, 0, 0, 0)  given(0, 0, 1, 0 - 4, 0, 0, 0)  given(0, 1, 0, 4, 0, 0, 0)  given(0, 1, 1, 3, 0, 0, 0)
+  round { sound(0) }
+  lays(0, 0, 0, 1, 0, 0, 0)  weighed(0, 1)
+  40 times { acts(0) }
+  reads_likelihood(1, 1)  reads_sign(1, 1, 0)
+  40 times { back acts(0) }
+  round {
+    size_and_sign(3, 1)
+    digit(0, 4034556875454530560, 0, 1786349750302592705)
+    digit(1, 1074651410185448696, 0, 0 - 1193227601655238748)
+    digit(2, 79160401376015085, 0, 243086534291450847)
+    digit(3, 0, 0, 0)  digit(4, 0, 0, 0)  digit(5, 0, 0, 0)
+    holds(0, 0, 0, 1, 0, 0, 0)  whole()  clean(0, 1)
+  }
 }

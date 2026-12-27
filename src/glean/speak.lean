@@ -59,6 +59,53 @@ def Place.read (p : Place) (r : Reg) : String :=
 def Place.look (p : Place) (f : String) : Look := (p.looks.find? (·.name == f)).getD ⟨f, [], f ++ "?", [], []⟩
 def St.with (p : Place) (f : String) (args : List Ex) (s : St) : St := .given f args (p.look f).reads (p.look f).makes s
 
+/-! ### a question asked with a program
+
+the part brings the distinction into reach. the answer may read any of it and writes elsewhere. the compiler takes the part
+back. in a nested world the part can use the cursor itself. where a wire is lent, it is borrowed for just this question. -/
+
+structure Question where
+  braid : St
+  answer : St
+  wire : Option (String × Nat)
+
+/-- one forward part, its reading, and the inverse the kernel makes of that very part -/
+def Question.body (q : Question) : St := .seq q.braid (.seq q.answer q.braid.back)
+def Question.step (q : Question) : St :=
+  match q.wire with | none => q.body | some (a, n) => .lend a n q.body
+def Question.named (g : String → String) (q : Question) : Question :=
+  ⟨q.braid.named g, q.answer.named g, q.wire.map fun (a, n) => (g a, n)⟩
+def Question.kept (q : Question) (D : Decl) : List String :=
+  marks D [q.braid] ++ q.wire.toList.map Prod.fst
+def Question.separate (q : Question) (D : Decl) : Bool := apart q.answer.writes (q.kept D)
+
+/-- every register outside the answer is restored, including the workspace and every input -/
+theorem Question.restores (q : Question) (D : Decl) (L : Looks) (r : Names) (t : Tables) (w : World)
+    (ok : q.braid.ok D = true) (sep : q.separate D = true) (fits : D.fits w) (snd : q.body.sound D L r t w)
+    (a : String) (out : a ∉ q.answer.writes) : q.step.run D L r t w a = w a := by
+  have dis : apart q.answer.writes (marks D [q.braid]) = true := by
+    apply List.all_eq_true.mpr
+    intro b m
+    have hh : b ∉ marks D [q.braid] := fun h => apart_not sep (List.mem_append.mpr (Or.inl h)) m
+    simp [hh]
+  have h := strung_core D L a [q.braid] [q.answer] (by simpa using ok)
+    (by simp [dis, out]) r t w fits (by simpa [sounds, body, St.sound] using snd)
+  unfold step
+  split <;> exact h
+
+/-- the inverse leaves each answer register exactly as the reading made it -/
+theorem Question.retains (q : Question) (D : Decl) (L : Looks) (r : Names) (t : Tables) (w : World)
+    (sep : q.separate D = true) (a : String) (out : a ∈ q.answer.writes) :
+    q.step.run D L r t w a = q.answer.run D L r t (q.braid.run D L r t w) a := by
+  have outside : a ∉ q.braid.back.writes := fun h => apart_not sep
+    (by simp [kept, marks, (writes_back _ _).mp h]) out
+  have h := run_keeps D L a q.braid.back outside r t (q.answer.run D L r t (q.braid.run D L r t w))
+  unfold step
+  split <;> exact h
+
+#print axioms Question.restores
+#print axioms Question.retains
+
 /-- how many: a number worked out from numbers alone -/
 partial def Ex.count : Ex → Int
   | .num n => n
@@ -346,6 +393,22 @@ static inline __attribute__((unused)) int64_t glean_shrl(int64_t a, int64_t s) {
 /-! ### why a step is refused -/
 
 def meets (l m : List String) : Option String := l.find? m.contains
+
+/-- check the answer in the world that runs it, after every renaming of a part -/
+def Question.wrong (p : Place) (q : Question) : Option String := do
+  if q.answer.writes.isEmpty then return "write the answer to a register"
+  if let some a := meets q.answer.writes (q.kept p.decl) then
+    return s!"the answer changes {a}. write it outside the part and its wire"
+  if let some a := (marks p.decl [q.braid, q.answer]).find? (fun a => !p.decl.any (·.name == a)) then
+    return s!"declare {a} in {p.name} before asking the question"
+  if q.answer.writes.all p.lent.contains then return "keep an answer in a register of the world"
+  if let some (a, n) := q.wire then
+    if !p.lent.contains a then return s!"{a} needs a lent wire. use the part alone for a cursor"
+    if n == 0 then return s!"borrow at least one place on {a}"
+    if !q.body.strung p.decl a || !q.body.back.strung p.decl a then
+      return s!"keep {a} clear for the return of the part"
+  none
+
 /-- what a part of a step does to what the look above it was handed -/
 def St.stirs (D : Decl) (f : String) (R : List String) : St → Option String
   | .skip => none
@@ -542,6 +605,8 @@ syntax "do " ident (" where " (ident " = " ident),+)? : gst
 syntax &"rungs " ident &" of " gex gst : gst
 syntax &"undo " ident (" where " (ident " = " ident),+)? : gst
 syntax &"borrow " ident noWs "[" num "]" gst : gst
+syntax &"question " ident (&" on " ident noWs "[" num "]")? gst : gst
+syntax "question!" ident ident (&" on " ident noWs "[" num "]")? gst : term
 syntax "ex!" gex : term
 syntax "st!" ident gst : term
 open Lean in
@@ -589,6 +654,10 @@ macro_rules
     | some a, some b => `(St.back (st! $p do $q where $[$a = $b],*))
     | _, _ => `(St.back $q)
   | `(st! $p borrow $a[$n] $s) => `(St.lend $(quote (toString a.getId)) $n (st! $p $s))
+  | `(st! $p question $q $[on $a[$n]]? $s) => `(Question.step (question! $p $q $[on $a[$n]]? $s))
+  | `(question! $p $q on $a[$n] $s) =>
+      `(Question.mk $q (st! $p $s) (some ($(quote (toString a.getId)), $n)))
+  | `(question! $p $q $s) => `(Question.mk $q (st! $p $s) none)
 
 /-! ### what was refused
 
@@ -610,10 +679,42 @@ def isA (kind x : Name) : CommandElabM Bool := return match (← getEnv).find? x
 /-- the parts a step does and undoes -/
 partial def partsDone (stx : Lean.Syntax) : Array Lean.Ident :=
   let here : Array Lean.Ident := match (⟨stx⟩ : Lean.TSyntax `gst) with
+    | `(gst| question $q:ident $[on $_[$_]]? $_) => #[q]
     | `(gst| do $q:ident $[where $[$_ = $_],*]?) => #[q]
     | `(gst| undo $q:ident $[where $[$_ = $_],*]?) => #[q]
     | _ => #[]
   stx.getArgs.foldl (fun l a => l ++ partsDone a) here
+open Lean Elab Command in
+/-- the questions written here and those a part brings with it, under the names the law actually uses. the inverse
+has the same registers to keep apart. only the step goes to the machine -/
+partial def questionsIn (p : Ident) (stx : Syntax) : CommandElabM (Array (TSyntax `term)) := do
+  let mut found := #[]
+  match (⟨stx⟩ : TSyntax `gst) with
+  | `(gst| question $q:ident $[on $a[$n]]? $s) =>
+    found := found.push (← `([question! $p $q $[on $a[$n]]? $s]))
+    let qs := mkIdentFrom q (q.getId ++ `questions)
+    if (← getEnv).contains qs.getId then found := found.push (← `($qs))
+  | `(gst| do $q:ident $[where $[$a = $b],*]?)
+  | `(gst| undo $q:ident $[where $[$a = $b],*]?) =>
+    let qs := mkIdentFrom q (q.getId ++ `questions)
+    if (← getEnv).contains qs.getId then
+      match a, b with
+      | some a, some b =>
+        let l : Array (TSyntax `term) ← (a.zip b).mapM fun (x, y) => `(($(quote (toString x.getId)), $(quote (toString y.getId))))
+        found := found.push (← `(List.map (Question.named (fun x => (List.lookup x [$l,*]).getD x)) $qs))
+      | _, _ => found := found.push (← `($qs))
+  | _ => pure ()
+  for s in stx.getArgs do found := found ++ (← questionsIn p s)
+  return found
+
+open Lean Elab Command in
+def stepCmd (n p : Ident) (s : TSyntax `gst) : CommandElabM Bool := do
+  elabCommand (← `(def $n : St := st! $p $s))
+  let qs ← questionsIn p s.raw
+  if qs.isEmpty then return false
+  elabCommand (← `(def $(mkIdentFrom n (n.getId ++ `questions)) : List Question := List.flatten [$qs,*]))
+  return true
+
 /-- whether a step asks a look -/
 partial def asksLook (stx : Lean.Syntax) : Bool :=
   (match (⟨stx⟩ : Lean.TSyntax `gst) with | `(gst| with $_:ident($_,*) $_:gst) => true | _ => false) || stx.getArgs.any asksLook
@@ -747,6 +848,7 @@ structure Law where
   step : St
   named : Bool                                         -- what it is given is named in glean
   params : List String := []                           -- and those names, in their order
+  questions : List Question := []
 def Law.print (l : Law) : String := l.step.print l.place l.name l.args
 def jstr (s : String) : String := "\"" ++ ((s.replace "\\" "\\\\").replace "\"" "\\\"").replace "\n" "\\n" ++ "\""
 def jlist (l : List String) : String := "[" ++ ", ".intercalate l ++ "]"
@@ -757,7 +859,9 @@ def Place.seal (p : Place) (above : String) (laws : List Law) : String :=
   let regs := p.regs.map fun (r, n) => s!"\{\"name\": {jstr r.name}, \"type\": {jstr (typeSaid r.type)}, \"from\": {r.ring.lo}, \"numbers\": {r.ring.m}, \"laid\": {jlist (n.map size)}{match p.ports.lookup r.name with | some port => s!", \"on\": {jstr port}" | none => ""}}"
   let foreign := (if above == "" then [] else [above]) ++ (p.regs.filter fun (r, n) => n = [] && !p.lent.contains r.name && !p.nests.contains r.name).map (·.1.place) ++ p.tables.map (·.place) ++ p.looks.map (·.call)
     ++ laws.filterMap (fun l => if l.named then none else some l.args) ++ ((laws.map fun l => p.asks l.step).flatten).eraseDups
-  let said := laws.map fun l => s!"\{\"name\": {jstr l.name}, \"named\": {l.named}, \"given\": {jlist (l.params.map jstr)}, \"rungs\": {l.step.rungs}, \"borrows\": {l.step.lends.length}, \"strung\": {(l.step.lends.filter fun (a, s) => s.strung p.decl a && s.back.strung p.decl a).length}, \"asks\": {jlist ((p.asks l.step).map jstr)}}"
+  let describe (q : Question) := s!"\{\"kept\": {jlist ((q.kept p.decl).eraseDups.map jstr)}, \"answer\": {jlist (q.answer.writes.eraseDups.map jstr)}}"
+  let questions (l : Law) := if l.questions.isEmpty then "" else s!", \"questions\": {jlist (l.questions.map describe)}"
+  let said := laws.map fun l => s!"\{\"name\": {jstr l.name}, \"named\": {l.named}, \"given\": {jlist (l.params.map jstr)}, \"rungs\": {l.step.rungs}, \"borrows\": {l.step.lends.length}, \"strung\": {(l.step.lends.filter fun (a, s) => s.strung p.decl a && s.back.strung p.decl a).length}, \"asks\": {jlist ((p.asks l.step).map jstr)}{questions l}}"
   let layout := if p.nested then s!" \"nested\": true, \"cursor_bytes\": {cursorBytes p.regs}, \"nest\": {jlist (p.nests.map jstr)},"
     else if !p.nests.isEmpty then s!" \"nest\": {jlist (p.nests.map jstr)}," else ""
   let own := p.regs.filter (·.2 ≠ [])
@@ -784,7 +888,15 @@ open Lean Elab Command Term Meta in
 def lawCmd (n w : Ident) (args : TSyntax `term) (named : Bool) (params : Array String) (s : TSyntax `gst) : CommandElabM Unit := do
   let said := mkIdentFrom n (n.getId ++ `c)
   let ty := mkApp (mkConst ``Option [.zero]) (mkConst ``String)
-  elabCommand (← `(def $n : St := st! $w $s))
+  let asked ← stepCmd n w s
+  let qs := mkIdentFrom n (n.getId ++ `questions)
+  if asked then
+    let why ← liftTermElabM do
+      let e ← Term.elabTerm (← `(List.findSome? (Question.wrong $w) $qs)) (some ty)
+      unsafe evalExpr (Option String) ty (← instantiateMVars e)
+    if let some m := why then throwErrorAt s "this question needs another form\n  {m}"
+    elabCommand (← `(theorem $(mkIdentFrom n (n.getId ++ `questions_separate)) :
+      List.all $qs (fun q => Question.separate q (Place.decl $w)) = true := by decide +kernel))
   let why ← liftTermElabM do
     let e ← Term.elabTerm (← `(St.loses $w $n)) (some ty)
     unsafe evalExpr (Option String) ty (← instantiateMVars e)
@@ -796,7 +908,8 @@ def lawCmd (n w : Ident) (args : TSyntax `term) (named : Bool) (params : Array S
   elabCommand (← `(theorem $(mkIdentFrom n (n.getId ++ `loses_nothing)) : St.ok (Place.decl $w) $n = true := by decide +kernel))
   elabCommand (← `(theorem $(mkIdentFrom n (n.getId ++ `returns)) (L : Looks) (r : Names) (t : Tables) (v : World) (f : (Place.decl $w).fits v) (h : St.sound (Place.decl $w) L r t $n v) :
     St.run (Place.decl $w) L r t (St.back $n) (St.run (Place.decl $w) L r t $n v) = v := returns _ L $n $(mkIdentFrom n (n.getId ++ `loses_nothing)) r t v f h))
-  elabCommand (← `(def $said : Law := ⟨$(quote (toString n.getId)), $w, $args, $n, $(quote named), $(quote params.toList)⟩))
+  let questions ← if asked then `($qs) else `([])
+  elabCommand (← `(def $said : Law := ⟨$(quote (toString n.getId)), $w, $args, $n, $(quote named), $(quote params.toList), $questions⟩))
 open Lean Elab Command in
 /-- whether a law or a part may be checked: its world and the parts it does are written here. one of them that was refused takes it
 along without a word, and one that was never written is said -/
@@ -816,7 +929,7 @@ elab_rules : command
   | `($[$_:docComment]? part $n:ident $[of $w:ident]? $s:gst) => do
     if w.isNone && asksLook s.raw then
       goes n.getId; throwErrorAt n "{n.getId} asks a look, and a look is of a world. a part that asks one names its world, as  part {n.getId} of world"
-    if (← stands n w s) then held n.getId (do elabCommand (← `(def $n : St := st! $(w.getD (mkIdent `«no world»)) $s)))
+    if (← stands n w s) then held n.getId (do discard <| stepCmd n (w.getD (mkIdent `«no world»)) s)
 open Lean Elab Command in
 elab_rules : command
   | `($[$_:docComment]? law $n:ident of $w:ident $args:str $s:gst) => do

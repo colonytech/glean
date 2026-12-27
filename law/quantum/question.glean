@@ -1,0 +1,49 @@
+/-! two signed amplitudes. each has the same square whichever sign it bears. their sum and their difference tell
+whether the signs agree. the answer routes a word after the hand has been given back -/
+
+world fringes nested where
+  registers
+    hand[k < 2]    : i64
+    answer[k < 1]  : u64
+    channel[k < 2] : u64
+    off[k < 1]     : u64
+    amp[v]         : i64
+
+law lays(a, b, x, y) of fringes {
+  amp[a] += x
+  amp[b] += y
+}
+
+/-- the two rows of the split, with the same denominator -/
+part interferes of fringes {
+  hand[0] += amp[a] + amp[b]
+  hand[1] += amp[a] - amp[b]
+}
+
+/-- which row has the greater square? -/
+law asks(a, b) of fringes {
+  question interferes { answer[0] ^= hand[1] * hand[1] > hand[0] * hand[0] }
+}
+
+/-- this law reads the answer alone -/
+law routes(word) of fringes { channel[answer[0]] += word }
+
+law holds(a, b, x, y, bit) of fringes {
+  off[0] ^= (amp[a] ^ x) | (amp[b] ^ y) | hand[0] | hand[1] | (answer[0] ^ bit)
+}
+law counts(even, odd) of fringes { off[0] ^= (channel[0] ^ even) | (channel[1] ^ odd) }
+
+/-- all four pairs, at the first and last addresses. the parity of the two sign bits gives the independent reading.
+    1 and 8 meet in the first channel, 2 and 4 in the second -/
+journey separated {
+  each i < 4 {
+    lays(0, 18446744073709551615, 1 - 2 * (i >> 1), 1 - 2 * (i & 1))
+    asks(0, 18446744073709551615)
+    round { holds(0, 18446744073709551615, 1 - 2 * (i >> 1), 1 - 2 * (i & 1), (i >> 1) ^ (i & 1)) }
+    routes(1 << i)
+    back asks(0, 18446744073709551615)
+    round { holds(0, 18446744073709551615, 1 - 2 * (i >> 1), 1 - 2 * (i & 1), 0) }
+    back lays(0, 18446744073709551615, 1 - 2 * (i >> 1), 1 - 2 * (i & 1))
+  }
+  round { counts(9, 6) }
+}

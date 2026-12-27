@@ -18,7 +18,7 @@ law lays() of lent { each k < 4096 { a[k] += coin(k) } }
 /-- twice what a place says, on the wire -/
 part brings of lent { t[0] ^= a[k]  t[0] += a[k] }
 /-- strung: a braid, a reading, and the braid's way back -/
-law reads() of lent { each k < 4096 { borrow t[1] { do brings  said[k] ^= t[0]  undo brings } } }
+law reads() of lent { each k < 4096 { question brings on t[1] { said[k] ^= t[0] } } }
 /-- the same reading. the wire goes back by a longer road, which is no way back of what brought it -/
 law asks() of lent { each k < 4096 { borrow t[1] { do brings  said[k] ^= t[0]  t[0] -= a[k]  t[0] += a[k]  undo brings } } }
 /-- a reading found twice what the place says -/

@@ -107,7 +107,7 @@
       "patterns": [
         {
           "name": "keyword.control.glean",
-          "match": "\\b(each|when|once|with|rungs|borrow|do|undo|where|let|times|round|back)\\b"
+          "match": "\\b(each|when|once|with|rungs|borrow|question|do|undo|where|let|times|round|back)\\b"
         },
         {
           "name": "keyword.other.glean",

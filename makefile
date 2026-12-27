@@ -125,3 +125,37 @@ source-journey:
 	if $(G) --source --frames 1 < "$$d/cut" > "$$d/kept" 2> "$$d/why"; then exit 1; fi; \
 	test ! -s "$$d/kept"; grep 'code=11 .* retained=0 .*truncated source frame' "$$d/why"; \
 	printf 'source: complete files returned, truncated input retained no product\n'
+
+# One set of checked programs, linked into a single runner for each operating system.
+.PHONY: host-frames host-mac host-windows host-linux host-musl host-reader hosted
+HOSTED ?= .build/hosted
+WIN_CC ?= x86_64-w64-mingw32-clang
+MUSL_CC ?= clang
+HOST_FLAGS = -std=c11 -O2 -Wall -Wextra -Werror -DGLEAN_HOSTED -Isrc -I.build
+HOST_MACHINE = src/machine.c src/qbit/boundary.c src/pbit/pbit_core.c
+host-frames: build $(T)/host-bundle
+	@$(T)/host-bundle $(G) .build > .build/host-frames.tmp && mv .build/host-frames.tmp .build/host-frames.inc
+	@mkdir -p "$(HOSTED)"
+host-mac: host-frames
+	@mkdir -p "$(HOSTED)/mac"
+	$(CC) $(HOST_FLAGS) -x objective-c tools/hosted.c -x c $(HOST_MACHINE) -framework AppKit -framework AudioToolbox -o "$(HOSTED)/mac/runner"
+host-windows: host-frames
+	@mkdir -p "$(HOSTED)/windows"
+	"$(WIN_CC)" $(HOST_FLAGS) -static -mno-red-zone -D_WIN32_WINNT=0x0602 -Wl,--no-insert-timestamp tools/hosted.c $(HOST_MACHINE) -luser32 -lgdi32 -lwinmm -o "$(HOSTED)/windows/runner.exe"
+host-linux: host-frames
+	@mkdir -p "$(HOSTED)/linux"
+	$(CC) $(HOST_FLAGS) tools/hosted.c $(HOST_MACHINE) -lm -pthread -o "$(HOSTED)/linux/runner"
+host-musl: host-frames
+	@test -n "$(MUSL_ROOT)" && test -n "$(LINUX_UAPI)" || { echo 'set MUSL_ROOT and LINUX_UAPI' >&2; exit 2; }
+	@mkdir -p "$(HOSTED)/linux"
+	"$(MUSL_CC)" --target=x86_64-linux-musl -fuse-ld=lld -static -nostdlib -isystem "$(MUSL_ROOT)/include" -isystem "$(LINUX_UAPI)" $(HOST_FLAGS) \
+	  "$(MUSL_ROOT)/lib/crt1.o" "$(MUSL_ROOT)/lib/crti.o" tools/hosted.c $(HOST_MACHINE) \
+	  "$(MUSL_ROOT)/lib/libc.a" "$(MUSL_ROOT)/lib/crtn.o" -o "$(HOSTED)/linux/runner"
+host-reader: host-frames
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -I.build tools/host-read.c -o $(T)/host-read -lm
+hosted:
+	@for os in mac windows linux; do for kind in matrix devices; do \
+	  test -f "$(HOSTED)/$$os/$$kind/finished" || { echo "missing $$os/$$kind observation" >&2; exit 1; }; \
+	done; done
+	@$(MAKE) -s host-reader
+	@$(T)/host-read "$(HOSTED)"

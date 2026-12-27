@@ -446,7 +446,23 @@ make packable
 ./program --coded
 ```
 
-the executable carries the program and takes no file beside it. it goes on the journeys it is asked for, walked or as the machine's own code, and stands on the machine's ports as `glean --run` does. a section that is empty, that does not begin as a packed program begins, or that has a nought inside it is refused in words, and the packer writes to no name that is already there. the packer asks the system for its linker and is for macos alone, so node g20 stays open.
+the executable carries the program and takes no file beside it. it goes on the journeys it is asked for, walked or as the machine's own code, and stands on the machine's ports as `glean --run` does. a section that is empty, that does not begin as a packed program begins, or that has a nought inside it is refused in words, and the packer writes to no name that is already there. the packer asks macOS for its linker. the hosted runners carry nineteen checked programs in one executable for each system.
+
+## read a source and take it back
+
+`glean --source --pack compiler` writes the source frames. each member has a path length, a relative path, a byte count and the bytes. each length takes eight bytes, least significant first. the stream starts with `GSF1` and ends with a zero path length.
+
+`glean --source --frames 1` reads a byte at a time from stdin and writes `GSC1`. a mark follows each source byte. `glean --source --restore 4096` checks the marks and gives back the exact source frames. `glean --source compiler` reads the folder directly. the caller keeps the source. the reader uses a 4,096-byte transfer page and a temporary file for the product. the file grows with the product. the reader delivers it after the last frame. stderr gives the first diagnostic and the byte account.
+
+run `make source-readback` to check the [reader](../compiler), its return and an interrupted transfer.
+
+## the three hosts
+
+on macOS run `make host-mac host-reader`. use `make host-linux` on Linux. `make host-windows WIN_CC=x86_64-w64-mingw32-clang` builds the Windows executable with llvm-mingw. the Linux cross build takes `make host-musl` with `MUSL_CC`, `MUSL_ROOT` and `LINUX_UAPI`. each build uses the [same source list](../tools/host-bundle.c). the checked frames and file register are in `.build/host-frames.inc` and `.build/host-sources.txt`.
+
+take the [runner](../tools/hosted.c) to its system. from its own folder run `./runner --run matrix` and `./runner --devices devices`. on Windows use `.\runner.exe`. each command creates a fresh directory. keep the executable beside both directories. the device run samples the pointer once, presents the light and plays the stereo bands. Linux takes a held tablet press. set `GLEAN_SCREEN`, `GLEAN_AUDIO` and `GLEAN_TABLET` to select the framebuffer, playback PCM and absolute input device.
+
+collect the three folders under `.build/hosted/{mac,windows,linux}`. `make hosted` asks the [reader](../tools/host-read.c) to compare the programs, the two ways of going on each journey, the changed contact and the refused request. the reader computes each frame and band from the contact it read. it checks the live run against the replay on its own host. the same input has to give the same result on all three.
 
 ## the machine with no system under it
 

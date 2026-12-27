@@ -785,6 +785,11 @@ static void cross(int k, int back) {
     const Reg *r = Pt[k].reg; unsigned char *at = r->world->mem + r->off; const size_t size = Pt[k].size;
     Pt[k].times++;
     if (k != TOUCH) {
+#ifdef GLEAN_HOSTED
+        extern const char *glean_present(int, const void *, size_t);
+        const char *error = glean_present(k, at, size);
+        if (error) stop("%s", error);
+#endif
 #if defined(__linux__) && defined(GLEAN_LINUX_SCREEN)
         if (k == LIGHT && screen.path) {
             const char *error = screen_present(&screen, at);
@@ -1084,6 +1089,11 @@ int glean_goes_text(const char *text, int names, char **name) {
     // that how deep a fn asks itself is the language's to say (2^20) and not the shell's. where the system gives no such stack, one
     // of a gibibyte is asked for, and failing that they are gone on where the machine stands
     Went.names = names; Went.name = name; Went.bad = 0;
+#ifdef GLEAN_HOSTED
+    // The device window belongs to the calling thread. Only the fixed stage runs here.
+    extern int glean_live_stage;
+    if (glean_live_stage) { Went.room = (size_t)1 << 20; goes(NULL); goto returned; }
+#endif
 #if defined(_WIN32)
     windows_journeys();
 #else
@@ -1103,6 +1113,9 @@ int glean_goes_text(const char *text, int names, char **name) {
         if (!getrlimit(RLIMIT_STACK, &r) && r.rlim_cur != RLIM_INFINITY && r.rlim_cur < Went.room) Went.room = (size_t)r.rlim_cur;
         goes(NULL);
     }
+#endif
+#ifdef GLEAN_HOSTED
+returned: ;
 #endif
 #if defined(GLEAN_WIN_SYSV) && !defined(GLEAN_WALKS)
     code_release();

@@ -1,0 +1,43 @@
+/-! A source member carries its path and its exact length. The sender can split
+the payload anywhere. Each ticket describes the current offset and the length of
+one piece. The recipient keeps the next offset and a diagnostic. -/
+
+world source_frame nested where
+  registers
+    nextpos[i < 1] : i64
+    statusword[i < 1] : i64
+    outgoing[i < 1] : i64
+    wrong[i < 1] : i64
+  fns
+    badspan(limit, pos, n) = limit < 0 || pos < 0 || pos > limit || n < 0 || n > limit - pos
+    condition(pathlen, limit, pos, n, finalpiece) = pathlen < 1 || pathlen > 4095 ? 1 : badspan(limit, pos, n) ? 2 : finalpiece != 0 && n != limit - pos ? 3 : finalpiece == 0 && n == 0 ? 4 : 0
+
+/-- A failed ticket leaves the offset at the first unread byte. -/
+law source_piece(pathlen, limit, pos, n, finalpiece) of source_frame {
+  statusword[0] ^= condition(pathlen, limit, pos, n, finalpiece)
+  nextpos[0] ^= (statusword[0] == 0 ? addl(pos, n) : pos)
+}
+
+/-- The retained product cell has an eight-bit source byte and its token mark. -/
+law source_product(c, k) of source_frame {
+  outgoing[0] ^= ((k << 8) | c)
+}
+
+law frame_check(pos, code, kept) of source_frame {
+  wrong[0] ^= (nextpos[0] ^ pos) | (statusword[0] ^ code) | (outgoing[0] ^ kept)
+}
+
+journey source_frames {
+  source_piece(7, 0, 0, 0, 1)
+  round { frame_check(0, 0, 0) }
+  back source_piece(7, 0, 0, 0, 1)
+  source_piece(7, 9, 0, 8, 0)
+  round { frame_check(8, 0, 0) }
+  back source_piece(7, 9, 0, 8, 0)
+  source_piece(7, 9, 8, 0, 1)
+  round { frame_check(8, 3, 0) }
+  back source_piece(7, 9, 8, 0, 1)
+  source_piece(7, 9, 8, 1, 1)
+  source_product(255, 5)
+  round { frame_check(9, 0, 1535) }
+}

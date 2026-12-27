@@ -14,6 +14,7 @@
 #include <unistd.h>
 extern int lean_main(int, char **);
 extern int glean_main(int, char **);
+extern int glean_source(int, char **);   // compiler/*.glean over the byte transport of tools/source.c
 extern int glean_laws(int, char **);     // tools/law.c: every program of a folder through its phases
 extern int glean_graph(int, char **);    // tools/graph.c: what a graph has done, worked out
 extern int glean_goes(const char *, int, char **);     // src/machine.c: the journeys of a program, out and back on the page and the bank
@@ -292,6 +293,7 @@ static int program(int argc, char **argv, int file) {
 }
 
 int main(int argc, char **argv) {
+    if (argc > 1 && !strcmp(argv[1], "--source")) return glean_source(argc - 1, argv + 1);
     // Preserve native startup for non-default runtime, resource and plugin flags.
     if (argc > 1 && !strcmp(argv[1], "--worker")) {
         for (int i = 2; i < argc; i++)
@@ -329,6 +331,9 @@ int main(int argc, char **argv) {
              "\n      --light FILM --sound TAPE --touch GLASS   what stands for the device of each port the program stands on"
              "\n      --walked           its laws are walked step by step"
              "\n      --coded            its laws are done as the machine's own code, or the run is refused"
+             "\n  --source FILE|FOLDER    keep the source bytes and their marks on stdout"
+             "\n      --pack FILE|FOLDER   write the source frames instead"
+             "\n      --frames | --restore  read frames from stdin, or check the marks and recover the input"
              "\n  --code FILE.glean [OUT]   check it and say the code the machine writes of its laws: how many bytes each law is, where the"
              "\n                     code of each step begins and where each address stands. OUT keeps the bytes"
              "\n  --said FILE.glean  check it and print it as it is handed to the machine"

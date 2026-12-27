@@ -98,3 +98,30 @@ metal-readback: metal-laws
 # boot every stock program on the arm64 virt target, including both device geometries.
 metal: override METAL_CASES := --all
 metal: metal-readback
+
+# Source and product cross the same page, a byte at a time or a page at once.
+.PHONY: source-readback source-journey
+source-readback: build
+	@$(MAKE) -s source-journey
+source-journey:
+	@$(G) --laws compiler
+	@$(G) --run compiler --walked
+	@$(G) --run compiler --coded
+	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
+	mkdir -p "$$d/folder/sub"; : > "$$d/folder/empty.glean"; \
+	printf 'x\n' > "$$d/folder/sub/a.glean"; \
+	for input in compiler examples examples/bridge examples/refused.glean src/machine.glean stack law/quantum "$$d/folder"; do \
+	  echo "$$input"; $(G) --source --pack "$$input" > "$$d/in"; \
+	  $(G) --source "$$input" > "$$d/direct"; \
+	  for width in 1 4096; do \
+	    $(G) --source --frames $$width < "$$d/in" > "$$d/out"; cmp "$$d/direct" "$$d/out"; \
+	    $(G) --source --restore $$width < "$$d/out" > "$$d/back"; cmp "$$d/in" "$$d/back"; \
+	  done; \
+	done; \
+	printf 'GSC1\013\000\000\000\000\000\000\000empty.glean\000\000\000\000\000\000\000\000' > "$$d/want"; \
+	printf '\013\000\000\000\000\000\000\000sub/a.glean\002\000\000\000\000\000\000\000x\001\n\000' >> "$$d/want"; \
+	printf '\000\000\000\000\000\000\000\000' >> "$$d/want"; cmp "$$d/want" "$$d/out"; \
+	head -c 67 "$$d/in" > "$$d/cut"; \
+	if $(G) --source --frames 1 < "$$d/cut" > "$$d/kept" 2> "$$d/why"; then exit 1; fi; \
+	test ! -s "$$d/kept"; grep 'code=11 .* retained=0 .*truncated source frame' "$$d/why"; \
+	printf 'source: complete files returned, truncated input retained no product\n'

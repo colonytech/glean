@@ -135,6 +135,18 @@ int main(void) {
     Ran printed = run(ARGV(lean, "-DwarningAsError=true", say("--setup=%s", at_path(build, "program.setup.json")), "--stdin", "--run", (char *)str(at(machine, "cursor"))), (How){.input = spoken, .input_n = strlen(spoken)});
     if (printed.code || !strstr(printed.out, "_back(")) die("%s%s\nthe cursor of the machine was not printed", printed.out, printed.err);
     spit(at_path(build, "glean_machine.inc"), printed.out, printed.out_n);
+    // The source reader is checked and printed by the same seed as the machine.
+    // The file adapter calls the generated forward and inverse laws directly.
+    char *reader = program_text("compiler");
+    if (!reader) die("cannot read the compiler laws");
+    char *io = say("%s\nglean_last%% def main : IO Unit := glean.speak \"\" source_frame [source_piece.c, source_product.c]"
+                   " *> glean.speak \"\" source_scan [scan_state.c, scan_cell.c, scan_end.c]"
+                   " *> glean.speak \"\" source_wire [source_byte.c]\n", reader);
+    Ran printed_io = run(ARGV(lean, "-DwarningAsError=true", say("--setup=%s", at_path(build, "program.setup.json")),
+                              "--stdin", "--run", "compiler"), (How){.input = io, .input_n = strlen(io)});
+    if (printed_io.code || !strstr(printed_io.out, "source_byte_back("))
+        die("%s%s\nthe source reader was not printed", printed_io.out, printed_io.err);
+    spit(at_path(build, "reader.h"), printed_io.out, printed_io.out_n);
     List required = words_of(at(spec, "required_theorems")), more = words_of(at(law, "required_theorems")), missing = {0};
     for (size_t i = 0; i < more.n; i++) push(&required, more.v[i]);
     for (size_t i = 0; i < required.n; i++) if (!has(&seen, required.v[i]) && !has(&missing, required.v[i])) push(&missing, required.v[i]);
@@ -165,6 +177,7 @@ int main(void) {
     must(ARGV(leanc, "-O2", "-Dmain=glean_main", "-c", at_path(c, "glean.c"), "-o", at_path(build, "glean.o")));
     char *cc = getenv("CC") ? getenv("CC") : "cc";
     must(ARGV(cc, "-O2", "-c", "src/main.c", "-o", at_path(build, "main.o")));
+    must(ARGV(cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", say("-I%s", build), "-c", "tools/source.c", "-o", at_path(build, "source.o")));
     // the suite and the graph stand inside glean: one command checks a program, runs a folder through its phases and works a graph out
     must(ARGV(cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Dmain=glean_laws", "-c", "tools/law.c", "-o", at_path(build, "laws.o")));
     must(ARGV(cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Dmain=glean_graph", "-c", "tools/graph.c", "-o", at_path(build, "graph.o")));
@@ -179,6 +192,7 @@ int main(void) {
     // the shared libraries are named after what needs them. on linux the driver names only lake's, which the linker drops as unasked for, so lean's own are named here
     List link = {0}; const char *units[] = {"worker", "history", "model", "cavity_core", "jolt_spec", "intent_header"};
     push(&link, leanc); push(&link, "-O2"); push(&link, "src/prefix.c"); push(&link, at_path(build, "main.o")); push(&link, at_path(build, "glean.o")); push(&link, at_path(build, "laws.o")); push(&link, at_path(build, "graph.o"));
+    push(&link, at_path(build, "source.o"));
     push(&link, at_path(build, "machine.o")); push(&link, at_path(build, "boundary.o")); push(&link, at_path(build, "pbit_core.o"));
     for (int i = 0; i < 6; i++) push(&link, say("%s/%s.c", c, units[i]));
     push(&link, "-leanshared");

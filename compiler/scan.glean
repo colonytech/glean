@@ -1,0 +1,88 @@
+/-! A source cell has the byte at the cursor and two bytes of lookahead. A missing
+byte is -1. The input stays with its owner. The recipient takes the token mark and
+the next state, then the cell is taken back. A plane is independent of the size of
+the source. Columns count bytes from zero. Lines start at one. -/
+
+world source_scan nested where
+  registers
+    phase[i < 2] : i64
+    depth[i < 2] : i64
+    row[i < 2] : i64
+    column[i < 2] : i64
+    tailbytes[i < 2] : i64
+    previous[i < 2] : i64
+    kind[i < 1] : i64
+    fault[i < 1] : i64
+    off[i < 1] : i64
+  fns
+    digitval(c) = c >= 48 && c <= 57
+    namehead(c) = (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || c >= 128
+    namebyte(c) = namehead(c) || digitval(c) || c == 39
+    blankbyte(c) = c == 32 || c == 9 || c == 10 || c == 13
+    opensblock(c, a) = c == 47 && a == 45
+    endsblock(c, a) = c == 45 && a == 47
+    opensline(c, a) = c == 45 && a == 45
+    pairop(c, a) = (a == 61 && (c == 43 || c == 45 || c == 94 || c == 61 || c == 33 || c == 60 || c == 62)) || (c == a && (c == 38 || c == 124 || c == 60 || c == 62))
+    tripleop(c, a, b) = (c == 60 && a == 45 && b == 62) || (c == 46 && a == 46 && b == 60)
+    freshphase(c, a, b) = opensline(c, a) ? 5 : opensblock(c, a) ? 7 : c == 34 ? 3 : namehead(c) ? 1 : radixmark(c, a, b) != 0 ? radixmark(c, a, b) : digitval(c) ? 2 : tripleop(c, a, b) ? 10 : pairop(c, a) ? 9 : 0
+    freshmark(c, a) = blankbyte(c) || opensline(c, a) || opensblock(c, a) ? 0 : namehead(c) ? 1 : digitval(c) ? 2 : c == 34 ? 3 : 4
+    hexbyte(c) = digitval(c) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102)
+    radixmark(c, a, b) = c != 48 ? 0 : a == 120 && hexbyte(b) ? 11 : a == 111 && b >= 48 && b < 56 ? 12 : a == 98 && (b == 48 || b == 49) ? 13 : 0
+    inradix(p, c) = (p == 14 && hexbyte(c)) || (p == 15 && c >= 48 && c < 56) || (p == 16 && (c == 48 || c == 49))
+    joining(p, c) = (p == 1 && namebyte(c)) || (p == 2 && digitval(c)) || inradix(p, c)
+    insideblock(p) = p == 6 || p == 7 || p == 8
+    nextphase(p, d, c, a, b) = p >= 11 && p <= 13 ? p + 3 : joining(p, c) ? p : p == 3 ? (c == 92 ? 4 : c == 34 ? 0 : 3) : p == 4 ? 3 : p == 5 ? (c == 10 ? 0 : 5) : p == 6 ? (opensblock(c, a) ? 7 : endsblock(c, a) ? 8 : 6) : p == 7 ? 6 : p == 8 ? (d == 0 ? 0 : 6) : p == 9 ? 0 : p == 10 ? 9 : freshphase(c, a, b)
+    depthstep(p, c, a) = p == 6 ? (endsblock(c, a) ? -1 : opensblock(c, a)) : (p <= 2 || p >= 14) && opensblock(c, a)
+    tokenmark(p, c, a) = p == 5 || insideblock(p) ? 0 : (p >= 3 && p <= 13) || joining(p, c) ? 5 : freshmark(c, a)
+    remaining(n, c) = n > 0 ? n - 1 : c < 192 ? 0 : c < 224 ? 1 : c < 240 ? 2 : 3
+    badtail(c, lastbyte) = c < 128 || c > 191 || (lastbyte == 224 && c < 160) || (lastbyte == 237 && c >= 160) || (lastbyte == 240 && c < 144) || (lastbyte == 244 && c >= 144)
+    badbyte(n, lastbyte, c) = n > 0 ? badtail(c, lastbyte) : ((c > 127 && c < 194) || c > 244)
+
+/-- One byte. Marks are trivia, name, number, string, punctuation and continuation. -/
+law scan_cell(c, a, b) of source_scan {
+  phase[1] ^= nextphase(phase[0], depth[0], c, a, b)
+  depth[1] ^= addl(depth[0], depthstep(phase[0], c, a))
+  row[1] ^= addl(row[0], c == 10)
+  column[1] ^= (c == 10 ? 0 : addl(column[0], 1))
+  tailbytes[1] ^= remaining(tailbytes[0], c)
+  previous[1] ^= c
+  kind[0] ^= tokenmark(phase[0], c, a)
+  fault[0] ^= (c == 0 ? 1 : badbyte(tailbytes[0], previous[0], c) ? 2 : (c < 32 && !blankbyte(c)) || c == 127 ? 3 : 0)
+}
+
+/-- A folder ends after its final member. Comments can span member boundaries. -/
+law scan_end() of source_scan {
+  fault[0] ^= (tailbytes[0] > 0 ? 2 : depth[0] != 0 ? 4 : phase[0] == 3 || phase[0] == 4 ? 5 : 0)
+}
+
+/-- The state moves on a separate instruction so the same laws serve the machine and the printed form. -/
+law scan_state(p, d, line, col, n, c) of source_scan {
+  phase[0] ^= p  depth[0] ^= d  row[0] ^= line  column[0] ^= col  tailbytes[0] ^= n  previous[0] ^= c
+}
+law scan_check(p, d, line, col, n, k, e) of source_scan {
+  off[0] ^= (phase[1] ^ p) | (depth[1] ^ d) | (row[1] ^ line) | (column[1] ^ col) | (tailbytes[1] ^ n) | (kind[0] ^ k) | (fault[0] ^ e)
+}
+
+journey source_bytes {
+  scan_state(0, 0, 1, 0, 0, 0)
+  scan_cell(47, 45, 32)
+  round { scan_check(7, 1, 1, 1, 0, 0, 0) }
+  back scan_cell(47, 45, 32)
+  back scan_state(0, 0, 1, 0, 0, 0)
+  scan_state(6, 2, 9, 100, 0, 32)
+  scan_cell(45, 47, 10)
+  round { scan_check(8, 1, 9, 101, 0, 0, 0) }
+  back scan_cell(45, 47, 10)
+  back scan_state(6, 2, 9, 100, 0, 32)
+  scan_state(1, 0, 9, 3, 0, 97)
+  scan_cell(55, 32, 58)
+  round { scan_check(1, 0, 9, 4, 0, 5, 0) }
+  back scan_cell(55, 32, 58)
+  back scan_state(1, 0, 9, 3, 0, 97)
+  scan_state(0, 0, 1, 0, 0, 0)
+  scan_cell(226, 130, 172)
+  round { scan_check(1, 0, 1, 1, 2, 1, 0) }
+  back scan_cell(226, 130, 172)
+  scan_cell(0, -1, -1)
+  round { scan_check(0, 0, 1, 1, 0, 4, 1) }
+}

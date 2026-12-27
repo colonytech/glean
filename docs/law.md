@@ -166,6 +166,10 @@ glean prints two calls where a law reaches the nest, and [nest.h](../src/glean/n
 
 a gate is a table of amplitudes that the journey gives entry by entry with `given`, on as many sites as `shaped` says, up to eight. with its adjoint a gate makes a whole number on every row, and `shaped` says that number too. it is 2 for a split, 1 for a turn or a crossing, and 25 for the rows 3/5, -4/5 and 4/5, 3/5, which are given as 3, -4, 4 and 3. `sound` writes nothing while the table and its adjoint make that number on every row and nothing between two rows, which is the table being unitary over the root of the number. `acts` does the gate on the sites that stand under it. every address that has an amplitude gets the addresses the gate can carry it to. the new amplitudes are worked out beside the old ones, the two change places, and the old ones are taken off again by the adjoint, which is the same table read the other way with every w turned. interference is a sum that comes to nothing there, in whole numbers, and the weight is the gate's number of times what it was. the way back of `acts` is made by the kernel as every way back is, and it is the adjoint gate with the addresses it made taken away again. `holds` and `weighs` write nothing while an address has the amplitude or the likelihood the journey says, `whole` writes nothing while all the likelihoods add up to the weight, `eases` takes the root of two out of every amplitude, and `lessens` takes out a whole number.
 
+a gate keeps its whole name. give the name to `shaped` once, before the first `given`. the name picks a place in `place_of`, and the place, row, column and number pick a word of the table. the gates named 0 and 2^46 can stand side by side. place zero holds the two words that `eases` borrows, so the gate named 2^44 keeps its table through a division by the root of two.
+
+take the tables back from the last one to the first. each live name has its own place from 1 to 2^46 − 1. the row and the column have eight bits each, the number has two, and the place has the other forty-six. [the proof](../proofs/lean/quantum_table_name.lean) gives the address of every word (`exact_word`), the distinct places of fresh names (`fresh`, `disjoint`), the words kept apart for division (`temporary`) and the directory after the last name goes back (`last_out`).
+
 none of these numbers is a number of the machine. each of the four numbers of an amplitude, and the weight, is as many words of sixty-four bits as it needs, the least first, and the words are places of the nest. the four numbers of an amplitude squared and added are half of its likelihood and of the likelihood it has where w is read as its cube. a gate that is sound keeps both sums of likelihoods, so no number of an amplitude is past the root of the weight. the amplitudes are as long as the weight makes them, half its words and one, and they take a word when the weight takes its second. a gate works two words longer, which the products of one table cannot fill, and lets the two go again where they are the sign. a sum is made a word at a time. what each word carries to the next is kept beside it while the sum is made and is read off the sum again from the highest word down, so nothing is kept of the adding, and the same step from its end takes away. the old amplitudes are made the gate's number of times themselves where they stand. an odd number times a word is undone by its inverse among the words, so a number is read back off its product from the highest word down, and the same step from its end divides. `lessens` and `eases` are that division done a word longer than the number, where a quotient that is no whole number shows as a word that is no sign. what does not divide, what is longer than its weight lets it be, and a sum laid past its length are left where `clean` sees them, so a journey is exact or it is lost. the clock is as many words as it needs as well. it counts the gates and the layings, a word more where every word went round, and each run of addresses that a gate or a laying makes keeps the clock it was made at, so the count of addresses before a gate is read off the last run again. `dated` says how long a program has run already, word by word, and `timed` writes nothing while a word of the clock is what the journey says. every sum, product and shift of the program that goes round is said in the words that go round, `addl`, `subl`, `mull`, `shll` and `shrl`, so the printed c is the same number at every level of every compiler. the lean of these steps is [`quantum_words.lean`](../proofs/lean/quantum_words.lean). a sum gives its word back and what it carried is read off it (`sum_gives_back`, `carry_read_back`, `carry_of_four`). an odd word is undone by the word that makes one with it, and one step of that word doubles the bits it holds for (`inverse_undoes`, `newton_doubles`). a number with one more word of its sign is the number it was (`sign_word_keeps`), and a quotient that fits is whole (`fits_is_whole`). the product of two words by their halves is `word_product_exact` in [`quantum_product.lean`](../proofs/lean/quantum_product.lean).
 
 the meaning of the commands a journey says is written apart from the program, in [`proofs/lean/model.lean`](../proofs/lean/model.lean). there an address is a list of natural numbers and an amplitude is four integers, and a gate sends every amplitude from its column to every row, where the program gathers every row from its columns. an amplitude that comes to nothing is kept nowhere there, so the way back of the rotation leaves the list it began with and no nought beside it (`unitary_sparse_returned`), and an entry given in two parts is the entry given once (`given_adds`, `unitary_split_entry`). `unitary_meant`, `unitary_returned`, `relative_meant`, `complex_meant`, `interference_meant` and `wide_meant` work cases out by the kernel of lean alone, and the numbers they prove are the numbers the journeys hold. `pattern_place` is of every address, every list of sites and every row, and it has the sites laid as a row says read back as that row.
@@ -189,28 +193,28 @@ the last three ask questions of the same state that `acts` changes. `reads_likel
 in `chosen` a half turn changes the sign and leaves the likelihood at one half. after the gates have been taken back, `directs` reads the kept sign and sends 8 to the second channel. `irrational` keeps (2 − √2) over 4. `kept_words` keeps the likelihood over 25 to the fortieth through forty inverse gates. these questions read the stored description of a state.
 
 ```
-crossed: 42 instructions, seen 579cb53ab6459e8b, returned
-tied: 46 instructions, seen 5016358dd4e96ec0, returned
-turned: 125 instructions, seen 31cef9d70e5a9ca4, returned
-found: 305 instructions, seen 572cf7f4cccbe0e4, returned
+crossed: 42 instructions, seen dca6aa32bd7827b6, returned
+tied: 46 instructions, seen 090fe6c5604fa859, returned
+turned: 125 instructions, seen d03286ae86d3b287, returned
+found: 305 instructions, seen d3ed2537cba755f7, returned
 identity: 6 instructions, seen 176e984a84648550, returned
-interference: 32 instructions, seen 9562305a3b6eaeca, returned
-phase: 21 instructions, seen 577b097223ede33c, returned
-unitary: 38 instructions, seen e0ee695a73780200, returned
-relative: 29 instructions, seen b2bc48daf06f9982, returned
-complex: 29 instructions, seen 1da7ae1306550bce, returned
-entangled: 30 instructions, seen eb6007623235f825, returned
-wide: 25 instructions, seen 4a22ab607a162bdd, returned
-grown: 118 instructions, seen 1511593b6e5c4245, returned
-eased: 312 instructions, seen bbc3e2046440bf3d, returned
-lessened: 123 instructions, seen ed425307dc388096, returned
-aged: 34 instructions, seen 8c6134ffe641978c, returned
-chosen: 41 instructions, seen 6c1e137cc36528a9, returned
-irrational: 33 instructions, seen 11b1f55aaf7cfce3, returned
-kept_words: 101 instructions, seen 46381be3bb33534d, returned
+interference: 32 instructions, seen 267792c0622e58c9, returned
+phase: 21 instructions, seen eb8f1704a196dfdc, returned
+unitary: 38 instructions, seen 87e0b9c21e4ff998, returned
+relative: 29 instructions, seen 86689bf38cd0ba03, returned
+complex: 29 instructions, seen e920009e0d6e5465, returned
+entangled: 30 instructions, seen 595d0cd0f3436535, returned
+wide: 25 instructions, seen 3c0a0dc1879a65ab, returned
+grown: 118 instructions, seen f1d3ccb246861b8f, returned
+eased: 312 instructions, seen c8e195895a6b54e8, returned
+lessened: 123 instructions, seen a6cbf343b1b8cc90, returned
+aged: 34 instructions, seen 666f903aa949fee7, returned
+chosen: 41 instructions, seen bea05e8ba5daab49, returned
+irrational: 33 instructions, seen bd1780aa2717cbb6, returned
+kept_words: 101 instructions, seen d192825ec13994d9, returned
 ```
 
-the cursor of the world is 160 bytes at every width and every length of number. the instructions come in through the same page of 4,096 bytes and the same bank of 237,600, and what grows with the sites, the addresses, the gates and the words of the numbers is the nest. `glean --code examples/quantum.glean` says the laws as code: `acts` is 108,827 bytes for x86-64 on the way out and 108,583 on the way back.
+the cursor of the world is 160 bytes at every width and every length of number. the instructions come in through the same page of 4,096 bytes and the same bank of 237,600, and what grows with the sites, the addresses, the gates and the words of the numbers is the nest. `glean --code examples/quantum.glean` says the laws as code: `acts` is 109,088 bytes for x86-64 on the way out and 108,844 on the way back.
 
 `make quantum` is the other side ([`tools/quantum.c`](../tools/quantum.c)). for each of sixteen numbers a holder draws a width of site from 6 bits to 256, two to five sites, a first state and two to fourteen gates. the first state is one address with an amplitude of size one, or a few addresses with numbers of one word or of two. each gate is three to twelve small steps on one, two or three sites, a split, a turn, a crossing, or a turn by a fraction such as 3/5 and 4/5, which the holder multiplies into one table of whole numbers. glean is handed the tables. the holder keeps a plain row of amplitudes, twelve words to a number, and does the small steps on it. it says the weight as the likelihoods of what it lays add up, and after every gate the journey it writes says every word of every number each address has to hold, the word past the last as well, every word of the weight, and every word of one likelihood, which the holder multiplies out. glean goes on those journeys with its laws walked and with its laws done as the machine's own code, and every one returns: 102 gates that glean had not seen, numbers of up to three words, every word as it was worked out the other way. a journey with one word put wrong by one is lost, walked and as code, in the same words. `make quantum NUMBERS="7 2026"` draws from other numbers.
 

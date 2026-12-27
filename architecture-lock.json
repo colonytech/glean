@@ -57,6 +57,7 @@
       "linux_screen.lean",
       "linux_sound.lean",
       "linux_tablet.lean",
+      "quantum_table_name.lean",
       "quantum_words.lean"
     ],
     "required_theorems": [
@@ -264,6 +265,14 @@
       "Glean.Quantum.Readout.returns",
       "Glean.Quantum.Readout.cavity_copy",
       "Glean.Quantum.Readout.phased_record",
+      "Glean.Quantum.TableName.name_collision",
+      "Glean.Quantum.TableName.temporary_collision",
+      "Glean.Quantum.TableName.exact_word",
+      "Glean.Quantum.TableName.initial",
+      "Glean.Quantum.TableName.last_out",
+      "Glean.Quantum.TableName.fresh",
+      "Glean.Quantum.TableName.disjoint",
+      "Glean.Quantum.TableName.temporary",
       "Glean.Quantum.WideRead.exact_window",
       "Glean.Quantum.WideRead.fits_capacity",
       "Glean.Quantum.WideRead.complete_read",

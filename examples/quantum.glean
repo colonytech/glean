@@ -44,7 +44,9 @@ world quantum nested where
     spare[v] : u64                -- a number while it is made a whole number of times itself
     carry[v] : u64                -- what each word of a sum carries to the next
     weight[v] : u64               -- what the likelihoods of all the addresses add up to, least word first
-    m[v] : i64                    -- the tables: number j of gate g from column c to row r stands at ((g << 16) + (r << 8) + c) * 4 + j
+    tables[v] : u64               -- the number of live tables at zero
+    place_of[v] : u64             -- the whole name of the gate gives the place of its table
+    m[v] : i64                    -- place zero holds the two temporary entries of eases
     arity[v] : u64                -- the sites gate g is on
     norm[v] : i64                 -- the whole number that gate g and its adjoint make on every row
     reading[v] : u64
@@ -64,6 +66,7 @@ world quantum nested where
     inverse(q) = newton(q, newton(q, newton(q, newton(q, newton(q, q)))))
     down(x, e) = x >> e
     size(v) = v < 0 ? subl(0, v) : v
+    cell_of(p, r, c) = shll(shll(p, 16) | shll(r, 8) | c, 2)
     spot(x, j) = shll(shll(x, 2) | j, 30)
 
 /- from the set in hand down the bits of site t, the highest first. every set passed is left on the path -/
@@ -229,7 +232,7 @@ part moves of quantum {
 /- what the gate carries to amplitude r from the amplitude of the set in hand -/
 part carries of quantum {
   let x = entry[hand[0]] - 1
-  let y = ((g << 16) | (row[0] << 8) | c) << 2
+  let y = cell_of(place_of[g], row[0], c)
   let turned = 0
   do moves
 }
@@ -237,7 +240,7 @@ part carries of quantum {
 /- and what its adjoint takes off: the table read the other way -/
 part takes of quantum {
   let x = entry[hand[0]] - 1
-  let y = ((g << 16) | (c << 8) | row[0]) << 2
+  let y = cell_of(place_of[g], c, row[0])
   let turned = 1
   do moves
 }
@@ -294,7 +297,7 @@ part widens_once of quantum { let level = (heavy[0] >> 1) + 1  do lengthens }
 /- every amplitude times the root of two, which is w less its cube, and halved: the amplitude over the root of two -/
 part halves of quantum {
   let n = (heavy[0] >> 1) + 2
-  let y = 4611686018427387904
+  let y = 0
   each r < count[0] { let x = r  let turned = 0  do moves }
   each r < count[0] { each j < 4 { let d = spot(r, j)  undo scales } }
   each r < count[0] { each j < 4 { each i < n { w[spot(r, j) | i] <-> u[spot(r, j) | i] } } }
@@ -385,8 +388,8 @@ part meets of quantum {
   let n = 3
   let s = 0
   each a < 4 { each b < 4 {
-    let v = m[(((g << 16) | (j << 8) | r) << 2) | ((4 - a) & 3)]
-    let o = m[(((g << 16) | (j << 8) | c) << 2) | b]
+    let v = m[cell_of(place_of[g], j, r) | ((4 - a) & 3)]
+    let o = m[cell_of(place_of[g], j, c) | b]
     let minus = ((v >> 63) & 1) ^ (a != 0) ^ ((a + b) > 3)
     let mul = size(v)
     let d = ((count[0] << 2) | ((a + b) & 3)) << 30
@@ -419,19 +422,25 @@ law timed(h, word) of quantum { off[0] += clock[h] != word }
 law sited(t, j, word) of quantum { site[(t << 32) | j] ^= word }
 
 /-- gate g is on k sites, and with its adjoint it makes n on every row -/
-law shaped(g, k, n) of quantum { arity[g] += k  norm[g] += n }
+law shaped(g, k, n) of quantum {
+  tables[0] += 1
+  place_of[g] += tables[0]
+  arity[g] += k
+  norm[g] += n
+}
 
 /-- the amplitude of gate g from column c to row r -/
 law given(g, r, c, a0, a1, a2, a3) of quantum {
-  m[(((g << 16) | (r << 8) | c) << 2) | 0] += a0
-  m[(((g << 16) | (r << 8) | c) << 2) | 1] += a1
-  m[(((g << 16) | (r << 8) | c) << 2) | 2] += a2
-  m[(((g << 16) | (r << 8) | c) << 2) | 3] += a3
+  m[cell_of(place_of[g], r, c) | 0] += a0
+  m[cell_of(place_of[g], r, c) | 1] += a1
+  m[cell_of(place_of[g], r, c) | 2] += a2
+  m[cell_of(place_of[g], r, c) | 3] += a3
 }
 
 /-- nothing is written while gate g and its adjoint make its whole number on every row and nothing between two rows: over the
 root of that number the gate is unitary, as it was given. the numbers of a gate are any words, and their products are kept whole -/
 law sound(g) of quantum {
+  off[1] += (place_of[g] == 0) | (place_of[g] >= 70368744177664)
   each r < (1 << arity[g]) { each c < (1 << arity[g]) {
     each j < (1 << arity[g]) { do meets }
     off[1] += ((u[(count[0] << 2) << 30] ^ (r == c ? norm[g] : 0)) | u[((count[0] << 2) << 30) + 1] | u[((count[0] << 2) << 30) + 2]) != 0
@@ -513,14 +522,14 @@ law acts(g) of quantum {
 law eases() of quantum {
   let q = 2
   let extra = 1
-  m[4611686018427387904 | 1] += 1
-  m[4611686018427387904 | 3] -= 1
+  m[1] += 1
+  m[3] -= 1
   do widens_once
   do halves
   undo weighs_more
   undo widens_once
-  m[4611686018427387904 | 3] += 1
-  m[4611686018427387904 | 1] -= 1
+  m[3] += 1
+  m[1] -= 1
 }
 
 /-- every amplitude over the whole number q, where every one of its four numbers can be. the weight is over q twice -/

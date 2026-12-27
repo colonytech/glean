@@ -37,9 +37,30 @@ static void put(Text *t, const char *s, size_t n) {
     if (t->n + n + 1 > t->cap) { t->cap = (t->n + n + 1) * 2; t->s = realloc(t->s, t->cap); if (!t->s) exit(1); }
     memcpy(t->s + t->n, s, n); t->n += n; t->s[t->n] = 0;
 }
+#include "library.inc"
+#define LIBRARIES (sizeof libraries / sizeof *libraries)
+static int library(const char *key, size_t n) {
+    for (size_t i=0; i<LIBRARIES; i++)
+        if (strlen(libraries[i].name)==n && !memcmp(key,libraries[i].name,n)) return (int)i;
+    return -1;
+}
+static int catalogue(int argc,char **argv) {
+    if (argc==2) {
+        for (size_t i=0; i<LIBRARIES; i++) puts(libraries[i].name);
+    } else if (argc==3 && library(argv[2],strlen(argv[2]))>=0) {
+        fputs(libraries[library(argv[2],strlen(argv[2]))].text,stdout);
+    } else { fprintf(stderr,"usage: glean --library [up|air|water|qbit|pbit]\n"); return 2; }
+    return fflush(stdout)!=0;
+}
+static void append_text(Text *t, const char *s) { put(t,s,strlen(s)); }
+static void list_item(Text *t, int i, const char *name, const char *suffix) {
+    if (i) append_text(t,", ");
+    append_text(t,name);
+    append_text(t,suffix);
+}
 // the worlds of a file, the laws of each and its journeys, read past its comments and its strings: the line that speaks them as c (0), hands
 // them to the machine (1) or says all of it as one program in c (2). nothing when no world has a law
-static char *speaks(const char *text, size_t n, int how) {
+static char *unquoted(const char *text, size_t n) {
     char *seen = malloc(n + 1); if (!seen) exit(1);
     memcpy(seen, text, n + 1);
     for (size_t i = 0; i < n; ) {                      // comments and strings become spaces, and every line keeps its place
@@ -54,6 +75,41 @@ static char *speaks(const char *text, size_t n, int how) {
             } while (depth && i < n);
         } else i++;
     }
+    return seen;
+}
+// Resolve a use against installed, checked modules. Only the five compiled
+// names may enter the setup. The input text keeps its byte and line positions.
+static char *imports(const char *seen, int direct, int *linked) {
+    int selected[LIBRARIES] = {0};
+    if (direct >= 0) selected[direct]=1;
+    for (const char *line=seen; line && *line; ) {
+        const char *end=strchr(line,'\n');
+        if (!end) end=line+strlen(line);
+        const char *p=line;
+        while (p<end && isspace((unsigned char)*p)) p++;
+        if (end-p>3 && !strncmp(p,"use",3) && isspace((unsigned char)p[3])) {
+            p+=3;
+            while (p<end && isspace((unsigned char)*p)) p++;
+            const char *q=p;
+            while (q<end && named((unsigned char)*q)) q++;
+            int k=library(p,(size_t)(q-p));
+            if (k>=0) selected[k]=1;
+        }
+        line=*end ? end+1 : NULL;
+    }
+    Text t={0};
+    const char *end=strchr(SETUP,']');
+    put(&t,SETUP,(size_t)(end-SETUP));
+    for (size_t i=0;i<LIBRARIES;i++) if (selected[i]) {
+        append_text(&t,", {\"module\": \"glean.lib_");
+        append_text(&t,libraries[i].name);
+        append_text(&t,"\", \"importAll\": false, \"isExported\": true, \"isMeta\": false}");
+        *linked=1;
+    }
+    append_text(&t,end);
+    return t.s;
+}
+static char *speaks(char *seen, const char *text, size_t n, int how, int linked) {
     char *world[256], *law[4096], *journey[1024]; int of[4096], worlds = 0, laws = 0, journeys = 0;
     for (size_t line = 0; line < n; ) {
         size_t end = line; while (end < n && seen[end] != '\n') end++;
@@ -74,13 +130,27 @@ static char *speaks(const char *text, size_t n, int how) {
                     size_t c = b + 3; while (c < end && seen[c] == ' ') c++;
                     size_t d = c; while (d < end && named((unsigned char)seen[d])) d++;
                     of[laws] = -1; for (int w = 0; w < worlds; w++) if (strlen(world[w]) == d - c && !strncmp(world[w], seen + c, d - c)) of[laws] = w;
-                    if (of[laws] >= 0) law[laws++] = name;
+                    if (linked || of[laws] >= 0) law[laws++] = name;
                 }
             }
         }
         line = end + 1;
     }
     Text t = {0}; int spoken = 0;
+    if (linked && (laws || journeys)) {
+        append_text(&t,"glean_last% def main : IO Unit := glean.linked ");
+        append_text(&t,how==0 ? "0 [" : how==1 ? "1 [" : "2 [");
+        for (int i=0; i<worlds; i++) list_item(&t,i,world[i],"");
+        append_text(&t,"] [");
+        for (int i=0; i<laws; i++) list_item(&t,i,law[i],".c");
+        append_text(&t,"] [");
+        for (int i=0; i<journeys; i++) list_item(&t,i,journey[i],"");
+        append_text(&t,"] [");
+        for (int i=0; i<journeys; i++) list_item(&t,i,journey[i],".usedLaws");
+        append_text(&t,"]");
+        free(seen);
+        return t.s;
+    }
     if (how && laws) {
         const char *first = how == 1 ? "glean_last% def main : IO Unit := glean.said [" : "glean_last% def main : IO Unit := glean.speakAll [";
         put(&t, first, strlen(first));
@@ -240,18 +310,26 @@ static int program(int argc, char **argv, int file) {
     const int said = !strcmp(argv[1], "--said");          // the program as it is handed to the machine, and not gone on
     const int coding = !strcmp(argv[1], "--code");        // the code the machine writes of its laws, said, and no journey gone on
     go |= said | coding;
-    const int folder = is_folder(argv[file]);
+    const int direct = argv[file][0]=='@' ? library(argv[file]+1,strlen(argv[file]+1)) : -1;
+    const int folder = direct<0 && is_folder(argv[file]);
     Text text = {0};
     put(&text, "", 0);
-    if (!folder) { if (!reads(&text, argv[file])) { fprintf(stderr, "%s: it cannot be read\n", argv[file]); return 1; } }
+    if (direct>=0) append_text(&text,libraries[direct].text);
+    else if (!folder) { if (!reads(&text, argv[file])) { fprintf(stderr, "%s: it cannot be read\n", argv[file]); return 1; } }
     else { long line = 1; if (!gathers(&text, argv[file], "", &line, 0)) return 1; }
+    char *seen=unquoted(text.s,text.n);
+    int linked=0;
+    char *setup_json=imports(seen,direct,&linked);
     if (law || seal || go || whole) {
-        char *last = speaks(text.s, text.n, go ? 1 : whole ? 2 : 0);
+        char *last = speaks(seen, text.s, text.n, go ? 1 : whole ? 2 : 0, linked);
+        if (direct>=0) { text.n=0; text.s[0]=0; }
         if (!last) { fprintf(stderr, "%s: there is no law in it\n", argv[file]); return 1; }
         if (text.n && text.s[text.n - 1] != '\n') put(&text, "\n", 1);
         put(&text, last, strlen(last)); put(&text, "\n", 1);
         if (seal) setenv("GLEAN_SEAL", "1", 1);
     }
+    else if (direct>=0) { free(seen); text.n=0; text.s[0]=0; }
+    else free(seen);
     FILE *in = tmpfile(); const char *tmp = getenv("TMPDIR");
     if (go) {                               // what was checked is handed to the machine in a file of its own
         snprintf(said_file, sizeof said_file, "%s/glean-said-XXXXXX", tmp && *tmp ? tmp : "/tmp");
@@ -260,7 +338,7 @@ static int program(int argc, char **argv, int file) {
     }
     snprintf(setup_file, sizeof setup_file, "%s/glean-setup-XXXXXX", tmp && *tmp ? tmp : "/tmp");
     int fd = mkstemp(setup_file);
-    if (!in || fd < 0 || fwrite(text.s, 1, text.n, in) != text.n || fflush(in) || write(fd, SETUP, sizeof SETUP - 1) != (ssize_t)(sizeof SETUP - 1)) { fprintf(stderr, "glean: no room to work in\n"); return 1; }
+    if (!in || fd < 0 || fwrite(text.s, 1, text.n, in) != text.n || fflush(in) || write(fd, setup_json, strlen(setup_json)) != (ssize_t)strlen(setup_json)) { fprintf(stderr, "glean: no room to work in\n"); return 1; }
     close(fd); atexit(forget);
     rewind(in); if (dup2(fileno(in), 0) < 0) return 1;
     lseek(0, 0, SEEK_SET);
@@ -293,6 +371,7 @@ static int program(int argc, char **argv, int file) {
 }
 
 int main(int argc, char **argv) {
+    if (argc > 1 && !strcmp(argv[1], "--library")) return catalogue(argc,argv);
     if (argc > 1 && !strcmp(argv[1], "--source")) return glean_source(argc - 1, argv + 1);
     // Preserve native startup for non-default runtime, resource and plugin flags.
     if (argc > 1 && !strcmp(argv[1], "--worker")) {
@@ -308,6 +387,11 @@ int main(int argc, char **argv) {
         // the suite and the graph are glean's own, and the glean they ask is this one unless another is named
         if (self()) setenv("GLEAN", self(), 0);
         return argv[1][2] == 'l' ? glean_laws(argc - 1, argv + 1) : glean_graph(argc - 1, argv + 1);
+    }
+    if (argc>=2) {
+        int i = argc>2 && (!strcmp(argv[1],"--run") || !strcmp(argv[1],"--law") || !strcmp(argv[1],"--seal") ||
+                           !strcmp(argv[1],"--said") || !strcmp(argv[1],"--code") || !strcmp(argv[1],"--whole")) ? 2 : 1;
+        if (argv[i][0]=='@' && library(argv[i]+1,strlen(argv[i]+1))>=0) return program(argc,argv,i);
     }
     for (int i = 1; i < argc; i++)
         if (argv[i][0] != '-' && (is_glean(argv[i]) || (is_folder(argv[i]) && holds_glean(argv[i], 0)))) return program(argc, argv, i);
@@ -326,6 +410,8 @@ int main(int argc, char **argv) {
     }
     if (argc > 1 && (!strcmp(argv[1], "-h") || !strcmp(argv[1], "--help"))) {
         puts("glean 0.14.0\n  FILE.glean         check a program: its worlds, its laws, its parts and its journeys"
+             "\n  --library [NAME]    list built-in libraries or print the checked source of one"
+             "\n  --run @NAME         run the journeys in up, air, water, qbit or pbit"
              "\n  FOLDER             a program in several files: every .glean file in the folder and in the folders in it, in the order of the names"
              "\n  --run FILE.glean [JOURNEY...]   check it and go on its journeys, out and back, on the page and the bank"
              "\n      --light FILM --sound TAPE --touch GLASS   what stands for the device of each port the program stands on"

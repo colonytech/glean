@@ -719,6 +719,15 @@ def stepCmd (n p : Ident) (s : TSyntax `gst) : CommandElabM Bool := do
 partial def asksLook (stx : Lean.Syntax) : Bool :=
   (match (⟨stx⟩ : Lean.TSyntax `gst) with | `(gst| with $_:ident($_,*) $_:gst) => true | _ => false) || stx.getArgs.any asksLook
 
+/-- The driver resolves a library name against the fixed modules in this compiler.
+Each module has a declaration of its own. A use in a comment imports nothing. -/
+syntax "use " ident : command
+open Lean Elab Command in
+elab_rules : command
+  | `(use $n:ident) => do
+    unless (← getEnv).contains (`glean.builtin ++ n.getId) do
+      throwErrorAt n "use a built-in library at the start of a line. see glean --library"
+
 syntax gsize := ident (" < " gex:51)?
 syntax gclock := &" struck" &" at " gex &" from " "-"? num
 syntax greg := atomic(ident noWs "[") gsize,* "]" " : " gty (&" is " str)? (&" lent")? (&" on " ident)? (gclock)?
@@ -1031,6 +1040,8 @@ elab_rules : command
         unless laws.any (·.getId == x.getId) do laws := laws.push x
     let cs : Array (TSyntax `term) := laws.map fun x => ⟨(mkIdentFrom x (x.getId ++ `c)).raw⟩
     elabCommand (← `(def $n : Journey := ⟨$(quote (toString n.getId)), [$[jo! $s],*]⟩))
+    -- Keep exactly the checked declarations used in this journey, including imported laws.
+    elabCommand (← `(def $(mkIdentFrom n (n.getId ++ `usedLaws)) : List Law := [$cs,*]))
     let ty := mkApp (mkConst ``Option [.zero]) (mkConst ``String)
     let why ← liftTermElabM do
       let e ← Term.elabTerm (← `(wrongs [$cs,*] [] (Journey.steps $n))) (some ty)
@@ -1217,5 +1228,20 @@ def speakAll (worlds : List Place) (laws : List Law) (journeys : List Journey) :
     ++ standing
     ++ "static void glean_stepped(int back) {\n    const uint64_t delta = glean_standing() ^ glean_m.root[0];\n    if (back) glean_step_back(&glean_m, (int64_t)delta); else { glean_step(&glean_m, (int64_t)delta); glean_count++; }\n}\n"
     ++ (if on.isEmpty then "" else "#include <stdlib.h>\n" ++ portsHost) ++ crossings ++ goes ++ main)
+
+/-- Link the laws a journey calls, and the places they live in. A part used inside
+a local law was already expanded and checked in that law's own world. -/
+def linked (mode : Nat) (localPlaces : List Place) (localLaws : List Law)
+    (journeys : List Journey) (references : List (List Law)) : IO Unit := do
+  let laws := references.flatten.foldl (fun ls l =>
+    if ls.any (fun x => x.name == l.name) then ls else ls ++ [l]) localLaws
+  let places := laws.foldl (fun ps l =>
+    if ps.any (fun p => p.name == l.place.name) then ps else ps ++ [l.place]) localPlaces
+  if mode == 1 then said places laws journeys
+  else if mode == 2 then speakAll places laws journeys
+  else
+    for p in places do
+      let here := laws.filter (·.place.name == p.name)
+      unless here.isEmpty do speak "" p here
 
 end glean

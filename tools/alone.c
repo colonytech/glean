@@ -57,6 +57,13 @@ int main(void) {
         if (!back) { bad++; printf("%s did not go out and back alone\n%s%s", all.v[i], r.out, r.err); }
         programs++;
     }
+    // The installed reader resolves all five modules in a fresh directory.
+    Ran joined = run(ARGV(at_path(there, "bin/glean"), "--run", at_path(root, "law/library/joined.glean"), "--coded"),
+                     (How){.cwd=away, .bare=1, .seconds=600});
+    if (joined.code || !strstr(joined.out, "composed: 5 instructions, seen 213bda5bd697ebbf, returned")) {
+        bad++;
+        printf("the joined law did not return alone\n%s%s", joined.out, joined.err);
+    }
     if (rename(there, whole)) die("alone: %s", strerror(errno));
     rmdir(away);
     if (bad || !programs) return 1;

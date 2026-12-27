@@ -47,6 +47,8 @@ static void reports(const char *log) {
     }
 }
 
+#include "library.h"
+
 // the editor: lean's own FileWorker, with the session bank put where its snapshots are made and reported
 static char *body;
 static void once(const char *a, const char *b) {
@@ -121,6 +123,7 @@ int main(void) {
     reports(module("src", "history"));
     const char *parts[] = {"qbit/state", "glean/step", "glean/protocol", "glean/speak"};
     for (int i = 2; i < 4; i++) reports(module("src", parts[i]));
+    build_library(lock);
     // the machine: its page and its bank are the files of qbit and pbit, and its cursor is printed from its own glean program by the language just checked
     const J *machine = at(law, "machine"), *hardware = at(machine, "hardware");
     if (!is(hardware, J_ARR) || !str(at(machine, "cursor"))) die("architecture-lock.json does not say law.machine");
@@ -167,6 +170,8 @@ int main(void) {
     for (size_t i = 0; i < libs.n; i++) if (strcmp(libs.v[i], "lean")) relink(say("%s/lib/%s", prefix, libs.v[i]), say("%s/lib/%s", out, libs.v[i]));
     for (size_t i = 0; i < leans.n; i++) relink(say("%s/lib/lean/%s", prefix, leans.v[i]), say("%s/lib/lean/%s", out, leans.v[i]));
     for (int i = 0; i < 4; i++) copy_file(say("%s/%s.olean", lib, parts[i]), say("%s/lib/lean/%s.olean", out, parts[i]));
+    for (size_t i=0; i<LIBRARY_COUNT; i++)
+        copy_file(say("%s/glean/lib_%s.olean",lib,libraries[i]), say("%s/lib/lean/glean/lib_%s.olean",out,libraries[i]));
     // what the printed c of a whole program stands on: the nest, and the cursor of the machine
     mkdirs(at_path(out, "lib/glean")); copy_file("src/glean/nest.h", at_path(out, "lib/glean/nest.h")); copy_file(at_path(build, "glean_machine.inc"), at_path(out, "lib/glean/glean_machine.inc"));
     for (size_t i = 0; i < bins.n; i++) {
@@ -176,7 +181,7 @@ int main(void) {
     }
     must(ARGV(leanc, "-O2", "-Dmain=glean_main", "-c", at_path(c, "glean.c"), "-o", at_path(build, "glean.o")));
     char *cc = getenv("CC") ? getenv("CC") : "cc";
-    must(ARGV(cc, "-O2", "-c", "src/main.c", "-o", at_path(build, "main.o")));
+    must(ARGV(cc, "-O2", say("-I%s", build), "-c", "src/main.c", "-o", at_path(build, "main.o")));
     must(ARGV(cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", say("-I%s", build), "-c", "tools/source.c", "-o", at_path(build, "source.o")));
     // the suite and the graph stand inside glean: one command checks a program, runs a folder through its phases and works a graph out
     must(ARGV(cc, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror", "-Dmain=glean_laws", "-c", "tools/law.c", "-o", at_path(build, "laws.o")));

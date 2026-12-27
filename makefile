@@ -1,12 +1,13 @@
-.PHONY: all tools build laws machine words alone stack carry rules ports code quantum limbs graph verify bench install
+.PHONY: all tools build laws machine words alone stack library rules ports code quantum limbs graph verify bench install
 CC ?= cc
 T = .build/tools
 all: build
+$(T)/build: tools/library.h
 $(T)/%: tools/%.c tools/tool.h
 	@mkdir -p $(T)
 	@$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o $@ $< -lm
 G = .build/toolchain/bin/glean
-tools: $(T)/build $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words $(T)/alone $(T)/stack $(T)/carry $(T)/rules $(T)/ports $(T)/code $(T)/quantum $(T)/limbs $(T)/bench $(T)/compile $(T)/paper $(T)/install
+tools: $(T)/build $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words $(T)/alone $(T)/stack $(T)/libraries $(T)/rules $(T)/ports $(T)/code $(T)/quantum $(T)/limbs $(T)/bench $(T)/compile $(T)/paper $(T)/install
 ifeq ($(shell uname -s),Darwin)
 .PHONY: packable
 $(T)/package: src/package.h
@@ -29,13 +30,13 @@ words: $(T)/words
 # the whole of glean in real files, moved, and every program run by it with an empty environment
 alone: $(T)/alone
 	@$(T)/alone
-# the five pin each other: every carried byte is the one pinned, each of the four names this glean, and every carried law is
-# checked and walked out and back
+# Check the five built-ins from the installed compiler, then the local device contracts.
+library: $(T)/libraries
+	$(G) --laws law/library
+	@$(T)/libraries $(G)
 stack: $(T)/stack
+	@$(MAKE) -s library > .build/library.log 2>&1 || { cat .build/library.log; exit 1; }
 	@$(T)/stack $(G)
-# the laws of the four brought in again from clones that stand on the commits to pin: make carry STACK=<folder of the clones>
-carry: $(T)/carry
-	@$(T)/carry $(STACK)
 # three journeys worked by hand from the rules alone: the key of a name, where a world stands, the root of the nest and the step
 # of the cursor. each has to say the line the machine says
 rules: $(T)/rules
@@ -110,7 +111,7 @@ source-journey:
 	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
 	mkdir -p "$$d/folder/sub"; : > "$$d/folder/empty.glean"; \
 	printf 'x\n' > "$$d/folder/sub/a.glean"; \
-	for input in compiler examples examples/bridge examples/refused.glean src/machine.glean stack law/quantum "$$d/folder"; do \
+	for input in compiler examples examples/bridge examples/refused.glean src/machine.glean stack library law/library law/quantum "$$d/folder"; do \
 	  echo "$$input"; $(G) --source --pack "$$input" > "$$d/in"; \
 	  $(G) --source "$$input" > "$$d/direct"; \
 	  for width in 1 4096; do \

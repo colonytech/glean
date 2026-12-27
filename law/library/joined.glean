@@ -1,0 +1,49 @@
+/-! one program, one question and one return. all five libraries act on the same registers. -/
+use up
+use air
+use water
+use pbit
+use qbit
+
+world joined closed where
+  registers
+    src[k < 3] : u64
+    values[k < 2] : u64
+    emitted[k < 1] : u64
+    argument[k < 3] : i64
+    weight[k < 3] : i64
+    baseval[k < 1] : i64
+    value[k < 1] : i64
+    names[k < 2] : u64
+    f0[k < 1] : u64
+    f1[k < 1] : u64
+    amp[i < 2, p < 4] : i64
+    error[k < 1] : u64
+
+law transfer(left, right, idx) of joined {
+  src[0] ^= left  src[2] ^= right
+  do first
+  argument[0] += emitted[0]
+  weight[0] += 1
+  question air_value { names[0] += value[0] }
+  names[1] += 1
+  do wait_next_date
+  f0[0] += names[0]
+  f1[0] += 1
+  do fib_step
+  amp[idx, 0] += f1[0]
+  do ring_rotate_t
+}
+law inspect(sum, idx) of joined {
+  error[0] ^= (emitted[0] ^ sum) | values[1] | value[0] |
+    (names[0] ^ (sum + 1)) | (f1[0] ^ (sum + 2)) |
+    amp[idx, 0] | (amp[idx, 1] ^ (sum + 2)) | amp[idx, 2] | amp[idx, 3]
+}
+
+journey composed {
+  transfer(5, 7, 0)
+  round { inspect(12, 0) }
+  back transfer(5, 7, 0)
+  transfer(5, 8, 1)
+  round { inspect(13, 1) }
+}

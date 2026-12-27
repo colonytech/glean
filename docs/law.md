@@ -4,7 +4,7 @@ a law says how a world changes from one date to the next. in softspace the way b
 
 ## the file
 
-a program is a `.glean` file. it holds worlds, laws, parts and journeys, and nothing else. it has no header and no main: `glean` reads it as it stands, with nothing beside it but glean. a step that is only done and undone inside a law is a part, and a journey is the laws of the file done one after another. `glean FILE.glean` checks a file, `glean --run FILE.glean` goes on its journeys, and what `glean --law FILE.glean` prints is every law of the file in the order they are written.
+a program is a `.glean` file. it holds library declarations, worlds, laws, parts and journeys. it has no header and no main: `glean` reads it as it stands, with nothing beside it but glean. a step that is only done and undone inside a law is a part, and a journey is the laws of the file done one after another. `glean FILE.glean` checks a file, `glean --run FILE.glean` goes on its journeys, and what `glean --law FILE.glean` prints is every law of the file in the order they are written.
 
 a program may also be a folder. what stands in it is read in the order of the names as one text. a file whose name ends in `.glean` gives its text, a folder gives what stands in it the same way, and a name that begins with a full stop is passed over. what a file names is known in the files after it. `glean FOLDER` checks it, `glean --run FOLDER` goes on its journeys, and what the checker says of a place it says of the file the place is in.
 
@@ -31,7 +31,7 @@ the machine makes no way back of its own. it is handed each law with the way bac
 
 ## the machine's own code
 
-the machine does a law two ways. it walks the law step by step, as it was handed. where the processor is arm64 or x86-64 it also writes the law out as code for that processor, once, when the program is handed over, and enters that code for every instruction ([`src/code.h`](../src/code.h)). the code keeps the names of a law where the walk keeps them. it reads and changes the same places in the same order, asks the same numbers and stops in the same words, so every place holds after an instruction what the walk leaves there. the two are two realizations of one law, and the end of an instruction is where they are held to each other ([de geometria computationis](https://doi.org/10.5281/zenodo.25648337), 4.4 and 7).
+the machine does a law two ways. it walks the law step by step, as it was handed. where the processor is arm64 or x86-64 it also writes the law out as code for that processor, once, when the program is handed over, and enters that code for every instruction ([`src/code.h`](../src/code.h)). the code keeps the names of a law where the walk keeps them. it reads and changes the same places in the same order, asks the same numbers and stops in the same words, so every place holds after an instruction what the walk leaves there. the two are two realizations of one law, and the end of an instruction is where they are held to each other (de geometria computationis, 4.4 and 7).
 
 `glean --run FILE.glean` enters the code wherever code can be written, and walks the laws elsewhere. `--walked` has them walked, and `--coded` refuses a run that would walk them. `glean --code FILE.glean` says the code: how many bytes each law is, out and back, where the code of each step begins, and where each address stands. an address is written at its full width and its place is kept. read with every address as nothing, the code is the same bytes wherever the system lays the machine, and the last line names them by their sha-256. a file named after the program keeps those bytes. `glean --said FILE.glean` prints the program as it is handed to the machine, and the machine needs nothing else of it.
 
@@ -52,7 +52,7 @@ the instructions of nest are short. what they cost is the bank, the page and the
 
 ## the rules
 
-the line a journey says is made of where the worlds stand after each instruction, and where they stand follows from rules that fit on a page. a name has a key. a laid place that holds something comes to one word, made of the key of its world, where it is laid and what it holds. the nest comes to one root. after an instruction the cursor takes where everything stands as its root, counts, and adds what it sees. the rules are stated in the internet-draft of glean, [draft-lmtlssss-glean](https://datatracker.ietf.org/doc/draft-lmtlssss-glean/), with nine journeys as its vectors. a crossing of touch is among the rules. the glass is brought in forty-eight bytes to an instruction, wherever it differs from what the register holds.
+the line a journey says is made of where the worlds stand after each instruction, and where they stand follows from rules that fit on a page. a name has a key. a laid place that holds something comes to one word, made of the key of its world, where it is laid and what it holds. the nest comes to one root. after an instruction the cursor takes where everything stands as its root, counts, and adds what it sees. the rules are stated in the internet-draft of glean, [draft-lmtlssss-glean](ietf/draft-lmtlssss-glean-05.txt), with nine journeys as its vectors. a crossing of touch is among the rules. the glass is brought in forty-eight bytes to an instruction, wherever it differs from what the register holds.
 
 [`tools/rules.c`](../tools/rules.c) uses none of the machine. it lays [`one`](../examples/one.glean), [`cursor`](../examples/cursor.glean), [`heap`](../examples/heap.glean), [`shared`](../examples/shared.glean), [`far`](../examples/far.glean), [`asks`](../examples/asks.glean), [`stage`](../examples/stage.glean) and [`bridge`](../examples/bridge) by hand, does their laws in plain steps, and works their lines out from the rules. stage and bridge stand on the ports, so each is worked twice, with nothing on touch and with the glass the draft gives. the fns of asks are worked there another way than they are written: the measure by taking away, the power by squares and the sum by its two ends. `make rules` holds each of the ten lines to the line the machine says. the draft is kept here, under [`docs/ietf`](ietf/draft-lmtlssss-glean-05.txt), and `make rules` also takes every whole program out of it as it is written, a folder file by file, and has the machine say the lines the draft states.
 
@@ -62,11 +62,21 @@ whoever writes in glean needs glean and nothing else. `make alone` makes the who
 
 ## the stack
 
-process, retrieval, light, touch and language are five repositories: qbit, pbit, liquidlight, softpoint and glean. the laws of the first four are glean files with journeys. they are carried here byte for byte under `stack/`, each beside the lock of its repository.
+up, air, water, pbit and qbit are part of glean. the build reads their [local sources](../architecture-lock.json) and checks them with the same compiler that checks a program. each `use` line names a library. the compiler resolves the names once and links the laws that a journey calls. inside a local law, `do` expands a part or a law against the registers in that world.
 
-the lock of glean names one commit of each of the four and the sha256 of every carried byte. the page of qbit, the bank of pbit and the proof of the coordinates, which glean also holds, are named by the same commits. the lock of each of the four names this glean by the sha256 of its kernel, with the version and the commit it was checked by.
+```glean
+use up
+use air
+use water
+use pbit
+use qbit
+```
 
-`make stack` holds the five to each other ([`tools/stack.c`](../tools/stack.c)). it then checks every carried law and walks its journeys out and back, and each says what its own repository says it says. `make carry STACK=folder` brings the laws in again from clones that stand on the commits to pin ([`tools/carry.c`](../tools/carry.c)).
+the [joined program](../law/library/joined.glean) puts all five on one path. [up](../library/up.glean) reads 5 and 7 and emits 12. the question uses [air](../library/air.glean) to keep 12 and clear the temporary value. [water](../library/water.glean) advances the date to 13. one Fibonacci step in [pbit](../stack/pbit/laws) gives 14. [qbit](../stack/qbit/laws) moves that value to the next coordinate. the journey checks the registers, takes the steps back and repeats with 5 and 8 at a second address.
+
+`glean --library` lists the names. `glean --library qbit` prints the source. `glean --run @qbit` runs every journey in it. `glean --run @qbit gated` selects one. the GHZ preparation uses `ghz_vacuum` and pbit retains `vacuum`.
+
+`make library` compares each of the 58 journeys and the joined program on the interpreter and the native code path. it checks the joined program against three builds of the emitted C. `make stack` then checks the local device contracts, including the qbit page, the pbit bank, light and touch. the locks keep the source history with the code. `make alone` moves the assembled compiler and runs the joined program in an empty environment.
 
 ## the ports
 
@@ -125,7 +135,7 @@ the declaration closes the world. each register of the cursor has one index, a l
 
 a scalar carries a root, a position or a value. a pair carries the children of a split. keep the descendants in the inner representation. [the rejected declarations](../examples/refused_worlds.glean) show how the compiler diagnoses an amplitude vector, a matrix, a variable extent or a reference outside the world. `make laws` checks the examples in both directions.
 
-the cursor is what is measured here. the program that owns the branches accounts for the branches, the arithmetic and the requested output. [qbit](https://git.colony.technology/qbit/src/branch/main/nested) gives the complete c path from the declaration to the return.
+the cursor is what is measured here. the program that owns the branches accounts for the branches, the arithmetic and the requested output. the [qbit circuit](../stack/qbit/nested/circuit.glean) uses the [nested runtime](../src/glean/nest.h) from declaration to return.
 
 ### the nest
 
@@ -271,7 +281,7 @@ one theorem, [`returns`](../src/glean/step.lean), stands for every law that is n
 
 **a stamp** is for what happens once: a grain strikes, a flake breaks off. `met[i] : i32 struck at t from -1` says -1 until `once met[i] when c { … }` strikes it with the clock. on the way back the stamp says that this is the moment, and `c` is not asked again. a look that is handed a stamp its own part strikes sees it as it was before.
 
-**a decision** that changes what it was made from is written down, used, and taken back by a second look from the other side. [smoke's ash](https://git.colony.technology/aquariuslab/demos) breaks from the rod this way:
+**a decision** that changes what it was made from is written down, used, and taken back by a second look from the other side. [smoke's ash](https://smoke.aquariuslab.org/) breaks from the rod this way:
 
 ```lean
 borrow cut[1] {
@@ -321,7 +331,7 @@ a closed world has no tables, no looks and no place in memory that somebody else
 
 ## the braid
 
-three ordered places. the first two are left alone and each is used once on the third. what they say together is now on one place: it is read there, and the same steps taken backwards give the place back. any one of the three can be the one that is asked. this is theorem 1 of [ternary braiding of ordered dimensions](https://doi.org/10.5281/zenodo.25603513), and it is the one instruction a program is compiled to: a place takes what other places say, and they are left as they were.
+three ordered places. the first two are left alone and each is used once on the third. what they say together is now on one place: it is read there, and the same steps taken backwards give the place back. any one of the three can be the one that is asked. this is theorem 1 of ternary braiding of ordered dimensions, and it is the one instruction a program is compiled to: a place takes what other places say, and they are left as they were.
 
 a wire is a register that is `lent`. it is nothing before it is borrowed and nothing after, so it is laid where it is borrowed and is no part of the world. a `part` is a step under a name. it is of no world. it is done in the world of the law that does it and checked there, so one part serves every world that has the registers it names, as they stand or named again with `where`. [`shared`](../examples/shared.glean) does one part in a world of sixty-four bits and in a world of sixteen and thirty-two. a part that asks a look names the world of the look, as `part name of world`. a law borrows wires, does a part, reads, and undoes the part:
 
@@ -392,7 +402,7 @@ what a law holds inside is never erased, so erasure is paid where something cros
 
 ## the works beside it
 
-nine works of J. "greebledMind" A. set out the geometry this language is written in. they say what a state is, what it costs to read and to change a representation of it, and what has to be kept so that a change can be taken back. [harmonia computationis](https://doi.org/10.5281/zenodo.25648308) takes the letters of revertere harmonia as its reversible vocabulary, and it treats the bank of pbit and the boundary of softspace among its models. each construct of glean is a case of a result there, and the table sets them side by side. each result has a written proof in the work. what glean relies on for the way back is checked by lean, in [`src/glean/step.lean`](../src/glean/step.lean) and in revertere harmonia.
+nine works of J. "greebledMind" A. set out the geometry this language is written in. they say what a state is, what it costs to read and to change a representation of it, and what has to be kept so that a change can be taken back. harmonia computationis takes the letters of revertere harmonia as its reversible vocabulary, and it treats the bank of pbit and the boundary of softspace among its models. each construct of glean is a case of a result there, and the table sets them side by side. each result has a written proof in the work. what glean relies on for the way back is checked by lean, in [`src/glean/step.lean`](../src/glean/step.lean) and in revertere harmonia.
 
 | in glean | the result | where it is proved |
 |---|---|---|
@@ -400,18 +410,18 @@ nine works of J. "greebledMind" A. set out the geometry this language is written
 | the way back is the statements from the last to the first, each turned | the inverse of a word is its letters, each inverted, from the last to the first | harmonia computationis, book XIV |
 | `when` and `each` read nothing their block writes | a branch is taken back by a test that identifies it, and a loop by a count that can be recovered | harmonia computationis, book XIV |
 | statements on separate places are done in either order | letters with distinct targets, neither a control of the other, commute. where every two events that are not ordered commute, every order ends in the same state | harmonia computationis VII.1 and book XIV |
-| a wire is nothing before it is borrowed and nothing after | a permutation of data and borrowed places, a reading that adds to a kept register, and the permutation taken back leave the reading and nothing else. clean places are restored when the word ends | harmonia computationis VIII.3 and book XIV, [de consummatione](https://doi.org/10.5281/zenodo.25648326) VIII.1 |
-| a journey is read from its end, and nothing of what was done is kept | where every command is public and every letter is a permutation, a state needs one name at every date. the count of names stays bounded exactly where the letters are permutations | harmonia computationis XIV.3 and XIV.4, [de geometria computationis](https://doi.org/10.5281/zenodo.25648337) 3.1 and 3.2 |
+| a wire is nothing before it is borrowed and nothing after | a permutation of data and borrowed places, a reading that adds to a kept register, and the permutation taken back leave the reading and nothing else. clean places are restored when the word ends | harmonia computationis VIII.3 and book XIV, de consummatione VIII.1 |
+| a journey is read from its end, and nothing of what was done is kept | where every command is public and every letter is a permutation, a state needs one name at every date. the count of names stays bounded exactly where the letters are permutations | harmonia computationis XIV.3 and XIV.4, de geometria computationis 3.1 and 3.2 |
 | fifteen instructions at a time pass through one page and one bank, and both are nothing again | a run and its return stay within the largest state, the largest scratch, a bank that returns between visits, what is kept and the schedule. a universal law is served through one port of fixed width | harmonia computationis XII.6, XII.7 and XIV.1 |
 | a nested world has a place at every address | one fixed reversible law, with its program and its input laid directly, computes every computable function, and its step is a bijection of every configuration | harmonia computationis VIII.5 and XI.5, de geometria computationis 8.1 |
 | the machine and the printed c say one line, and so do a law walked and the same law as the machine's own code | two realizations of one law differ by a renaming of what they hold, and they are compared where both decode. an implementation is certified by trying every admitted input and command for its successor, its restoration and its inverse | de geometria computationis 4.4, 7 and 9.1, harmonia computationis XV.1 and XV.2 |
-| what an observer keeps moves by a law of its own | a summary moves by a step of its own exactly where equal summaries stay equal after a step, and that step is a bijection where the step of the state is | [geometria informationis](https://doi.org/10.5281/zenodo.25648275) I.3, [de potentia et actu](https://doi.org/10.5281/zenodo.25648310) IV.1 and IV.2 |
+| what an observer keeps moves by a law of its own | a summary moves by a step of its own exactly where equal summaries stay equal after a step, and that step is a bijection where the step of the state is | geometria informationis I.3, de potentia et actu IV.1 and IV.2 |
 | a closed world is laid with no byte that is no register's | a layout supports a reading exactly where states with one name give one answer, and the least width in bits is the logarithm of the count of states, rounded up | de potentia et actu II.1, de geometria computationis 4 |
 | where the worlds stand is kept as the places change | a sum kept beside the places costs two changes for an update and one consultation for a reading, where reading it afresh costs every place | de geometria computationis 7 |
 
-geometria informationis and [architectura computationis](https://doi.org/10.5281/zenodo.25648306) count what has to cross a cut by each date, on chains, on trees and through a relay. a port is the cut of this machine, and the number of a crossing is its date.
+geometria informationis and architectura computationis count what has to cross a cut by each date, on chains, on trees and through a relay. a port is the cut of this machine, and the number of a crossing is its date.
 
-[de situ et motu](https://doi.org/10.5281/zenodo.25648316), de consummatione and [de dimidia parte](https://doi.org/10.5281/zenodo.25648333) count what a reading costs. where n bits are stored so that a change of one of them changes at most two stored places, some parity of them takes at least n/2 consultations, rounded up, for every n through 8. that the same holds for every n is the conjecture of the half part, and the limit of the least count over n lies above 0.2212059 and at most one half. [de harmonia arithmetica](https://doi.org/10.5281/zenodo.25648335) sets apart what a family of cells detects from what it reads exactly.
+de situ et motu, de consummatione and de dimidia parte count what a reading costs. where n bits are stored so that a change of one of them changes at most two stored places, some parity of them takes at least n/2 consultations, rounded up, for every n through 8. that the same holds for every n is the conjecture of the half part, and the limit of the least count over n lies above 0.2212059 and at most one half. de harmonia arithmetica sets apart what a family of cells detects from what it reads exactly.
 
 ## the graph
 
@@ -423,7 +433,7 @@ the theorem asks four things of the numbers: what two registers trade is counted
 
 ## the phases
 
-[leanonme](https://git.colony.technology/leanonme) sets the order in which a kernel is made: model, proof, three native builds, retire, positive, witness. a program goes through all of them without a step you could forget, and the machine inside glean goes on its journeys before the native builds do. `glean --laws` runs them over a folder ([`tools/law.c`](../tools/law.c)).
+leanonme sets the order in which a kernel is made: model, proof, three native builds, retire, positive, witness. a program goes through all of them without a step you could forget, and the machine inside glean goes on its journeys before the native builds do. `glean --laws` runs them over a folder ([`tools/law.c`](../tools/law.c)).
 
 | phase | in a program |
 | :--- | :--- |

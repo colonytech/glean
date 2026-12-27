@@ -10,11 +10,16 @@ static const char *programs[] = {
 int main(int argc, char **argv) {
     if (argc != 3) die("usage: host-bundle glean build-directory");
     Buf manifest = {0}, table = {0};
-    // Include the compiler, machine and carried device contracts in the source identity.
-    List files = lines(asked(ARGV("git","ls-files","--","src","tools","compiler","examples",
-                                  "makefile","architecture-lock.json","lean-toolchain"), NULL));
-    if (!files.n) die("no tracked source files");
-    for (size_t i = 0; i < files.n; i++) {
+    // A source archive and a checkout identify the same compiler and laws.
+    List files = {0};
+    const char *dirs[] = {"src","tools","compiler","examples","library","law","stack","proofs/lean",NULL};
+    for (size_t i=0; dirs[i]; i++) found_all(dirs[i],dirs[i],&files);
+    push(&files,"makefile");
+    push(&files,"architecture-lock.json");
+    push(&files,"lean-toolchain");
+    sort(&files);
+    for (size_t i=0; i<files.n; i++) {
+        if (is_dir(files.v[i])) continue;
         char *sha = sha_file(files.v[i]);
         if (!sha) die("missing source: %s",files.v[i]);
         addf(&manifest,"%s %s\n",sha,files.v[i]);

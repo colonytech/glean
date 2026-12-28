@@ -8,15 +8,17 @@
 
 write a law once in glean. the compiler checks the way back and builds both directions. glean compiles its own source. one program can use up, air, water, pbit, qbit, liquidlight and softpoint in the same world.
 
-[download glean for macOS arm64](https://git.colony.technology/glean/releases/download/native-a644561/glean-macos-arm64-a644561.zip) · [compile a program](standalone/readme.md) · [read the unrestricted grammar](lang/unrestricted.md)
+[download glean for macos arm64](https://git.colony.technology/glean/releases/download/native-a644561/glean-macos-arm64-a644561.zip) · [compile a program](standalone/readme.md) · [read the unrestricted grammar](lang/unrestricted.md)
 
 in the extracted folder, run `bin/glean --run checks/joined.glean --coded`. the [program](standalone/checks/joined.glean) uses all seven libraries and returns `095a01b193b6a6ef`. run `bin/certify` to check the reader and `bin/unrestricted` to check the type 0 grammar.
 
-clone [glean](https://git.colony.technology/glean) with `git clone https://git.colony.technology/glean.git`. the same source is on [GitHub](https://github.com/colonytech/glean) and [Codeberg](https://codeberg.org/colonytech/glean).
+[derive a program in glean](https://git.colony.technology/glean/releases/download/native-a644561/glean-derivation-arm64-63daa22.zip) on an arm64 mac. the companion checks all 13 operator spellings and follows 89 rewrites from the start variable to the 61 tokens of `basic.glean`. open `checks/derivation.md` in the extracted folder to run the check and try a changed program.
 
-to build the seed from source, use Lean 4.35.0, make and a C compiler. on macOS arm64, `make self` uses that seed to build `.build/native/glean` and checks two successive self-builds against the original image. `make unrestricted` also builds the grammar certificate. for the seed alone, run `make build`, then `.build/toolchain/bin/glean --run law/library/joined.glean`. the [program](law/library/joined.glean) reads two inputs, keeps an answer, advances one date and turns an amplitude. it checks both results and returns each register to its starting value.
+clone [glean](https://git.colony.technology/glean) with `git clone https://git.colony.technology/glean.git`. [codeberg](https://codeberg.org/colonytech/glean) mirrors the source.
 
-to replay [the release gates](docs/graph.md), extract the [three runners and their observations](https://git.colony.technology/glean/releases/download/native-a644561/glean-hosted-c5257f1e.zip) into `.build` at the root of this checkout. run `make hosted` to compare all 19 programs and the display, pointer and sound records from macOS arm64, Windows x86-64 and Linux arm64. the Windows run used virtual stereo output. for the full graph on an arm64 mac, run `make verify` and read `.build/graph.txt`.
+to build the seed from source, use lean 4.35.0, make and a c compiler. on macos arm64, `make self` uses that seed to build `.build/native/glean` and checks two successive self-builds against the original image. `make unrestricted` also builds the grammar certificate. for the seed alone, run `make build`, then `.build/toolchain/bin/glean --run law/library/joined.glean`. the [program](law/library/joined.glean) reads two inputs, keeps an answer, advances one date and turns an amplitude. it checks both results and returns each register to its starting value.
+
+to replay [the release gates](docs/graph.md), extract the [three runners and their observations](https://git.colony.technology/glean/releases/download/native-a644561/glean-hosted-c5257f1e.zip) into `.build` at the root of this checkout. run `make hosted` to compare all 19 programs and the display, pointer and sound records from macos arm64, windows x86-64 and linux arm64. the windows run used virtual stereo output. for the full graph on an arm64 mac, run `make verify` and read `.build/graph.txt`.
 
 in the seed, `glean --library` lists the five built-in names. `glean --library up` prints the source of up. `glean --run @up` runs its journeys. write `use up` on a line in your program to call its laws. the [library guide](docs/law.md#the-stack) shows how the five work together.
 

@@ -1,0 +1,68 @@
+-- read each length, relative name and payload once. keep offsets for the linker.
+part frames of native {
+  -- one i64 scratch cell per input byte is sufficient for member indices.
+  -- only the bootstrap image leaves the arena capacity at zero.
+  let z = (count[26] + (8388608 * (count[26] == 0)))
+  fail[0] += ((count[0] < 12) | (count[0] >= z))
+  when ((count[0] >= 12) & (count[0] < z)) {
+    fail[0] += (feed[0] != 71)
+    fail[0] += (feed[1] != 83)
+    fail[0] += (feed[2] != 70)
+    fail[0] += (feed[3] != 49)
+    zzwork[0] ^= 4
+    each i < ((count[0] >> 4) + 1) {
+      zzprev[i] ^= zzwork[0]
+      let p = zzprev[i]
+      when (p > 0) {
+        zzwork[0] -= p
+        when ((p + 8) <= count[0]) {
+          each j < 8 {
+            zzwide[i] ^= (feed[(p + j)] << (j * 8))
+          }
+          let n = zzwide[i]
+          when (n == 0) {
+            zzwork[1] += 1
+            fail[0] += ((p + 8) != count[0])
+          }
+          when (((n >= 7) & (n <= 4095)) & (((p + 16) + n) <= count[0])) {
+            let a = (p + 8)
+            let b = (a + n)
+            each k < n {
+              let t = (a + k)
+              let c = feed[t]
+              fail[0] += (c == 0)
+              fail[0] += (((k == 0) | (feed[(t - 1)] == 47)) & ((c == 46) | (c == 47)))
+            }
+            fail[0] += (feed[(b - 6)] != 46)
+            fail[0] += (feed[(b - 5)] != 103)
+            fail[0] += (feed[(b - 4)] != 108)
+            fail[0] += (feed[(b - 3)] != 101)
+            fail[0] += (feed[(b - 2)] != 97)
+            fail[0] += (feed[(b - 1)] != 110)
+            each d < i {
+              when (zzwide[d] == n) {
+                let q = (zzprev[d] + 8)
+                each r < n {
+                  zzwork[5] += (feed[(a + r)] != feed[(q + r)])
+                }
+                fail[0] += (zzwork[5] == 0)
+                each s < n {
+                  zzwork[5] -= (feed[(a + s)] != feed[(q + s)])
+                }
+              }
+            }
+            each m < 8 {
+              zzsize[i] ^= (feed[(b + m)] << (m * 8))
+            }
+            let v = zzsize[i]
+            let w = (b + 8)
+            when ((v >= 0) & (v <= (count[0] - w))) {
+              zzwork[0] ^= (w + v)
+            }
+          }
+        }
+      }
+    }
+    fail[0] += (zzwork[1] != 1)
+  }
+}

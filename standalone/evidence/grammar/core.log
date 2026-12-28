@@ -1,0 +1,3 @@
+check_rows: 223822 instructions, seen a0e2b7ec01c7c0aa, returned
+the ports: light crossed 0 times and gave 0 bytes, sound crossed 0 times and gave 0 bytes, touch crossed 63958 times and gave 383684 instructions
+the machine: 3581184 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong

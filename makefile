@@ -19,6 +19,11 @@ packable: build $(T)/package .build/package-main.o
 endif
 build: $(T)/build
 	$(T)/build
+# Run the compiler through the seed once. Each following build uses the previous one.
+.PHONY: self
+self: $(T)/self
+	@test -x "$(G)" || $(MAKE) -s build
+	@$(T)/self "$(G)"
 laws: build
 	$(G) --laws examples
 # every program that has a journey, out and back on the machine inside glean
@@ -160,3 +165,19 @@ hosted:
 	done; done
 	@$(MAKE) -s host-reader
 	@$(T)/host-read "$(HOSTED)"
+
+# Read the parser's production declarations and check the resulting rules in glean.
+.PHONY: unrestricted
+unrestricted: self
+	@mkdir -p .build/grammar
+	@lean -DwarningAsError=true --run lang/production.lean src/glean/speak.lean .build/grammar
+	@cat lang/unrestricted.glean .build/grammar/rules.glean > .build/grammar.glean
+	@set -eu; g=.build/native/glean; d=.build/grammar; \
+	  env -i "$$g" --check .build/grammar.glean; \
+	  env -i "$$g" --run .build/grammar.glean --walked > "$$d/walked"; \
+	  env -i "$$g" --run .build/grammar.glean --coded > "$$d/coded"; \
+	  sed '/^the laws:/d' "$$d/coded" > "$$d/trace"; cmp "$$d/walked" "$$d/trace"; \
+	  env -i "$$g" --compile .build/grammar.glean > "$$d/unrestricted"; \
+	  chmod 700 "$$d/unrestricted"; codesign -s - --timestamp=none -i org.glean.grammar "$$d/unrestricted"; \
+	  codesign --verify --strict "$$d/unrestricted"; env -i "$$d/unrestricted" > "$$d/native"; \
+	  cmp "$$d/native" "$$d/walked"; grep '^certify_unrestricted: .*returned$$' "$$d/native"

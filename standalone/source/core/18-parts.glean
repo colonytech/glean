@@ -1,0 +1,177 @@
+-- each call has its own frame, including calls in unused laws.
+-- the incoming edge records the caller's exact simultaneous renaming.
+part calls of native {
+  each i < origin[3] {
+    let a = total[i]
+    let b = locals[i]
+    when ((b == 2894) | (b == 2949)) {
+      let c = tok[(a + 1)]
+      each d < addreg[19] {
+        let e = (d * 5)
+        when (bitreg[e] == c) {
+          symbol[a] ^= bitreg[(e + 3)]
+        }
+      }
+      fail[0] += (symbol[a] == 0)
+      when (b == 2894) {
+        cmp[a] ^= ((system[a] - (a + 2)) >> 2)
+        each f < cmp[a] {
+          let g = ((a + 3) + (f * 4))
+          each h < f {
+            zzwork[g] += (tok[g] == tok[((a + 3) + (h * 4))])
+          }
+        }
+      }
+    }
+  }
+}
+
+-- breadth first, so an ancestor always precedes a descendant.
+-- one more level than declarations implies a cycle.
+part expand of native {
+  let a = (count[26] + (8388608 * (count[26] == 0)))
+  each i < addreg[19] {
+    let b = (i * 5)
+    when bitreg[(b + 4)] {
+      vvwork[10] += 1
+      zzwide[vvwork[10]] ^= bitreg[(b + 3)]
+      libmap[vvwork[10]] ^= bitreg[(b + 1)]
+    }
+  }
+  libadr[1] ^= vvwork[10]
+  each c < addreg[19] {
+    each f < ((libadr[(c + 1)] - libadr[c]) * (libadr[(c + 1)] > libadr[c])) {
+      let g = ((libadr[c] + f) + 1)
+      libend[g] ^= zzwide[g]
+      let h = libend[g]
+      let j = (save[h] + 1)
+      fail[0] += (j <= h)
+      when (j > h) {
+        each k < (j - h) {
+          let l = (h + k)
+          when (symbol[l] != 0) {
+            vvwork[10] += 1
+            let m = vvwork[10]
+            let n = ((m < a) & ((c + 1) < addreg[19]))
+            fail[0] += (n == 0)
+            when n {
+              zzwide[m] ^= symbol[l]
+              zzprev[m] ^= g
+              zzline[m] ^= l
+              libsz[0] ^= libmap[g]
+              libmap[m] ^= libsz[0]
+              libsz[0] ^= libmap[g]
+            }
+          }
+        }
+        rdlen[g] ^= vvwork[11]
+        vvwork[11] += (j - h)
+      }
+    }
+    libadr[(c + 2)] ^= (vvwork[10] * (vvwork[10] < a))
+  }
+  let r = ((vvwork[10] >= a) | (vvwork[11] >= a))
+  fail[0] += r
+  fail[1] += r
+  each p < (vvwork[10] * (vvwork[10] < a)) {
+    libend[(p + 1)] ^= zzwide[(p + 1)]
+  }
+}
+
+-- resolve the name through the entire chain, innermost first. the
+-- temporary columns return to zero before visiting the next spelling.
+part aliases of native {
+  let a = vvwork[12]
+  let b = vvwork[13]
+  let c = vvwork[14]
+  let d = vvwork[15]
+  libtag[0] ^= a
+  libsz[0] ^= tok[c]
+  each i < b {
+    libend[i] ^= zzprev[libtag[i]]
+    libtag[(i + 1)] ^= libend[i]
+    libend[i] ^= zzprev[libtag[i]]
+    when 1 {
+      let e = zzline[libtag[i]]
+      let f = libsz[i]
+      libend[i] ^= f
+      each j < cmp[e] {
+        let g = ((e + 3) + (j * 4))
+        when ((tok[g] == f) & (zzwork[g] == 0)) {
+          libend[i] ^= (f ^ tok[(g + 2)])
+        }
+      }
+    }
+    libsz[(i + 1)] ^= libend[i]
+  }
+  liblen[d] ^= libsz[b]
+  each k < b {
+    let h = ((b - k) - 1)
+    libsz[(h + 1)] ^= libend[h]
+    when 1 {
+      let l = zzline[libtag[h]]
+      let m = libsz[h]
+      each n < cmp[l] {
+        let o = ((l + 3) + (n * 4))
+        when ((tok[o] == m) & (zzwork[o] == 0)) {
+          libend[h] ^= (m ^ tok[(o + 2)])
+        }
+      }
+      libend[h] ^= m
+    }
+    libend[h] ^= zzprev[libtag[h]]
+    libtag[(h + 1)] ^= libend[h]
+    libend[h] ^= zzprev[libtag[h]]
+  }
+  libsz[0] ^= tok[c]
+  libtag[0] ^= a
+}
+
+part bindctx of native {
+  each i < addreg[19] {
+    let a = libadr[i]
+    let b = libadr[(i + 1)]
+    each j < (b - a) {
+      let c = ((a + j) + 1)
+      let d = zzwide[c]
+      let e = ((save[d] + 1) - d)
+      vvwork[12] ^= c
+      vvwork[13] ^= i
+      each f < e {
+        let g = (d + f)
+        let h = (rdlen[c] + f)
+        when (digits[g] == 2) {
+          vvwork[14] ^= g
+          vvwork[15] ^= h
+          do aliases
+          vvwork[15] ^= h
+          vvwork[14] ^= g
+          when (vvkind[(g + 1)] == 91) {
+            each k < addreg[11] {
+              let l = (k * 12)
+              when ((addimm[l] == liblen[h]) & (addimm[(l + 1)] == libmap[c])) {
+                edge[h] += 1
+                when (edge[h] == 1) {
+                  vvbad[h] ^= (l + 1)
+                }
+                fail[0] += ((count[1] != 10) & (vvnext[(g + 1)] != addimm[(l + 8)]))
+              }
+            }
+            fail[0] += ((count[1] != 10) & (vvbad[h] == 0))
+          }
+        }
+      }
+      vvwork[13] ^= i
+      vvwork[12] ^= c
+    }
+  }
+}
+
+part pathsok of native {
+  do calls
+  do expand
+  detach[8] ^= fail[0]
+  when (detach[8] == 0) {
+    do bindctx
+  }
+}

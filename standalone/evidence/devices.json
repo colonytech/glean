@@ -1,0 +1,180 @@
+[
+  {
+    "id": "examples/stage.glean--walked",
+    "match": true,
+    "bytes": [
+      16384,
+      3538944,
+      307200
+    ],
+    "mode": "--walked",
+    "args": [
+      "--run",
+      "stage.glean",
+      "--walked",
+      "--touch",
+      "glass.planes",
+      "--light",
+      "film",
+      "--sound",
+      "tape"
+    ],
+    "status": 0,
+    "error": "",
+    "trace": "played: 400 instructions, seen 5a9b3425097c5e5e, returned\nthe ports: light crossed 96 times and gave 3538944 bytes, sound crossed 96 times and gave 307200 bytes, touch crossed 96 times and gave 320 instructions\nthe machine: 7936 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "expected": "played: 400 instructions, seen 5a9b3425097c5e5e, returned\nthe ports: light crossed 96 times and gave 3538944 bytes, sound crossed 96 times and gave 307200 bytes, touch crossed 96 times and gave 320 instructions\nthe machine: 7936 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "oracle": true
+  },
+  {
+    "id": "examples/stage.glean--coded",
+    "match": true,
+    "bytes": [
+      16384,
+      3538944,
+      307200
+    ],
+    "mode": "--coded",
+    "args": [
+      "--run",
+      "stage.glean",
+      "--coded",
+      "--touch",
+      "glass.planes",
+      "--light",
+      "film",
+      "--sound",
+      "tape"
+    ],
+    "status": 0,
+    "error": "",
+    "trace": "played: 400 instructions, seen 5a9b3425097c5e5e, returned\nthe ports: light crossed 96 times and gave 3538944 bytes, sound crossed 96 times and gave 307200 bytes, touch crossed 96 times and gave 320 instructions\nthe machine: 7936 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "expected": "played: 400 instructions, seen 5a9b3425097c5e5e, returned\nthe ports: light crossed 96 times and gave 3538944 bytes, sound crossed 96 times and gave 307200 bytes, touch crossed 96 times and gave 320 instructions\nthe machine: 7936 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "oracle": true
+  },
+  {
+    "id": "examples/bridge--walked",
+    "match": true,
+    "bytes": [
+      16384,
+      589824,
+      51200
+    ],
+    "mode": "--walked",
+    "args": [
+      "--run",
+      "bridge",
+      "--walked",
+      "--touch",
+      "glass.planes",
+      "--light",
+      "film",
+      "--sound",
+      "tape"
+    ],
+    "status": 0,
+    "error": "",
+    "trace": "crossed: 3884 instructions, seen 3d617a2af8ed353c, returned\nthe ports: light crossed 64 times and gave 589824 bytes, sound crossed 64 times and gave 51200 bytes, touch crossed 64 times and gave 280 instructions\nthe machine: 63168 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "expected": "crossed: 3884 instructions, seen 3d617a2af8ed353c, returned\nthe ports: light crossed 64 times and gave 589824 bytes, sound crossed 64 times and gave 51200 bytes, touch crossed 64 times and gave 280 instructions\nthe machine: 63168 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+  },
+  {
+    "id": "examples/bridge--coded",
+    "match": true,
+    "bytes": [
+      16384,
+      589824,
+      51200
+    ],
+    "mode": "--coded",
+    "args": [
+      "--run",
+      "bridge",
+      "--coded",
+      "--touch",
+      "glass.planes",
+      "--light",
+      "film",
+      "--sound",
+      "tape"
+    ],
+    "status": 0,
+    "error": "",
+    "trace": "crossed: 3884 instructions, seen 3d617a2af8ed353c, returned\nthe ports: light crossed 64 times and gave 589824 bytes, sound crossed 64 times and gave 51200 bytes, touch crossed 64 times and gave 280 instructions\nthe machine: 63168 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "expected": "crossed: 3884 instructions, seen 3d617a2af8ed353c, returned\nthe ports: light crossed 64 times and gave 589824 bytes, sound crossed 64 times and gave 51200 bytes, touch crossed 64 times and gave 280 instructions\nthe machine: 63168 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+  },
+  {
+    "id": "stack/liquidlight/laws/settled.glean--walked",
+    "match": true,
+    "bytes": [
+      2764800
+    ],
+    "mode": "--walked",
+    "args": [
+      "--run",
+      "settled.glean",
+      "--walked",
+      "--light",
+      "film"
+    ],
+    "status": 0,
+    "error": "",
+    "trace": "shown: 6504 instructions, seen b823a4c2f9258197, returned\nthe ports: light crossed 48 times and gave 2764800 bytes, sound crossed 0 times and gave 0 bytes, touch crossed 0 times and gave 0 instructions\nthe machine: 104832 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "expected": "shown: 6504 instructions, seen b823a4c2f9258197, returned\nthe ports: light crossed 48 times and gave 2764800 bytes, sound crossed 0 times and gave 0 bytes, touch crossed 0 times and gave 0 instructions\nthe machine: 104832 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+  },
+  {
+    "id": "stack/liquidlight/laws/settled.glean--coded",
+    "match": true,
+    "bytes": [
+      2764800
+    ],
+    "mode": "--coded",
+    "args": [
+      "--run",
+      "settled.glean",
+      "--coded",
+      "--light",
+      "film"
+    ],
+    "status": 0,
+    "error": "",
+    "trace": "shown: 6504 instructions, seen b823a4c2f9258197, returned\nthe ports: light crossed 48 times and gave 2764800 bytes, sound crossed 0 times and gave 0 bytes, touch crossed 0 times and gave 0 instructions\nthe machine: 104832 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "expected": "shown: 6504 instructions, seen b823a4c2f9258197, returned\nthe ports: light crossed 48 times and gave 2764800 bytes, sound crossed 0 times and gave 0 bytes, touch crossed 0 times and gave 0 instructions\nthe machine: 104832 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+  },
+  {
+    "id": "stack/softpoint/laws/glass.glean--walked",
+    "match": true,
+    "bytes": [
+      16384
+    ],
+    "mode": "--walked",
+    "args": [
+      "--run",
+      "glass.glean",
+      "--walked",
+      "--touch",
+      "glass.planes"
+    ],
+    "status": 0,
+    "error": "",
+    "trace": "met: 2356 instructions, seen c613cb7a588718c0, returned\nthe ports: light crossed 0 times and gave 0 bytes, sound crossed 0 times and gave 0 bytes, touch crossed 128 times and gave 616 instructions\nthe machine: 39744 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "expected": "met: 2356 instructions, seen c613cb7a588718c0, returned\nthe ports: light crossed 0 times and gave 0 bytes, sound crossed 0 times and gave 0 bytes, touch crossed 128 times and gave 616 instructions\nthe machine: 39744 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+  },
+  {
+    "id": "stack/softpoint/laws/glass.glean--coded",
+    "match": true,
+    "bytes": [
+      16384
+    ],
+    "mode": "--coded",
+    "args": [
+      "--run",
+      "glass.glean",
+      "--coded",
+      "--touch",
+      "glass.planes"
+    ],
+    "status": 0,
+    "error": "",
+    "trace": "met: 2356 instructions, seen c613cb7a588718c0, returned\nthe ports: light crossed 0 times and gave 0 bytes, sound crossed 0 times and gave 0 bytes, touch crossed 128 times and gave 616 instructions\nthe machine: 39744 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "expected": "met: 2356 instructions, seen c613cb7a588718c0, returned\nthe ports: light crossed 0 times and gave 0 bytes, sound crossed 0 times and gave 0 bytes, touch crossed 128 times and gave 616 instructions\nthe machine: 39744 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+  }
+]

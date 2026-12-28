@@ -1,0 +1,172 @@
+-- a page-relative address and a byte offset reach every word of the
+-- image. x16 is scratch at transfers. only a call updates x30.
+part far of native {
+  let a = origin[29]
+  let b = origin[30]
+  let c = (((b >> 10) - (a >> 10)) & 2097151)
+  code[a] ^= ((2415919120 | ((c & 3) << 29)) | ((c >> 2) << 5))
+  code[(a + 1)] ^= (2432696848 | ((b & 1023) << 12))
+  code[(a + 2)] ^= (3592356352 | (origin[31] << 21))
+}
+
+-- publish each of the seven source groups in law order. retain exact bytes and final line ends.
+part libdata of native {
+  pc[0] += 3
+  libadr[0] ^= pc[0]
+  code[(pc[0] + 0)] ^= 1628074101
+  code[(pc[0] + 1)] ^= 1997173353
+  code[(pc[0] + 2)] ^= 1919251553
+  code[(pc[0] + 3)] ^= 1768059146
+  code[(pc[0] + 4)] ^= 1651509876
+  code[(pc[0] + 5)] ^= 1812624489
+  code[(pc[0] + 6)] ^= 1769304425
+  code[(pc[0] + 7)] ^= 1734962276
+  code[(pc[0] + 8)] ^= 1930065000
+  code[(pc[0] + 9)] ^= 1886676591
+  code[(pc[0] + 10)] ^= 1953393007
+  code[(pc[0] + 11)] ^= 10
+  libn[0] ^= 45
+  pc[0] += 12
+  libmap[0] ^= 1
+  libmap[1] ^= 2
+  libmap[2] ^= 3
+  libmap[3] ^= 4
+  libmap[4] ^= 4
+  libmap[5] ^= 4
+  libmap[6] ^= 5
+  libmap[7] ^= 5
+  libmap[8] ^= 6
+  libmap[9] ^= 6
+  libmap[10] ^= 7
+  libmap[11] ^= 7
+  each i < 12 {
+    let a = libmap[i]
+    let b = libpos[i]
+    let c = libsz[i]
+    when (((i < 4) | (i == 6)) | ((i == 8) | (i == 10))) {
+      libadr[a] ^= pc[0]
+    }
+    each j < c {
+      let p = (b + j)
+      fail[0] += ((feed[p] == 0) | (feed[p] == 13))
+      code[(libadr[a] + (libn[a] >> 2))] ^= (feed[p] << ((libn[a] & 3) * 8))
+      libn[a] += 1
+    }
+    when (feed[((b + c) - 1)] != 10) {
+      code[(libadr[a] + (libn[a] >> 2))] ^= (10 << ((libn[a] & 3) * 8))
+      libn[a] += 1
+    }
+    when ((((i < 3) | (i == 5)) | (i == 7)) | ((i == 9) | (i == 11))) {
+      pc[0] += ((libn[a] + 3) >> 2)
+    }
+  }
+  libtag[0] ^= (pc[0] + 0)
+  code[(pc[0] + 0)] ^= 1768697133
+  code[(pc[0] + 1)] ^= 1918988898
+  code[(pc[0] + 2)] ^= 121
+  libtag[1] ^= (pc[0] + 3)
+  code[(pc[0] + 3)] ^= 28789
+  libtag[2] ^= (pc[0] + 4)
+  code[(pc[0] + 4)] ^= 7498081
+  libtag[3] ^= (pc[0] + 5)
+  code[(pc[0] + 5)] ^= 1702125943
+  code[(pc[0] + 6)] ^= 114
+  libtag[4] ^= (pc[0] + 7)
+  code[(pc[0] + 7)] ^= 1953063537
+  libtag[5] ^= (pc[0] + 9)
+  code[(pc[0] + 9)] ^= 1953063536
+  libtag[6] ^= (pc[0] + 11)
+  code[(pc[0] + 11)] ^= 1970366828
+  code[(pc[0] + 12)] ^= 1768711273
+  code[(pc[0] + 13)] ^= 7628903
+  libtag[7] ^= (pc[0] + 14)
+  code[(pc[0] + 14)] ^= 1952870259
+  code[(pc[0] + 15)] ^= 1852403568
+  code[(pc[0] + 16)] ^= 116
+  pc[0] += 17
+  origin[29] ^= 256
+  origin[30] ^= pc[0]
+  do far
+  origin[30] ^= pc[0]
+  origin[29] ^= 256
+}
+
+part libcode of native {
+  libhead[0] ^= pc[0]
+  let s = libhead[0]
+  code[s] ^= 4043311135
+  code[(s + 1)] ^= (1409286155 | (123 << 5))
+  code[(s + 2)] ^= ((addimm[0] | (3 << 10)) | 31)
+  code[(s + 3)] ^= system[3]
+  code[(s + 4)] ^= (((load[0] | (1 << 10)) | (1 << 5)) | 9)
+  code[(s + 5)] ^= (268435466 | (((libtag[0] - (s + 5)) & 524287) << 5))
+  code[(s + 6)] ^= (((memory[11] | (1 << 12)) | (9 << 5)) | 11)
+  code[(s + 7)] ^= (((memory[11] | (1 << 12)) | (10 << 5)) | 12)
+  code[(s + 8)] ^= (((addreg[2] | (12 << 16)) | (11 << 5)) | 31)
+  code[(s + 9)] ^= (1409286145 | (115 << 5))
+  code[(s + 10)] ^= ((cb[2] | 11) | (((6 - 10) & 524287) << 5))
+
+  code[(s + 12)] ^= ((addimm[0] | (2 << 10)) | 31)
+  code[(s + 13)] ^= (branch[4] | (((18 - 13) & 524287) << 5))
+  each i < 8 {
+    let b = ((s + 7) + ((i * 11) + ((i > 0) * 2)))
+    when (i > 0) {
+      code[b] ^= 4181723177
+      code[(b + 1)] ^= (268435466 | (((libtag[i] - (b + 1)) & 524287) << 5))
+      code[(b + 2)] ^= 943723819
+      code[(b + 3)] ^= 943723852
+      code[(b + 4)] ^= 1795948927
+      code[(b + 5)] ^= 1409286337
+      code[(b + 6)] ^= 905969547
+    }
+    let c = (((libadr[i] >> 10) - ((b + 7) >> 10)) & 2097151)
+    let d = ((s + 125) + (4 * i))
+    code[(b + 7)] ^= ((2415919113 | ((c & 3) << 29)) | ((c >> 2) << 5))
+    code[(b + 8)] ^= (2432696617 | ((libadr[i] & 1023) << 12))
+    code[(b + 9)] ^= (402653194 | ((d - (b + 9)) << 5))
+    code[(b + 10)] ^= (335544320 | ((d + 1) - (b + 10)))
+    code[d] ^= libn[i]
+    libend[i] ^= (d + 1)
+  }
+  code[(s + 18)] ^= ((addimm[0] | (3 << 10)) | 31)
+  code[(s + 19)] ^= (1409286145 | (78 << 5))
+  code[(s + 97)] ^= ((movimm[0] | (2 << 5)) | 0)
+  code[(s + 98)] ^= ((address[0] | (8 << 5)) | 1)
+  code[(s + 99)] ^= ((movimm[0] | (70 << 5)) | 2)
+  code[(s + 100)] ^= ((movimm[0] | (4 << 5)) | 16)
+  code[(s + 101)] ^= system[0]
+  code[(s + 102)] ^= ((movimm[0] | (2 << 5)) | 0)
+  code[(s + 103)] ^= ((movimm[0] | (1 << 5)) | 16)
+  code[(s + 104)] ^= system[0]
+  code[(s + 105)] ^= (branch[3] | ((105 - 105) & 67108863))
+  code[(s + 106)] ^= 1734439797
+  code[(s + 107)] ^= 1730165349
+  code[(s + 108)] ^= 1851876716
+  code[(s + 109)] ^= 1814900000
+  code[(s + 110)] ^= 1634886249
+  code[(s + 111)] ^= 1528854898
+  code[(s + 112)] ^= 1635545205
+  code[(s + 113)] ^= 2004644457
+  code[(s + 114)] ^= 1919251553
+  code[(s + 115)] ^= 1768059260
+  code[(s + 116)] ^= 1651539060
+  code[(s + 117)] ^= 1820095593
+  code[(s + 118)] ^= 1769304425
+  code[(s + 119)] ^= 1734962276
+  code[(s + 120)] ^= 1937536104
+  code[(s + 121)] ^= 1886676591
+  code[(s + 122)] ^= 1953393007
+  code[(s + 123)] ^= 2653
+  code[(s + 124)] ^= (branch[3] | 33)
+  pc[0] += 157
+}
+
+part libfix of native {
+  each i < 8 {
+    origin[29] ^= libend[i]
+    origin[30] ^= (pc[0] + 9)
+    do far
+    origin[30] ^= (pc[0] + 9)
+    origin[29] ^= libend[i]
+  }
+}

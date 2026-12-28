@@ -1,0 +1,52 @@
+large arm64 product
+
+1,460,500 consecutive empty blocks in one law exercise forward and reverse
+calls beyond the signed 26-bit word displacement. the law uses a local
+binding before those blocks and reads it afterward. all three modes exited
+zero. native and walked matched byte for byte. coded matched after removing
+its one additional line reporting native code size.
+
+reproduction in an empty temporary directory containing the compiler c.exec
+
+set -eu
+umask 077
+codesign --verify --strict c.exec
+printf 'world dense closed where registers a[k < 1]: u64\nlaw stretch() of dense { let first = 7\n' >dense.glean
+yes '{}' | head -n 1460500 >>dense.glean
+printf 'a[0] += first }\njourney deep { stretch() }\n' >>dense.glean
+shasum -a 256 c.exec dense.glean
+wc -c dense.glean
+env -i ./c.exec --compile dense.glean >dense
+wc -c dense
+shasum -a 256 dense
+chmod 700 dense
+codesign -s - --timestamp=none -i org.glean.app dense
+codesign --verify --strict dense
+wc -c dense
+shasum -a 256 dense
+env -i ./dense >native
+env -i ./c.exec --run dense.glean --walked >walked
+env -i ./c.exec --run dense.glean --coded >coded
+cmp native walked
+sed '/^the laws:/d' coded | cmp native -
+shasum -a 256 native walked coded
+cat native
+cat coded
+
+observed sizes in bytes and sha256 hashes
+
+17b845752a26af95f79746cc8123633c2a90e79de83e91d6c5faaf8aec7cbb10  c.exec
+b12025e35b1901d76b16908b9d53e1b118a42909aa17ca8bc395bf6d25e5e918  dense.glean
+ 4381631 dense.glean
+ 438206488 dense unsigned
+fa57c11689ce9be214ea635864328f573b9c4bfeb05d03f00465f67649e5f93e  dense unsigned
+ 439062640 dense signed
+38e2123251c7324281993c096068945b2625d7f482c01de9abda312acbe85c8a  dense signed
+cb2785f27e818b5f83b8af9bfc71122a9857c7abbd6e2a42bd8019a99d468c05  native
+cb2785f27e818b5f83b8af9bfc71122a9857c7abbd6e2a42bd8019a99d468c05  walked
+d788119d727c49aa875530c8608c6a0fbdab11476aed17a05b1768f26c058d60  coded
+deep: 1 instructions, seen fb328c0a710a2f20, returned
+the machine: 16 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong
+deep: 1 instructions, seen fb328c0a710a2f20, returned
+the laws: 1 done as the machine's own code, 19600 bytes for arm64
+the machine: 16 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong

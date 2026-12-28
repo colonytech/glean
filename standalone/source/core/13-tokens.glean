@@ -1,0 +1,109 @@
+-- index operators, paired groups, numbers and names for the journey engine.
+part vmword of native {
+  let i = rdpos[0]
+  let c = (rdc[i] & 255)
+  let m = rdmark[i]
+  let p = rdph[i]
+  let t = (nt[0] - 1)
+  wide[t] += 1
+  when (digits[t] == 2) {
+    tmword[i] <-> rdst[16]
+    when ((c & 192) != 128) {
+      let n = (((c >= 192) + (c >= 224)) + (c >= 240))
+      rdst[16] ^= (c & (127 >> (n + (n > 0))))
+    }
+    when ((c & 192) == 128) {
+      rdst[16] ^= ((tmword[i] << 6) | (c & 63))
+    }
+    -- retain the source width but hash only the name inside the quotes.
+    when (((rdst[12] == 0) & (p != 17)) & (p != 19)) {
+      tok[t] <-> tmcarry[i]
+      tok[t] ^= ((tmcarry[i] ^ rdst[16]) * 1099511628211)
+    }
+  }
+  when (digits[t] == 1) {
+    when (((p < 11) | (p > 13)) & (c != 95)) {
+      let a = ((c - 48) - ((7 * (c > 57)) + (32 * (c > 96))))
+      let b = ((10 + (6 * (p == 14))) - ((2 * (p == 15)) + (8 * (p == 16))))
+      tok[t] <-> tmcarry[i]
+      tok[t] ^= ((tmcarry[i] * b) + a)
+    }
+  }
+  when (digits[t] == 0) {
+    tok[t] ^= (c << ((wide[t] - 1) * 8))
+    when (m == 4) {
+      when (((c == 40) | (c == 91)) | (c == 123)) {
+        tmopen[t] <-> rdst[15]
+        rdst[15] ^= t
+      }
+      when (((c == 41) | (c == 93)) | (c == 125)) {
+        tmopen[t] <-> rdst[15]
+        let o = tmopen[t]
+        fail[0] += (o == 0)
+        when (o > 0) {
+          rdst[15] ^= tmopen[o]
+          fail[0] += (tok[o] != ((c - 2) + (c == 41)))
+          save[t] ^= o
+          save[o] ^= t
+        }
+      }
+    }
+  }
+}
+
+part vmscan of native {
+  each j < span[0] {
+    rdpos[0] += 1
+    let i = rdpos[0]
+    let x = (start[0] + j)
+    rdc[i] ^= feed[x]
+    when ((j + 1) < span[0]) {
+      rdc[i] ^= (feed[(x + 1)] << 8)
+    }
+    when ((j + 2) < span[0]) {
+      rdc[i] ^= (feed[(x + 2)] << 16)
+    }
+    do rdstep
+    let m = rdmark[i]
+    when ((m > 0) & (m < 5)) {
+      old[nt[0]] ^= x
+      digits[nt[0]] ^= (((m == 1) * 2) + ((m == 2) + ((m == 3) * 3)))
+      when (m == 1) {
+        tok[nt[0]] ^= ((3421674724 * 4294967296) + 2216829733)
+      }
+      nt[0] += 1
+    }
+    when (m > 0) {
+      do vmword
+    }
+  }
+  rdpos[0] += 1
+  rdc[rdpos[0]] ^= 10
+  do rdstep
+  tmword[rdpos[0]] <-> rdst[16]
+  fail[0] += (rdst[8] != 0)
+  fail[0] += (rdst[10] != 0)
+  fail[0] += (rdst[11] != 0)
+  fail[0] += (rdst[12] != 0)
+  fail[0] += (rdst[15] != 0)
+}
+
+part vmtoken of native {
+  -- feed holds bytes. reserve a trailing newline and a token sentinel.
+  let z = (count[26] + (8388608 * (count[26] == 0)))
+  let y = ((8 * count[26]) + (8388608 * (count[26] == 0)))
+  let a = ((start[0] >= 0) & (start[0] <= y))
+  let b = ((span[0] >= 0) & (span[0] <= (y - start[0])))
+  rdbad[0] += ((span[0] > ((z - 2) - rdpos[0])) | (span[0] > ((z - 1) - nt[0])))
+  when ((a & b) == 0) {
+    fail[0] += 1
+  }
+  when (a & b) {
+    when (rdbad[0] != 0) {
+      fail[0] += 1
+    }
+    when (rdbad[0] == 0) {
+      do vmscan
+    }
+  }
+}

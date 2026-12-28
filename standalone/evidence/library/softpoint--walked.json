@@ -1,0 +1,20 @@
+{
+  "name": "softpoint",
+  "args": [
+    "--run",
+    "@softpoint",
+    "--walked"
+  ],
+  "duration": 1.378,
+  "seed": {
+    "returncode": 0,
+    "stdout": "touched: 8719 instructions, seen bed70244da870429, returned\nmet: 2048 instructions, seen a6c6847646e1d7ad, returned\nthe machine: 182704 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "stderr": ""
+  },
+  "self": {
+    "returncode": 0,
+    "stdout": "touched: 8719 instructions, seen bed70244da870429, returned\nmet: 2048 instructions, seen a6c6847646e1d7ad, returned\nthe machine: 182704 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "stderr": ""
+  },
+  "same_trace": true
+}

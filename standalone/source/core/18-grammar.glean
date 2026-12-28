@@ -1,0 +1,327 @@
+-- a quoted journey is selected and reported under its decoded name.
+-- preserve raw offsets for the record stream.
+part titles of native {
+  each i < addreg[21] {
+    let a = shift[(i * 2)]
+    detach[(130 + i)] ^= ((feed[old[a]] == 194) & (feed[(old[a] + 1)] == 171))
+    when detach[(130 + i)] {
+      fail[0] += (wide[a] <= 4)
+      when (wide[a] > 4) {
+        each j < (wide[a] - 4) {
+          let c = feed[((old[a] + j) + 2)]
+          let d = (((c >= 97) & (c <= 122)) | ((c >= 65) & (c <= 90)))
+          let e = ((c >= 48) & (c <= 57))
+          let f = ((c == 95) | (c >= 128))
+          fail[0] += (((d | e) | (f | (c == 39))) == 0)
+        }
+      }
+      when (count[1] != 8) {
+        old[a] += 2
+        wide[a] -= 4
+      }
+    }
+  }
+}
+
+-- the declaration pass has paired all delimiters and resolved each statement.
+-- keep punctuation separate from numeric values such as 40, 44 and 123.
+part heads of native {
+  each i < nt[0] {
+    let a = tok[i]
+    when (digits[i] == 0) {
+      vvkind[i] ^= a
+      when ((a == 91) & (i > 1)) {
+        fail[0] += ((old[(i - 1)] + wide[(i - 1)]) != old[i])
+      }
+    }
+    when ((digits[i] == 2) & (a == ((1331298142 * 4294967296) + 1930201843))) {
+      let b = tok[(i + 2)]
+      let c = (b == ((2236813136 * 4294967296) + 2431137477))
+      let d = (b == ((4022726795 * 4294967296) + 122882570))
+      let y = ((b == ((933063560 * 4294967296) + 2481519736)) & (count[1] == 10))
+      when ((c | d) | y) {
+        let e = tok[(i + 1)]
+        each f < vvwork[0] {
+          fail[0] += (vvroot[f] == e)
+        }
+        vvroot[vvwork[0]] ^= e
+        vvwork[0] += 1
+      }
+    }
+  }
+  each g < addreg[19] {
+    let h = (g * 5)
+    let j = bitreg[(h + 2)]
+    let k = bitreg[(h + 1)]
+    when (k != 0) {
+      each l < vvwork[0] {
+        matched[g] += (k == vvroot[l])
+      }
+      when ((addreg[21] > 0) | (count[1] == 10)) {
+        fail[0] += (matched[g] != 1)
+      }
+    }
+    each m < g {
+      fail[0] += (bitreg[h] == bitreg[(m * 5)])
+    }
+    when bitreg[(h + 4)] {
+      vvpair[(j + 1)] ^= 1
+    }
+  }
+  each n < addreg[13] {
+    let o = (n * 3)
+    vvpair[(branch[(o + 2)] + 1)] ^= 1
+    each p < n {
+      let q = (p * 3)
+      fail[0] += ((count[1] != 10) & ((branch[q] == branch[o]) & (branch[(q + 1)] == branch[(o + 1)])))
+    }
+  }
+  each r < addreg[21] {
+    let s = shift[(r * 2)]
+    each t < r {
+      fail[0] += (tok[s] == tok[shift[(t * 2)]])
+    }
+  }
+  each u < addreg[11] {
+    let v = (u * 12)
+    each w < u {
+      let x = (w * 12)
+      fail[0] += ((count[1] != 10) & ((addimm[x] == addimm[v]) & (addimm[(x + 1)] == addimm[(v + 1)])))
+    }
+  }
+}
+
+part params of native {
+  each i < nt[0] {
+    when vvpair[i] {
+      let a = save[i]
+      fail[0] += ((vvkind[i] != 40) | (a <= i))
+      fail[0] += ((old[(i - 1)] + wide[(i - 1)]) != old[i])
+      when (a > (i + 1)) {
+        let b = ((a - i) >> 1)
+        fail[0] += (((a - i) & 1) != 0)
+        each c < b {
+          let d = ((i + 1) + (c * 2))
+          fail[0] += (digits[d] != 2)
+          when (c > 0) {
+            fail[0] += (vvkind[(d - 1)] != 44)
+          }
+          each e < c {
+            fail[0] += ((count[1] != 10) & (tok[d] == tok[((i + 1) + (e * 2))]))
+          }
+        }
+      }
+    }
+  }
+}
+
+-- distinguish journey bodies from laws, including journeys in linked libraries.
+-- a counter is visible in its body only. a second binding cannot shadow it.
+part scopes of native {
+  each i < origin[0] {
+    let a = secs[i]
+    when ((labels[i] != 0) & (vvkind[a] != 123)) {
+      fail[0] += (locals[sec[i]] == 2693)
+    }
+    when ((a >= 3) & (vvkind[a] == 123)) {
+      when ((digits[(a - 2)] == 2) & (tok[(a - 2)] == ((939101928 * 4294967296) + 2260774099))) {
+        each b < (save[a] - a) {
+          vvblock[(a + b)] += 1
+        }
+      }
+    }
+  }
+  each c < origin[3] {
+    let d = total[c]
+    let e = system[d]
+    when ((vvblock[d] != 0) & (locals[c] == 2802)) {
+      let f = save[(e - 1)]
+      fail[0] += ((f <= d) | (vvkind[f] != 123))
+      when (f > d) {
+        each g < (e - f) {
+          let h = (f + g)
+          vvafter[h] += ((digits[h] == 2) & (tok[h] == tok[(d + 1)]))
+        }
+      }
+    }
+  }
+}
+
+-- each, times, round, crossing or law call. arguments use numbers and
+-- enclosing counters. the parser has already checked expression syntax.
+part items of native {
+  each i < origin[3] {
+    let a = total[i]
+    let b = locals[i]
+    let c = system[a]
+    when (vvblock[a] != 0) {
+      let d = (b == 2802)
+      let e = (b == 2784)
+      let f = (b == 3038)
+      let g = (b == 2768)
+      let h = (b == 3126)
+      fail[0] += ((((d | e) | f) | (g | h)) == 0)
+      when d {
+        fail[0] += (vvafter[(a + 1)] != 0)
+      }
+      when (g | (d | e)) {
+        fail[0] += (vvkind[(c - 1)] != 125)
+      }
+      when ((d | e) | f) {
+        let j = save[(c - 1)]
+        let k = ((a + (3 * d)) + (((j + 1) - a) * f))
+        let l = (((j - e) * (1 - f)) + ((c - 1) * f))
+        fail[0] += (l < k)
+        when (l >= k) {
+          each m < (l - k) {
+            let n = (k + m)
+            fail[0] += (vvkind[n] == 91)
+            when (digits[n] == 2) {
+              fail[0] += ((vvafter[n] != 1) | (vvkind[(n + 1)] == 40))
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+-- the token keeps a machine word for execution. comparisons in the
+-- checker use disjoint spans of 32-bit limbs, including for other bases.
+-- the source width bounds each span. each digit and the old limb
+-- are recovered by division before writing the new limb and carry.
+part numbers of native {
+  each t < nt[0] {
+    when (digits[t] == 1) {
+      let n = ((wide[t] + 7) >> 3)
+      numpos[t] ^= numwork[0]
+      let s = numpos[t]
+      when (n == 1) {
+        numdata[s] ^= tok[t]
+      }
+      when (n > 1) {
+        let a = old[t]
+        let b = feed[(a + 1)]
+        let c = (b == 120)
+        let d = (b == 111)
+        let e = (b == 98)
+        let f = ((10 + (6 * c)) - ((2 * d) + (8 * e)))
+        let g = (2 * ((c | d) | e))
+        each h < (wide[t] - g) {
+          let i = feed[((a + g) + h)]
+          when (i != 95) {
+            numwork[1] ^= ((i - 48) - ((7 * (i > 57)) + (32 * (i > 96))))
+            each j < n {
+              let k = (s + j)
+              numwork[2] ^= ((numdata[k] * f) + numwork[1])
+              numdata[k] ^= (numwork[2] / f)
+              numwork[1] ^= (numwork[2] - ((numwork[2] / f) * f))
+              numdata[k] ^= (numwork[2] & 4294967295)
+              numwork[1] ^= (numwork[2] >> 32)
+              numwork[2] ^= ((numwork[1] << 32) | numdata[k])
+            }
+          }
+        }
+      }
+      each l < n {
+        let m = numdata[(s + l)]
+        numflag[t] += (m != 0)
+        numflag[t] += (((m != 0) & (l >= 2)) * 4)
+      }
+      numwork[0] += n
+    }
+  }
+}
+
+-- visit the high limbs first with zero extension. uncompute the two
+-- counters from the low end after copying out the requested decision.
+part cmpnum of native {
+  let a = numpair[1]
+  let b = numpair[2]
+  let c = ((wide[a] + 7) >> 3)
+  let d = ((wide[b] + 7) >> 3)
+  let e = ((c * (c > d)) + (d * (d >= c)))
+  each f < 2 {
+    each i < e {
+      let j = ((((e - i) - 1) * (1 - f)) + (i * f))
+      let k = (j < c)
+      let l = (j < d)
+      let m = (numdata[(numpos[a] + (j * k))] * k)
+      let n = (numdata[(numpos[b] + (j * l))] * l)
+      when (f == 0) {
+        numwork[4] += ((numwork[3] == 0) & (m < n))
+        numwork[3] += (m != n)
+      }
+      when (f == 1) {
+        numwork[3] -= (m != n)
+        numwork[4] -= ((numwork[3] == 0) & (m < n))
+      }
+    }
+    when (f == 0) {
+      when (numpair[3] == 0) {
+        prior[numpair[4]] += ((numwork[3] != 0) & ((count[1] == 10) | (tok[a] != tok[b])))
+      }
+      when (numpair[3] == 1) {
+        fail[0] += (numwork[4] == 0)
+      }
+    }
+  }
+}
+
+part clauses of native {
+  each i < origin[3] {
+    let a = total[i]
+    let b = locals[i]
+    let c = system[a]
+    when (vvblock[a] == 0) {
+      fail[0] += (((b == 2768) | (b == 2784)) | (b == 3038))
+      when (b == 3616) {
+        fail[0] += (digits[(a + 1)] != 2)
+        fail[0] += (tok[(a + 2)] != ((145776647 * 4294967296) + 3042341128))
+      }
+      let d = (b == 2949)
+      let e = (b == 2753)
+      when d {
+        fail[0] += (digits[(a + 1)] != 2)
+      }
+      when (e | (d & (tok[(a + 2)] == ((145774599 * 4294967296) + 3042337648)))) {
+        let f = ((a + 1) + (d * 2))
+        fail[0] += (digits[f] != 2)
+        fail[0] += (vvkind[(f + 1)] != 91)
+        fail[0] += (digits[(f + 2)] != 1)
+        let r = (f + 2)
+        fail[0] += ((numflag[r] == 0) & d)
+        fail[0] += (((tok[r] <= 0) | (numflag[r] >= 4)) & (count[1] != 10))
+        fail[0] += (vvkind[(f + 3)] != 93)
+      }
+      when (b == 2894) {
+        fail[0] += (digits[(a + 1)] != 2)
+        when (c > (a + 2)) {
+          let g = (c - (a + 2))
+          fail[0] += ((g & 3) != 0)
+          fail[0] += (tok[(a + 2)] != ((933063560 * 4294967296) + 2481519736))
+          each h < (g >> 2) {
+            let j = ((a + 3) + (h * 4))
+            fail[0] += (digits[j] != 2)
+            fail[0] += (vvkind[(j + 1)] != 61)
+            fail[0] += (digits[(j + 2)] != 2)
+            when (h > 0) {
+              fail[0] += (vvkind[(j - 1)] != 44)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+part grammar of native {
+  do titles
+  do heads
+  do params
+  do scopes
+  do items
+  do numbers
+  do clauses
+  fail[0] += ((count[1] == 7) & (addreg[21] == 0))
+}

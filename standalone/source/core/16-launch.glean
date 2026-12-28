@@ -1,0 +1,133 @@
+-- enter the application, bind ports and write the journey trace.
+part launch of native {
+  let a = 256
+  let b = (libhead[26] * 2)
+  code[(a + 0)] ^= ((bitreg[0] | (31 << 5)) | 24)  -- mov x24,x0
+  code[(a + 1)] ^= (((bitreg[0] | (1 << 16)) | (31 << 5)) | 25)  -- mov x25,x1
+  code[(a + 2)] ^= ((address[0] | (100 << 5)) | 22)  -- adr x22,lbad
+  code[(a + 3)] ^= (movimm[0] | 0)  -- mov x0,#0
+  code[(a + 4)] ^= (branch[3] | (53 - 4))
+  code[(a + 5)] ^= ((movimm[0] | (3 << 5)) | 2)  -- mov x2,#3
+  code[(a + 6)] ^= ((movimm[0] | (4098 << 5)) | 3)  -- mov x3,#0x1002
+  code[(a + 7)] ^= (movimm[4] | 4)  -- mov x4,#-1
+  code[(a + 8)] ^= (movimm[0] | 5)  -- mov x5,#0
+  code[(a + 9)] ^= ((movimm[0] | (197 << 5)) | 16)  -- mov x16,#197
+  code[(a + 10)] ^= system[0]  -- svc #0x80
+  code[(a + 11)] ^= (branch[5] | (((102 - 11) & 524287) << 5))  -- b.cs lbad
+  code[(a + 12)] ^= ((bitreg[0] | (31 << 5)) | 19)  -- mov x19,x0
+  code[(a + 13)] ^= ((movimm[0] | (127 << 5)) | 20)
+  code[(a + 14)] ^= system[3]
+  code[(a + 15)] ^= ((((muladd[0] | (29 << 16)) | (19 << 10)) | (20 << 5)) | 20)
+  code[(a + 16)] ^= (((addimm[4] | (16 << 10)) | (20 << 5)) | 21)  -- add x21,x20,#16,lsl #12
+  code[(a + 17)] ^= ((movimm[0] | (3 << 5)) | 23)
+  code[(a + 18)] ^= ((((muladd[0] | (29 << 16)) | (19 << 10)) | (23 << 5)) | 23)
+  code[(a + 19)] ^= ((address[0] | (93 << 5)) | 9)  -- adr x9,product_info
+  code[(a + 20)] ^= ((load[1] | (9 << 5)) | 10)  -- ldr w10,[x9]
+  code[(a + 21)] ^= ((((addreg[0] | (2 << 10)) | (10 << 16)) | (9 << 5)) | 10)  -- add x10,x9,x10,lsl #2
+  code[(a + 22)] ^= ((store[0] | (23 << 5)) | 10)  -- str x10,[x23]
+  code[(a + 23)] ^= ((movimm[0] | (9 << 5)) | 9)  -- mov x9,#9
+  code[(a + 24)] ^= (((store[0] | (1 << 10)) | (23 << 5)) | 9)  -- str x9,[x23,#8]
+  code[(a + 25)] ^= ((movimm[0] | (1 << 5)) | 13)  -- mov x13,#1
+  code[(a + 26)] ^= (movimm[0] | 15)  -- mov x15,#0
+  -- largs
+  code[(a + 27)] ^= (((addreg[1] | (24 << 16)) | (13 << 5)) | 31)  -- cmp x13,x24
+  code[(a + 28)] ^= (branch[6] | (((119 - 28) & 524287) << 5))  -- b.eq launch_end
+  code[(a + 29)] ^= (((memory[1] | (13 << 16)) | (25 << 5)) | 9)  -- ldr x9,[x25,x13,lsl #3]
+  code[(a + 30)] ^= ((address[0] | (83 << 5)) | 10)  -- adr x10,llight
+  code[(a + 31)] ^= (branch[2] | ((74 - 31) & 67108863))  -- bl lequal
+  code[(a + 32)] ^= ((movimm[0] | (144 << 5)) | 6)  -- mov x6,#144
+  code[(a + 33)] ^= (branch[6] | (((60 - 33) & 524287) << 5))  -- b.eq lpath
+  code[(a + 34)] ^= (((memory[1] | (13 << 16)) | (25 << 5)) | 9)  -- ldr x9,[x25,x13,lsl #3]
+  code[(a + 35)] ^= ((address[0] | (80 << 5)) | 10)  -- adr x10,lsound
+  code[(a + 36)] ^= (branch[2] | ((74 - 36) & 67108863))  -- bl lequal
+  code[(a + 37)] ^= ((movimm[0] | (152 << 5)) | 6)  -- mov x6,#152
+  code[(a + 38)] ^= (branch[6] | (((60 - 38) & 524287) << 5))  -- b.eq lpath
+  code[(a + 39)] ^= (((memory[1] | (13 << 16)) | (25 << 5)) | 9)  -- ldr x9,[x25,x13,lsl #3]
+  code[(a + 40)] ^= ((address[0] | (77 << 5)) | 10)  -- adr x10,ltouch
+  code[(a + 41)] ^= (branch[2] | ((74 - 41) & 67108863))  -- bl lequal
+  code[(a + 42)] ^= ((movimm[0] | (160 << 5)) | 6)  -- mov x6,#160
+  code[(a + 43)] ^= (branch[6] | (((60 - 43) & 524287) << 5))  -- b.eq lpath
+  code[(a + 44)] ^= ((cb[3] | 15) | (((102 - 44) & 524287) << 5))  -- cbnz x15,lbad
+  code[(a + 45)] ^= (((memory[1] | (13 << 16)) | (25 << 5)) | 9)  -- ldr x9,[x25,x13,lsl #3]
+  code[(a + 46)] ^= ((load[2] | (9 << 5)) | 10)  -- ldrb w10,[x9]
+  code[(a + 47)] ^= (((addimm[6] | (45 << 10)) | (10 << 5)) | 31)  -- cmp w10,#45
+  code[(a + 48)] ^= (branch[6] | (((102 - 48) & 524287) << 5))  -- b.eq lbad
+  code[(a + 49)] ^= ((cb[1] | 10) | (((102 - 49) & 524287) << 5))  -- cbz w10,lbad
+  code[(a + 50)] ^= (((store[0] | (22 << 10)) | (23 << 5)) | 9)
+  code[(a + 51)] ^= (((bitreg[0] | (9 << 16)) | (31 << 5)) | 15)
+  code[(a + 52)] ^= (branch[3] | (72 - 52))
+  code[(a + 53)] ^= (((movimm[0] | (2 << 21)) | ((b & 65535) << 5)) | 1)
+  code[(a + 54)] ^= (((movimm[1] | (3 << 21)) | ((b >> 16) << 5)) | 1)
+  code[(a + 55)] ^= ((((shift[0] | (7 << 16)) | (63 << 10)) | (1 << 5)) | 29)
+  code[(a + 56)] ^= (branch[3] | ((5 - 56) & 67108863))
+  -- lpath
+  code[(a + 60)] ^= (((memory[0] | (6 << 16)) | (23 << 5)) | 10)  -- ldr x10,[x23,x6]
+  code[(a + 61)] ^= ((cb[3] | 10) | (((102 - 61) & 524287) << 5))  -- cbnz x10,lbad
+  code[(a + 62)] ^= (((addimm[1] | (1 << 10)) | (13 << 5)) | 13)  -- add x13,x13,#1
+  code[(a + 63)] ^= (((addreg[1] | (24 << 16)) | (13 << 5)) | 31)  -- cmp x13,x24
+  code[(a + 64)] ^= (branch[5] | (((102 - 64) & 524287) << 5))  -- b.hs lbad
+  code[(a + 65)] ^= (((memory[1] | (13 << 16)) | (25 << 5)) | 9)  -- ldr x9,[x25,x13,lsl #3]
+  code[(a + 66)] ^= ((load[2] | (9 << 5)) | 10)  -- ldrb w10,[x9]
+  code[(a + 67)] ^= ((cb[1] | 10) | (((102 - 67) & 524287) << 5))  -- cbz w10,lbad
+  code[(a + 68)] ^= (((addimm[6] | (45 << 10)) | (10 << 5)) | 31)  -- cmp w10,#45
+  code[(a + 69)] ^= (branch[6] | (((102 - 69) & 524287) << 5))  -- b.eq lbad
+  code[(a + 70)] ^= (((memory[15] | (6 << 16)) | (23 << 5)) | 9)  -- str x9,[x23,x6]
+  code[(a + 71)] ^= (branch[3] | ((72 - 71) & 67108863))  -- b largnext
+  -- largnext
+  code[(a + 72)] ^= (((addimm[1] | (1 << 10)) | (13 << 5)) | 13)  -- add x13,x13,#1
+  code[(a + 73)] ^= (branch[3] | ((27 - 73) & 67108863))  -- b largs
+  -- lequal
+  code[(a + 74)] ^= (((memory[11] | (1 << 12)) | (9 << 5)) | 11)  -- ldrb w11,[x9],#1
+  code[(a + 75)] ^= (((memory[11] | (1 << 12)) | (10 << 5)) | 12)  -- ldrb w12,[x10],#1
+  code[(a + 76)] ^= (((addreg[2] | (12 << 16)) | (11 << 5)) | 31)  -- cmp w11,w12
+  code[(a + 77)] ^= (branch[4] | (((79 - 77) & 524287) << 5))  -- b.ne ldiff
+  code[(a + 78)] ^= ((cb[2] | 11) | (((74 - 78) & 524287) << 5))  -- cbnz w11,lequal
+  -- ldiff
+  code[(a + 79)] ^= (system[1] | (30 << 5))  -- ret
+  -- prog_exit
+  code[(a + 80)] ^= ((movimm[0] | (4 << 5)) | 9)  -- mov x9,#4
+  code[(a + 81)] ^= ((((muladd[0] | (29 << 16)) | (19 << 10)) | (9 << 5)) | 9)
+  code[(a + 82)] ^= ((load[0] | (9 << 5)) | 9)  -- ldr x9,[x9]
+  code[(a + 83)] ^= ((cb[3] | 9) | (((102 - 83) & 524287) << 5))  -- cbnz x9,lbad
+  code[(a + 84)] ^= (((bitreg[0] | (29 << 16)) | (31 << 5)) | 1)
+  code[(a + 85)] ^= (((addreg[0] | (1 << 16)) | (19 << 5)) | 1)  -- add x1,x19,x1
+  code[(a + 86)] ^= (((addreg[0] | (29 << 16)) | (29 << 5)) | 9)
+  code[(a + 87)] ^= (((memory[0] | (9 << 16)) | (19 << 5)) | 2)  -- ldr x2,[x19,x9]
+  code[(a + 88)] ^= ((cb[0] | 2) | (((100 - 88) & 524287) << 5))  -- cbz x2,lok
+  -- lwrite
+  code[(a + 89)] ^= ((movimm[0] | (1 << 5)) | 0)  -- mov x0,#1
+  code[(a + 90)] ^= ((movimm[0] | (4 << 5)) | 16)  -- mov x16,#4
+  code[(a + 91)] ^= system[0]  -- svc #0x80
+  code[(a + 92)] ^= (branch[0] | (((96 - 92) & 524287) << 5))  -- b.cc lgot
+  code[(a + 93)] ^= ((addimm[0] | (4 << 10)) | 31)  -- cmp x0,#4
+  code[(a + 94)] ^= (branch[6] | (((89 - 94) & 524287) << 5))  -- b.eq lwrite
+  code[(a + 95)] ^= (branch[3] | ((102 - 95) & 67108863))  -- b lbad
+  -- lgot
+  code[(a + 96)] ^= ((cb[0] | 0) | (((102 - 96) & 524287) << 5))  -- cbz x0,lbad
+  code[(a + 97)] ^= ((addreg[0] | (1 << 5)) | 1)  -- add x1,x1,x0
+  code[(a + 98)] ^= ((addreg[1] | (2 << 5)) | 2)  -- subs x2,x2,x0
+  code[(a + 99)] ^= (branch[4] | (((89 - 99) & 524287) << 5))  -- b.ne lwrite
+  -- lok
+  code[(a + 100)] ^= (movimm[0] | 0)  -- mov x0,#0
+  code[(a + 101)] ^= (branch[3] | ((108 - 101) & 67108863))  -- b lexit
+  -- lbad
+  code[(a + 102)] ^= ((movimm[0] | (2 << 5)) | 0)  -- mov x0,#2
+  code[(a + 103)] ^= ((address[0] | (8 << 5)) | 1)  -- adr x1,refusal
+  code[(a + 104)] ^= ((movimm[0] | (4 << 5)) | 2)  -- mov x2,#4
+  code[(a + 105)] ^= ((movimm[0] | (4 << 5)) | 16)  -- mov x16,#4
+  code[(a + 106)] ^= system[0]  -- svc #0x80
+  code[(a + 107)] ^= ((movimm[0] | (15 << 5)) | 0)  -- mov x0,#15
+  -- lexit
+  code[(a + 108)] ^= ((movimm[0] | (1 << 5)) | 16)  -- mov x16,#1
+  code[(a + 109)] ^= system[0]  -- svc #0x80
+  code[(a + 110)] ^= system[4]  -- brk #0
+  -- refusal
+  code[(a + 111)] ^= 172245314
+  code[(a + 113)] ^= 1768697133
+  code[(a + 114)] ^= 7628903
+  code[(a + 115)] ^= 1869819181
+  code[(a + 116)] ^= 6581877
+  code[(a + 117)] ^= 1869884717
+  code[(a + 118)] ^= 6841205
+  pc[0] += 119
+}

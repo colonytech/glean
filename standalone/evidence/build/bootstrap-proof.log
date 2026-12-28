@@ -1,0 +1,64 @@
+Lean (version 4.35.0, arm64-apple-darwin24.6.0, commit eb6cafb7290e8bd5f2937522d8d804f58f02bafc, Release)
+'glean.bootstrap.finite_decision' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.bootstrap.open_name' depends on axioms: [propext]
+'glean.bootstrap.open_digit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.bootstrap.word_value' depends on axioms: [propext]
+'glean.bootstrap.alphabet' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.bootstrap.six' depends on axioms: [propext, Quot.sound]
+'glean.bootstrap.retains' does not depend on any axioms
+'glean.bootstrap.learns' depends on axioms: [propext, Quot.sound]
+'glean.bootstrap.exact_insert' depends on axioms: [propext, Quot.sound]
+'glean.bootstrap.terminal' depends on axioms: [propext, Quot.sound]
+'glean.bootstrap.split_codes' depends on axioms: [propext, Quot.sound]
+'glean.bootstrap.equal_ids' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.bootstrap.address_space' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.bootstrap.no_merge' depends on axioms: [propext, Quot.sound]
+[colony-strip-gate] LEAN PASS (1 files, 187 lines, 14 theorems/lemmas, 14 #print axioms, 0 sorry/admit/custom axioms)
+'glean.frames.length_exact' depends on axioms: [propext, Quot.sound]
+'glean.frames.full_field' depends on axioms: [propext, Quot.sound]
+'glean.frames.short_field_loses_data' does not depend on any axioms
+'glean.frames.span' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.frames.accesses' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.frames.malformed_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.frames.marked_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.frames.scanner_prefix' depends on axioms: [propext, Quot.sound]
+'glean.frames.terminal_read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.frames.product_space' depends on axioms: [propext, Quot.sound]
+'glean.frames.token_space_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.frames.token_access' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.frames.row_space' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.frames.exceeds_old_limit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.frames.observed_span' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.frames.missing_bytes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.frames.remains_quoted' depends on axioms: [propext, Quot.sound]
+'glean.frames.first_close' depends on axioms: [propext, Quot.sound]
+'glean.frames.same_name' depends on axioms: [propext]
+'glean.frames.separator_run' depends on axioms: [propext, Quot.sound]
+'glean.frames.final_separator' depends on axioms: [propext, Quot.sound]
+'glean.frames.skip_run' depends on axioms: [propext, Quot.sound]
+'glean.frames.byte_width' depends on axioms: [propext, Classical.choice, Quot.sound]
+[colony-strip-gate] LEAN PASS (1 files, 252 lines, 23 theorems/lemmas, 23 #print axioms, 0 sorry/admit/custom axioms)
+'glean.audit.ignored' depends on axioms: [propext]
+'glean.audit.nesting' depends on axioms: [propext, Quot.sound]
+'glean.audit.final_close' depends on axioms: [propext, Quot.sound]
+'glean.audit.closed_search' does not depend on any axioms
+'glean.audit.expand' does not depend on any axioms
+'glean.audit.detached' does not depend on any axioms
+'glean.audit.exact_member' depends on axioms: [propext, Quot.sound]
+'glean.audit.complete' depends on axioms: [propext, Quot.sound]
+'glean.audit.observed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'glean.audit.stripped' depends on axioms: [propext, Classical.choice, Quot.sound]
+[colony-strip-gate] LEAN PASS (1 files, 177 lines, 10 theorems/lemmas, 10 #print axioms, 0 sorry/admit/custom axioms)
+
+separate replay with fresh jolt_spec and cavity_core object files
+leanchecker --verbose bootstrap frames audit
+replaying audit
+replaying frames
+replaying bootstrap
+export of all 47 printed theorems and their dependencies
+leanexport bootstrap frames audit -- <theorem names>
+c2ccdf18e7dd53733d5da83af9a01184c1df198fda922c60766ac6bb0bd64cfa  theory.ndjson
+leanchecker-paranoid --from-export theory.ndjson
+Lean default kernel accepts the solution
+lean4lean --import theory.ndjson
+checked 2092 declarations

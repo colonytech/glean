@@ -1,0 +1,29 @@
+-- join core modules in input order. a comment ends at its own member boundary.
+part link of native {
+  each i < libnum[1] {
+    let a = (zzprev[i] + 8)
+    let b = ((a + zzwide[i]) + 8)
+    let c = zzsize[i]
+    let d = ((feed[a] == 99) & (feed[(a + 1)] == 111))
+    let e = ((feed[(a + 2)] == 114) & (feed[(a + 3)] == 101))
+    when ((d & e) & (feed[(a + 4)] == 47)) {
+      zzwork[2] += 1
+      fail[0] += (c == 0)
+      each j < c {
+        let f = feed[(b + j)]
+        let h = (upto[0] + j)
+        let k = ((((j + 1) < c) & (f == 45)) & (feed[((b + j) + 1)] == 45))
+        hold[0] ^= ((f != 10) & (remark[h] | k))
+        joined[h] ^= ((f * (1 - hold[0])) + (32 * hold[0]))
+        zzline[i] += (((((f != 9) & (f != 10)) & (f != 13)) & (f != 32)) & (hold[0] == 0))
+        hold[0] <-> remark[(h + 1)]
+      }
+      fail[0] += (zzline[i] == 0)
+      upto[0] += c
+      joined[upto[0]] ^= 10
+      upto[0] += 1
+    }
+  }
+  fail[0] += (zzwork[2] == 0)
+  fail[0] += ((zzwork[2] + libnum[0]) != libnum[1])
+}

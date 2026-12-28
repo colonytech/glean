@@ -1,0 +1,115 @@
+-- exact spellings beyond the seven-byte inline representation. the six
+-- bits of a letter or digit lead from a node to its next child. each new
+-- edge uses the unique position of its first bit in the joined input.
+-- keep the first byte visible to the binder. the tag is above every
+-- short name. joined bytes, edge history and trie nodes never overlap.
+part intern of native {
+  each i < upto[0] {
+    let n = wide[i]
+    let t = width[(i + 1)]
+    when ((((n > 7) & (n <= (i + 1))) & (t > 0)) & (t != 6)) {
+      let a = ((i + 1) - n)
+      let b = (start[0] + a)
+      each j < n {
+        let c = joined[(b + j)]
+        let d = ((c - 48) - (39 * (c >= 97)))
+        each k < 6 {
+          let e = ((((a + j) * 6) + k) + 1)
+          let f = (upto[0] + e)
+          hold[1] <-> skipn[f]
+          let g = (((upto[0] + 2) + (skipn[f] * 2)) + ((d >> k) & 1))
+          hold[(e + 1)] ^= remark[g]
+          when (hold[(e + 1)] == 0) {
+            remark[g] ^= e
+          }
+          hold[1] ^= remark[g]
+        }
+      }
+      tok[t] <-> hold[(((6 * upto[0]) + i) + 2)]
+      tok[t] ^= ((72057594037927936 + (hold[1] * 256)) + joined[b])
+      hold[1] <-> skipn[(((7 * upto[0]) + i) + 1)]
+    }
+  }
+}
+
+-- recognize decimal operands, names, line ends and the longest update operators.
+part scan of native {
+  nt[0] += 1
+  each i < upto[0] {
+    let a = (start[0] + i)
+    let b = joined[a]
+    let c = joined[(a + 1)]
+    let d = ((b >= 48) & (b <= 57))
+    let e = ((b >= 97) & (b <= 122))
+    let f = ((c >= 48) & (c <= 57))
+    let g = ((c >= 97) & (c <= 122))
+    let h = ((((((((b == 60) | (b == 62)) | (b == 43)) | (b == 45)) | (b == 94)) | (b == 61)) | (b == 33)) & (c == 61))
+    let j = (((b == 60) | (b == 62)) & (c == b))
+    let k = ((b == 60) & (c == 45))
+    let l = ((((b == 32) | (b == 9)) | (b == 13)) | (b == 10))
+    let m = ((((((b == 40) | (b == 41)) | (b == 91)) | (b == 93)) | (b == 123)) | (b == 125))
+    let n = (((((((b == 60) | (b == 62)) | (b == 43)) | (b == 45)) | (b == 94)) | (b == 61)) | (b == 33))
+    let o = (((((b == 58) | (b == 42)) | (b == 38)) | (b == 124)) | (b == 47))
+    let p = (d | e)
+    skipn[i] <-> hold[0]
+    when (skipn[i] > 0) {
+      hold[0] += (skipn[i] - 1)
+    }
+    when (skipn[i] == 0) {
+      fail[0] += ((((p | l) | m) | (n | o)) == 0)
+      when (l == 0) {
+        when (width[0] == 0) {
+          digits[nt[0]] ^= d
+        }
+        when p {
+          when digits[nt[0]] {
+            fail[0] += (d == 0)
+            old[i] <-> tok[nt[0]]
+            tok[nt[0]] ^= ((old[i] * 10) + (b - 48))
+          }
+          when (digits[nt[0]] == 0) {
+            when ((nt[0] == 6) & (width[0] >= 7)) {
+              fail[0] += (width[0] > 8)
+              fail[0] += ((width[0] == 7) & (b != 114))
+              fail[0] += ((width[0] == 8) & (b != 115))
+            }
+            when (width[0] < 7) {
+              tok[nt[0]] ^= ((b << ((width[0] & 3) * 8)) * (1 + ((width[0] >= 4) * 4294967295)))
+            }
+          }
+          width[0] += 1
+          when ((f | g) == 0) {
+            when (digits[nt[0]] == 0) {
+              width[(i + 1)] ^= nt[0]
+            }
+            when (nt[0] == 6) {
+              fail[0] += (width[0] != 9)
+            }
+            wide[i] <-> width[0]
+            nt[0] += 1
+          }
+        }
+        when (p == 0) {
+          tok[nt[0]] ^= b
+          when (h | j) {
+            tok[nt[0]] ^= (c << 8)
+            hold[0] += 1
+          }
+          when k {
+            fail[0] += (joined[(a + 2)] != 62)
+            tok[nt[0]] ^= 4074752
+            hold[0] += 2
+          }
+          nt[0] += 1
+        }
+      }
+      when (b == 10) {
+        tok[nt[0]] ^= 10
+        nt[0] += 1
+      }
+    }
+  }
+  tok[nt[0]] ^= 10
+  nt[0] += 1
+  do intern
+}

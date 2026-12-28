@@ -1,0 +1,389 @@
+{
+  "compiler": "17b845752a26af95f79746cc8123633c2a90e79de83e91d6c5faaf8aec7cbb10",
+  "alternate_touch": {
+    "matching_output_files": {
+      "film": 3538944,
+      "tape": 307200
+    },
+    "frames_changed": 48,
+    "trace": "played: 421 instructions, seen 9ce9e56f9ad4e3b1, returned\nthe ports: light crossed 96 times and gave 3538944 bytes, sound crossed 96 times and gave 307200 bytes, touch crossed 96 times and gave 362 instructions\nthe machine: 8272 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "seconds": 0.2235
+  },
+  "records": {
+    "original": {
+      "id": "trial-original",
+      "group": "unseen",
+      "started": "2026-12-28T14:42:12.431547+00:00",
+      "passed": true,
+      "lost": false,
+      "compile": {
+        "args": [
+          "--compile",
+          "fresh source"
+        ],
+        "status": 0,
+        "bytes": 65560,
+        "stderr": "",
+        "elapsed_s": 0.1419,
+        "sha256": "6aa36ab3c0ccdd1bd6c56fc24fa75e16480d3cb56119c994cb8f9cf00803b1d6"
+      },
+      "complete_source_files_in_image": [],
+      "imports": [
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "native": {
+        "files": [
+          "01 world.glean",
+          "02 paths.glean"
+        ],
+        "source_tokens": 281,
+        "entry_offset": 48700,
+        "native_block_bytes": 1436,
+        "block_pairs": 13,
+        "forward_calls": 23,
+        "reverse_calls": 19,
+        "let_bindings": 4,
+        "distinct_helpers": 7,
+        "links": {
+          "vmstart": 375,
+          "matched_rows": 281,
+          "linked_pairs": 13,
+          "linked_statements": 23,
+          "metadata_words": 102,
+          "journey_labels": 2
+        }
+      },
+      "files_before_launch": [],
+      "launch": {
+        "args": [],
+        "status": 0,
+        "trace": "orbit\u03b1: 4 instructions, seen a9cf54b4a4afcdf2, returned\norbit\u03b2: 2 instructions, seen 7ca61405a4d1e40b, returned\nthe machine: 160 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "stderr": "",
+        "info": [],
+        "elapsed_s": 0.1971,
+        "files": {}
+      },
+      "baseline": {
+        "args": [
+          "--run",
+          "fresh source",
+          "--walked"
+        ],
+        "status": 0,
+        "trace": "orbit\u03b1: 4 instructions, seen a9cf54b4a4afcdf2, returned\norbit\u03b2: 2 instructions, seen 7ca61405a4d1e40b, returned\nthe machine: 160 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "stderr": "",
+        "info": [],
+        "elapsed_s": 0.0416,
+        "files": {}
+      },
+      "journeys": 2,
+      "finished": "2026-12-28T14:42:12.981515+00:00"
+    },
+    "cold": {
+      "id": "trial-cold",
+      "group": "unseen",
+      "started": "2026-12-28T14:42:13.022656+00:00",
+      "passed": true,
+      "lost": false,
+      "compile": {
+        "args": [
+          "--compile",
+          "cold edit"
+        ],
+        "status": 0,
+        "bytes": 65560,
+        "stderr": "",
+        "elapsed_s": 0.0167,
+        "sha256": "d19e0eb959a11c7f8feabcc2c26a362c4f93e4328ded4e5812f87f427b20a8bd"
+      },
+      "complete_source_files_in_image": [],
+      "imports": [
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "native": {
+        "files": [
+          "01 world.glean",
+          "02 paths.glean"
+        ],
+        "source_tokens": 287,
+        "entry_offset": 48748,
+        "native_block_bytes": 1476,
+        "block_pairs": 13,
+        "forward_calls": 24,
+        "reverse_calls": 20,
+        "let_bindings": 4,
+        "distinct_helpers": 7,
+        "links": {
+          "vmstart": 375,
+          "matched_rows": 287,
+          "linked_pairs": 13,
+          "linked_statements": 24,
+          "metadata_words": 102,
+          "journey_labels": 2
+        }
+      },
+      "files_before_launch": [],
+      "launch": {
+        "args": [],
+        "status": 0,
+        "trace": "orbit\u03b1: 4 instructions, seen a9cf54b4a4afcdf2, returned\norbit\u03b2: 2 instructions, seen 7ca61405a4d1e40b, returned\nthe machine: 160 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "stderr": "",
+        "info": [],
+        "elapsed_s": 0.2048,
+        "files": {}
+      },
+      "baseline": {
+        "args": [
+          "--run",
+          "cold edit",
+          "--walked"
+        ],
+        "status": 0,
+        "trace": "orbit\u03b1: 4 instructions, seen a9cf54b4a4afcdf2, returned\norbit\u03b2: 2 instructions, seen 7ca61405a4d1e40b, returned\nthe machine: 160 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "stderr": "",
+        "info": [],
+        "elapsed_s": 0.0268,
+        "files": {}
+      },
+      "journeys": 2,
+      "finished": "2026-12-28T14:42:13.413676+00:00"
+    },
+    "live": {
+      "id": "trial-live",
+      "group": "unseen",
+      "started": "2026-12-28T14:42:13.413861+00:00",
+      "passed": true,
+      "lost": false,
+      "compile": {
+        "args": [
+          "--compile",
+          "live edit"
+        ],
+        "status": 0,
+        "bytes": 65560,
+        "stderr": "",
+        "elapsed_s": 0.0333,
+        "sha256": "fcbda317e8ed17a17640551132e19c314b3479edf2add81dbf5c8dbea2e7df85"
+      },
+      "complete_source_files_in_image": [],
+      "imports": [
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "native": {
+        "files": [
+          "01 world.glean",
+          "02 paths.glean"
+        ],
+        "source_tokens": 281,
+        "entry_offset": 48700,
+        "native_block_bytes": 1436,
+        "block_pairs": 13,
+        "forward_calls": 23,
+        "reverse_calls": 19,
+        "let_bindings": 4,
+        "distinct_helpers": 7,
+        "links": {
+          "vmstart": 375,
+          "matched_rows": 281,
+          "linked_pairs": 13,
+          "linked_statements": 23,
+          "metadata_words": 102,
+          "journey_labels": 2
+        }
+      },
+      "files_before_launch": [],
+      "launch": {
+        "args": [],
+        "status": 0,
+        "trace": "orbit\u03b1: 4 instructions, seen a9cf54b4a4afcdf2, returned\norbit\u03b2: 2 instructions, seen 22bf975fa2b8b8fb, returned\nthe machine: 160 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "stderr": "",
+        "info": [],
+        "elapsed_s": 0.1977,
+        "files": {}
+      },
+      "baseline": {
+        "args": [
+          "--run",
+          "live edit",
+          "--walked"
+        ],
+        "status": 0,
+        "trace": "orbit\u03b1: 4 instructions, seen a9cf54b4a4afcdf2, returned\norbit\u03b2: 2 instructions, seen 22bf975fa2b8b8fb, returned\nthe machine: 160 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "stderr": "",
+        "info": [],
+        "elapsed_s": 0.0168,
+        "files": {}
+      },
+      "journeys": 2,
+      "finished": "2026-12-28T14:42:13.800830+00:00"
+    },
+    "lost": {
+      "id": "trial-lost",
+      "group": "unseen",
+      "started": "2026-12-28T14:42:13.814805+00:00",
+      "passed": true,
+      "lost": true,
+      "compile": {
+        "args": [
+          "--compile",
+          "lost edit"
+        ],
+        "status": 0,
+        "bytes": 65560,
+        "stderr": "",
+        "elapsed_s": 0.0194,
+        "sha256": "29ad39672d3412f7b146d09427da2a56fac528616dbc1fdde2976e098294ed4d"
+      },
+      "complete_source_files_in_image": [],
+      "imports": [
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "native": {
+        "files": [
+          "01 world.glean",
+          "02 paths.glean"
+        ],
+        "source_tokens": 281,
+        "entry_offset": 48700,
+        "native_block_bytes": 1436,
+        "block_pairs": 13,
+        "forward_calls": 23,
+        "reverse_calls": 19,
+        "let_bindings": 4,
+        "distinct_helpers": 7,
+        "links": {
+          "vmstart": 375,
+          "matched_rows": 281,
+          "linked_pairs": 13,
+          "linked_statements": 23,
+          "metadata_words": 102,
+          "journey_labels": 2
+        }
+      },
+      "files_before_launch": [],
+      "launch": {
+        "args": [],
+        "status": 1,
+        "trace": "orbit\u03b1: 4 instructions, seen a9cf54b4a4afcdf2, returned\norbit\u03b2: 2 instructions, seen d9553582a3f3e8d5, LOST\nthe machine: 160 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "stderr": "orbit\u03b2: a round did not come back to where it began, 2 times\n",
+        "info": [],
+        "elapsed_s": 0.1967,
+        "files": {}
+      },
+      "baseline": {
+        "args": [
+          "--run",
+          "lost edit",
+          "--walked"
+        ],
+        "status": 1,
+        "trace": "orbit\u03b1: 4 instructions, seen a9cf54b4a4afcdf2, returned\norbit\u03b2: 2 instructions, seen d9553582a3f3e8d5, LOST\nthe machine: 160 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "stderr": "orbit\u03b2: a round did not come back to where it began, 2 times\n",
+        "info": [],
+        "elapsed_s": 0.0209,
+        "files": {}
+      },
+      "journeys": 2,
+      "finished": "2026-12-28T14:42:14.297543+00:00"
+    },
+    "stage": {
+      "id": "port-stage",
+      "group": "ports",
+      "started": "2026-12-28T14:42:14.321098+00:00",
+      "passed": true,
+      "lost": false,
+      "compile": {
+        "args": [
+          "--compile",
+          "stage.glean"
+        ],
+        "status": 0,
+        "bytes": 81944,
+        "stderr": "",
+        "elapsed_s": 0.0325,
+        "sha256": "90a9799ec67de1aafbf5fdab8aca9776c84c38d287388c76d67a75a59063ca84"
+      },
+      "complete_source_files_in_image": [],
+      "imports": [
+        "/usr/lib/libSystem.B.dylib"
+      ],
+      "native": {
+        "files": [
+          "stage.glean"
+        ],
+        "source_tokens": 356,
+        "entry_offset": 49300,
+        "native_block_bytes": 1116,
+        "block_pairs": 11,
+        "forward_calls": 18,
+        "reverse_calls": 18,
+        "let_bindings": 0,
+        "distinct_helpers": 6,
+        "links": {
+          "vmstart": 375,
+          "matched_rows": 356,
+          "linked_pairs": 11,
+          "linked_statements": 18,
+          "metadata_words": 101,
+          "journey_labels": 1
+        }
+      },
+      "files_before_launch": [
+        "glass.planes"
+      ],
+      "launch": {
+        "args": [
+          "--touch",
+          "glass.planes",
+          "--light",
+          "film",
+          "--sound",
+          "tape"
+        ],
+        "status": 0,
+        "trace": "played: 400 instructions, seen 5a9b3425097c5e5e, returned\nthe ports: light crossed 96 times and gave 3538944 bytes, sound crossed 96 times and gave 307200 bytes, touch crossed 96 times and gave 320 instructions\nthe machine: 7936 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "stderr": "",
+        "info": [],
+        "elapsed_s": 0.5024,
+        "files": {
+          "glass.planes": 16384,
+          "film": 3538944,
+          "tape": 307200
+        }
+      },
+      "baseline": {
+        "args": [
+          "--run",
+          "stage.glean",
+          "--walked",
+          "--touch",
+          "glass.planes",
+          "--light",
+          "film",
+          "--sound",
+          "tape"
+        ],
+        "status": 0,
+        "trace": "played: 400 instructions, seen 5a9b3425097c5e5e, returned\nthe ports: light crossed 96 times and gave 3538944 bytes, sound crossed 96 times and gave 307200 bytes, touch crossed 96 times and gave 320 instructions\nthe machine: 7936 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "stderr": "",
+        "info": [],
+        "elapsed_s": 0.3308,
+        "files": {
+          "glass.planes": 16384,
+          "film": 3538944,
+          "tape": 307200
+        }
+      },
+      "identical_files": [
+        "film",
+        "tape"
+      ],
+      "oracle": {
+        "status": 0,
+        "stderr": ""
+      },
+      "journeys": 1,
+      "finished": "2026-12-28T14:42:15.317121+00:00"
+    }
+  }
+}

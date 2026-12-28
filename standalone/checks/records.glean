@@ -1,0 +1,100 @@
+/-!
+the native compiler serializes each token as five little-endian words.
+the first word is 0, 1, 2 or 3. the remaining words hold its value,
+partner index, name offset and original width.
+
+state 0 rejects. state 1 starts and accepts. a state in 1..40 names
+the next byte column. the transition below also checks emitted rows.
+-/
+part token_byte of byte_language {
+  let allowed = q == 1 ? c < 4 : q <= 8 ? c == 0 : 1
+  when q > 0 && q <= 40 && allowed { edge[0] ^= q == 40 ? 1 : q + 1 }
+}
+
+law token_table() of byte_language {
+  each q < 41 {
+    each c < 256 {
+      do token_byte
+      recorded[0] += 1
+      wrote[q * 256 + c] += 1
+      edge[0] <-> move[q * 256 + c]
+    }
+  }
+}
+
+/- a row is (00 | 01 | 02 | 03) followed by seven zero bytes and
+32 arbitrary bytes. a program section is the kleene star of a row.
+remember one occurrence per byte even when their ranges are identical. -/
+journey certify_records {
+  rx_interval(0, 0, 0)
+  rx_interval(1, 1, 1)
+  rx_interval(2, 2, 2)
+  rx_interval(3, 3, 3)
+  rx_union_of(4, 0, 1)
+  rx_union_of(5, 2, 3)
+  rx_union_of(6, 4, 5)
+  each i < 7 {
+    rx_interval(7 + 2 * i, 0, 0)
+    rx_concatenate(8 + 2 * i, 6 + 2 * i, 7 + 2 * i)
+  }
+  each j < 32 {
+    rx_interval(21 + 2 * j, 0, 255)
+    rx_concatenate(22 + 2 * j, 20 + 2 * j, 21 + 2 * j)
+  }
+  rx_kleene(85, 84)
+
+  each p < 4 { rx_expects(1, p) }
+  each n < 39 { rx_expects(2 + n, 7 + 2 * n) }
+  rx_accepts(1)
+  token_table()
+  round { certify(86, 41) }
+}
+
+/- compare the actual word recognizer with each byte column of the
+certified dfa. a valid tag or payload byte advances one column. all
+other cells are zero. the second case tests a complete preceding row,
+a nonzero base, and the next row. -/
+law verify_column(offset, c) of native {
+  let q = offset + 1
+  let j = 13 + offset / 4
+  let value = shll(c, (offset % 4) * 8)
+  do token_byte where edge = hold
+  nt[0] ^= 3
+  libhead[8] ^= 3
+  code[3] ^= 3
+  code[j] ^= value
+  question ircheck {
+    status[0] += (fail[0] != 0) != (hold[0] == 0)
+    status[0] += hold[0] != 0 && hold[0] != (q == 40 ? 1 : q + 1)
+  }
+  code[j] ^= value
+  code[3] ^= 3
+  libhead[8] ^= 3
+  nt[0] ^= 3
+  undo token_byte where edge = hold
+}
+
+law verify_span(base, next, expected) of native {
+  libhead[8] ^= base
+  nt[0] ^= next
+  question ircheck {
+    status[0] += (fail[0] == 0) != expected
+  }
+  nt[0] ^= next
+  libhead[8] ^= base
+}
+
+journey verify_record_columns {
+  each pos < 40 {
+    each byte < 256 {
+      round { verify_column(pos, byte) }
+    }
+  }
+  round { verify_span(0, 1, 1) }
+  round { verify_span(0, 0, 0) }
+  round { verify_span(-1, 1, 0) }
+  round { verify_span(8388608, 1, 1) }
+  round { verify_span(8388609, 1, 0) }
+  round { verify_span(8388598, 2, 1) }
+  round { verify_span(8388599, 2, 0) }
+}

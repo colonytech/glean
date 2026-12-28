@@ -1,0 +1,156 @@
+/-! closed-world exact Clifford+T ring arithmetic, unitary gate laws, and Born probability witness for qbit.
+    each amplitude holds four signed integer coordinates (a, b, c, d) in Z[zeta_8] (a + b*zeta_8 + c*i + d*zeta_8^3).
+    written once and forward: T, S, Z, X, Y, Hadamard butterfly with exact sqrt(2) reduction, and Born witness. -/
+
+world exact_ring closed where
+  registers
+    amp[i < 128, p < 4]  : i64
+    out[i < 128, p < 4]  : i64
+    prob[i < 128, p < 2] : i64
+    sum[p < 2]           : i64            -- the probabilities of eight amplitudes, added
+    off[k < 2]           : i64            -- what is found wrong, which is nothing
+  fns
+    red0(a, b, d, cut) = cut == 1 ? (b - d) / 2 : (cut == 2 ? a / 2 : a)
+    red1(a, b, c, cut) = cut == 1 ? (a + c) / 2 : (cut == 2 ? b / 2 : b)
+    red2(b, c, d, cut) = cut == 1 ? (b + d) / 2 : (cut == 2 ? c / 2 : c)
+    red3(a, c, d, cut) = cut == 1 ? (c - a) / 2 : (cut == 2 ? d / 2 : d)
+
+/-- multiply amplitude at idx by zeta_8 = exp(i*pi/4): (a, b, c, d) -> (-d, a, b, c); inverse is T^dagger -/
+law ring_rotate_t(idx) of exact_ring {
+  turn amp[idx, 3]
+  amp[idx, 3] <-> amp[idx, 2]
+  amp[idx, 2] <-> amp[idx, 1]
+  amp[idx, 1] <-> amp[idx, 0]
+}
+
+/-- phase gate S (multiply by i); inverse is S^dagger -/
+law ring_gate_s(idx) of exact_ring {
+  do ring_rotate_t
+  do ring_rotate_t
+}
+
+/-- Pauli Z gate (negate amplitude) -/
+law ring_gate_z(idx) of exact_ring {
+  turn amp[idx, 0]
+  turn amp[idx, 1]
+  turn amp[idx, 2]
+  turn amp[idx, 3]
+}
+
+/-- Pauli X / controlled-X / SWAP amplitude pair exchange -/
+law ring_gate_x(u, v) of exact_ring {
+  each p < 4 { amp[u, p] <-> amp[v, p] }
+}
+
+/-- Pauli Y amplitude pair transform: u gets +i*y, v gets -i*x -/
+law ring_gate_y(u, v) of exact_ring {
+  each p < 4 { amp[u, p] <-> amp[v, p] }
+  let idx = u
+  do ring_gate_s
+  let idx = v
+  undo ring_gate_s
+}
+
+/-- exact reduced Hadamard butterfly on pair (u, v) accumulated into out -/
+law ring_hadamard_pair(u, v, cut) of exact_ring {
+  let sa = amp[u, 0] + amp[v, 0]
+  let sb = amp[u, 1] + amp[v, 1]
+  let sc = amp[u, 2] + amp[v, 2]
+  let sd = amp[u, 3] + amp[v, 3]
+  let da = amp[u, 0] - amp[v, 0]
+  let db = amp[u, 1] - amp[v, 1]
+  let dc = amp[u, 2] - amp[v, 2]
+  let dd = amp[u, 3] - amp[v, 3]
+  out[u, 0] += red0(sa, sb, sd, cut)
+  out[u, 1] += red1(sa, sb, sc, cut)
+  out[u, 2] += red2(sb, sc, sd, cut)
+  out[u, 3] += red3(sa, sc, sd, cut)
+  out[v, 0] += red0(da, db, dd, cut)
+  out[v, 1] += red1(da, db, dc, cut)
+  out[v, 2] += red2(db, dc, dd, cut)
+  out[v, 3] += red3(da, dc, dd, cut)
+}
+
+/-- exact Born probability pair (a^2+b^2+c^2+d^2, a*(b-d)+c*(b+d)) -/
+law ring_born_witness(idx) of exact_ring {
+  prob[idx, 0] += amp[idx, 0] * amp[idx, 0] + amp[idx, 1] * amp[idx, 1] + amp[idx, 2] * amp[idx, 2] + amp[idx, 3] * amp[idx, 3]
+  prob[idx, 1] += amp[idx, 0] * (amp[idx, 1] - amp[idx, 3]) + amp[idx, 2] * (amp[idx, 1] + amp[idx, 3])
+}
+
+/-- the whole gate. the butterfly goes into out, the two change places, and what is left behind is taken back by the butterfly
+    the other way: cut 0 is undone by cut 2, cut 1 by itself -/
+law ring_hadamard(u, v, c) of exact_ring {
+  let cut = c
+  do ring_hadamard_pair
+  each p < 4 {
+    amp[u, p] <-> out[u, p]
+    amp[v, p] <-> out[v, p]
+  }
+  let cut = 2 - c
+  undo ring_hadamard_pair
+}
+
+/-- one, at the address idx -/
+law ring_one(idx) of exact_ring { amp[idx, 0] += 1 }
+
+/-- the probabilities of the first eight amplitudes, added -/
+law ring_total() of exact_ring { each i < 8 { sum[0] += prob[i, 0]  sum[1] += prob[i, 1] } }
+
+/-- nothing is written while the amplitude at idx is a + b zeta + c i + d zeta^3 -/
+law ring_is(idx, a, b, c, d) of exact_ring { off[0] ^= (amp[idx, 0] ^ a) | (amp[idx, 1] ^ b) | (amp[idx, 2] ^ c) | (amp[idx, 3] ^ d) }
+
+/-- nothing is written while the eight probabilities add up to whole, with no part in the root of two -/
+law ring_sums(whole) of exact_ring { off[0] ^= (sum[0] ^ whole) | sum[1] }
+
+/-- nothing is written while nothing is left in out -/
+law ring_clean() of exact_ring { each i < 16 { each p < 4 { off[1] += out[i, p] * out[i, p] } } }
+
+/-- fifteen gates of clifford and t on three qubits, exactly: h t h on the first, cx, s, h t on the third, cz, y, swap, x, the
+    daggers of t and s, z, and h on the second. the eight amplitudes are what the core reads, over the root of two four times, and
+    their probabilities add up to 2^4. then the fifteen inverses, every butterfly cut by two, and the register reads |000> again.
+    then one butterfly that the root of two cuts: h s h on a fourth address -/
+journey gated {
+  ring_one(0)
+  each j < 4 { ring_hadamard(2 * j, 2 * j + 1, 0) }
+  each j < 4 { ring_rotate_t(2 * j + 1) }
+  each j < 4 { ring_hadamard(2 * j, 2 * j + 1, 0) }
+  ring_gate_x(1, 3)  ring_gate_x(5, 7)
+  each j < 4 { ring_gate_s(j / 2 * 4 + 2 + j % 2) }
+  each j < 4 { ring_hadamard(j, j + 4, 0) }
+  each j < 4 { ring_rotate_t(j + 4) }
+  ring_gate_z(6)  ring_gate_z(7)
+  each j < 4 { ring_gate_y(2 * j + 1, 2 * j) }
+  ring_gate_x(1, 4)  ring_gate_x(3, 6)
+  each j < 4 { ring_gate_x(j / 2 * 4 + 2 + j % 2, j / 2 * 4 + j % 2) }
+  each j < 4 { back ring_rotate_t(j + 4) }
+  each j < 4 { back ring_gate_s(j / 2 * 4 + 2 + j % 2) }
+  each j < 4 { ring_gate_z(2 * j + 1) }
+  each j < 4 { ring_hadamard(j / 2 * 4 + j % 2, j / 2 * 4 + j % 2 + 2, 0) }
+  round {
+    ring_is(0, 1, 0 - 1, 0, 0)  ring_is(1, 0, 1, 0 - 1, 0)  ring_is(2, 1, 0 - 1, 0, 0)  ring_is(3, 0, 1, 0 - 1, 0)
+    ring_is(4, 1, 0, 0, 0 - 1)  ring_is(5, 0 - 1, 0 - 1, 0, 0)  ring_is(6, 0 - 1, 0, 0, 1)  ring_is(7, 1, 1, 0, 0)
+    ring_clean()
+  }
+  round { each i < 8 { ring_born_witness(i) }  ring_total()  round { ring_sums(16) }  back ring_total()  each i < 8 { back ring_born_witness(7 - i) } }
+  each j < 4 { ring_hadamard(j / 2 * 4 + j % 2, j / 2 * 4 + j % 2 + 2, 2) }
+  each j < 4 { ring_gate_z(2 * j + 1) }
+  each j < 4 { ring_gate_s(j / 2 * 4 + 2 + j % 2) }
+  each j < 4 { ring_rotate_t(j + 4) }
+  each j < 4 { ring_gate_x(j / 2 * 4 + 2 + j % 2, j / 2 * 4 + j % 2) }
+  ring_gate_x(1, 4)  ring_gate_x(3, 6)
+  each j < 4 { ring_gate_y(2 * j + 1, 2 * j) }
+  ring_gate_z(6)  ring_gate_z(7)
+  each j < 4 { back ring_rotate_t(j + 4) }
+  each j < 4 { ring_hadamard(j, j + 4, 2) }
+  each j < 4 { back ring_gate_s(j / 2 * 4 + 2 + j % 2) }
+  ring_gate_x(1, 3)  ring_gate_x(5, 7)
+  each j < 4 { ring_hadamard(2 * j, 2 * j + 1, 2) }
+  each j < 4 { back ring_rotate_t(2 * j + 1) }
+  each j < 4 { ring_hadamard(2 * j, 2 * j + 1, 2) }
+  round { ring_is(0, 1, 0, 0, 0)  each i < 7 { ring_is(i + 1, 0, 0, 0, 0) }  ring_clean() }
+  ring_one(8)
+  ring_hadamard(8, 9, 0)
+  ring_gate_s(9)
+  ring_hadamard(8, 9, 1)
+  round { ring_is(8, 0, 1, 0, 0)  ring_is(9, 0, 0, 0, 0 - 1)  ring_clean() }
+}

@@ -2,7 +2,7 @@
 
 a law is written once and forward. its way back is made from it. a closed world holds nothing that was written anywhere else. worlds nest to any depth, a date is crossed on its rungs, and an observer moves only what he keeps. each of these is a theorem. a program is its worlds, its laws and its journeys, and the machine inside glean goes on them, out and back on one page and one bank. each line below is worked out from the files as they stand.
 
-22 of 24 pass. printed by `tools/graph.c` from `graph.json` (b3187aa38c73), answers 2b273b869119. no line of it is written by hand.
+24 of 24 pass. printed by `tools/graph.c` from `graph.json` (b3187aa38c73), answers 267f325246ce. no line of it is written by hand.
 
 ## what it stands on
 
@@ -58,7 +58,7 @@ a law is written once and forward. its way back is made from it. a closed world 
 
 ## its own language
 
-11 of 13 pass.
+13 of 13 pass.
 
 | node | what it does | needs | stands on | erased at the boundary | measured | gate says | |
 |---|---|---|---|---|---|---|---|
@@ -73,5 +73,5 @@ a law is written once and forward. its way back is made from it. a closed world 
 | g16 | process, retrieval, light, touch and language are one stack: qbit, pbit, liquidlight, softpoint and glean pin each other, and the laws of all five are glean files checked here | g12 | qbit.coordinates | 0 bits | the laws of qbit, pbit, liquidlight and softpoint carried byte for byte beside the lock of each, every one checked and walked out and back by this glean | stack: qbit 5dc73b3, pbit 310c57c, liquidlight 664c247, softpoint 3178d6a and glean da8ee90 pin each other, 10 glean files checked | pass |
 | g18 | the machine has ports and no other way across its boundary. a register stands on a port, and where a journey names the port the register crosses: light goes out as liquidlight holds it, one word for each pixel, sound goes out a band at a time, and touch comes in as softpoint's glass, sixteen points of four words, laid by instructions that pass through the bank and the page like every other | g14 | glean.sight, informatio.descent | what crosses a port | each program by the machine and by three builds of the printed c with one glass: one line, one film and one tape, each the same read from either end | ports: 4 programs through the ports of the machine, 3 shown, 3 touched and 2 heard, each returned | pass |
 | g19 | glean runs on bare metal: its own kernel boots with nothing under it but the hardware, and the ports are that hardware | g15, g18, g22 | glean.cursor | what crosses a port |  | metal: glean booted with no system under it, 19 programs out and back, each returned | pass |
-| g20 | the same glean is one executable on mac, on windows and on linux, and takes the direct path each gives to the screen, the input devices and sound | g15, g18, g22 | glean.cursor, geometria.realization | what crosses a port |  | make -s hosted did not say ^hosted: mac, windows and linux, [0-9]+ programs on each, the same digests on all three$ | open |
-| g17 | glean is written in glean | g15, g16, g18, g19, g20, g23 | glean.returns | 0 bits |  | make -s self did not say ^self: glean built by glean from [0-9]+ glean files, the same bytes twice$ (needs g20) | open |
+| g20 | the same glean is one executable on mac, on windows and on linux, and takes the direct path each gives to the screen, the input devices and sound | g15, g18, g22 | glean.cursor, geometria.realization | what crosses a port |  | hosted: mac, windows and linux, 19 programs on each, the same digests on all three | pass |
+| g17 | glean is written in glean | g15, g16, g18, g19, g20, g23 | glean.returns | 0 bits |  | self: glean built by glean from 43 glean files, the same bytes twice | pass |

@@ -1,0 +1,380 @@
+-- a mapped occurrence occupies one slot. the child of a call occupies
+-- the following slots, before the caller's next token. size children
+-- before parents and assign positions in the opposite order.
+part spans of native {
+  each a < origin[0] {
+    let b = secs[a]
+    each c < labels[a] {
+      let d = (sec[a] + c)
+      let e = total[d]
+      skipn[e] ^= locals[d]
+      remark[e] ^= (save[b] + (vvkind[b] != 123))
+    }
+  }
+  each f < origin[10] {
+    let g = (origin[10] - f)
+    let h = zzwide[g]
+    let i = zzprev[g]
+    rdcur[g] += ((save[h] + 1) - h)
+    when (i > 0) {
+      rdptr[(rdlen[i] + (zzline[g] - zzwide[i]))] ^= g
+      vvwork[34] ^= rdcur[g]
+      rdcur[i] += vvwork[34]
+      vvwork[34] ^= rdcur[g]
+    }
+  }
+  each j < origin[10] {
+    let k = (j + 1)
+    let l = zzwide[k]
+    let m = zzprev[k]
+    when (m == 0) {
+      vvwork[24] ^= vvwork[25]
+      vvwork[25] += rdcur[k]
+    }
+    when (m > 0) {
+      vvwork[24] ^= (rdsiz[(rdlen[m] + (zzline[k] - zzwide[m]))] + 1)
+    }
+    each n < ((save[l] + 1) - l) {
+      let o = (rdlen[k] + n)
+      rdsiz[o] ^= vvwork[24]
+      let p = (l + n)
+      -- the static checker admits unknown names, still subject to the
+      -- same dependency tests. their first spelling is a distinct id
+      -- above the descriptor range. no storage is allocated for them.
+      let q = (12 * addreg[11])
+      when (((edge[o] == 0) & (digits[p] == 2)) & (vvkind[(p + 1)] == 91)) {
+        each r < nt[0] {
+          when ((digits[r] == 2) & (tok[r] == liblen[o])) {
+            libtag[o] += 1
+            when (libtag[o] == 1) {
+              vvbad[o] ^= ((q + r) + 1)
+            }
+          }
+        }
+      }
+      vvend[rdsiz[o]] ^= vvbad[o]
+      width[rdsiz[o]] -= (vvbad[o] > q)
+      vvwork[24] += (1 + rdcur[rdptr[o]])
+    }
+    vvwork[24] ^= (rdsiz[rdlen[k]] + rdcur[k])
+  }
+  fail[0] += (vvwork[24] != 0)
+}
+
+-- signed and unsigned registers of equal size may have different rings.
+-- compare the lower bounds and masks of the declared rings, including
+-- explicit ranges with a nonzero lower bound.
+part rings of native {
+  let r = (vvwork[30] <= (12 * addreg[11]))
+  let a = ((vvwork[30] - 1) * r)
+  let b = ranges[(a + 1)]
+  let c = addimm[(a + 6)]
+  let d = ((addimm[(a + 4)] & 1) | ((addimm[(a + 7)] >> 2) & 1))
+  let e = ((0 - (1 << ((addimm[(a + 5)] * 8) - 1))) * (1 - d))
+  let f = ((ranges[a] * (b != 0)) + (e * (b == 0)))
+  let g = (((b - 1) * (b != 0)) + (c * (b == 0)))
+  let s = (vvwork[31] <= (12 * addreg[11]))
+  let h = ((vvwork[31] - 1) * s)
+  let i = ranges[(h + 1)]
+  let j = addimm[(h + 6)]
+  let k = ((addimm[(h + 4)] & 1) | ((addimm[(h + 7)] >> 2) & 1))
+  let l = ((0 - (1 << ((addimm[(h + 5)] * 8) - 1))) * (1 - k))
+  let m = ((ranges[h] * (i != 0)) + (l * (i == 0)))
+  let n = (((i - 1) * (i != 0)) + (j * (i == 0)))
+  fail[0] += (((f * r) != (m * s)) | ((g * r) != (n * s)))
+}
+
+-- an update may read another place of the same register only when
+-- some coordinate on both sides is a different literal. parentheses
+-- alone preserve a literal. no further expression is folded here.
+part clear of native {
+  let a = vvwork[28]
+  let b = vvwork[29]
+  let c = joined[1]
+  let d = vvnext[(a + 1)]
+  let e = vvnext[(b + 1)]
+  each i < ((d * (d <= e)) + (e * (d > e))) {
+    let p = gopos[((a + 1) + i)]
+    let q = gopos[((b + 1) + i)]
+    let r = ((loc[p] != 0) & (vvuntil[p] == (p + 1)))
+    let s = ((loc[q] != 0) & (vvuntil[q] == (q + 1)))
+    let t = ((vvkind[p] == 40) & (vvuntil[p] == (save[p] + 1)))
+    let u = ((vvkind[q] == 40) & (vvuntil[q] == (save[q] + 1)))
+    let v = (((r | t) & (s | u)) & ((loc[p] != 0) & (loc[q] != 0)))
+    when v {
+      numpair[1] ^= loc[p]
+      numpair[2] ^= loc[q]
+      numpair[4] ^= (c + b)
+      do cmpnum
+      numpair[4] ^= (c + b)
+      numpair[2] ^= loc[q]
+      numpair[1] ^= loc[p]
+    }
+  }
+  fail[0] += (prior[(c + b)] == 0)
+}
+
+-- writes carry negative register ids in the expanded effect stream.
+-- prepare both destinations before checking the subscript and operand
+-- reads of a swap or trade. a stamp protects its index, not its guard.
+part changes of native {
+  let a = joined[0]
+  let b = skipn[a]
+  let c = joined[1]
+  let d = (b == 3434)
+  let e = (b == 3538)
+  let f = (tok[a] == ((2258275055 * 4294967296) + 1774616314))
+  let g = (a + ((d | e) | f))
+  let h = (save[(g + 1)] + 1)
+  let i = (((h < system[a]) & (vvkind[h] == 4074812)) & (f == 0))
+  let j = ((i * (h + 1)) + (d * (vvuntil[(h + 1)] + 1)))
+  let k = vvbad[(c + g)]
+  let l = ((d | i) * vvbad[(c + (j + (g * ((d | i) == 0))))])
+  let m = (addreg[5] + (816 * (count[26] + (8388608 * (count[26] == 0)))))
+  fail[0] += ((k == 0) & ((count[1] != 10) | e))
+  let s = (k <= (12 * addreg[11]))
+  fail[0] += (e & (s == 0))
+  fail[0] += (((d | i) & (l == 0)) & (count[1] != 10))
+  fail[0] += (d & (k == l))
+  when (k > 0) {
+    vvend[rdsiz[(c + g)]] -= (k * 2)
+    when (e & s) {
+      width[rdsiz[(c + g)]] ^= ranges[(k + 1)]
+    }
+    fail[0] += (addreg[56] == (m + ((k - 1) * 8)))
+    fail[0] += (e & ((addimm[((k * s) + 6)] & 16) == 0))
+    when (((f | (d | e)) == 0) & (vvkind[h] == 15710)) {
+      let n = (ranges[(k * s)] * s)
+      fail[0] += ((n & (n - 1)) != 0)
+    }
+    when (l > 0) {
+      vvend[rdsiz[(c + j)]] -= (l * 2)
+      fail[0] += (addreg[56] == (m + ((l - 1) * 8)))
+      when i {
+        vvwork[30] ^= k
+        vvwork[31] ^= l
+        do rings
+        vvwork[31] ^= l
+        vvwork[30] ^= k
+      }
+    }
+  }
+  let o = ((h * e) + (system[a] * (1 - e)))
+  each p < (o - g) {
+    let q = (g + p)
+    let r = vvbad[(c + q)]
+    when ((((q != g) & (q != j)) & (r != 0)) & ((r == k) | (r == l))) {
+      fail[0] += ((q < h) | (d | i))
+      when ((q >= h) & ((d | i) == 0)) {
+        vvwork[28] ^= g
+        vvwork[29] ^= q
+        do clear
+        vvwork[29] ^= q
+        vvwork[28] ^= g
+      }
+    }
+  }
+}
+
+-- the loan begins at the call, so a question's part and its answer see
+-- the same wire. keep the declaration separate from actual occurrences.
+part marks of native {
+  each a < origin[10] {
+    let b = (a + 1)
+    let c = zzwide[b]
+    let d = (rdlen[b] - c)
+    joined[1] ^= d
+    each e < ((save[c] + 1) - c) {
+      let f = (c + e)
+      let g = skipn[f]
+      when ((((g == 2053) | (g == 3126)) | (g == 3434)) | (g == 3538)) {
+        joined[0] ^= f
+        do changes
+        joined[0] ^= f
+      }
+      let h = ((g == 2949) & (tok[(f + 2)] == ((145774599 * 4294967296) + 3042337648)))
+      when ((g == 2753) | h) {
+        let i = ((f + 1) + (2 * h))
+        let j = rdsiz[(d + f)]
+        let k = rdsiz[(d + i)]
+        let l = vvbad[(d + i)]
+        let m = ((d + system[f]) - 1)
+        fail[0] += (((l == 0) | ((addimm[((l * (l <= (12 * addreg[11]))) + 6)] & 2) == 0)) & (h | (count[1] != 10)))
+        -- a nested cursor has no loan slots, even in static mode.
+        when ((count[1] == 10) & (g == 2753)) {
+          each n < nt[0] {
+            when (tok[n] == ((1331298142 * 4294967296) + 1930201843)) {
+              let o = (tok[(n + 2)] == ((4022726795 * 4294967296) + 122882570))
+              fail[0] += (o & (tok[(n + 1)] == libmap[b]))
+            }
+          }
+        }
+        vvend[j] <-> vvend[k]
+        hold[j] ^= (i + 2)
+        width[j] ^= ((rdsiz[m] + 1) + rdcur[rdptr[m]])
+      }
+    }
+    joined[1] ^= d
+  }
+}
+
+-- install each lexical loan over its own span. an inner loan adjusts
+-- its occurrences by the difference between the two extent token indices.
+part loans of native {
+  origin[11] ^= vvwork[25]
+  each i < origin[11] {
+    let a = hold[i]
+    when (a != 0) {
+      let b = vvend[i]
+      vvwork[35] ^= joined[i]
+      each j < ((width[i] - i) - 1) {
+        let d = ((i + j) + 1)
+        when ((vvend[d] == b) | (vvend[d] == (0 - b))) {
+          joined[d] += (a - vvwork[35])
+        }
+      }
+      vvwork[35] ^= joined[i]
+    }
+  }
+  each e < origin[10] {
+    let f = (e + 1)
+    let g = zzwide[f]
+    each h < ((save[g] + 1) - g) {
+      let k = (rdlen[f] + h)
+      let l = vvbad[k]
+      let m = rdsiz[k]
+      when ((l != 0) & (vvend[m] != 0)) {
+        let n = ((g + h) + 2)
+        let o = loc[n]
+        let p = joined[m]
+        when (l <= (12 * addreg[11])) {
+          fail[0] += (((addimm[(l + 6)] & 2) != 0) & (p == 0))
+        }
+        let q = (save[(n - 1)] == (n + 1))
+        let r = ((vvkind[n] == 40) & ((save[n] + 1) == save[(n - 1)]))
+        when (((p != 0) & (o != 0)) & (q | r)) {
+          numpair[1] ^= o
+          numpair[2] ^= p
+          numpair[3] ^= 1
+          do cmpnum
+          numpair[3] ^= 1
+          numpair[2] ^= p
+          numpair[1] ^= o
+        }
+      }
+    }
+  }
+}
+
+-- a guard, loop bound or live let protects every register it reads.
+-- the protected span is the body or the remaining lexical block.
+part stable of native {
+  let a = vvwork[26]
+  let b = vvwork[27]
+  let c = skipn[a]
+  let d = (c == 2693)
+  let e = (c == 3538)
+  let f = ((c == 2802) | (c == 3616))
+  let g = ((a + 1) + ((d | f) * 2))
+  let h = (save[(a + 2)] + 1)
+  let i = ((g * (1 - e)) + ((h + 1) * e))
+  let j = ((vvuntil[i] * (1 - d)) + (system[a] * d))
+  let k = ((j * (1 - e)) + (h * e))
+  let l = ((system[a] * (1 - d)) + (remark[a] * d))
+  fail[0] += (((k < g) | (j < k)) | (l < j))
+  when (((k >= g) & (j >= k)) & (l > j)) {
+    let m = rdsiz[(b + j)]
+    let n = ((b + l) - 1)
+    let o = ((rdsiz[n] + 1) + rdcur[rdptr[n]])
+    when (e & (vvbad[(b + g)] <= (12 * addreg[11]))) {
+      let s = width[rdsiz[(b + g)]]
+      let t = vvuntil[s]
+      when (t > s) {
+        each u < (t - s) {
+          let v = status[(s + u)]
+          when (v > 0) {
+            fail[0] += (v == vvbad[(b + g)])
+            each w < (o - m) {
+              fail[0] += (vvend[(m + w)] == (0 - v))
+            }
+          }
+        }
+      }
+    }
+    each p < (k - g) {
+      let q = vvbad[((b + g) + p)]
+      when (q != 0) {
+        each r < (o - m) {
+          fail[0] += (vvend[(m + r)] == (0 - q))
+        }
+      }
+    }
+  }
+}
+
+-- the answer must leave a result in a non-lent register outside
+-- everything the part reads or writes. a wire is always protected.
+part answers of native {
+  let a = vvwork[26]
+  let b = vvwork[27]
+  let c = (a + b)
+  let d = rdsiz[c]
+  let e = rdcur[rdptr[c]]
+  let f = ((system[a] + b) - 1)
+  let g = ((rdsiz[f] + 1) + rdcur[rdptr[f]])
+  let h = ((d + 1) + e)
+  fail[0] += ((e == 0) | (h >= g))
+  when (h < g) {
+    each p < (g - d) {
+      fail[0] += (width[(d + p)] < 0)
+    }
+    each i < (g - h) {
+      let j = (0 - vvend[(h + i)])
+      when ((j > 0) & (j <= (12 * addreg[11]))) {
+        fail[0] += (vvend[d] == j)
+        prior[c] += ((addimm[(j + 6)] & 2) == 0)
+        each k < e {
+          let l = ((d + 1) + k)
+          let m = vvend[l]
+          fail[0] += ((hold[l] == 0) & ((m == j) | (m == (0 - j))))
+          let n = width[l]
+          when ((n > 0) & (hold[l] == 0)) {
+            when (vvuntil[n] > n) {
+              each o < (vvuntil[n] - n) {
+                fail[0] += (status[(n + o)] == j)
+              }
+            }
+          }
+        }
+      }
+    }
+    fail[0] += (prior[c] == 0)
+  }
+}
+
+part safety of native {
+  origin[10] ^= vvwork[10]
+  do spans
+  do marks
+  do loans
+  each i < origin[10] {
+    let a = (i + 1)
+    let b = zzwide[a]
+    let c = (rdlen[a] - b)
+    vvwork[27] ^= c
+    each j < ((save[b] + 1) - b) {
+      let d = (b + j)
+      let e = skipn[d]
+      let f = (((e == 2693) | (e == 2758)) | ((e == 2802) | (e == 3616)))
+      vvwork[26] ^= d
+      when (f | (e == 3538)) {
+        do stable
+      }
+      when (e == 2949) {
+        do answers
+      }
+      vvwork[26] ^= d
+    }
+    vvwork[27] ^= c
+  }
+}

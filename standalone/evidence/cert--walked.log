@@ -1,0 +1,10 @@
+certify_boundaries: 4096 instructions, seen ccb5abfc89a44e20, returned
+certify_widths: 15552 instructions, seen 50dba178c619f4b1, returned
+certify_lookahead: 65792 instructions, seen 7398c9cd0133d3a9, returned
+certify_operator_tail: 4096 instructions, seen ccb5abfc89a44e20, returned
+certify_comments: 1280 instructions, seen 6212e46a2e8c6c55, returned
+certify_integers: 59 instructions, seen 3271630581faea44, returned
+certify_blanks: 21 instructions, seen bf4d9397030b9e5d, returned
+certify_operators: 86 instructions, seen 6a86344e9fe4f985, returned
+certify_reader: 3328 instructions, seen 0dd54cb524f2d296, returned
+the machine: 4521664 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong

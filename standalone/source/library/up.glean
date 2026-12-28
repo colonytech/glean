@@ -1,0 +1,2258 @@
+/- the compiler cursor and the indexed state specified by the build graph. -/
+world up nested where
+  registers
+    phase[k < 1] : u64
+    profile[k < 1] : u64
+    source[k < 1] : u64
+    extent[k < 1] : u64
+    pc[k < 1] : u64
+    mode[k < 1] : u64
+    task[k < 1] : u64
+    tick[k < 1] : u64
+    event[k < 1] : u64
+    frame[k < 1] : u64
+    heap[k < 1] : u64
+    top[k < 1] : u64
+    budget[k < 1] : u64
+    stage[k < 1] : u64
+    outcome[k < 1] : u64
+    fault[k < 1] : u64
+    result[k < 1] : u64
+    count[k < 1] : u64
+    src[i] : u64
+    strings[i] : u64
+    modules[i] : u64
+    sections[i] : u64
+    symbols[i] : u64
+    regions[i] : u64
+    types[i] : u64
+    values[i] : u64
+    operands[i] : u64
+    edges[i] : u64
+    operations[i] : u64
+    blocks[i] : u64
+    relocations[i] : u64
+    pages[i] : u64
+    bindings[i] : u64
+    frames[i] : u64
+    threads[i] : u64
+    events[i] : u64
+    proofs[i] : u64
+    emitted[i] : u64
+    observations[i] : u64
+    table_count[i] : u64
+    identity_temporary[i] : u64
+    type_class[i] : u64
+    type_bits[i] : u64
+    type_signed[i] : u64
+    type_endian[i] : u64
+    type_alignment[i] : u64
+    type_lanes[i] : u64
+    type_address_space[i] : u64
+    value_type[i] : u64
+    value_kind[i] : u64
+    value_definition[i] : u64
+    value_limb_start[i] : u64
+    value_limb_count[i] : u64
+    value_provenance[i] : u64
+    value_bound[i] : u64
+    value_defined_mask[i] : u64
+    value_error[i] : u64
+    value_status[i] : u64
+    input_limb[i] : u64
+    raw_limb[i] : u64
+    original_count[i] : u64
+    encoded_count[i] : u64
+    decoded_count[i] : u64
+    state_count_check[i] : u64
+    state_contract_check[i] : u64
+    copy_count[i] : u64
+    copy_source[i] : u64
+    copy_target[i] : u64
+    copy_second[i] : u64
+    copy_observation[i] : u64
+    original_program[i] : u64
+    encoded_program[i] : u64
+    decoded_program[i] : u64
+    state_check_program[i] : u64
+    original_map_virtual[i] : u64
+    encoded_map_virtual[i] : u64
+    decoded_map_virtual[i] : u64
+    state_check_map_virtual[i] : u64
+    original_map_physical[i] : u64
+    encoded_map_physical[i] : u64
+    decoded_map_physical[i] : u64
+    state_check_map_physical[i] : u64
+    original_map_extent[i] : u64
+    encoded_map_extent[i] : u64
+    decoded_map_extent[i] : u64
+    state_check_map_extent[i] : u64
+    original_map_permissions[i] : u64
+    encoded_map_permissions[i] : u64
+    decoded_map_permissions[i] : u64
+    state_check_map_permissions[i] : u64
+    original_map_present[i] : u64
+    encoded_map_present[i] : u64
+    decoded_map_present[i] : u64
+    state_check_map_present[i] : u64
+    original_registers[i] : u64
+    encoded_registers[i] : u64
+    decoded_registers[i] : u64
+    state_check_registers[i] : u64
+    original_flags[i] : u64
+    encoded_flags[i] : u64
+    decoded_flags[i] : u64
+    state_check_flags[i] : u64
+    original_threads[i] : u64
+    encoded_threads[i] : u64
+    decoded_threads[i] : u64
+    state_check_threads[i] : u64
+    original_memory_address[i] : u64
+    encoded_memory_address[i] : u64
+    decoded_memory_address[i] : u64
+    state_check_memory_address[i] : u64
+    original_memory_byte[i] : u64
+    encoded_memory_byte[i] : u64
+    decoded_memory_byte[i] : u64
+    state_check_memory_byte[i] : u64
+    original_memory_present[i] : u64
+    encoded_memory_present[i] : u64
+    decoded_memory_present[i] : u64
+    state_check_memory_present[i] : u64
+    original_devices[i] : u64
+    encoded_devices[i] : u64
+    decoded_devices[i] : u64
+    state_check_devices[i] : u64
+    original_clock[i] : u64
+    encoded_clock[i] : u64
+    decoded_clock[i] : u64
+    state_check_clock[i] : u64
+    original_input[i] : u64
+    encoded_input[i] : u64
+    decoded_input[i] : u64
+    state_check_input[i] : u64
+    original_pending[i] : u64
+    encoded_pending[i] : u64
+    decoded_pending[i] : u64
+    state_check_pending[i] : u64
+    original_status[i] : u64
+    encoded_status[i] : u64
+    decoded_status[i] : u64
+    state_check_status[i] : u64
+    original_fault[i] : u64
+    encoded_fault[i] : u64
+    decoded_fault[i] : u64
+    state_check_fault[i] : u64
+    names_zero[i] : u64
+    names_active_rank[i] : u64
+    names_reserved_count[i] : u64
+    names_raw[i] : u64
+    names_start[i] : u64
+    names_size[i] : u64
+    names_ordinal[i] : u64
+    names_target[i] : u64
+    names_order[i] : u64
+    names_requests[i] : u64
+    names_reserved[i] : u64
+    names_rstart[i] : u64
+    names_rsize[i] : u64
+    names_power[i] : u64
+    names_output[i] : u64
+    names_encoded[i] : u64
+    names_base_size[i] : u64
+    names_final_size[i] : u64
+    names_suffixes[i] : u64
+    names_hits[i] : u64
+    names_difference[i] : u64
+    names_digits[i] : u64
+    names_occupied[i] : u64
+    names_chain_even[i] : u64
+    names_chain_odd[i] : u64
+    names_input_bad[i] : u64
+    names_table_bad[i] : u64
+    names_byte_bad[i] : u64
+    names_need_lo[i] : u64
+    names_need_hi[i] : u64
+    names_emitted[i] : u64
+    names_trial_count[i] : u64
+    names_chosen[i] : u64
+    names_growth_bad[i] : u64
+    names_total[i] : u64
+    names_target_bad[i] : u64
+    names_write_pos[i] : u64
+    names_status[i] : u64
+    names_probe_total[i] : u64
+    names_probe_high[i] : u64
+    names_probe_middle[i] : u64
+    names_probe_low[i] : u64
+    names_probe_position[i] : u64
+    names_probe_strips[i] : u64
+    names_input_off[i] : u64
+    names_output_off[i] : u64
+    names_off[i] : u64
+  fns
+    min_positive(a, b) = a < b ? a : b
+    low_mask(bits) = bits == 0 ? -1 : shrl(-1, 64 - bits)
+    names_lower(b) = b >= 97 && b <= 122
+    names_digit(b) = b >= 48 && b <= 57
+    names_legal(b) = names_lower(b) || names_digit(b) || b == 95
+    names_hex(n) = n < 10 ? n + 48 : n + 87
+
+law type_spec(index, bits, sign, align, endian, lanes, space) of up {
+  type_bits[index] ^= bits
+  type_signed[index] ^= sign
+  type_class[index] ^= type_bits[index] <= 32 ? (type_signed[index] ? 1 : 2) : (type_signed[index] ? 3 : 4)
+  type_endian[index] ^= endian
+  type_alignment[index] ^= align
+  type_lanes[index] ^= lanes
+  type_address_space[index] ^= space
+}
+
+law payload_spec(index, start, kind, definition, provenance, bound, mask) of up {
+  value_type[index] ^= index
+  value_kind[index] ^= kind
+  value_definition[index] ^= definition
+  value_limb_start[index] ^= start
+  value_provenance[index] ^= provenance
+  value_bound[index] ^= bound
+  value_defined_mask[index] ^= mask
+}
+
+law input_word(address, word) of up {
+  input_limb[address] ^= word
+}
+
+/- each strip is at most 2^20 entries. three levels cover every u64 width. -/
+part copy_limbs of up {
+  each high < (value_limb_count[index] >> 40) + ((value_limb_count[index] & 1099511627775) != 0) {
+    let high_base = mull(high, 1099511627776)
+    let high_count = min_positive(1099511627776, value_limb_count[index] - high_base)
+    each middle < (high_count >> 20) + ((high_count & 1048575) != 0) {
+      let middle_base = high_base + mull(middle, 1048576)
+      let middle_count = min_positive(1048576, value_limb_count[index] - middle_base)
+      each low < middle_count {
+        let position = value_limb_start[index] + middle_base + low
+        raw_limb[position] ^= input_limb[position]
+      }
+    }
+  }
+}
+
+law encode_scalar(index) of up {
+  value_limb_count[index] ^= type_bits[index] / 64 + (type_bits[index] % 64 != 0)
+  value_error[index] ^= (type_bits[index] == 0) || (type_signed[index] > 1) ||
+    (type_endian[index] > 1) || (type_lanes[index] != 1)
+  when value_limb_count[index] != 0 {
+    value_error[index] ^= (value_limb_start[index] > -1 - (value_limb_count[index] - 1)) * 2
+    when value_limb_start[index] <= -1 - (value_limb_count[index] - 1) {
+      when type_bits[index] % 64 != 0 {
+        value_error[index] ^= ((input_limb[value_limb_start[index] + value_limb_count[index] - 1] &
+          ~low_mask(type_bits[index] % 64)) != 0) * 4
+      }
+    }
+  }
+  value_status[index] ^= (value_error[index] != 0) * 65
+  when value_error[index] == 0 {
+    do copy_limbs
+  }
+}
+
+law metadata_matches(index, bits, sign, align, endian, lanes, space) of up {
+  observations[0] ^= (type_bits[index] ^ bits) | (type_signed[index] ^ sign) |
+    (type_alignment[index] ^ align) | (type_endian[index] ^ endian) |
+    (type_lanes[index] ^ lanes) | (type_address_space[index] ^ space)
+}
+
+law payload_matches(index, start, kind, definition, provenance, bound, mask) of up {
+  observations[5] ^= (value_type[index] ^ index) | (value_kind[index] ^ kind) |
+    (value_definition[index] ^ definition) | (value_limb_start[index] ^ start) |
+    (value_provenance[index] ^ provenance) | (value_bound[index] ^ bound) |
+    (value_defined_mask[index] ^ mask)
+}
+
+law classification_matches(index, expression_kind) of up {
+  observations[1] ^= type_class[index] ^ expression_kind
+}
+
+law result_matches(index, error, limbs) of up {
+  observations[2] ^= (value_error[index] ^ error) | (value_limb_count[index] ^ limbs) |
+    (value_status[index] ^ (error != 0 ? 65 : 0))
+}
+
+law word_matches(address, expected) of up {
+  observations[address + 8] ^= (input_limb[address] ^ expected) | (raw_limb[address] ^ expected)
+}
+
+law word_refused(address, expected) of up {
+  observations[address + 8] ^= (input_limb[address] ^ expected) | raw_limb[address]
+}
+
+law returned(index, address) of up {
+  observations[address + 8] ^= value_limb_count[index] | value_error[index] | value_status[index] | raw_limb[address]
+}
+
+
+/- the outer strip count is at most 2^24 for a u64 extent. -/
+part state_copy of up {
+  each high < (copy_count[segment] >> 40) + ((copy_count[segment] & 1099511627775) != 0) {
+    let high_base = mull(high, 1099511627776)
+    let high_remaining = copy_count[segment] - high_base
+    let high_count = high_remaining < 1099511627776 ? high_remaining : 1099511627776
+    each middle < (high_count >> 20) + ((high_count & 1048575) != 0) {
+      let middle_base = high_base + mull(middle, 1048576)
+      let middle_remaining = copy_count[segment] - middle_base
+      let middle_count = middle_remaining < 1048576 ? middle_remaining : 1048576
+      each low < middle_count {
+        let position = middle_base + low
+        copy_target[position] ^= copy_source[position]
+      }
+    }
+  }
+}
+
+part state_compare of up {
+  each high < (copy_count[segment] >> 40) + ((copy_count[segment] & 1099511627775) != 0) {
+    let high_base = mull(high, 1099511627776)
+    let high_remaining = copy_count[segment] - high_base
+    let high_count = high_remaining < 1099511627776 ? high_remaining : 1099511627776
+    each middle < (high_count >> 20) + ((high_count & 1048575) != 0) {
+      let middle_base = high_base + mull(middle, 1048576)
+      let middle_remaining = copy_count[segment] - middle_base
+      let middle_count = middle_remaining < 1048576 ? middle_remaining : 1048576
+      each low < middle_count {
+        let position = middle_base + low
+        copy_observation[position] ^= (copy_source[position] ^ copy_target[position]) | (copy_source[position] ^ copy_second[position])
+      }
+    }
+  }
+}
+
+part state_clear_compare of up {
+  each high < (copy_count[segment] >> 40) + ((copy_count[segment] & 1099511627775) != 0) {
+    let high_base = mull(high, 1099511627776)
+    let high_remaining = copy_count[segment] - high_base
+    let high_count = high_remaining < 1099511627776 ? high_remaining : 1099511627776
+    each middle < (high_count >> 20) + ((high_count & 1048575) != 0) {
+      let middle_base = high_base + mull(middle, 1048576)
+      let middle_remaining = copy_count[segment] - middle_base
+      let middle_count = middle_remaining < 1048576 ? middle_remaining : 1048576
+      each low < middle_count {
+        let position = middle_base + low
+        copy_observation[position] ^= copy_source[position] | copy_target[position]
+      }
+    }
+  }
+}
+
+
+law lay_state() of up {
+  each segment < 12 {
+    encoded_count[segment] ^= original_count[segment]
+    when segment == 1 {
+      do state_copy where copy_count = original_count, copy_source = original_program, copy_target = encoded_program
+    }
+    when segment == 2 {
+      do state_copy where copy_count = original_count, copy_source = original_map_virtual, copy_target = encoded_map_virtual
+      do state_copy where copy_count = original_count, copy_source = original_map_physical, copy_target = encoded_map_physical
+      do state_copy where copy_count = original_count, copy_source = original_map_extent, copy_target = encoded_map_extent
+      do state_copy where copy_count = original_count, copy_source = original_map_permissions, copy_target = encoded_map_permissions
+      do state_copy where copy_count = original_count, copy_source = original_map_present, copy_target = encoded_map_present
+    }
+    when segment == 3 {
+      do state_copy where copy_count = original_count, copy_source = original_registers, copy_target = encoded_registers
+    }
+    when segment == 4 {
+      do state_copy where copy_count = original_count, copy_source = original_flags, copy_target = encoded_flags
+    }
+    when segment == 5 {
+      do state_copy where copy_count = original_count, copy_source = original_threads, copy_target = encoded_threads
+    }
+    when segment == 6 {
+      do state_copy where copy_count = original_count, copy_source = original_memory_address, copy_target = encoded_memory_address
+      do state_copy where copy_count = original_count, copy_source = original_memory_byte, copy_target = encoded_memory_byte
+      do state_copy where copy_count = original_count, copy_source = original_memory_present, copy_target = encoded_memory_present
+    }
+    when segment == 7 {
+      do state_copy where copy_count = original_count, copy_source = original_devices, copy_target = encoded_devices
+    }
+    when segment == 8 {
+      do state_copy where copy_count = original_count, copy_source = original_clock, copy_target = encoded_clock
+    }
+    when segment == 9 {
+      do state_copy where copy_count = original_count, copy_source = original_input, copy_target = encoded_input
+      do state_copy where copy_count = original_count, copy_source = original_pending, copy_target = encoded_pending
+    }
+    when segment == 10 {
+      do state_copy where copy_count = original_count, copy_source = original_status, copy_target = encoded_status
+    }
+    when segment == 11 {
+      do state_copy where copy_count = original_count, copy_source = original_fault, copy_target = encoded_fault
+    }
+  }
+}
+
+law read_state() of up {
+  each segment < 12 {
+    decoded_count[segment] ^= encoded_count[segment]
+    when segment == 1 {
+      do state_copy where copy_count = encoded_count, copy_source = encoded_program, copy_target = decoded_program
+    }
+    when segment == 2 {
+      do state_copy where copy_count = encoded_count, copy_source = encoded_map_virtual, copy_target = decoded_map_virtual
+      do state_copy where copy_count = encoded_count, copy_source = encoded_map_physical, copy_target = decoded_map_physical
+      do state_copy where copy_count = encoded_count, copy_source = encoded_map_extent, copy_target = decoded_map_extent
+      do state_copy where copy_count = encoded_count, copy_source = encoded_map_permissions, copy_target = decoded_map_permissions
+      do state_copy where copy_count = encoded_count, copy_source = encoded_map_present, copy_target = decoded_map_present
+    }
+    when segment == 3 {
+      do state_copy where copy_count = encoded_count, copy_source = encoded_registers, copy_target = decoded_registers
+    }
+    when segment == 4 {
+      do state_copy where copy_count = encoded_count, copy_source = encoded_flags, copy_target = decoded_flags
+    }
+    when segment == 5 {
+      do state_copy where copy_count = encoded_count, copy_source = encoded_threads, copy_target = decoded_threads
+    }
+    when segment == 6 {
+      do state_copy where copy_count = encoded_count, copy_source = encoded_memory_address, copy_target = decoded_memory_address
+      do state_copy where copy_count = encoded_count, copy_source = encoded_memory_byte, copy_target = decoded_memory_byte
+      do state_copy where copy_count = encoded_count, copy_source = encoded_memory_present, copy_target = decoded_memory_present
+    }
+    when segment == 7 {
+      do state_copy where copy_count = encoded_count, copy_source = encoded_devices, copy_target = decoded_devices
+    }
+    when segment == 8 {
+      do state_copy where copy_count = encoded_count, copy_source = encoded_clock, copy_target = decoded_clock
+    }
+    when segment == 9 {
+      do state_copy where copy_count = encoded_count, copy_source = encoded_input, copy_target = decoded_input
+      do state_copy where copy_count = encoded_count, copy_source = encoded_pending, copy_target = decoded_pending
+    }
+    when segment == 10 {
+      do state_copy where copy_count = encoded_count, copy_source = encoded_status, copy_target = decoded_status
+    }
+    when segment == 11 {
+      do state_copy where copy_count = encoded_count, copy_source = encoded_fault, copy_target = decoded_fault
+    }
+  }
+}
+
+law state_matches() of up {
+  each segment < 12 {
+    state_count_check[segment] ^= (original_count[segment] ^ encoded_count[segment]) | (original_count[segment] ^ decoded_count[segment])
+    when segment == 1 {
+      do state_compare where copy_count = original_count, copy_source = original_program, copy_target = encoded_program, copy_second = decoded_program, copy_observation = state_check_program
+    }
+    when segment == 2 {
+      do state_compare where copy_count = original_count, copy_source = original_map_virtual, copy_target = encoded_map_virtual, copy_second = decoded_map_virtual, copy_observation = state_check_map_virtual
+      do state_compare where copy_count = original_count, copy_source = original_map_physical, copy_target = encoded_map_physical, copy_second = decoded_map_physical, copy_observation = state_check_map_physical
+      do state_compare where copy_count = original_count, copy_source = original_map_extent, copy_target = encoded_map_extent, copy_second = decoded_map_extent, copy_observation = state_check_map_extent
+      do state_compare where copy_count = original_count, copy_source = original_map_permissions, copy_target = encoded_map_permissions, copy_second = decoded_map_permissions, copy_observation = state_check_map_permissions
+      do state_compare where copy_count = original_count, copy_source = original_map_present, copy_target = encoded_map_present, copy_second = decoded_map_present, copy_observation = state_check_map_present
+    }
+    when segment == 3 {
+      do state_compare where copy_count = original_count, copy_source = original_registers, copy_target = encoded_registers, copy_second = decoded_registers, copy_observation = state_check_registers
+    }
+    when segment == 4 {
+      do state_compare where copy_count = original_count, copy_source = original_flags, copy_target = encoded_flags, copy_second = decoded_flags, copy_observation = state_check_flags
+    }
+    when segment == 5 {
+      do state_compare where copy_count = original_count, copy_source = original_threads, copy_target = encoded_threads, copy_second = decoded_threads, copy_observation = state_check_threads
+    }
+    when segment == 6 {
+      do state_compare where copy_count = original_count, copy_source = original_memory_address, copy_target = encoded_memory_address, copy_second = decoded_memory_address, copy_observation = state_check_memory_address
+      do state_compare where copy_count = original_count, copy_source = original_memory_byte, copy_target = encoded_memory_byte, copy_second = decoded_memory_byte, copy_observation = state_check_memory_byte
+      do state_compare where copy_count = original_count, copy_source = original_memory_present, copy_target = encoded_memory_present, copy_second = decoded_memory_present, copy_observation = state_check_memory_present
+    }
+    when segment == 7 {
+      do state_compare where copy_count = original_count, copy_source = original_devices, copy_target = encoded_devices, copy_second = decoded_devices, copy_observation = state_check_devices
+    }
+    when segment == 8 {
+      do state_compare where copy_count = original_count, copy_source = original_clock, copy_target = encoded_clock, copy_second = decoded_clock, copy_observation = state_check_clock
+    }
+    when segment == 9 {
+      do state_compare where copy_count = original_count, copy_source = original_input, copy_target = encoded_input, copy_second = decoded_input, copy_observation = state_check_input
+      do state_compare where copy_count = original_count, copy_source = original_pending, copy_target = encoded_pending, copy_second = decoded_pending, copy_observation = state_check_pending
+    }
+    when segment == 10 {
+      do state_compare where copy_count = original_count, copy_source = original_status, copy_target = encoded_status, copy_second = decoded_status, copy_observation = state_check_status
+    }
+    when segment == 11 {
+      do state_compare where copy_count = original_count, copy_source = original_fault, copy_target = encoded_fault, copy_second = decoded_fault, copy_observation = state_check_fault
+    }
+  }
+}
+
+law state_empty() of up {
+  each segment < 12 {
+    state_count_check[segment] ^= encoded_count[segment] | decoded_count[segment]
+    when segment == 1 {
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_program, copy_target = decoded_program, copy_observation = state_check_program
+    }
+    when segment == 2 {
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_map_virtual, copy_target = decoded_map_virtual, copy_observation = state_check_map_virtual
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_map_physical, copy_target = decoded_map_physical, copy_observation = state_check_map_physical
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_map_extent, copy_target = decoded_map_extent, copy_observation = state_check_map_extent
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_map_permissions, copy_target = decoded_map_permissions, copy_observation = state_check_map_permissions
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_map_present, copy_target = decoded_map_present, copy_observation = state_check_map_present
+    }
+    when segment == 3 {
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_registers, copy_target = decoded_registers, copy_observation = state_check_registers
+    }
+    when segment == 4 {
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_flags, copy_target = decoded_flags, copy_observation = state_check_flags
+    }
+    when segment == 5 {
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_threads, copy_target = decoded_threads, copy_observation = state_check_threads
+    }
+    when segment == 6 {
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_memory_address, copy_target = decoded_memory_address, copy_observation = state_check_memory_address
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_memory_byte, copy_target = decoded_memory_byte, copy_observation = state_check_memory_byte
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_memory_present, copy_target = decoded_memory_present, copy_observation = state_check_memory_present
+    }
+    when segment == 7 {
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_devices, copy_target = decoded_devices, copy_observation = state_check_devices
+    }
+    when segment == 8 {
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_clock, copy_target = decoded_clock, copy_observation = state_check_clock
+    }
+    when segment == 9 {
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_input, copy_target = decoded_input, copy_observation = state_check_input
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_pending, copy_target = decoded_pending, copy_observation = state_check_pending
+    }
+    when segment == 10 {
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_status, copy_target = decoded_status, copy_observation = state_check_status
+    }
+    when segment == 11 {
+      do state_clear_compare where copy_count = original_count, copy_source = encoded_fault, copy_target = decoded_fault, copy_observation = state_check_fault
+    }
+  }
+}
+
+law state_fixture() of up {
+  original_count[1] ^= 4
+  original_count[2] ^= 3
+  original_count[3] ^= 8
+  original_count[4] ^= 2
+  original_count[5] ^= 2
+  original_count[6] ^= 2
+  original_count[7] ^= 3
+  original_count[8] ^= 8
+  original_count[9] ^= 3
+  original_count[10] ^= 2
+  original_count[11] ^= 2
+  original_program[0] ^= 19
+  original_program[1] ^= 0
+  original_program[2] ^= 128
+  original_program[3] ^= 0
+  original_map_virtual[0] ^= 4096
+  original_map_virtual[1] ^= 12288
+  original_map_virtual[2] ^= 16384
+  original_map_physical[0] ^= 8192
+  original_map_physical[1] ^= 8192
+  original_map_physical[2] ^= 0
+  original_map_extent[0] ^= 4096
+  original_map_extent[1] ^= 4096
+  original_map_extent[2] ^= 4096
+  original_map_permissions[0] ^= 5
+  original_map_permissions[1] ^= 5
+  original_map_permissions[2] ^= 0
+  original_map_present[0] ^= 1
+  original_map_present[1] ^= 1
+  original_map_present[2] ^= 0
+  original_registers[0] ^= 0
+  original_registers[1] ^= 0
+  original_registers[2] ^= 0
+  original_registers[3] ^= 128
+  original_registers[4] ^= 0
+  original_registers[5] ^= 0
+  original_registers[6] ^= 0
+  original_registers[7] ^= 0
+  original_flags[0] ^= 1
+  original_flags[1] ^= 128
+  original_threads[0] ^= 2
+  original_threads[1] ^= 255
+  original_memory_address[0] ^= 8192
+  original_memory_address[1] ^= 1099511627776
+  original_memory_byte[0] ^= 170
+  original_memory_byte[1] ^= 0
+  original_memory_present[0] ^= 1
+  original_memory_present[1] ^= 0
+  original_devices[0] ^= 0
+  original_devices[1] ^= 128
+  original_devices[2] ^= 255
+  original_clock[0] ^= 1
+  original_clock[1] ^= 0
+  original_clock[2] ^= 0
+  original_clock[3] ^= 0
+  original_clock[4] ^= 0
+  original_clock[5] ^= 0
+  original_clock[6] ^= 0
+  original_clock[7] ^= 128
+  original_input[0] ^= 0
+  original_input[1] ^= 255
+  original_input[2] ^= 10
+  original_pending[0] ^= 1
+  original_pending[1] ^= 0
+  original_pending[2] ^= 0
+  original_status[0] ^= 69
+  original_status[1] ^= 0
+  original_fault[0] ^= 2
+  original_fault[1] ^= 255
+}
+
+law state_contract() of up {
+  state_contract_check[0] ^= (decoded_map_physical[0] ^ decoded_map_physical[1]) | (decoded_map_physical[0] ^ 8192)
+  state_contract_check[1] ^= decoded_memory_byte[0] ^ 170
+  state_contract_check[2] ^= decoded_map_present[2] | decoded_memory_present[1] | decoded_memory_byte[1]
+  state_contract_check[3] ^= (decoded_registers[3] ^ 128) | decoded_registers[0] | decoded_registers[4] | decoded_registers[5] | decoded_registers[6] | decoded_registers[7]
+  state_contract_check[4] ^= (decoded_pending[0] ^ 1) | (decoded_input[1] ^ 255) | (decoded_status[0] ^ 69)
+  state_contract_check[5] ^= (decoded_clock[7] ^ 128) | (decoded_fault[1] ^ 255)
+}
+
+
+part names_raw_extent of up {
+  when names_size[id] != 0 { names_input_bad[id] ^= names_start[id] > -1 - (names_size[id] - 1) }
+}
+
+part names_table_ranges of up {
+  each r_high < ((names_reserved_count[0]) >> 40) + (((names_reserved_count[0]) & 1099511627775) != 0) {
+    let r_high_base = names_zero[0] + mull(r_high, 1099511627776)
+    let r_high_left = (names_reserved_count[0]) - r_high_base
+    let r_high_count = r_high_left < 1099511627776 ? r_high_left : 1099511627776
+    each r_middle < (r_high_count >> 20) + ((r_high_count & 1048575) != 0) {
+      let r_middle_base = r_high_base + mull(r_middle, 1048576)
+      let r_middle_left = (names_reserved_count[0]) - r_middle_base
+      let r_middle_count = r_middle_left < 1048576 ? r_middle_left : 1048576
+      each r_low < r_middle_count {
+        let r = r_middle_base + r_low
+        names_table_bad[id] += names_rsize[r] != 0 && names_rstart[r] > -1 - (names_rsize[r] - 1)
+      }
+    }
+  }
+}
+
+part names_compare_reserved of up {
+  each i_high < ((names_size[id]) >> 40) + (((names_size[id]) & 1099511627775) != 0) {
+    let i_high_base = names_zero[0] + mull(i_high, 1099511627776)
+    let i_high_left = (names_size[id]) - i_high_base
+    let i_high_count = i_high_left < 1099511627776 ? i_high_left : 1099511627776
+    each i_middle < (i_high_count >> 20) + ((i_high_count & 1048575) != 0) {
+      let i_middle_base = i_high_base + mull(i_middle, 1048576)
+      let i_middle_left = (names_size[id]) - i_middle_base
+      let i_middle_count = i_middle_left < 1048576 ? i_middle_left : 1048576
+      each i_low < i_middle_count {
+        let i = i_middle_base + i_low
+        names_difference[id] += names_raw[names_start[id] + i] != names_reserved[names_rstart[r] + i]
+      }
+    }
+  }
+}
+
+part names_reserved_membership of up {
+  each r_high < ((names_reserved_count[0]) >> 40) + (((names_reserved_count[0]) & 1099511627775) != 0) {
+    let r_high_base = names_zero[0] + mull(r_high, 1099511627776)
+    let r_high_left = (names_reserved_count[0]) - r_high_base
+    let r_high_count = r_high_left < 1099511627776 ? r_high_left : 1099511627776
+    each r_middle < (r_high_count >> 20) + ((r_high_count & 1048575) != 0) {
+      let r_middle_base = r_high_base + mull(r_middle, 1048576)
+      let r_middle_left = (names_reserved_count[0]) - r_middle_base
+      let r_middle_count = r_middle_left < 1048576 ? r_middle_left : 1048576
+      each r_low < r_middle_count {
+        let r = r_middle_base + r_low
+        when names_size[id] == names_rsize[r] {
+          do names_compare_reserved
+          names_hits[id] += names_difference[id] == 0
+          undo names_compare_reserved
+        }
+      }
+    }
+  }
+}
+
+part names_decimal_size of up {
+  when names_ordinal[id] == 0 { names_digits[id] += 1 }
+  each k < 20 { names_digits[id] += names_ordinal[id] >= names_power[k] }
+}
+
+part names_measure_base of up {
+  when names_size[id] == 0 || names_digit(names_raw[names_start[id]]) || names_hits[id] > 0 { names_need_lo[id] += 3 }
+  each i_high < ((names_size[id]) >> 40) + (((names_size[id]) & 1099511627775) != 0) {
+    let i_high_base = names_zero[0] + mull(i_high, 1099511627776)
+    let i_high_left = (names_size[id]) - i_high_base
+    let i_high_count = i_high_left < 1099511627776 ? i_high_left : 1099511627776
+    each i_middle < (i_high_count >> 20) + ((i_high_count & 1048575) != 0) {
+      let i_middle_base = i_high_base + mull(i_middle, 1048576)
+      let i_middle_left = (names_size[id]) - i_middle_base
+      let i_middle_count = i_middle_left < 1048576 ? i_middle_left : 1048576
+      each i_low < i_middle_count {
+        let i = i_middle_base + i_low
+        let b = names_raw[names_start[id] + i]
+        let amount = names_legal(b) ? 1 : 3
+        names_byte_bad[id] += b > 255
+        names_need_lo[id] += amount
+        names_need_hi[id] += names_need_lo[id] < amount
+      }
+    }
+  }
+}
+
+part names_emit_base of up {
+  when names_size[id] == 0 || names_digit(names_raw[names_start[id]]) || names_hits[id] > 0 {
+    names_encoded[names_emitted[id]] ^= 117
+    names_emitted[id] += 1
+    names_encoded[names_emitted[id]] ^= 112
+    names_emitted[id] += 1
+    names_encoded[names_emitted[id]] ^= 95
+    names_emitted[id] += 1
+  }
+  each i_high < ((names_size[id]) >> 40) + (((names_size[id]) & 1099511627775) != 0) {
+    let i_high_base = names_zero[0] + mull(i_high, 1099511627776)
+    let i_high_left = (names_size[id]) - i_high_base
+    let i_high_count = i_high_left < 1099511627776 ? i_high_left : 1099511627776
+    each i_middle < (i_high_count >> 20) + ((i_high_count & 1048575) != 0) {
+      let i_middle_base = i_high_base + mull(i_middle, 1048576)
+      let i_middle_left = (names_size[id]) - i_middle_base
+      let i_middle_count = i_middle_left < 1048576 ? i_middle_left : 1048576
+      each i_low < i_middle_count {
+        let i = i_middle_base + i_low
+        let b = names_raw[names_start[id] + i]
+        when names_legal(b) {
+          names_encoded[names_emitted[id]] ^= b
+          names_emitted[id] += 1
+        }
+        when !names_legal(b) {
+          names_encoded[names_emitted[id]] ^= 95
+          names_emitted[id] += 1
+          names_encoded[names_emitted[id]] ^= names_hex((b >> 4) & 15)
+          names_emitted[id] += 1
+          names_encoded[names_emitted[id]] ^= names_hex(b & 15)
+          names_emitted[id] += 1
+        }
+      }
+    }
+  }
+}
+
+part names_trial_extent of up {
+  let available = (names_zero[0] - 1 - names_need_lo[id]) / (names_digits[id] + 1)
+  names_trial_count[id] ^= rank + 1 < available + 1 ? rank + 1 : available + 1
+}
+
+part names_compare_candidate of up {
+  each i_high < ((names_need_lo[id] + attempt * (names_digits[id] + 1)) >> 40) + (((names_need_lo[id] + attempt * (names_digits[id] + 1)) & 1099511627775) != 0) {
+    let i_high_base = names_zero[0] + mull(i_high, 1099511627776)
+    let i_high_left = (names_need_lo[id] + attempt * (names_digits[id] + 1)) - i_high_base
+    let i_high_count = i_high_left < 1099511627776 ? i_high_left : 1099511627776
+    each i_middle < (i_high_count >> 20) + ((i_high_count & 1048575) != 0) {
+      let i_middle_base = i_high_base + mull(i_middle, 1048576)
+      let i_middle_left = (names_need_lo[id] + attempt * (names_digits[id] + 1)) - i_middle_base
+      let i_middle_count = i_middle_left < 1048576 ? i_middle_left : 1048576
+      each i_low < i_middle_count {
+        let i = i_middle_base + i_low
+        let tail = (i - names_need_lo[id]) % (names_digits[id] + 1)
+        let expected = i < names_need_lo[id] ? names_encoded[i] : (tail == 0 ? 95 : 48 + (names_ordinal[id] / names_power[names_digits[id] - tail]) % 10)
+        names_difference[id] += expected != names_output[names_target[names_order[prior]] + i]
+      }
+    }
+  }
+}
+
+part names_collision_flags of up {
+  each attempt_high < ((names_trial_count[id]) >> 40) + (((names_trial_count[id]) & 1099511627775) != 0) {
+    let attempt_high_base = names_zero[0] + mull(attempt_high, 1099511627776)
+    let attempt_high_left = (names_trial_count[id]) - attempt_high_base
+    let attempt_high_count = attempt_high_left < 1099511627776 ? attempt_high_left : 1099511627776
+    each attempt_middle < (attempt_high_count >> 20) + ((attempt_high_count & 1048575) != 0) {
+      let attempt_middle_base = attempt_high_base + mull(attempt_middle, 1048576)
+      let attempt_middle_left = (names_trial_count[id]) - attempt_middle_base
+      let attempt_middle_count = attempt_middle_left < 1048576 ? attempt_middle_left : 1048576
+      each attempt_low < attempt_middle_count {
+        let attempt = attempt_middle_base + attempt_low
+        each prior_high < ((rank) >> 40) + (((rank) & 1099511627775) != 0) {
+          let prior_high_base = names_zero[0] + mull(prior_high, 1099511627776)
+          let prior_high_left = (rank) - prior_high_base
+          let prior_high_count = prior_high_left < 1099511627776 ? prior_high_left : 1099511627776
+          each prior_middle < (prior_high_count >> 20) + ((prior_high_count & 1048575) != 0) {
+            let prior_middle_base = prior_high_base + mull(prior_middle, 1048576)
+            let prior_middle_left = (rank) - prior_middle_base
+            let prior_middle_count = prior_middle_left < 1048576 ? prior_middle_left : 1048576
+            each prior_low < prior_middle_count {
+              let prior = prior_middle_base + prior_low
+              when names_final_size[names_order[prior]] == names_need_lo[id] + attempt * (names_digits[id] + 1) {
+                do names_compare_candidate
+                names_occupied[attempt] += names_difference[id] == 0
+                undo names_compare_candidate
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+part names_collision_chain of up {
+  names_chain_even[0] ^= 1
+  each attempt_high < ((names_trial_count[id]) >> 40) + (((names_trial_count[id]) & 1099511627775) != 0) {
+    let attempt_high_base = names_zero[0] + mull(attempt_high, 1099511627776)
+    let attempt_high_left = (names_trial_count[id]) - attempt_high_base
+    let attempt_high_count = attempt_high_left < 1099511627776 ? attempt_high_left : 1099511627776
+    each attempt_middle < (attempt_high_count >> 20) + ((attempt_high_count & 1048575) != 0) {
+      let attempt_middle_base = attempt_high_base + mull(attempt_middle, 1048576)
+      let attempt_middle_left = (names_trial_count[id]) - attempt_middle_base
+      let attempt_middle_count = attempt_middle_left < 1048576 ? attempt_middle_left : 1048576
+      each attempt_low < attempt_middle_count {
+        let attempt = attempt_middle_base + attempt_low
+        when attempt % 2 == 0 { names_chain_odd[attempt + 1] ^= names_chain_even[attempt] > 0 && names_occupied[attempt] > 0 }
+        when attempt % 2 == 1 { names_chain_even[attempt + 1] ^= names_chain_odd[attempt] > 0 && names_occupied[attempt] > 0 }
+      }
+    }
+  }
+}
+
+part names_choose_suffix of up {
+  each attempt_high < ((names_trial_count[id]) >> 40) + (((names_trial_count[id]) & 1099511627775) != 0) {
+    let attempt_high_base = names_zero[0] + mull(attempt_high, 1099511627776)
+    let attempt_high_left = (names_trial_count[id]) - attempt_high_base
+    let attempt_high_count = attempt_high_left < 1099511627776 ? attempt_high_left : 1099511627776
+    each attempt_middle < (attempt_high_count >> 20) + ((attempt_high_count & 1048575) != 0) {
+      let attempt_middle_base = attempt_high_base + mull(attempt_middle, 1048576)
+      let attempt_middle_left = (names_trial_count[id]) - attempt_middle_base
+      let attempt_middle_count = attempt_middle_left < 1048576 ? attempt_middle_left : 1048576
+      each attempt_low < attempt_middle_count {
+        let attempt = attempt_middle_base + attempt_low
+        when attempt % 2 == 0 { names_chosen[id] += names_chain_odd[attempt + 1] }
+        when attempt % 2 == 1 { names_chosen[id] += names_chain_even[attempt + 1] }
+      }
+    }
+  }
+}
+
+part names_growth_extent of up {
+  names_growth_bad[id] ^= names_chosen[id] > (names_zero[0] - 1 - names_need_lo[id]) / (names_digits[id] + 1)
+}
+
+part names_final_extent of up {
+  names_total[id] ^= names_need_lo[id] + names_chosen[id] * (names_digits[id] + 1)
+  names_target_bad[id] ^= names_target[id] > -1 - (names_total[id] - 1)
+}
+
+part names_commit_name of up {
+  names_base_size[id] ^= names_need_lo[id]
+  names_final_size[id] ^= names_total[id]
+  names_suffixes[id] ^= names_chosen[id]
+  each i_high < ((names_need_lo[id]) >> 40) + (((names_need_lo[id]) & 1099511627775) != 0) {
+    let i_high_base = names_zero[0] + mull(i_high, 1099511627776)
+    let i_high_left = (names_need_lo[id]) - i_high_base
+    let i_high_count = i_high_left < 1099511627776 ? i_high_left : 1099511627776
+    each i_middle < (i_high_count >> 20) + ((i_high_count & 1048575) != 0) {
+      let i_middle_base = i_high_base + mull(i_middle, 1048576)
+      let i_middle_left = (names_need_lo[id]) - i_middle_base
+      let i_middle_count = i_middle_left < 1048576 ? i_middle_left : 1048576
+      each i_low < i_middle_count {
+        let i = i_middle_base + i_low
+        names_output[names_target[id] + i] ^= names_encoded[i]
+      }
+    }
+  }
+  names_write_pos[id] ^= names_need_lo[id]
+  each attempt_high < ((names_chosen[id]) >> 40) + (((names_chosen[id]) & 1099511627775) != 0) {
+    let attempt_high_base = names_zero[0] + mull(attempt_high, 1099511627776)
+    let attempt_high_left = (names_chosen[id]) - attempt_high_base
+    let attempt_high_count = attempt_high_left < 1099511627776 ? attempt_high_left : 1099511627776
+    each attempt_middle < (attempt_high_count >> 20) + ((attempt_high_count & 1048575) != 0) {
+      let attempt_middle_base = attempt_high_base + mull(attempt_middle, 1048576)
+      let attempt_middle_left = (names_chosen[id]) - attempt_middle_base
+      let attempt_middle_count = attempt_middle_left < 1048576 ? attempt_middle_left : 1048576
+      each attempt_low < attempt_middle_count {
+        names_output[names_target[id] + names_write_pos[id]] ^= 95
+        names_write_pos[id] += 1
+        each k < names_digits[id] {
+          names_output[names_target[id] + names_write_pos[id]] ^= 48 + (names_ordinal[id] / names_power[names_digits[id] - 1 - k]) % 10
+          names_write_pos[id] += 1
+        }
+      }
+    }
+  }
+  names_write_pos[id] ^= names_total[id]
+}
+law names_select(position) of up { names_active_rank[0] ^= names_requests[position] }
+law names_assign() of up {
+  let rank = names_active_rank[0]
+  let id = names_order[rank]
+  do names_raw_extent
+  names_status[id] ^= (rank == names_zero[0] - 1 || names_input_bad[id] != 0) * 65
+  when rank != names_zero[0] - 1 && names_input_bad[id] == 0 {
+    do names_table_ranges
+    names_status[id] ^= (names_table_bad[id] != 0) * 65
+    when names_table_bad[id] == 0 {
+      do names_reserved_membership
+      do names_decimal_size
+      do names_measure_base
+      names_status[id] ^= (names_need_hi[id] != 0 || names_byte_bad[id] != 0) * 65
+      when names_need_hi[id] == 0 && names_byte_bad[id] == 0 {
+        do names_emit_base
+        do names_trial_extent
+        do names_collision_flags
+        do names_collision_chain
+        do names_choose_suffix
+        do names_growth_extent
+        names_status[id] ^= (names_growth_bad[id] != 0) * 65
+        when names_growth_bad[id] == 0 {
+          do names_final_extent
+          names_status[id] ^= (names_target_bad[id] != 0) * 65
+          when names_target_bad[id] == 0 { do names_commit_name }
+          undo names_final_extent
+        }
+        undo names_growth_extent
+        undo names_choose_suffix
+        undo names_collision_chain
+        undo names_collision_flags
+        undo names_trial_extent
+        undo names_emit_base
+      }
+      undo names_measure_base
+      undo names_decimal_size
+      undo names_reserved_membership
+    }
+    undo names_table_ranges
+  }
+  undo names_raw_extent
+}
+
+
+law names_lay_ordered() of up {
+  count[0] ^= 20
+  names_reserved_count[0] ^= 3
+  names_power[0] ^= 1
+  names_power[1] ^= 10
+  names_power[2] ^= 100
+  names_power[3] ^= 1000
+  names_power[4] ^= 10000
+  names_power[5] ^= 100000
+  names_power[6] ^= 1000000
+  names_power[7] ^= 10000000
+  names_power[8] ^= 100000000
+  names_power[9] ^= 1000000000
+  names_power[10] ^= 10000000000
+  names_power[11] ^= 100000000000
+  names_power[12] ^= 1000000000000
+  names_power[13] ^= 10000000000000
+  names_power[14] ^= 100000000000000
+  names_power[15] ^= 1000000000000000
+  names_power[16] ^= 10000000000000000
+  names_power[17] ^= 100000000000000000
+  names_power[18] ^= 1000000000000000000
+  names_power[19] ^= mull(1000000000, 10000000000)
+  names_rstart[0] ^= 0
+  names_rsize[0] ^= 5
+  names_reserved[0] ^= 119
+  names_reserved[1] ^= 111
+  names_reserved[2] ^= 114
+  names_reserved[3] ^= 108
+  names_reserved[4] ^= 100
+  names_rstart[1] ^= 32
+  names_rsize[1] ^= 3
+  names_reserved[32] ^= 108
+  names_reserved[33] ^= 97
+  names_reserved[34] ^= 119
+  names_rstart[2] ^= 64
+  names_rsize[2] ^= 3
+  names_reserved[64] ^= 108
+  names_reserved[65] ^= 101
+  names_reserved[66] ^= 116
+  names_requests[0] ^= 0
+  names_order[0] ^= 0
+  names_start[0] ^= 0
+  names_size[0] ^= 4
+  names_ordinal[0] ^= 0
+  names_target[0] ^= 0
+  names_raw[0] ^= 120
+  names_raw[1] ^= 95
+  names_raw[2] ^= 49
+  names_raw[3] ^= 50
+  names_requests[1] ^= 1
+  names_order[1] ^= 1
+  names_start[1] ^= 128
+  names_size[1] ^= 1
+  names_ordinal[1] ^= 1
+  names_target[1] ^= 512
+  names_raw[128] ^= 120
+  names_requests[2] ^= 2
+  names_order[2] ^= 2
+  names_start[2] ^= 256
+  names_size[2] ^= 1
+  names_ordinal[2] ^= 12
+  names_target[2] ^= 1024
+  names_raw[256] ^= 120
+  names_requests[3] ^= 3
+  names_order[3] ^= 3
+  names_start[3] ^= 384
+  names_size[3] ^= 5
+  names_ordinal[3] ^= 3
+  names_target[3] ^= 1536
+  names_raw[384] ^= 119
+  names_raw[385] ^= 111
+  names_raw[386] ^= 114
+  names_raw[387] ^= 108
+  names_raw[388] ^= 100
+  names_requests[4] ^= 4
+  names_order[4] ^= 4
+  names_start[4] ^= 512
+  names_size[4] ^= 8
+  names_ordinal[4] ^= 4
+  names_target[4] ^= 2048
+  names_raw[512] ^= 117
+  names_raw[513] ^= 112
+  names_raw[514] ^= 95
+  names_raw[515] ^= 119
+  names_raw[516] ^= 111
+  names_raw[517] ^= 114
+  names_raw[518] ^= 108
+  names_raw[519] ^= 100
+  names_requests[5] ^= 5
+  names_order[5] ^= 5
+  names_start[5] ^= 640
+  names_size[5] ^= 6
+  names_ordinal[5] ^= 5
+  names_target[5] ^= 2560
+  names_raw[640] ^= 102
+  names_raw[641] ^= 40
+  names_raw[642] ^= 105
+  names_raw[643] ^= 110
+  names_raw[644] ^= 116
+  names_raw[645] ^= 41
+  names_requests[6] ^= 6
+  names_order[6] ^= 6
+  names_start[6] ^= 768
+  names_size[6] ^= 8
+  names_ordinal[6] ^= 6
+  names_target[6] ^= 3072
+  names_raw[768] ^= 102
+  names_raw[769] ^= 40
+  names_raw[770] ^= 102
+  names_raw[771] ^= 108
+  names_raw[772] ^= 111
+  names_raw[773] ^= 97
+  names_raw[774] ^= 116
+  names_raw[775] ^= 41
+  names_requests[7] ^= 7
+  names_order[7] ^= 7
+  names_start[7] ^= 896
+  names_size[7] ^= 4
+  names_ordinal[7] ^= 7
+  names_target[7] ^= 3584
+  names_raw[896] ^= 110
+  names_raw[897] ^= 97
+  names_raw[898] ^= 109
+  names_raw[899] ^= 101
+  names_requests[8] ^= 8
+  names_order[8] ^= 8
+  names_start[8] ^= 1024
+  names_size[8] ^= 4
+  names_ordinal[8] ^= 8
+  names_target[8] ^= 4096
+  names_raw[1024] ^= 110
+  names_raw[1025] ^= 97
+  names_raw[1026] ^= 109
+  names_raw[1027] ^= 101
+  names_requests[9] ^= 9
+  names_order[9] ^= 9
+  names_start[9] ^= 1152
+  names_size[9] ^= 6
+  names_ordinal[9] ^= 9
+  names_target[9] ^= 4608
+  names_raw[1152] ^= 49
+  names_raw[1153] ^= 112
+  names_raw[1154] ^= 111
+  names_raw[1155] ^= 105
+  names_raw[1156] ^= 110
+  names_raw[1157] ^= 116
+  names_requests[10] ^= 10
+  names_order[10] ^= 10
+  names_start[10] ^= 1280
+  names_size[10] ^= 3
+  names_ordinal[10] ^= 10
+  names_target[10] ^= 5120
+  names_raw[1280] ^= 65
+  names_raw[1281] ^= 32
+  names_raw[1282] ^= 66
+  names_requests[11] ^= 11
+  names_order[11] ^= 11
+  names_start[11] ^= 1408
+  names_size[11] ^= 3
+  names_ordinal[11] ^= 11
+  names_target[11] ^= 5632
+  names_raw[1408] ^= 97
+  names_raw[1409] ^= 95
+  names_raw[1410] ^= 98
+  names_requests[12] ^= 12
+  names_order[12] ^= 12
+  names_start[12] ^= 1536
+  names_size[12] ^= 3
+  names_ordinal[12] ^= 13
+  names_target[12] ^= 6144
+  names_raw[1536] ^= 108
+  names_raw[1537] ^= 97
+  names_raw[1538] ^= 119
+  names_requests[13] ^= 13
+  names_order[13] ^= 13
+  names_start[13] ^= 1664
+  names_size[13] ^= 0
+  names_ordinal[13] ^= 14
+  names_target[13] ^= 6656
+  names_requests[14] ^= 14
+  names_order[14] ^= 14
+  names_start[14] ^= 1792
+  names_size[14] ^= 3
+  names_ordinal[14] ^= 15
+  names_target[14] ^= 7168
+  names_raw[1792] ^= 110
+  names_raw[1793] ^= 0
+  names_raw[1794] ^= 120
+  names_requests[15] ^= 15
+  names_order[15] ^= 15
+  names_start[15] ^= 1920
+  names_size[15] ^= 1
+  names_ordinal[15] ^= 16
+  names_target[15] ^= 7680
+  names_raw[1920] ^= 255
+  names_requests[16] ^= 16
+  names_order[16] ^= 16
+  names_start[16] ^= 2048
+  names_size[16] ^= 1
+  names_ordinal[16] ^= 0
+  names_target[16] ^= 8192
+  names_raw[2048] ^= 120
+  names_requests[17] ^= 17
+  names_order[17] ^= 17
+  names_start[17] ^= 2176
+  names_size[17] ^= 3
+  names_ordinal[17] ^= 17
+  names_target[17] ^= 8704
+  names_raw[2176] ^= 117
+  names_raw[2177] ^= 112
+  names_raw[2178] ^= 95
+  names_requests[18] ^= 18
+  names_order[18] ^= 18
+  names_start[18] ^= 2304
+  names_size[18] ^= 22
+  names_ordinal[18] ^= 18
+  names_target[18] ^= 9216
+  names_raw[2304] ^= 120
+  names_raw[2305] ^= 95
+  names_raw[2306] ^= 49
+  names_raw[2307] ^= 56
+  names_raw[2308] ^= 52
+  names_raw[2309] ^= 52
+  names_raw[2310] ^= 54
+  names_raw[2311] ^= 55
+  names_raw[2312] ^= 52
+  names_raw[2313] ^= 52
+  names_raw[2314] ^= 48
+  names_raw[2315] ^= 55
+  names_raw[2316] ^= 51
+  names_raw[2317] ^= 55
+  names_raw[2318] ^= 48
+  names_raw[2319] ^= 57
+  names_raw[2320] ^= 53
+  names_raw[2321] ^= 53
+  names_raw[2322] ^= 49
+  names_raw[2323] ^= 54
+  names_raw[2324] ^= 49
+  names_raw[2325] ^= 53
+  names_requests[19] ^= 19
+  names_order[19] ^= 19
+  names_start[19] ^= 2432
+  names_size[19] ^= 1
+  names_ordinal[19] ^= 0 - 1
+  names_target[19] ^= 9728
+  names_raw[2432] ^= 120
+}
+law names_check_ordered() of up {
+  names_off[0] ^= (names_size[0] ^ 4) | (names_ordinal[0] ^ 0) | (names_start[0] ^ 0) | (names_target[0] ^ 0) | (names_order[0] ^ 0) | (names_base_size[0] ^ 4) | (names_final_size[0] ^ 4) | (names_suffixes[0] ^ 0) | names_status[0] | names_input_bad[0] | names_table_bad[0] | names_byte_bad[0] | names_need_lo[0] | names_need_hi[0] | names_emitted[0] | names_trial_count[0] | names_chosen[0] | names_growth_bad[0] | names_total[0] | names_target_bad[0] | names_write_pos[0] | names_hits[0] | names_difference[0] | names_digits[0] | (names_raw[0] ^ 120) | (names_raw[1] ^ 95) | (names_raw[2] ^ 49) | (names_raw[3] ^ 50) | (names_output[0] ^ 120) | (names_output[1] ^ 95) | (names_output[2] ^ 49) | (names_output[3] ^ 50) | names_output[4]
+  names_off[1] ^= (names_size[1] ^ 1) | (names_ordinal[1] ^ 1) | (names_start[1] ^ 128) | (names_target[1] ^ 512) | (names_order[1] ^ 1) | (names_base_size[1] ^ 1) | (names_final_size[1] ^ 1) | (names_suffixes[1] ^ 0) | names_status[1] | names_input_bad[1] | names_table_bad[1] | names_byte_bad[1] | names_need_lo[1] | names_need_hi[1] | names_emitted[1] | names_trial_count[1] | names_chosen[1] | names_growth_bad[1] | names_total[1] | names_target_bad[1] | names_write_pos[1] | names_hits[1] | names_difference[1] | names_digits[1] | (names_raw[128] ^ 120) | (names_output[512] ^ 120) | names_output[513]
+  names_off[2] ^= (names_size[2] ^ 1) | (names_ordinal[2] ^ 12) | (names_start[2] ^ 256) | (names_target[2] ^ 1024) | (names_order[2] ^ 2) | (names_base_size[2] ^ 1) | (names_final_size[2] ^ 7) | (names_suffixes[2] ^ 2) | names_status[2] | names_input_bad[2] | names_table_bad[2] | names_byte_bad[2] | names_need_lo[2] | names_need_hi[2] | names_emitted[2] | names_trial_count[2] | names_chosen[2] | names_growth_bad[2] | names_total[2] | names_target_bad[2] | names_write_pos[2] | names_hits[2] | names_difference[2] | names_digits[2] | (names_raw[256] ^ 120) | (names_output[1024] ^ 120) | (names_output[1025] ^ 95) | (names_output[1026] ^ 49) | (names_output[1027] ^ 50) | (names_output[1028] ^ 95) | (names_output[1029] ^ 49) | (names_output[1030] ^ 50) | names_output[1031]
+  names_off[3] ^= (names_size[3] ^ 5) | (names_ordinal[3] ^ 3) | (names_start[3] ^ 384) | (names_target[3] ^ 1536) | (names_order[3] ^ 3) | (names_base_size[3] ^ 8) | (names_final_size[3] ^ 8) | (names_suffixes[3] ^ 0) | names_status[3] | names_input_bad[3] | names_table_bad[3] | names_byte_bad[3] | names_need_lo[3] | names_need_hi[3] | names_emitted[3] | names_trial_count[3] | names_chosen[3] | names_growth_bad[3] | names_total[3] | names_target_bad[3] | names_write_pos[3] | names_hits[3] | names_difference[3] | names_digits[3] | (names_raw[384] ^ 119) | (names_raw[385] ^ 111) | (names_raw[386] ^ 114) | (names_raw[387] ^ 108) | (names_raw[388] ^ 100) | (names_output[1536] ^ 117) | (names_output[1537] ^ 112) | (names_output[1538] ^ 95) | (names_output[1539] ^ 119) | (names_output[1540] ^ 111) | (names_output[1541] ^ 114) | (names_output[1542] ^ 108) | (names_output[1543] ^ 100) | names_output[1544]
+  names_off[4] ^= (names_size[4] ^ 8) | (names_ordinal[4] ^ 4) | (names_start[4] ^ 512) | (names_target[4] ^ 2048) | (names_order[4] ^ 4) | (names_base_size[4] ^ 8) | (names_final_size[4] ^ 10) | (names_suffixes[4] ^ 1) | names_status[4] | names_input_bad[4] | names_table_bad[4] | names_byte_bad[4] | names_need_lo[4] | names_need_hi[4] | names_emitted[4] | names_trial_count[4] | names_chosen[4] | names_growth_bad[4] | names_total[4] | names_target_bad[4] | names_write_pos[4] | names_hits[4] | names_difference[4] | names_digits[4] | (names_raw[512] ^ 117) | (names_raw[513] ^ 112) | (names_raw[514] ^ 95) | (names_raw[515] ^ 119) | (names_raw[516] ^ 111) | (names_raw[517] ^ 114) | (names_raw[518] ^ 108) | (names_raw[519] ^ 100) | (names_output[2048] ^ 117) | (names_output[2049] ^ 112) | (names_output[2050] ^ 95) | (names_output[2051] ^ 119) | (names_output[2052] ^ 111) | (names_output[2053] ^ 114) | (names_output[2054] ^ 108) | (names_output[2055] ^ 100) | (names_output[2056] ^ 95) | (names_output[2057] ^ 52) | names_output[2058]
+  names_off[5] ^= (names_size[5] ^ 6) | (names_ordinal[5] ^ 5) | (names_start[5] ^ 640) | (names_target[5] ^ 2560) | (names_order[5] ^ 5) | (names_base_size[5] ^ 10) | (names_final_size[5] ^ 10) | (names_suffixes[5] ^ 0) | names_status[5] | names_input_bad[5] | names_table_bad[5] | names_byte_bad[5] | names_need_lo[5] | names_need_hi[5] | names_emitted[5] | names_trial_count[5] | names_chosen[5] | names_growth_bad[5] | names_total[5] | names_target_bad[5] | names_write_pos[5] | names_hits[5] | names_difference[5] | names_digits[5] | (names_raw[640] ^ 102) | (names_raw[641] ^ 40) | (names_raw[642] ^ 105) | (names_raw[643] ^ 110) | (names_raw[644] ^ 116) | (names_raw[645] ^ 41) | (names_output[2560] ^ 102) | (names_output[2561] ^ 95) | (names_output[2562] ^ 50) | (names_output[2563] ^ 56) | (names_output[2564] ^ 105) | (names_output[2565] ^ 110) | (names_output[2566] ^ 116) | (names_output[2567] ^ 95) | (names_output[2568] ^ 50) | (names_output[2569] ^ 57) | names_output[2570]
+  names_off[6] ^= (names_size[6] ^ 8) | (names_ordinal[6] ^ 6) | (names_start[6] ^ 768) | (names_target[6] ^ 3072) | (names_order[6] ^ 6) | (names_base_size[6] ^ 12) | (names_final_size[6] ^ 12) | (names_suffixes[6] ^ 0) | names_status[6] | names_input_bad[6] | names_table_bad[6] | names_byte_bad[6] | names_need_lo[6] | names_need_hi[6] | names_emitted[6] | names_trial_count[6] | names_chosen[6] | names_growth_bad[6] | names_total[6] | names_target_bad[6] | names_write_pos[6] | names_hits[6] | names_difference[6] | names_digits[6] | (names_raw[768] ^ 102) | (names_raw[769] ^ 40) | (names_raw[770] ^ 102) | (names_raw[771] ^ 108) | (names_raw[772] ^ 111) | (names_raw[773] ^ 97) | (names_raw[774] ^ 116) | (names_raw[775] ^ 41) | (names_output[3072] ^ 102) | (names_output[3073] ^ 95) | (names_output[3074] ^ 50) | (names_output[3075] ^ 56) | (names_output[3076] ^ 102) | (names_output[3077] ^ 108) | (names_output[3078] ^ 111) | (names_output[3079] ^ 97) | (names_output[3080] ^ 116) | (names_output[3081] ^ 95) | (names_output[3082] ^ 50) | (names_output[3083] ^ 57) | names_output[3084]
+  names_off[7] ^= (names_size[7] ^ 4) | (names_ordinal[7] ^ 7) | (names_start[7] ^ 896) | (names_target[7] ^ 3584) | (names_order[7] ^ 7) | (names_base_size[7] ^ 4) | (names_final_size[7] ^ 4) | (names_suffixes[7] ^ 0) | names_status[7] | names_input_bad[7] | names_table_bad[7] | names_byte_bad[7] | names_need_lo[7] | names_need_hi[7] | names_emitted[7] | names_trial_count[7] | names_chosen[7] | names_growth_bad[7] | names_total[7] | names_target_bad[7] | names_write_pos[7] | names_hits[7] | names_difference[7] | names_digits[7] | (names_raw[896] ^ 110) | (names_raw[897] ^ 97) | (names_raw[898] ^ 109) | (names_raw[899] ^ 101) | (names_output[3584] ^ 110) | (names_output[3585] ^ 97) | (names_output[3586] ^ 109) | (names_output[3587] ^ 101) | names_output[3588]
+  names_off[8] ^= (names_size[8] ^ 4) | (names_ordinal[8] ^ 8) | (names_start[8] ^ 1024) | (names_target[8] ^ 4096) | (names_order[8] ^ 8) | (names_base_size[8] ^ 4) | (names_final_size[8] ^ 6) | (names_suffixes[8] ^ 1) | names_status[8] | names_input_bad[8] | names_table_bad[8] | names_byte_bad[8] | names_need_lo[8] | names_need_hi[8] | names_emitted[8] | names_trial_count[8] | names_chosen[8] | names_growth_bad[8] | names_total[8] | names_target_bad[8] | names_write_pos[8] | names_hits[8] | names_difference[8] | names_digits[8] | (names_raw[1024] ^ 110) | (names_raw[1025] ^ 97) | (names_raw[1026] ^ 109) | (names_raw[1027] ^ 101) | (names_output[4096] ^ 110) | (names_output[4097] ^ 97) | (names_output[4098] ^ 109) | (names_output[4099] ^ 101) | (names_output[4100] ^ 95) | (names_output[4101] ^ 56) | names_output[4102]
+  names_off[9] ^= (names_size[9] ^ 6) | (names_ordinal[9] ^ 9) | (names_start[9] ^ 1152) | (names_target[9] ^ 4608) | (names_order[9] ^ 9) | (names_base_size[9] ^ 9) | (names_final_size[9] ^ 9) | (names_suffixes[9] ^ 0) | names_status[9] | names_input_bad[9] | names_table_bad[9] | names_byte_bad[9] | names_need_lo[9] | names_need_hi[9] | names_emitted[9] | names_trial_count[9] | names_chosen[9] | names_growth_bad[9] | names_total[9] | names_target_bad[9] | names_write_pos[9] | names_hits[9] | names_difference[9] | names_digits[9] | (names_raw[1152] ^ 49) | (names_raw[1153] ^ 112) | (names_raw[1154] ^ 111) | (names_raw[1155] ^ 105) | (names_raw[1156] ^ 110) | (names_raw[1157] ^ 116) | (names_output[4608] ^ 117) | (names_output[4609] ^ 112) | (names_output[4610] ^ 95) | (names_output[4611] ^ 49) | (names_output[4612] ^ 112) | (names_output[4613] ^ 111) | (names_output[4614] ^ 105) | (names_output[4615] ^ 110) | (names_output[4616] ^ 116) | names_output[4617]
+  names_off[10] ^= (names_size[10] ^ 3) | (names_ordinal[10] ^ 10) | (names_start[10] ^ 1280) | (names_target[10] ^ 5120) | (names_order[10] ^ 10) | (names_base_size[10] ^ 9) | (names_final_size[10] ^ 9) | (names_suffixes[10] ^ 0) | names_status[10] | names_input_bad[10] | names_table_bad[10] | names_byte_bad[10] | names_need_lo[10] | names_need_hi[10] | names_emitted[10] | names_trial_count[10] | names_chosen[10] | names_growth_bad[10] | names_total[10] | names_target_bad[10] | names_write_pos[10] | names_hits[10] | names_difference[10] | names_digits[10] | (names_raw[1280] ^ 65) | (names_raw[1281] ^ 32) | (names_raw[1282] ^ 66) | (names_output[5120] ^ 95) | (names_output[5121] ^ 52) | (names_output[5122] ^ 49) | (names_output[5123] ^ 95) | (names_output[5124] ^ 50) | (names_output[5125] ^ 48) | (names_output[5126] ^ 95) | (names_output[5127] ^ 52) | (names_output[5128] ^ 50) | names_output[5129]
+  names_off[11] ^= (names_size[11] ^ 3) | (names_ordinal[11] ^ 11) | (names_start[11] ^ 1408) | (names_target[11] ^ 5632) | (names_order[11] ^ 11) | (names_base_size[11] ^ 3) | (names_final_size[11] ^ 3) | (names_suffixes[11] ^ 0) | names_status[11] | names_input_bad[11] | names_table_bad[11] | names_byte_bad[11] | names_need_lo[11] | names_need_hi[11] | names_emitted[11] | names_trial_count[11] | names_chosen[11] | names_growth_bad[11] | names_total[11] | names_target_bad[11] | names_write_pos[11] | names_hits[11] | names_difference[11] | names_digits[11] | (names_raw[1408] ^ 97) | (names_raw[1409] ^ 95) | (names_raw[1410] ^ 98) | (names_output[5632] ^ 97) | (names_output[5633] ^ 95) | (names_output[5634] ^ 98) | names_output[5635]
+  names_off[12] ^= (names_size[12] ^ 3) | (names_ordinal[12] ^ 13) | (names_start[12] ^ 1536) | (names_target[12] ^ 6144) | (names_order[12] ^ 12) | (names_base_size[12] ^ 6) | (names_final_size[12] ^ 6) | (names_suffixes[12] ^ 0) | names_status[12] | names_input_bad[12] | names_table_bad[12] | names_byte_bad[12] | names_need_lo[12] | names_need_hi[12] | names_emitted[12] | names_trial_count[12] | names_chosen[12] | names_growth_bad[12] | names_total[12] | names_target_bad[12] | names_write_pos[12] | names_hits[12] | names_difference[12] | names_digits[12] | (names_raw[1536] ^ 108) | (names_raw[1537] ^ 97) | (names_raw[1538] ^ 119) | (names_output[6144] ^ 117) | (names_output[6145] ^ 112) | (names_output[6146] ^ 95) | (names_output[6147] ^ 108) | (names_output[6148] ^ 97) | (names_output[6149] ^ 119) | names_output[6150]
+  names_off[13] ^= (names_size[13] ^ 0) | (names_ordinal[13] ^ 14) | (names_start[13] ^ 1664) | (names_target[13] ^ 6656) | (names_order[13] ^ 13) | (names_base_size[13] ^ 3) | (names_final_size[13] ^ 3) | (names_suffixes[13] ^ 0) | names_status[13] | names_input_bad[13] | names_table_bad[13] | names_byte_bad[13] | names_need_lo[13] | names_need_hi[13] | names_emitted[13] | names_trial_count[13] | names_chosen[13] | names_growth_bad[13] | names_total[13] | names_target_bad[13] | names_write_pos[13] | names_hits[13] | names_difference[13] | names_digits[13] | (names_output[6656] ^ 117) | (names_output[6657] ^ 112) | (names_output[6658] ^ 95) | names_output[6659]
+  names_off[14] ^= (names_size[14] ^ 3) | (names_ordinal[14] ^ 15) | (names_start[14] ^ 1792) | (names_target[14] ^ 7168) | (names_order[14] ^ 14) | (names_base_size[14] ^ 5) | (names_final_size[14] ^ 5) | (names_suffixes[14] ^ 0) | names_status[14] | names_input_bad[14] | names_table_bad[14] | names_byte_bad[14] | names_need_lo[14] | names_need_hi[14] | names_emitted[14] | names_trial_count[14] | names_chosen[14] | names_growth_bad[14] | names_total[14] | names_target_bad[14] | names_write_pos[14] | names_hits[14] | names_difference[14] | names_digits[14] | (names_raw[1792] ^ 110) | (names_raw[1793] ^ 0) | (names_raw[1794] ^ 120) | (names_output[7168] ^ 110) | (names_output[7169] ^ 95) | (names_output[7170] ^ 48) | (names_output[7171] ^ 48) | (names_output[7172] ^ 120) | names_output[7173]
+  names_off[15] ^= (names_size[15] ^ 1) | (names_ordinal[15] ^ 16) | (names_start[15] ^ 1920) | (names_target[15] ^ 7680) | (names_order[15] ^ 15) | (names_base_size[15] ^ 3) | (names_final_size[15] ^ 3) | (names_suffixes[15] ^ 0) | names_status[15] | names_input_bad[15] | names_table_bad[15] | names_byte_bad[15] | names_need_lo[15] | names_need_hi[15] | names_emitted[15] | names_trial_count[15] | names_chosen[15] | names_growth_bad[15] | names_total[15] | names_target_bad[15] | names_write_pos[15] | names_hits[15] | names_difference[15] | names_digits[15] | (names_raw[1920] ^ 255) | (names_output[7680] ^ 95) | (names_output[7681] ^ 102) | (names_output[7682] ^ 102) | names_output[7683]
+  names_off[16] ^= (names_size[16] ^ 1) | (names_ordinal[16] ^ 0) | (names_start[16] ^ 2048) | (names_target[16] ^ 8192) | (names_order[16] ^ 16) | (names_base_size[16] ^ 1) | (names_final_size[16] ^ 3) | (names_suffixes[16] ^ 1) | names_status[16] | names_input_bad[16] | names_table_bad[16] | names_byte_bad[16] | names_need_lo[16] | names_need_hi[16] | names_emitted[16] | names_trial_count[16] | names_chosen[16] | names_growth_bad[16] | names_total[16] | names_target_bad[16] | names_write_pos[16] | names_hits[16] | names_difference[16] | names_digits[16] | (names_raw[2048] ^ 120) | (names_output[8192] ^ 120) | (names_output[8193] ^ 95) | (names_output[8194] ^ 48) | names_output[8195]
+  names_off[17] ^= (names_size[17] ^ 3) | (names_ordinal[17] ^ 17) | (names_start[17] ^ 2176) | (names_target[17] ^ 8704) | (names_order[17] ^ 17) | (names_base_size[17] ^ 3) | (names_final_size[17] ^ 6) | (names_suffixes[17] ^ 1) | names_status[17] | names_input_bad[17] | names_table_bad[17] | names_byte_bad[17] | names_need_lo[17] | names_need_hi[17] | names_emitted[17] | names_trial_count[17] | names_chosen[17] | names_growth_bad[17] | names_total[17] | names_target_bad[17] | names_write_pos[17] | names_hits[17] | names_difference[17] | names_digits[17] | (names_raw[2176] ^ 117) | (names_raw[2177] ^ 112) | (names_raw[2178] ^ 95) | (names_output[8704] ^ 117) | (names_output[8705] ^ 112) | (names_output[8706] ^ 95) | (names_output[8707] ^ 95) | (names_output[8708] ^ 49) | (names_output[8709] ^ 55) | names_output[8710]
+  names_off[18] ^= (names_size[18] ^ 22) | (names_ordinal[18] ^ 18) | (names_start[18] ^ 2304) | (names_target[18] ^ 9216) | (names_order[18] ^ 18) | (names_base_size[18] ^ 22) | (names_final_size[18] ^ 22) | (names_suffixes[18] ^ 0) | names_status[18] | names_input_bad[18] | names_table_bad[18] | names_byte_bad[18] | names_need_lo[18] | names_need_hi[18] | names_emitted[18] | names_trial_count[18] | names_chosen[18] | names_growth_bad[18] | names_total[18] | names_target_bad[18] | names_write_pos[18] | names_hits[18] | names_difference[18] | names_digits[18] | (names_raw[2304] ^ 120) | (names_raw[2305] ^ 95) | (names_raw[2306] ^ 49) | (names_raw[2307] ^ 56) | (names_raw[2308] ^ 52) | (names_raw[2309] ^ 52) | (names_raw[2310] ^ 54) | (names_raw[2311] ^ 55) | (names_raw[2312] ^ 52) | (names_raw[2313] ^ 52) | (names_raw[2314] ^ 48) | (names_raw[2315] ^ 55) | (names_raw[2316] ^ 51) | (names_raw[2317] ^ 55) | (names_raw[2318] ^ 48) | (names_raw[2319] ^ 57) | (names_raw[2320] ^ 53) | (names_raw[2321] ^ 53) | (names_raw[2322] ^ 49) | (names_raw[2323] ^ 54) | (names_raw[2324] ^ 49) | (names_raw[2325] ^ 53) | (names_output[9216] ^ 120) | (names_output[9217] ^ 95) | (names_output[9218] ^ 49) | (names_output[9219] ^ 56) | (names_output[9220] ^ 52) | (names_output[9221] ^ 52) | (names_output[9222] ^ 54) | (names_output[9223] ^ 55) | (names_output[9224] ^ 52) | (names_output[9225] ^ 52) | (names_output[9226] ^ 48) | (names_output[9227] ^ 55) | (names_output[9228] ^ 51) | (names_output[9229] ^ 55) | (names_output[9230] ^ 48) | (names_output[9231] ^ 57) | (names_output[9232] ^ 53) | (names_output[9233] ^ 53) | (names_output[9234] ^ 49) | (names_output[9235] ^ 54) | (names_output[9236] ^ 49) | (names_output[9237] ^ 53) | names_output[9238]
+  names_off[19] ^= (names_size[19] ^ 1) | (names_ordinal[19] ^ (0 - 1)) | (names_start[19] ^ 2432) | (names_target[19] ^ 9728) | (names_order[19] ^ 19) | (names_base_size[19] ^ 1) | (names_final_size[19] ^ 43) | (names_suffixes[19] ^ 2) | names_status[19] | names_input_bad[19] | names_table_bad[19] | names_byte_bad[19] | names_need_lo[19] | names_need_hi[19] | names_emitted[19] | names_trial_count[19] | names_chosen[19] | names_growth_bad[19] | names_total[19] | names_target_bad[19] | names_write_pos[19] | names_hits[19] | names_difference[19] | names_digits[19] | (names_raw[2432] ^ 120) | (names_output[9728] ^ 120) | (names_output[9729] ^ 95) | (names_output[9730] ^ 49) | (names_output[9731] ^ 56) | (names_output[9732] ^ 52) | (names_output[9733] ^ 52) | (names_output[9734] ^ 54) | (names_output[9735] ^ 55) | (names_output[9736] ^ 52) | (names_output[9737] ^ 52) | (names_output[9738] ^ 48) | (names_output[9739] ^ 55) | (names_output[9740] ^ 51) | (names_output[9741] ^ 55) | (names_output[9742] ^ 48) | (names_output[9743] ^ 57) | (names_output[9744] ^ 53) | (names_output[9745] ^ 53) | (names_output[9746] ^ 49) | (names_output[9747] ^ 54) | (names_output[9748] ^ 49) | (names_output[9749] ^ 53) | (names_output[9750] ^ 95) | (names_output[9751] ^ 49) | (names_output[9752] ^ 56) | (names_output[9753] ^ 52) | (names_output[9754] ^ 52) | (names_output[9755] ^ 54) | (names_output[9756] ^ 55) | (names_output[9757] ^ 52) | (names_output[9758] ^ 52) | (names_output[9759] ^ 48) | (names_output[9760] ^ 55) | (names_output[9761] ^ 51) | (names_output[9762] ^ 55) | (names_output[9763] ^ 48) | (names_output[9764] ^ 57) | (names_output[9765] ^ 53) | (names_output[9766] ^ 53) | (names_output[9767] ^ 49) | (names_output[9768] ^ 54) | (names_output[9769] ^ 49) | (names_output[9770] ^ 53) | names_output[9771]
+  names_off[20] ^= names_occupied[0] | names_chain_even[0] | names_chain_odd[0]
+  names_off[21] ^= names_occupied[1] | names_chain_even[1] | names_chain_odd[1]
+  names_off[22] ^= names_occupied[2] | names_chain_even[2] | names_chain_odd[2]
+  names_off[23] ^= names_occupied[3] | names_chain_even[3] | names_chain_odd[3]
+  names_off[24] ^= names_occupied[4] | names_chain_even[4] | names_chain_odd[4]
+  names_off[25] ^= names_occupied[5] | names_chain_even[5] | names_chain_odd[5]
+  names_off[26] ^= names_occupied[6] | names_chain_even[6] | names_chain_odd[6]
+  names_off[27] ^= names_occupied[7] | names_chain_even[7] | names_chain_odd[7]
+  names_off[28] ^= names_occupied[8] | names_chain_even[8] | names_chain_odd[8]
+  names_off[29] ^= names_occupied[9] | names_chain_even[9] | names_chain_odd[9]
+  names_off[30] ^= names_occupied[10] | names_chain_even[10] | names_chain_odd[10]
+  names_off[31] ^= names_occupied[11] | names_chain_even[11] | names_chain_odd[11]
+  names_off[32] ^= names_occupied[12] | names_chain_even[12] | names_chain_odd[12]
+  names_off[33] ^= names_occupied[13] | names_chain_even[13] | names_chain_odd[13]
+  names_off[34] ^= names_occupied[14] | names_chain_even[14] | names_chain_odd[14]
+  names_off[35] ^= names_occupied[15] | names_chain_even[15] | names_chain_odd[15]
+  names_off[36] ^= names_occupied[16] | names_chain_even[16] | names_chain_odd[16]
+  names_off[37] ^= names_occupied[17] | names_chain_even[17] | names_chain_odd[17]
+  names_off[38] ^= names_occupied[18] | names_chain_even[18] | names_chain_odd[18]
+  names_off[39] ^= names_occupied[19] | names_chain_even[19] | names_chain_odd[19]
+  names_off[40] ^= names_occupied[20] | names_chain_even[20] | names_chain_odd[20]
+}
+law names_lay_repacked() of up {
+  count[0] ^= 20
+  names_reserved_count[0] ^= 3
+  names_power[0] ^= 1
+  names_power[1] ^= 10
+  names_power[2] ^= 100
+  names_power[3] ^= 1000
+  names_power[4] ^= 10000
+  names_power[5] ^= 100000
+  names_power[6] ^= 1000000
+  names_power[7] ^= 10000000
+  names_power[8] ^= 100000000
+  names_power[9] ^= 1000000000
+  names_power[10] ^= 10000000000
+  names_power[11] ^= 100000000000
+  names_power[12] ^= 1000000000000
+  names_power[13] ^= 10000000000000
+  names_power[14] ^= 100000000000000
+  names_power[15] ^= 1000000000000000
+  names_power[16] ^= 10000000000000000
+  names_power[17] ^= 100000000000000000
+  names_power[18] ^= 1000000000000000000
+  names_power[19] ^= mull(1000000000, 10000000000)
+  names_rstart[0] ^= 0
+  names_rsize[0] ^= 5
+  names_reserved[0] ^= 119
+  names_reserved[1] ^= 111
+  names_reserved[2] ^= 114
+  names_reserved[3] ^= 108
+  names_reserved[4] ^= 100
+  names_rstart[1] ^= 32
+  names_rsize[1] ^= 3
+  names_reserved[32] ^= 108
+  names_reserved[33] ^= 97
+  names_reserved[34] ^= 119
+  names_rstart[2] ^= 64
+  names_rsize[2] ^= 3
+  names_reserved[64] ^= 108
+  names_reserved[65] ^= 101
+  names_reserved[66] ^= 116
+  names_requests[0] ^= 0
+  names_order[0] ^= 19
+  names_start[19] ^= 2432
+  names_size[19] ^= 4
+  names_ordinal[19] ^= 0
+  names_target[19] ^= 9728
+  names_raw[2432] ^= 120
+  names_raw[2433] ^= 95
+  names_raw[2434] ^= 49
+  names_raw[2435] ^= 50
+  names_requests[1] ^= 1
+  names_order[1] ^= 18
+  names_start[18] ^= 2304
+  names_size[18] ^= 1
+  names_ordinal[18] ^= 1
+  names_target[18] ^= 9216
+  names_raw[2304] ^= 120
+  names_requests[2] ^= 2
+  names_order[2] ^= 17
+  names_start[17] ^= 2176
+  names_size[17] ^= 1
+  names_ordinal[17] ^= 12
+  names_target[17] ^= 8704
+  names_raw[2176] ^= 120
+  names_requests[3] ^= 3
+  names_order[3] ^= 16
+  names_start[16] ^= 2048
+  names_size[16] ^= 5
+  names_ordinal[16] ^= 3
+  names_target[16] ^= 8192
+  names_raw[2048] ^= 119
+  names_raw[2049] ^= 111
+  names_raw[2050] ^= 114
+  names_raw[2051] ^= 108
+  names_raw[2052] ^= 100
+  names_requests[4] ^= 4
+  names_order[4] ^= 15
+  names_start[15] ^= 1920
+  names_size[15] ^= 8
+  names_ordinal[15] ^= 4
+  names_target[15] ^= 7680
+  names_raw[1920] ^= 117
+  names_raw[1921] ^= 112
+  names_raw[1922] ^= 95
+  names_raw[1923] ^= 119
+  names_raw[1924] ^= 111
+  names_raw[1925] ^= 114
+  names_raw[1926] ^= 108
+  names_raw[1927] ^= 100
+  names_requests[5] ^= 5
+  names_order[5] ^= 14
+  names_start[14] ^= 1792
+  names_size[14] ^= 6
+  names_ordinal[14] ^= 5
+  names_target[14] ^= 7168
+  names_raw[1792] ^= 102
+  names_raw[1793] ^= 40
+  names_raw[1794] ^= 105
+  names_raw[1795] ^= 110
+  names_raw[1796] ^= 116
+  names_raw[1797] ^= 41
+  names_requests[6] ^= 6
+  names_order[6] ^= 13
+  names_start[13] ^= 1664
+  names_size[13] ^= 8
+  names_ordinal[13] ^= 6
+  names_target[13] ^= 6656
+  names_raw[1664] ^= 102
+  names_raw[1665] ^= 40
+  names_raw[1666] ^= 102
+  names_raw[1667] ^= 108
+  names_raw[1668] ^= 111
+  names_raw[1669] ^= 97
+  names_raw[1670] ^= 116
+  names_raw[1671] ^= 41
+  names_requests[7] ^= 7
+  names_order[7] ^= 12
+  names_start[12] ^= 1536
+  names_size[12] ^= 4
+  names_ordinal[12] ^= 7
+  names_target[12] ^= 6144
+  names_raw[1536] ^= 110
+  names_raw[1537] ^= 97
+  names_raw[1538] ^= 109
+  names_raw[1539] ^= 101
+  names_requests[8] ^= 8
+  names_order[8] ^= 11
+  names_start[11] ^= 1408
+  names_size[11] ^= 4
+  names_ordinal[11] ^= 8
+  names_target[11] ^= 5632
+  names_raw[1408] ^= 110
+  names_raw[1409] ^= 97
+  names_raw[1410] ^= 109
+  names_raw[1411] ^= 101
+  names_requests[9] ^= 9
+  names_order[9] ^= 10
+  names_start[10] ^= 1280
+  names_size[10] ^= 6
+  names_ordinal[10] ^= 9
+  names_target[10] ^= 5120
+  names_raw[1280] ^= 49
+  names_raw[1281] ^= 112
+  names_raw[1282] ^= 111
+  names_raw[1283] ^= 105
+  names_raw[1284] ^= 110
+  names_raw[1285] ^= 116
+  names_requests[10] ^= 10
+  names_order[10] ^= 9
+  names_start[9] ^= 1152
+  names_size[9] ^= 3
+  names_ordinal[9] ^= 10
+  names_target[9] ^= 4608
+  names_raw[1152] ^= 65
+  names_raw[1153] ^= 32
+  names_raw[1154] ^= 66
+  names_requests[11] ^= 11
+  names_order[11] ^= 8
+  names_start[8] ^= 1024
+  names_size[8] ^= 3
+  names_ordinal[8] ^= 11
+  names_target[8] ^= 4096
+  names_raw[1024] ^= 97
+  names_raw[1025] ^= 95
+  names_raw[1026] ^= 98
+  names_requests[12] ^= 12
+  names_order[12] ^= 7
+  names_start[7] ^= 896
+  names_size[7] ^= 3
+  names_ordinal[7] ^= 13
+  names_target[7] ^= 3584
+  names_raw[896] ^= 108
+  names_raw[897] ^= 97
+  names_raw[898] ^= 119
+  names_requests[13] ^= 13
+  names_order[13] ^= 6
+  names_start[6] ^= 768
+  names_size[6] ^= 0
+  names_ordinal[6] ^= 14
+  names_target[6] ^= 3072
+  names_requests[14] ^= 14
+  names_order[14] ^= 5
+  names_start[5] ^= 640
+  names_size[5] ^= 3
+  names_ordinal[5] ^= 15
+  names_target[5] ^= 2560
+  names_raw[640] ^= 110
+  names_raw[641] ^= 0
+  names_raw[642] ^= 120
+  names_requests[15] ^= 15
+  names_order[15] ^= 4
+  names_start[4] ^= 512
+  names_size[4] ^= 1
+  names_ordinal[4] ^= 16
+  names_target[4] ^= 2048
+  names_raw[512] ^= 255
+  names_requests[16] ^= 16
+  names_order[16] ^= 3
+  names_start[3] ^= 384
+  names_size[3] ^= 1
+  names_ordinal[3] ^= 0
+  names_target[3] ^= 1536
+  names_raw[384] ^= 120
+  names_requests[17] ^= 17
+  names_order[17] ^= 2
+  names_start[2] ^= 256
+  names_size[2] ^= 3
+  names_ordinal[2] ^= 17
+  names_target[2] ^= 1024
+  names_raw[256] ^= 117
+  names_raw[257] ^= 112
+  names_raw[258] ^= 95
+  names_requests[18] ^= 18
+  names_order[18] ^= 1
+  names_start[1] ^= 128
+  names_size[1] ^= 22
+  names_ordinal[1] ^= 18
+  names_target[1] ^= 512
+  names_raw[128] ^= 120
+  names_raw[129] ^= 95
+  names_raw[130] ^= 49
+  names_raw[131] ^= 56
+  names_raw[132] ^= 52
+  names_raw[133] ^= 52
+  names_raw[134] ^= 54
+  names_raw[135] ^= 55
+  names_raw[136] ^= 52
+  names_raw[137] ^= 52
+  names_raw[138] ^= 48
+  names_raw[139] ^= 55
+  names_raw[140] ^= 51
+  names_raw[141] ^= 55
+  names_raw[142] ^= 48
+  names_raw[143] ^= 57
+  names_raw[144] ^= 53
+  names_raw[145] ^= 53
+  names_raw[146] ^= 49
+  names_raw[147] ^= 54
+  names_raw[148] ^= 49
+  names_raw[149] ^= 53
+  names_requests[19] ^= 19
+  names_order[19] ^= 0
+  names_start[0] ^= 0
+  names_size[0] ^= 1
+  names_ordinal[0] ^= 0 - 1
+  names_target[0] ^= 0
+  names_raw[0] ^= 120
+}
+law names_check_repacked() of up {
+  names_off[0] ^= (names_size[19] ^ 4) | (names_ordinal[19] ^ 0) | (names_start[19] ^ 2432) | (names_target[19] ^ 9728) | (names_order[0] ^ 19) | (names_base_size[19] ^ 4) | (names_final_size[19] ^ 4) | (names_suffixes[19] ^ 0) | names_status[19] | names_input_bad[19] | names_table_bad[19] | names_byte_bad[19] | names_need_lo[19] | names_need_hi[19] | names_emitted[19] | names_trial_count[19] | names_chosen[19] | names_growth_bad[19] | names_total[19] | names_target_bad[19] | names_write_pos[19] | names_hits[19] | names_difference[19] | names_digits[19] | (names_raw[2432] ^ 120) | (names_raw[2433] ^ 95) | (names_raw[2434] ^ 49) | (names_raw[2435] ^ 50) | (names_output[9728] ^ 120) | (names_output[9729] ^ 95) | (names_output[9730] ^ 49) | (names_output[9731] ^ 50) | names_output[9732]
+  names_off[1] ^= (names_size[18] ^ 1) | (names_ordinal[18] ^ 1) | (names_start[18] ^ 2304) | (names_target[18] ^ 9216) | (names_order[1] ^ 18) | (names_base_size[18] ^ 1) | (names_final_size[18] ^ 1) | (names_suffixes[18] ^ 0) | names_status[18] | names_input_bad[18] | names_table_bad[18] | names_byte_bad[18] | names_need_lo[18] | names_need_hi[18] | names_emitted[18] | names_trial_count[18] | names_chosen[18] | names_growth_bad[18] | names_total[18] | names_target_bad[18] | names_write_pos[18] | names_hits[18] | names_difference[18] | names_digits[18] | (names_raw[2304] ^ 120) | (names_output[9216] ^ 120) | names_output[9217]
+  names_off[2] ^= (names_size[17] ^ 1) | (names_ordinal[17] ^ 12) | (names_start[17] ^ 2176) | (names_target[17] ^ 8704) | (names_order[2] ^ 17) | (names_base_size[17] ^ 1) | (names_final_size[17] ^ 7) | (names_suffixes[17] ^ 2) | names_status[17] | names_input_bad[17] | names_table_bad[17] | names_byte_bad[17] | names_need_lo[17] | names_need_hi[17] | names_emitted[17] | names_trial_count[17] | names_chosen[17] | names_growth_bad[17] | names_total[17] | names_target_bad[17] | names_write_pos[17] | names_hits[17] | names_difference[17] | names_digits[17] | (names_raw[2176] ^ 120) | (names_output[8704] ^ 120) | (names_output[8705] ^ 95) | (names_output[8706] ^ 49) | (names_output[8707] ^ 50) | (names_output[8708] ^ 95) | (names_output[8709] ^ 49) | (names_output[8710] ^ 50) | names_output[8711]
+  names_off[3] ^= (names_size[16] ^ 5) | (names_ordinal[16] ^ 3) | (names_start[16] ^ 2048) | (names_target[16] ^ 8192) | (names_order[3] ^ 16) | (names_base_size[16] ^ 8) | (names_final_size[16] ^ 8) | (names_suffixes[16] ^ 0) | names_status[16] | names_input_bad[16] | names_table_bad[16] | names_byte_bad[16] | names_need_lo[16] | names_need_hi[16] | names_emitted[16] | names_trial_count[16] | names_chosen[16] | names_growth_bad[16] | names_total[16] | names_target_bad[16] | names_write_pos[16] | names_hits[16] | names_difference[16] | names_digits[16] | (names_raw[2048] ^ 119) | (names_raw[2049] ^ 111) | (names_raw[2050] ^ 114) | (names_raw[2051] ^ 108) | (names_raw[2052] ^ 100) | (names_output[8192] ^ 117) | (names_output[8193] ^ 112) | (names_output[8194] ^ 95) | (names_output[8195] ^ 119) | (names_output[8196] ^ 111) | (names_output[8197] ^ 114) | (names_output[8198] ^ 108) | (names_output[8199] ^ 100) | names_output[8200]
+  names_off[4] ^= (names_size[15] ^ 8) | (names_ordinal[15] ^ 4) | (names_start[15] ^ 1920) | (names_target[15] ^ 7680) | (names_order[4] ^ 15) | (names_base_size[15] ^ 8) | (names_final_size[15] ^ 10) | (names_suffixes[15] ^ 1) | names_status[15] | names_input_bad[15] | names_table_bad[15] | names_byte_bad[15] | names_need_lo[15] | names_need_hi[15] | names_emitted[15] | names_trial_count[15] | names_chosen[15] | names_growth_bad[15] | names_total[15] | names_target_bad[15] | names_write_pos[15] | names_hits[15] | names_difference[15] | names_digits[15] | (names_raw[1920] ^ 117) | (names_raw[1921] ^ 112) | (names_raw[1922] ^ 95) | (names_raw[1923] ^ 119) | (names_raw[1924] ^ 111) | (names_raw[1925] ^ 114) | (names_raw[1926] ^ 108) | (names_raw[1927] ^ 100) | (names_output[7680] ^ 117) | (names_output[7681] ^ 112) | (names_output[7682] ^ 95) | (names_output[7683] ^ 119) | (names_output[7684] ^ 111) | (names_output[7685] ^ 114) | (names_output[7686] ^ 108) | (names_output[7687] ^ 100) | (names_output[7688] ^ 95) | (names_output[7689] ^ 52) | names_output[7690]
+  names_off[5] ^= (names_size[14] ^ 6) | (names_ordinal[14] ^ 5) | (names_start[14] ^ 1792) | (names_target[14] ^ 7168) | (names_order[5] ^ 14) | (names_base_size[14] ^ 10) | (names_final_size[14] ^ 10) | (names_suffixes[14] ^ 0) | names_status[14] | names_input_bad[14] | names_table_bad[14] | names_byte_bad[14] | names_need_lo[14] | names_need_hi[14] | names_emitted[14] | names_trial_count[14] | names_chosen[14] | names_growth_bad[14] | names_total[14] | names_target_bad[14] | names_write_pos[14] | names_hits[14] | names_difference[14] | names_digits[14] | (names_raw[1792] ^ 102) | (names_raw[1793] ^ 40) | (names_raw[1794] ^ 105) | (names_raw[1795] ^ 110) | (names_raw[1796] ^ 116) | (names_raw[1797] ^ 41) | (names_output[7168] ^ 102) | (names_output[7169] ^ 95) | (names_output[7170] ^ 50) | (names_output[7171] ^ 56) | (names_output[7172] ^ 105) | (names_output[7173] ^ 110) | (names_output[7174] ^ 116) | (names_output[7175] ^ 95) | (names_output[7176] ^ 50) | (names_output[7177] ^ 57) | names_output[7178]
+  names_off[6] ^= (names_size[13] ^ 8) | (names_ordinal[13] ^ 6) | (names_start[13] ^ 1664) | (names_target[13] ^ 6656) | (names_order[6] ^ 13) | (names_base_size[13] ^ 12) | (names_final_size[13] ^ 12) | (names_suffixes[13] ^ 0) | names_status[13] | names_input_bad[13] | names_table_bad[13] | names_byte_bad[13] | names_need_lo[13] | names_need_hi[13] | names_emitted[13] | names_trial_count[13] | names_chosen[13] | names_growth_bad[13] | names_total[13] | names_target_bad[13] | names_write_pos[13] | names_hits[13] | names_difference[13] | names_digits[13] | (names_raw[1664] ^ 102) | (names_raw[1665] ^ 40) | (names_raw[1666] ^ 102) | (names_raw[1667] ^ 108) | (names_raw[1668] ^ 111) | (names_raw[1669] ^ 97) | (names_raw[1670] ^ 116) | (names_raw[1671] ^ 41) | (names_output[6656] ^ 102) | (names_output[6657] ^ 95) | (names_output[6658] ^ 50) | (names_output[6659] ^ 56) | (names_output[6660] ^ 102) | (names_output[6661] ^ 108) | (names_output[6662] ^ 111) | (names_output[6663] ^ 97) | (names_output[6664] ^ 116) | (names_output[6665] ^ 95) | (names_output[6666] ^ 50) | (names_output[6667] ^ 57) | names_output[6668]
+  names_off[7] ^= (names_size[12] ^ 4) | (names_ordinal[12] ^ 7) | (names_start[12] ^ 1536) | (names_target[12] ^ 6144) | (names_order[7] ^ 12) | (names_base_size[12] ^ 4) | (names_final_size[12] ^ 4) | (names_suffixes[12] ^ 0) | names_status[12] | names_input_bad[12] | names_table_bad[12] | names_byte_bad[12] | names_need_lo[12] | names_need_hi[12] | names_emitted[12] | names_trial_count[12] | names_chosen[12] | names_growth_bad[12] | names_total[12] | names_target_bad[12] | names_write_pos[12] | names_hits[12] | names_difference[12] | names_digits[12] | (names_raw[1536] ^ 110) | (names_raw[1537] ^ 97) | (names_raw[1538] ^ 109) | (names_raw[1539] ^ 101) | (names_output[6144] ^ 110) | (names_output[6145] ^ 97) | (names_output[6146] ^ 109) | (names_output[6147] ^ 101) | names_output[6148]
+  names_off[8] ^= (names_size[11] ^ 4) | (names_ordinal[11] ^ 8) | (names_start[11] ^ 1408) | (names_target[11] ^ 5632) | (names_order[8] ^ 11) | (names_base_size[11] ^ 4) | (names_final_size[11] ^ 6) | (names_suffixes[11] ^ 1) | names_status[11] | names_input_bad[11] | names_table_bad[11] | names_byte_bad[11] | names_need_lo[11] | names_need_hi[11] | names_emitted[11] | names_trial_count[11] | names_chosen[11] | names_growth_bad[11] | names_total[11] | names_target_bad[11] | names_write_pos[11] | names_hits[11] | names_difference[11] | names_digits[11] | (names_raw[1408] ^ 110) | (names_raw[1409] ^ 97) | (names_raw[1410] ^ 109) | (names_raw[1411] ^ 101) | (names_output[5632] ^ 110) | (names_output[5633] ^ 97) | (names_output[5634] ^ 109) | (names_output[5635] ^ 101) | (names_output[5636] ^ 95) | (names_output[5637] ^ 56) | names_output[5638]
+  names_off[9] ^= (names_size[10] ^ 6) | (names_ordinal[10] ^ 9) | (names_start[10] ^ 1280) | (names_target[10] ^ 5120) | (names_order[9] ^ 10) | (names_base_size[10] ^ 9) | (names_final_size[10] ^ 9) | (names_suffixes[10] ^ 0) | names_status[10] | names_input_bad[10] | names_table_bad[10] | names_byte_bad[10] | names_need_lo[10] | names_need_hi[10] | names_emitted[10] | names_trial_count[10] | names_chosen[10] | names_growth_bad[10] | names_total[10] | names_target_bad[10] | names_write_pos[10] | names_hits[10] | names_difference[10] | names_digits[10] | (names_raw[1280] ^ 49) | (names_raw[1281] ^ 112) | (names_raw[1282] ^ 111) | (names_raw[1283] ^ 105) | (names_raw[1284] ^ 110) | (names_raw[1285] ^ 116) | (names_output[5120] ^ 117) | (names_output[5121] ^ 112) | (names_output[5122] ^ 95) | (names_output[5123] ^ 49) | (names_output[5124] ^ 112) | (names_output[5125] ^ 111) | (names_output[5126] ^ 105) | (names_output[5127] ^ 110) | (names_output[5128] ^ 116) | names_output[5129]
+  names_off[10] ^= (names_size[9] ^ 3) | (names_ordinal[9] ^ 10) | (names_start[9] ^ 1152) | (names_target[9] ^ 4608) | (names_order[10] ^ 9) | (names_base_size[9] ^ 9) | (names_final_size[9] ^ 9) | (names_suffixes[9] ^ 0) | names_status[9] | names_input_bad[9] | names_table_bad[9] | names_byte_bad[9] | names_need_lo[9] | names_need_hi[9] | names_emitted[9] | names_trial_count[9] | names_chosen[9] | names_growth_bad[9] | names_total[9] | names_target_bad[9] | names_write_pos[9] | names_hits[9] | names_difference[9] | names_digits[9] | (names_raw[1152] ^ 65) | (names_raw[1153] ^ 32) | (names_raw[1154] ^ 66) | (names_output[4608] ^ 95) | (names_output[4609] ^ 52) | (names_output[4610] ^ 49) | (names_output[4611] ^ 95) | (names_output[4612] ^ 50) | (names_output[4613] ^ 48) | (names_output[4614] ^ 95) | (names_output[4615] ^ 52) | (names_output[4616] ^ 50) | names_output[4617]
+  names_off[11] ^= (names_size[8] ^ 3) | (names_ordinal[8] ^ 11) | (names_start[8] ^ 1024) | (names_target[8] ^ 4096) | (names_order[11] ^ 8) | (names_base_size[8] ^ 3) | (names_final_size[8] ^ 3) | (names_suffixes[8] ^ 0) | names_status[8] | names_input_bad[8] | names_table_bad[8] | names_byte_bad[8] | names_need_lo[8] | names_need_hi[8] | names_emitted[8] | names_trial_count[8] | names_chosen[8] | names_growth_bad[8] | names_total[8] | names_target_bad[8] | names_write_pos[8] | names_hits[8] | names_difference[8] | names_digits[8] | (names_raw[1024] ^ 97) | (names_raw[1025] ^ 95) | (names_raw[1026] ^ 98) | (names_output[4096] ^ 97) | (names_output[4097] ^ 95) | (names_output[4098] ^ 98) | names_output[4099]
+  names_off[12] ^= (names_size[7] ^ 3) | (names_ordinal[7] ^ 13) | (names_start[7] ^ 896) | (names_target[7] ^ 3584) | (names_order[12] ^ 7) | (names_base_size[7] ^ 6) | (names_final_size[7] ^ 6) | (names_suffixes[7] ^ 0) | names_status[7] | names_input_bad[7] | names_table_bad[7] | names_byte_bad[7] | names_need_lo[7] | names_need_hi[7] | names_emitted[7] | names_trial_count[7] | names_chosen[7] | names_growth_bad[7] | names_total[7] | names_target_bad[7] | names_write_pos[7] | names_hits[7] | names_difference[7] | names_digits[7] | (names_raw[896] ^ 108) | (names_raw[897] ^ 97) | (names_raw[898] ^ 119) | (names_output[3584] ^ 117) | (names_output[3585] ^ 112) | (names_output[3586] ^ 95) | (names_output[3587] ^ 108) | (names_output[3588] ^ 97) | (names_output[3589] ^ 119) | names_output[3590]
+  names_off[13] ^= (names_size[6] ^ 0) | (names_ordinal[6] ^ 14) | (names_start[6] ^ 768) | (names_target[6] ^ 3072) | (names_order[13] ^ 6) | (names_base_size[6] ^ 3) | (names_final_size[6] ^ 3) | (names_suffixes[6] ^ 0) | names_status[6] | names_input_bad[6] | names_table_bad[6] | names_byte_bad[6] | names_need_lo[6] | names_need_hi[6] | names_emitted[6] | names_trial_count[6] | names_chosen[6] | names_growth_bad[6] | names_total[6] | names_target_bad[6] | names_write_pos[6] | names_hits[6] | names_difference[6] | names_digits[6] | (names_output[3072] ^ 117) | (names_output[3073] ^ 112) | (names_output[3074] ^ 95) | names_output[3075]
+  names_off[14] ^= (names_size[5] ^ 3) | (names_ordinal[5] ^ 15) | (names_start[5] ^ 640) | (names_target[5] ^ 2560) | (names_order[14] ^ 5) | (names_base_size[5] ^ 5) | (names_final_size[5] ^ 5) | (names_suffixes[5] ^ 0) | names_status[5] | names_input_bad[5] | names_table_bad[5] | names_byte_bad[5] | names_need_lo[5] | names_need_hi[5] | names_emitted[5] | names_trial_count[5] | names_chosen[5] | names_growth_bad[5] | names_total[5] | names_target_bad[5] | names_write_pos[5] | names_hits[5] | names_difference[5] | names_digits[5] | (names_raw[640] ^ 110) | (names_raw[641] ^ 0) | (names_raw[642] ^ 120) | (names_output[2560] ^ 110) | (names_output[2561] ^ 95) | (names_output[2562] ^ 48) | (names_output[2563] ^ 48) | (names_output[2564] ^ 120) | names_output[2565]
+  names_off[15] ^= (names_size[4] ^ 1) | (names_ordinal[4] ^ 16) | (names_start[4] ^ 512) | (names_target[4] ^ 2048) | (names_order[15] ^ 4) | (names_base_size[4] ^ 3) | (names_final_size[4] ^ 3) | (names_suffixes[4] ^ 0) | names_status[4] | names_input_bad[4] | names_table_bad[4] | names_byte_bad[4] | names_need_lo[4] | names_need_hi[4] | names_emitted[4] | names_trial_count[4] | names_chosen[4] | names_growth_bad[4] | names_total[4] | names_target_bad[4] | names_write_pos[4] | names_hits[4] | names_difference[4] | names_digits[4] | (names_raw[512] ^ 255) | (names_output[2048] ^ 95) | (names_output[2049] ^ 102) | (names_output[2050] ^ 102) | names_output[2051]
+  names_off[16] ^= (names_size[3] ^ 1) | (names_ordinal[3] ^ 0) | (names_start[3] ^ 384) | (names_target[3] ^ 1536) | (names_order[16] ^ 3) | (names_base_size[3] ^ 1) | (names_final_size[3] ^ 3) | (names_suffixes[3] ^ 1) | names_status[3] | names_input_bad[3] | names_table_bad[3] | names_byte_bad[3] | names_need_lo[3] | names_need_hi[3] | names_emitted[3] | names_trial_count[3] | names_chosen[3] | names_growth_bad[3] | names_total[3] | names_target_bad[3] | names_write_pos[3] | names_hits[3] | names_difference[3] | names_digits[3] | (names_raw[384] ^ 120) | (names_output[1536] ^ 120) | (names_output[1537] ^ 95) | (names_output[1538] ^ 48) | names_output[1539]
+  names_off[17] ^= (names_size[2] ^ 3) | (names_ordinal[2] ^ 17) | (names_start[2] ^ 256) | (names_target[2] ^ 1024) | (names_order[17] ^ 2) | (names_base_size[2] ^ 3) | (names_final_size[2] ^ 6) | (names_suffixes[2] ^ 1) | names_status[2] | names_input_bad[2] | names_table_bad[2] | names_byte_bad[2] | names_need_lo[2] | names_need_hi[2] | names_emitted[2] | names_trial_count[2] | names_chosen[2] | names_growth_bad[2] | names_total[2] | names_target_bad[2] | names_write_pos[2] | names_hits[2] | names_difference[2] | names_digits[2] | (names_raw[256] ^ 117) | (names_raw[257] ^ 112) | (names_raw[258] ^ 95) | (names_output[1024] ^ 117) | (names_output[1025] ^ 112) | (names_output[1026] ^ 95) | (names_output[1027] ^ 95) | (names_output[1028] ^ 49) | (names_output[1029] ^ 55) | names_output[1030]
+  names_off[18] ^= (names_size[1] ^ 22) | (names_ordinal[1] ^ 18) | (names_start[1] ^ 128) | (names_target[1] ^ 512) | (names_order[18] ^ 1) | (names_base_size[1] ^ 22) | (names_final_size[1] ^ 22) | (names_suffixes[1] ^ 0) | names_status[1] | names_input_bad[1] | names_table_bad[1] | names_byte_bad[1] | names_need_lo[1] | names_need_hi[1] | names_emitted[1] | names_trial_count[1] | names_chosen[1] | names_growth_bad[1] | names_total[1] | names_target_bad[1] | names_write_pos[1] | names_hits[1] | names_difference[1] | names_digits[1] | (names_raw[128] ^ 120) | (names_raw[129] ^ 95) | (names_raw[130] ^ 49) | (names_raw[131] ^ 56) | (names_raw[132] ^ 52) | (names_raw[133] ^ 52) | (names_raw[134] ^ 54) | (names_raw[135] ^ 55) | (names_raw[136] ^ 52) | (names_raw[137] ^ 52) | (names_raw[138] ^ 48) | (names_raw[139] ^ 55) | (names_raw[140] ^ 51) | (names_raw[141] ^ 55) | (names_raw[142] ^ 48) | (names_raw[143] ^ 57) | (names_raw[144] ^ 53) | (names_raw[145] ^ 53) | (names_raw[146] ^ 49) | (names_raw[147] ^ 54) | (names_raw[148] ^ 49) | (names_raw[149] ^ 53) | (names_output[512] ^ 120) | (names_output[513] ^ 95) | (names_output[514] ^ 49) | (names_output[515] ^ 56) | (names_output[516] ^ 52) | (names_output[517] ^ 52) | (names_output[518] ^ 54) | (names_output[519] ^ 55) | (names_output[520] ^ 52) | (names_output[521] ^ 52) | (names_output[522] ^ 48) | (names_output[523] ^ 55) | (names_output[524] ^ 51) | (names_output[525] ^ 55) | (names_output[526] ^ 48) | (names_output[527] ^ 57) | (names_output[528] ^ 53) | (names_output[529] ^ 53) | (names_output[530] ^ 49) | (names_output[531] ^ 54) | (names_output[532] ^ 49) | (names_output[533] ^ 53) | names_output[534]
+  names_off[19] ^= (names_size[0] ^ 1) | (names_ordinal[0] ^ (0 - 1)) | (names_start[0] ^ 0) | (names_target[0] ^ 0) | (names_order[19] ^ 0) | (names_base_size[0] ^ 1) | (names_final_size[0] ^ 43) | (names_suffixes[0] ^ 2) | names_status[0] | names_input_bad[0] | names_table_bad[0] | names_byte_bad[0] | names_need_lo[0] | names_need_hi[0] | names_emitted[0] | names_trial_count[0] | names_chosen[0] | names_growth_bad[0] | names_total[0] | names_target_bad[0] | names_write_pos[0] | names_hits[0] | names_difference[0] | names_digits[0] | (names_raw[0] ^ 120) | (names_output[0] ^ 120) | (names_output[1] ^ 95) | (names_output[2] ^ 49) | (names_output[3] ^ 56) | (names_output[4] ^ 52) | (names_output[5] ^ 52) | (names_output[6] ^ 54) | (names_output[7] ^ 55) | (names_output[8] ^ 52) | (names_output[9] ^ 52) | (names_output[10] ^ 48) | (names_output[11] ^ 55) | (names_output[12] ^ 51) | (names_output[13] ^ 55) | (names_output[14] ^ 48) | (names_output[15] ^ 57) | (names_output[16] ^ 53) | (names_output[17] ^ 53) | (names_output[18] ^ 49) | (names_output[19] ^ 54) | (names_output[20] ^ 49) | (names_output[21] ^ 53) | (names_output[22] ^ 95) | (names_output[23] ^ 49) | (names_output[24] ^ 56) | (names_output[25] ^ 52) | (names_output[26] ^ 52) | (names_output[27] ^ 54) | (names_output[28] ^ 55) | (names_output[29] ^ 52) | (names_output[30] ^ 52) | (names_output[31] ^ 48) | (names_output[32] ^ 55) | (names_output[33] ^ 51) | (names_output[34] ^ 55) | (names_output[35] ^ 48) | (names_output[36] ^ 57) | (names_output[37] ^ 53) | (names_output[38] ^ 53) | (names_output[39] ^ 49) | (names_output[40] ^ 54) | (names_output[41] ^ 49) | (names_output[42] ^ 53) | names_output[43]
+  names_off[20] ^= names_occupied[0] | names_chain_even[0] | names_chain_odd[0]
+  names_off[21] ^= names_occupied[1] | names_chain_even[1] | names_chain_odd[1]
+  names_off[22] ^= names_occupied[2] | names_chain_even[2] | names_chain_odd[2]
+  names_off[23] ^= names_occupied[3] | names_chain_even[3] | names_chain_odd[3]
+  names_off[24] ^= names_occupied[4] | names_chain_even[4] | names_chain_odd[4]
+  names_off[25] ^= names_occupied[5] | names_chain_even[5] | names_chain_odd[5]
+  names_off[26] ^= names_occupied[6] | names_chain_even[6] | names_chain_odd[6]
+  names_off[27] ^= names_occupied[7] | names_chain_even[7] | names_chain_odd[7]
+  names_off[28] ^= names_occupied[8] | names_chain_even[8] | names_chain_odd[8]
+  names_off[29] ^= names_occupied[9] | names_chain_even[9] | names_chain_odd[9]
+  names_off[30] ^= names_occupied[10] | names_chain_even[10] | names_chain_odd[10]
+  names_off[31] ^= names_occupied[11] | names_chain_even[11] | names_chain_odd[11]
+  names_off[32] ^= names_occupied[12] | names_chain_even[12] | names_chain_odd[12]
+  names_off[33] ^= names_occupied[13] | names_chain_even[13] | names_chain_odd[13]
+  names_off[34] ^= names_occupied[14] | names_chain_even[14] | names_chain_odd[14]
+  names_off[35] ^= names_occupied[15] | names_chain_even[15] | names_chain_odd[15]
+  names_off[36] ^= names_occupied[16] | names_chain_even[16] | names_chain_odd[16]
+  names_off[37] ^= names_occupied[17] | names_chain_even[17] | names_chain_odd[17]
+  names_off[38] ^= names_occupied[18] | names_chain_even[18] | names_chain_odd[18]
+  names_off[39] ^= names_occupied[19] | names_chain_even[19] | names_chain_odd[19]
+  names_off[40] ^= names_occupied[20] | names_chain_even[20] | names_chain_odd[20]
+}
+law names_constants() of up {
+  names_power[0] ^= 1
+  names_power[1] ^= 10
+  names_power[2] ^= 100
+  names_power[3] ^= 1000
+  names_power[4] ^= 10000
+  names_power[5] ^= 100000
+  names_power[6] ^= 1000000
+  names_power[7] ^= 10000000
+  names_power[8] ^= 100000000
+  names_power[9] ^= 1000000000
+  names_power[10] ^= 10000000000
+  names_power[11] ^= 100000000000
+  names_power[12] ^= 1000000000000
+  names_power[13] ^= 10000000000000
+  names_power[14] ^= 100000000000000
+  names_power[15] ^= 1000000000000000
+  names_power[16] ^= 10000000000000000
+  names_power[17] ^= 100000000000000000
+  names_power[18] ^= 1000000000000000000
+  names_power[19] ^= mull(1000000000, 10000000000)
+}
+law names_result_is(id, code, base, total_bytes, repeats) of up {
+  names_off[id + 100] ^= (names_status[id] ^ code) | (names_base_size[id] ^ base) | (names_final_size[id] ^ total_bytes) | (names_suffixes[id] ^ repeats) |
+    names_input_bad[id] | names_table_bad[id] | names_byte_bad[id] | names_need_lo[id] | names_need_hi[id] | names_emitted[id] | names_trial_count[id] |
+    names_chosen[id] | names_growth_bad[id] | names_total[id] | names_target_bad[id] | names_write_pos[id] | names_hits[id] | names_difference[id] | names_digits[id]
+}
+law names_raw_is(address, expected) of up { names_input_off[address] ^= names_raw[address] ^ expected }
+law names_output_is(address, expected) of up { names_output_off[address] ^= names_output[address] ^ expected }
+law names_active_is(expected) of up { names_off[300] ^= names_active_rank[0] ^ expected }
+law names_high_active_is() of up { names_off[300] ^= names_active_rank[0] ^ mull(2147483648, 4294967296) }
+law names_scratch_is_empty() of up {
+  each i < 32 { names_off[i + 500] ^= names_encoded[i] | names_occupied[i] | names_chain_even[i] | names_chain_odd[i] }
+}
+
+law names_lay_raw_wrap() of up {
+  names_requests[0] ^= 0
+  names_order[0] ^= 0
+  names_start[0] ^= 0 - 1
+  names_size[0] ^= 2
+  names_raw[0 - 1] ^= 97
+}
+law names_lay_rank_wrap() of up {
+  names_requests[0] ^= 0 - 1
+  names_order[0 - 1] ^= 3
+  names_size[3] ^= 1
+  names_raw[0] ^= 97
+}
+law names_lay_high_rank() of up {
+  names_requests[0] ^= mull(2147483648, 4294967296)
+  names_order[mull(2147483648, 4294967296)] ^= 4
+  names_start[4] ^= 0 - 1
+  names_size[4] ^= 2
+  names_raw[0 - 1] ^= 98
+}
+law names_lay_target_wrap() of up {
+  names_requests[0] ^= 0
+  names_order[0] ^= 0
+  names_size[0] ^= 2
+  names_target[0] ^= 0 - 1
+  names_raw[0] ^= 97
+  names_raw[1] ^= 98
+}
+law names_lay_last_byte() of up {
+  names_requests[0] ^= 0
+  names_order[0] ^= 0
+  names_size[0] ^= 1
+  names_target[0] ^= 0 - 1
+  names_raw[0] ^= 97
+}
+law names_lay_invalid_byte() of up {
+  names_requests[0] ^= 0
+  names_order[0] ^= 0
+  names_size[0] ^= 1
+  names_raw[0] ^= 256
+}
+law names_lay_reserved_wrap() of up {
+  names_requests[0] ^= 0
+  names_order[0] ^= 0
+  names_size[0] ^= 1
+  names_raw[0] ^= 97
+  names_reserved_count[0] ^= 1
+  names_rstart[0] ^= 0 - 1
+  names_rsize[0] ^= 2
+  names_reserved[0 - 1] ^= 119
+}
+law names_lay_suffix_wrap() of up {
+  names_requests[0] ^= 0
+  names_requests[1] ^= 1
+  names_order[0] ^= 0
+  names_order[1] ^= 1
+  names_size[0] ^= 1
+  names_size[1] ^= 1
+  names_raw[0] ^= 120
+  names_raw[32] ^= 120
+  names_start[1] ^= 32
+  names_ordinal[1] ^= 100
+  names_target[1] ^= 0 - 3
+}
+law names_strip_position(slot) of up {
+  names_probe_position[slot] ^= names_zero[0] + mull(names_probe_high[slot], 1099511627776) + mull(names_probe_middle[slot], 1048576) + names_probe_low[slot]
+  names_probe_strips[slot] ^= (names_probe_total[slot] >> 40) + ((names_probe_total[slot] & 1099511627775) != 0)
+}
+law names_strip_matches(slot, strips) of up {
+  names_off[slot + 1000] ^= (names_probe_position[slot] ^ (names_probe_total[slot] == 0 ? 0 : names_probe_total[slot] - 1)) | (names_probe_strips[slot] ^ strips)
+}
+law names_lay_strips() of up {
+  names_probe_total[0] ^= 0
+  names_probe_high[0] ^= 0
+  names_probe_middle[0] ^= 0
+  names_probe_low[0] ^= 0
+  names_probe_total[1] ^= 1
+  names_probe_high[1] ^= 0
+  names_probe_middle[1] ^= 0
+  names_probe_low[1] ^= 0
+  names_probe_total[2] ^= 1048575
+  names_probe_high[2] ^= 0
+  names_probe_middle[2] ^= 0
+  names_probe_low[2] ^= 1048574
+  names_probe_total[3] ^= 1048576
+  names_probe_high[3] ^= 0
+  names_probe_middle[3] ^= 0
+  names_probe_low[3] ^= 1048575
+  names_probe_total[4] ^= 1048577
+  names_probe_high[4] ^= 0
+  names_probe_middle[4] ^= 1
+  names_probe_low[4] ^= 0
+  names_probe_total[5] ^= 2147483647
+  names_probe_high[5] ^= 0
+  names_probe_middle[5] ^= 2047
+  names_probe_low[5] ^= 1048574
+  names_probe_total[6] ^= 2147483648
+  names_probe_high[6] ^= 0
+  names_probe_middle[6] ^= 2047
+  names_probe_low[6] ^= 1048575
+  names_probe_total[7] ^= 2147483649
+  names_probe_high[7] ^= 0
+  names_probe_middle[7] ^= 2048
+  names_probe_low[7] ^= 0
+  names_probe_total[8] ^= 1099511627776
+  names_probe_high[8] ^= 0
+  names_probe_middle[8] ^= 1048575
+  names_probe_low[8] ^= 1048575
+  names_probe_total[9] ^= 1099511627777
+  names_probe_high[9] ^= 1
+  names_probe_middle[9] ^= 0
+  names_probe_low[9] ^= 0
+  names_probe_total[10] ^= (mull(2147483648, 4294967296) + 1)
+  names_probe_high[10] ^= 8388608
+  names_probe_middle[10] ^= 0
+  names_probe_low[10] ^= 0
+  names_probe_total[11] ^= (0 - 1)
+  names_probe_high[11] ^= 16777215
+  names_probe_middle[11] ^= 1048575
+  names_probe_low[11] ^= 1048574
+}
+
+/- valid glean input follows the identity route. the caller supplies its length. -/
+part read_bytes of up {
+  each high < (extent[0] >> 40) + ((extent[0] & 1099511627775) != 0) {
+    let high_base = mull(high, 1099511627776)
+    let remaining = extent[0] - high_base
+    let high_count = remaining < 1099511627776 ? remaining : 1099511627776
+    each middle < (high_count >> 20) + ((high_count & 1048575) != 0) {
+      let middle_base = high_base + mull(middle, 1048576)
+      let remaining_middle = extent[0] - middle_base
+      let middle_count = remaining_middle < 1048576 ? remaining_middle : 1048576
+      each low < middle_count {
+        let i = middle_base + low
+        values[i + 1] ^= src[source[0] + i]
+      }
+    }
+  }
+}
+
+part emit_bytes of up {
+  each high < (extent[0] >> 40) + ((extent[0] & 1099511627775) != 0) {
+    let high_base = mull(high, 1099511627776)
+    let remaining = extent[0] - high_base
+    let high_count = remaining < 1099511627776 ? remaining : 1099511627776
+    each middle < (high_count >> 20) + ((high_count & 1048575) != 0) {
+      let middle_base = high_base + mull(middle, 1048576)
+      let remaining_middle = extent[0] - middle_base
+      let middle_count = remaining_middle < 1048576 ? remaining_middle : 1048576
+      each low < middle_count {
+        let i = middle_base + low
+        emitted[i] ^= values[i + 1]
+      }
+    }
+  }
+}
+
+law identity() of up {
+  fault[0] ^= (extent[0] != 0 && source[0] > -1 - (extent[0] - 1)) * 65
+  when fault[0] == 0 {
+    do read_bytes
+    do emit_bytes
+    undo read_bytes
+  }
+}
+
+law identity_matches() of up {
+  observations[0] ^= fault[0]
+  when fault[0] == 0 {
+    each high < (extent[0] >> 40) + ((extent[0] & 1099511627775) != 0) {
+      let high_base = mull(high, 1099511627776)
+      let remaining = extent[0] - high_base
+      let high_count = remaining < 1099511627776 ? remaining : 1099511627776
+      each middle < (high_count >> 20) + ((high_count & 1048575) != 0) {
+        let middle_base = high_base + mull(middle, 1048576)
+        let remaining_middle = extent[0] - middle_base
+        let middle_count = remaining_middle < 1048576 ? remaining_middle : 1048576
+        each low < middle_count {
+          let i = middle_base + low
+          observations[i] ^= emitted[i] ^ src[source[0] + i]
+          identity_temporary[i] ^= values[i + 1]
+        }
+      }
+    }
+  }
+}
+
+law invalid_identity_matches() of up {
+  observations[0] ^= (fault[0] ^ 65) | emitted[0] | values[1]
+}
+
+law invalid_identity_input() of up {
+  source[0] ^= -1
+  extent[0] ^= 2
+}
+
+/- the first ordinary instruction reads the entry operands into a fresh result. -/
+part instruction_value of up {
+  values[1] ^= src[0] + src[2]
+}
+
+law first() of up {
+  do instruction_value
+  emitted[0] ^= values[1]
+  undo instruction_value
+}
+
+law first_matches() of up {
+  observations[0] ^= (src[0] ^ 7) | (src[1] ^ 41) | (src[2] ^ 5)
+  observations[1] ^= emitted[0] ^ 12
+  observations[2] ^= values[1]
+}
+
+law first_returned() of up {
+  observations[0] ^= (src[0] ^ 7) | (src[1] ^ 41) | (src[2] ^ 5)
+  observations[1] ^= emitted[0]
+  observations[2] ^= values[1]
+}
+
+/- the fixture is an input law and carries no compiler decisions. -/
+law input_first() of up {
+  src[0] ^= 7
+  src[1] ^= 41
+  src[2] ^= 5
+}
+
+law input_bytes() of up {
+  source[0] ^= 4095
+  extent[0] ^= 4
+  src[4095] ^= 255
+  src[4096] ^= 0
+  src[4097] ^= 17
+  src[4098] ^= 128
+}
+
+journey empty_input {
+  identity()
+  round { identity_matches() }
+  back identity()
+}
+
+journey byte_input {
+  input_bytes()
+  identity()
+  round { identity_matches() }
+  back identity()
+  back input_bytes()
+}
+
+journey first_assignment {
+  input_first()
+  first()
+  round { first_matches() }
+  back first()
+  round { first_returned() }
+  back input_first()
+}
+
+journey unsigned1 {
+  type_spec(1, 1, 0, 1, 0, 1, 0)
+  payload_spec(1, 100, 2, 1, 0, -1, 0)
+  input_word(100, 1)
+  encode_scalar(1)
+  round { metadata_matches(1, 1, 0, 1, 0, 1, 0) classification_matches(1, 2) result_matches(1, 0, 1) word_matches(100, 1) }
+  round { payload_matches(1, 100, 2, 1, 0, -1, 0) metadata_matches(1, 1, 0, 1, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey signed1 {
+  type_spec(1, 1, 1, 1, 0, 1, 0)
+  payload_spec(1, 100, 1, 1, 0, -1, 0)
+  input_word(100, 1)
+  encode_scalar(1)
+  round { metadata_matches(1, 1, 1, 1, 0, 1, 0) classification_matches(1, 1) result_matches(1, 0, 1) word_matches(100, 1) }
+  round { payload_matches(1, 100, 1, 1, 0, -1, 0) metadata_matches(1, 1, 1, 1, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey unsigned8 {
+  type_spec(1, 8, 0, 1, 0, 1, 0)
+  payload_spec(1, 100, 2, 1, 0, -1, 0)
+  input_word(100, 255)
+  encode_scalar(1)
+  round { classification_matches(1, 2) result_matches(1, 0, 1) word_matches(100, 255) }
+  round { payload_matches(1, 100, 2, 1, 0, -1, 0) metadata_matches(1, 8, 0, 1, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey signed8 {
+  type_spec(1, 8, 1, 1, 0, 1, 0)
+  payload_spec(1, 100, 1, 1, 0, -1, 0)
+  input_word(100, 128)
+  encode_scalar(1)
+  round { classification_matches(1, 1) result_matches(1, 0, 1) word_matches(100, 128) }
+  round { payload_matches(1, 100, 1, 1, 0, -1, 0) metadata_matches(1, 8, 1, 1, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey unsigned16 {
+  type_spec(1, 16, 0, 2, 0, 1, 0)
+  payload_spec(1, 100, 2, 1, 0, -1, 0)
+  input_word(100, 65535)
+  encode_scalar(1)
+  round { classification_matches(1, 2) result_matches(1, 0, 1) word_matches(100, 65535) }
+  round { payload_matches(1, 100, 2, 1, 0, -1, 0) metadata_matches(1, 16, 0, 2, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey signed16 {
+  type_spec(1, 16, 1, 2, 0, 1, 0)
+  payload_spec(1, 100, 1, 1, 0, -1, 0)
+  input_word(100, 32768)
+  encode_scalar(1)
+  round { classification_matches(1, 1) result_matches(1, 0, 1) word_matches(100, 32768) }
+  round { payload_matches(1, 100, 1, 1, 0, -1, 0) metadata_matches(1, 16, 1, 2, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey unsigned32 {
+  type_spec(1, 32, 0, 4, 0, 1, 0)
+  payload_spec(1, 100, 2, 1, 0, -1, 0)
+  input_word(100, 4294967295)
+  encode_scalar(1)
+  round { classification_matches(1, 2) result_matches(1, 0, 1) word_matches(100, 4294967295) }
+  round { payload_matches(1, 100, 2, 1, 0, -1, 0) metadata_matches(1, 32, 0, 4, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey signed32 {
+  type_spec(1, 32, 1, 4, 0, 1, 0)
+  payload_spec(1, 100, 1, 1, 0, -1, 0)
+  input_word(100, 2147483648)
+  encode_scalar(1)
+  round { classification_matches(1, 1) result_matches(1, 0, 1) word_matches(100, 2147483648) }
+  round { payload_matches(1, 100, 1, 1, 0, -1, 0) metadata_matches(1, 32, 1, 4, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey unsigned64 {
+  type_spec(1, 64, 0, 8, 0, 1, 0)
+  payload_spec(1, 100, 4, 1, 0, -1, 0)
+  input_word(100, -1)
+  encode_scalar(1)
+  round { classification_matches(1, 4) result_matches(1, 0, 1) word_matches(100, -1) }
+  round { payload_matches(1, 100, 4, 1, 0, -1, 0) metadata_matches(1, 64, 0, 8, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey signed64 {
+  type_spec(1, 64, 1, 8, 0, 1, 0)
+  payload_spec(1, 100, 3, 1, 0, -1, 0)
+  input_word(100, (-9223372036854775807 - 1))
+  encode_scalar(1)
+  round { classification_matches(1, 3) result_matches(1, 0, 1) word_matches(100, (-9223372036854775807 - 1)) }
+  round { payload_matches(1, 100, 3, 1, 0, -1, 0) metadata_matches(1, 64, 1, 8, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey unsigned128 {
+  type_spec(1, 128, 0, 16, 0, 1, 0)
+  payload_spec(1, 100, 4, 1, 0, -1, 0)
+  input_word(100, -1)
+  input_word(101, -1)
+  encode_scalar(1)
+  round { classification_matches(1, 4) result_matches(1, 0, 2) word_matches(100, -1) word_matches(101, -1) }
+  round { payload_matches(1, 100, 4, 1, 0, -1, 0) metadata_matches(1, 128, 0, 16, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) returned(1, 101) }
+}
+
+journey signed128 {
+  type_spec(1, 128, 1, 16, 0, 1, 0)
+  payload_spec(1, 100, 3, 1, 0, -1, 0)
+  input_word(100, 0)
+  input_word(101, (-9223372036854775807 - 1))
+  encode_scalar(1)
+  round { classification_matches(1, 3) result_matches(1, 0, 2) word_matches(100, 0) word_matches(101, (-9223372036854775807 - 1)) }
+  round { payload_matches(1, 100, 3, 1, 0, -1, 0) metadata_matches(1, 128, 1, 16, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) returned(1, 101) }
+}
+
+journey out_of_width {
+  type_spec(1, 8, 0, 1, 0, 1, 0)
+  payload_spec(1, 100, 2, 1, 0, -1, 0)
+  input_word(100, 256)
+  encode_scalar(1)
+  round { result_matches(1, 4, 1) word_refused(100, 256) }
+  round { payload_matches(1, 100, 2, 1, 0, -1, 0) metadata_matches(1, 8, 0, 1, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey unsigned_zero1 {
+  type_spec(1, 1, 0, 1, 0, 1, 0)
+  payload_spec(1, 100, 2, 1, 0, -1, 0)
+  input_word(100, 0)
+  encode_scalar(1)
+  round { classification_matches(1, 2) result_matches(1, 0, 1) word_matches(100, 0) }
+  round { payload_matches(1, 100, 2, 1, 0, -1, 0) metadata_matches(1, 1, 0, 1, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey signed_max1 {
+  type_spec(1, 1, 1, 1, 0, 1, 0)
+  payload_spec(1, 100, 1, 1, 0, -1, 0)
+  input_word(100, 0)
+  encode_scalar(1)
+  round { classification_matches(1, 1) result_matches(1, 0, 1) word_matches(100, 0) }
+  round { payload_matches(1, 100, 1, 1, 0, -1, 0) metadata_matches(1, 1, 1, 1, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey unsigned_zero8 {
+  type_spec(1, 8, 0, 1, 0, 1, 0)
+  payload_spec(1, 100, 2, 1, 0, -1, 0)
+  input_word(100, 0)
+  encode_scalar(1)
+  round { classification_matches(1, 2) result_matches(1, 0, 1) word_matches(100, 0) }
+  round { payload_matches(1, 100, 2, 1, 0, -1, 0) metadata_matches(1, 8, 0, 1, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey signed_max8 {
+  type_spec(1, 8, 1, 1, 0, 1, 0)
+  payload_spec(1, 100, 1, 1, 0, -1, 0)
+  input_word(100, 127)
+  encode_scalar(1)
+  round { classification_matches(1, 1) result_matches(1, 0, 1) word_matches(100, 127) }
+  round { payload_matches(1, 100, 1, 1, 0, -1, 0) metadata_matches(1, 8, 1, 1, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey unsigned_zero16 {
+  type_spec(1, 16, 0, 2, 0, 1, 0)
+  payload_spec(1, 100, 2, 1, 0, -1, 0)
+  input_word(100, 0)
+  encode_scalar(1)
+  round { classification_matches(1, 2) result_matches(1, 0, 1) word_matches(100, 0) }
+  round { payload_matches(1, 100, 2, 1, 0, -1, 0) metadata_matches(1, 16, 0, 2, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey signed_max16 {
+  type_spec(1, 16, 1, 2, 0, 1, 0)
+  payload_spec(1, 100, 1, 1, 0, -1, 0)
+  input_word(100, 32767)
+  encode_scalar(1)
+  round { classification_matches(1, 1) result_matches(1, 0, 1) word_matches(100, 32767) }
+  round { payload_matches(1, 100, 1, 1, 0, -1, 0) metadata_matches(1, 16, 1, 2, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey unsigned_zero32 {
+  type_spec(1, 32, 0, 4, 0, 1, 0)
+  payload_spec(1, 100, 2, 1, 0, -1, 0)
+  input_word(100, 0)
+  encode_scalar(1)
+  round { classification_matches(1, 2) result_matches(1, 0, 1) word_matches(100, 0) }
+  round { payload_matches(1, 100, 2, 1, 0, -1, 0) metadata_matches(1, 32, 0, 4, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey signed_max32 {
+  type_spec(1, 32, 1, 4, 0, 1, 0)
+  payload_spec(1, 100, 1, 1, 0, -1, 0)
+  input_word(100, 2147483647)
+  encode_scalar(1)
+  round { classification_matches(1, 1) result_matches(1, 0, 1) word_matches(100, 2147483647) }
+  round { payload_matches(1, 100, 1, 1, 0, -1, 0) metadata_matches(1, 32, 1, 4, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey unsigned_zero64 {
+  type_spec(1, 64, 0, 8, 0, 1, 0)
+  payload_spec(1, 100, 4, 1, 0, -1, 0)
+  input_word(100, 0)
+  encode_scalar(1)
+  round { classification_matches(1, 4) result_matches(1, 0, 1) word_matches(100, 0) }
+  round { payload_matches(1, 100, 4, 1, 0, -1, 0) metadata_matches(1, 64, 0, 8, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey signed_max64 {
+  type_spec(1, 64, 1, 8, 0, 1, 0)
+  payload_spec(1, 100, 3, 1, 0, -1, 0)
+  input_word(100, 9223372036854775807)
+  encode_scalar(1)
+  round { classification_matches(1, 3) result_matches(1, 0, 1) word_matches(100, 9223372036854775807) }
+  round { payload_matches(1, 100, 3, 1, 0, -1, 0) metadata_matches(1, 64, 1, 8, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey unsigned_zero128 {
+  type_spec(1, 128, 0, 16, 0, 1, 0)
+  payload_spec(1, 100, 4, 1, 0, -1, 0)
+  input_word(100, 0)
+  input_word(101, 0)
+  encode_scalar(1)
+  round { classification_matches(1, 4) result_matches(1, 0, 2) word_matches(100, 0) word_matches(101, 0) }
+  round { payload_matches(1, 100, 4, 1, 0, -1, 0) metadata_matches(1, 128, 0, 16, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) returned(1, 101) }
+}
+
+journey signed_max128 {
+  type_spec(1, 128, 1, 16, 0, 1, 0)
+  payload_spec(1, 100, 3, 1, 0, -1, 0)
+  input_word(100, -1)
+  input_word(101, 9223372036854775807)
+  encode_scalar(1)
+  round { classification_matches(1, 3) result_matches(1, 0, 2) word_matches(100, -1) word_matches(101, 9223372036854775807) }
+  round { payload_matches(1, 100, 3, 1, 0, -1, 0) metadata_matches(1, 128, 1, 16, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) returned(1, 101) }
+}
+
+journey wider129 {
+  type_spec(1, 129, 0, 1, 0, 1, 0)
+  payload_spec(1, 100, 4, 1, 0, -1, 0)
+  input_word(100, -1)
+  input_word(101, -1)
+  input_word(102, 1)
+  encode_scalar(1)
+  round { result_matches(1, 0, 3) word_matches(100, -1) word_matches(101, -1) word_matches(102, 1) }
+  round { payload_matches(1, 100, 4, 1, 0, -1, 0) metadata_matches(1, 129, 0, 1, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) returned(1, 101) returned(1, 102) }
+}
+
+journey zero_width {
+  type_spec(1, 0, 0, 1, 0, 1, 0)
+  payload_spec(1, 100, 2, 1, 0, -1, 0)
+  input_word(100, 7)
+  encode_scalar(1)
+  round { result_matches(1, 1, 0) word_refused(100, 7) }
+  round { payload_matches(1, 100, 2, 1, 0, -1, 0) metadata_matches(1, 0, 0, 1, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey overflow_range {
+  type_spec(1, 128, 0, 1, 0, 1, 0)
+  payload_spec(1, -1, 4, 1, 0, -1, 0)
+  encode_scalar(1)
+  round { result_matches(1, 2, 2) word_refused(-1, 0) }
+  round { payload_matches(1, -1, 4, 1, 0, -1, 0) metadata_matches(1, 128, 0, 1, 0, 1, 0) }
+  back encode_scalar(1)
+  round { returned(1, -1) }
+}
+
+journey vector_metadata {
+  type_spec(1, 32, 0, 16, 1, 4, 7)
+  payload_spec(1, 100, 2, 7, 11, 513, 103)
+  input_word(100, 3)
+  round { metadata_matches(1, 32, 0, 16, 1, 4, 7) classification_matches(1, 2) }
+  encode_scalar(1)
+  round { result_matches(1, 1, 1) word_refused(100, 3) }
+  round { payload_matches(1, 100, 2, 7, 11, 513, 103) metadata_matches(1, 32, 0, 16, 1, 4, 7) }
+  back encode_scalar(1)
+  round { returned(1, 100) }
+}
+
+journey wide_metadata {
+  type_spec(1, -1, 0, 1, 0, 1, 0)
+  round { metadata_matches(1, -1, 0, 1, 0, 1, 0) classification_matches(1, 4) }
+}
+
+journey overflowing_input {
+  invalid_identity_input()
+  identity()
+  round { invalid_identity_matches() }
+  back identity()
+  back invalid_identity_input()
+}
+
+journey empty_state {
+  lay_state()
+  read_state()
+  round { state_matches() }
+  back read_state()
+  back lay_state()
+  round { state_empty() }
+}
+
+journey guest_state {
+  state_fixture()
+  lay_state()
+  read_state()
+  round { state_matches() state_contract() }
+  back read_state()
+  back lay_state()
+  round { state_empty() }
+}
+
+law last_address_input() of up {
+  source[0] ^= -1
+  extent[0] ^= 1
+  src[-1] ^= 128
+}
+
+journey last_address {
+  last_address_input()
+  identity()
+  round { identity_matches() }
+  back identity()
+  back last_address_input()
+}
+
+journey names_named_ordered {
+  names_lay_ordered()
+  each position < 20 { names_select(position) names_assign() back names_select(position) }
+  round { names_check_ordered() }
+}
+journey names_named_repacked {
+  names_lay_repacked()
+  each position < 20 { names_select(position) names_assign() back names_select(position) }
+  round { names_check_repacked() }
+}
+
+
+journey names_named_raw_wrap {
+  names_constants()
+  names_lay_raw_wrap()
+  names_select(0) names_assign()
+  round { names_result_is(0, 65, 0, 0, 0) names_raw_is(0 - 1, 97) names_output_is(0, 0) names_active_is(0) names_scratch_is_empty() }
+}
+journey names_named_rank_wrap {
+  names_constants()
+  names_lay_rank_wrap()
+  names_select(0) names_assign()
+  round { names_result_is(3, 65, 0, 0, 0) names_raw_is(0, 97) names_output_is(0, 0) names_active_is(0 - 1) names_scratch_is_empty() }
+}
+journey names_named_high_rank {
+  names_constants()
+  names_lay_high_rank()
+  names_select(0) names_assign()
+  round { names_result_is(4, 65, 0, 0, 0) names_raw_is(0 - 1, 98) names_output_is(0, 0) names_high_active_is() names_scratch_is_empty() }
+}
+journey names_named_target_wrap {
+  names_constants()
+  names_lay_target_wrap()
+  names_select(0) names_assign()
+  round { names_result_is(0, 65, 0, 0, 0) names_raw_is(0, 97) names_raw_is(1, 98) names_output_is(0 - 1, 0) names_active_is(0) names_scratch_is_empty() }
+}
+journey names_named_last_byte {
+  names_constants()
+  names_lay_last_byte()
+  names_select(0) names_assign()
+  round { names_result_is(0, 0, 1, 1, 0) names_raw_is(0, 97) names_output_is(0 - 1, 97) names_active_is(0) names_scratch_is_empty() }
+}
+journey names_named_invalid_byte {
+  names_constants()
+  names_lay_invalid_byte()
+  names_select(0) names_assign()
+  round { names_result_is(0, 65, 0, 0, 0) names_raw_is(0, 256) names_output_is(0, 0) names_active_is(0) names_scratch_is_empty() }
+}
+journey names_named_reserved_wrap {
+  names_constants()
+  names_lay_reserved_wrap()
+  names_select(0) names_assign()
+  round { names_result_is(0, 65, 0, 0, 0) names_raw_is(0, 97) names_output_is(0, 0) names_active_is(0) names_scratch_is_empty() }
+}
+journey names_named_suffix_wrap {
+  names_constants()
+  names_lay_suffix_wrap()
+  names_select(0) names_assign() back names_select(0)
+  names_select(1) names_assign()
+  round { names_result_is(0, 0, 1, 1, 0) names_result_is(1, 65, 0, 0, 0) names_raw_is(0, 120) names_raw_is(32, 120) names_output_is(0, 120) names_output_is(0 - 3, 0) names_active_is(1) names_scratch_is_empty() }
+}
+journey names_named_strip_boundaries {
+  names_lay_strips()
+  names_strip_position(0)
+  round { names_strip_matches(0, 0) }
+  names_strip_position(1)
+  round { names_strip_matches(1, 1) }
+  names_strip_position(2)
+  round { names_strip_matches(2, 1) }
+  names_strip_position(3)
+  round { names_strip_matches(3, 1) }
+  names_strip_position(4)
+  round { names_strip_matches(4, 1) }
+  names_strip_position(5)
+  round { names_strip_matches(5, 1) }
+  names_strip_position(6)
+  round { names_strip_matches(6, 1) }
+  names_strip_position(7)
+  round { names_strip_matches(7, 1) }
+  names_strip_position(8)
+  round { names_strip_matches(8, 1) }
+  names_strip_position(9)
+  round { names_strip_matches(9, 2) }
+  names_strip_position(10)
+  round { names_strip_matches(10, 8388609) }
+  names_strip_position(11)
+  round { names_strip_matches(11, 16777216) }
+}

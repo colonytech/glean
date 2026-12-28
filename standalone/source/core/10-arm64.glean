@@ -1,0 +1,200 @@
+-- the trace is copied to other images. keep these transfers independent
+-- of both the load address and the initial offset within a page.
+part travel of native {
+  let a = origin[29]
+  let b = origin[30]
+  let c = (b < a)
+  let d = (((b - a) * (1 - c)) + ((a - b) * c))
+  code[a] ^= 268435472
+  code[(a + 1)] ^= (3531603985 | ((d & 65535) << 5))
+  code[(a + 2)] ^= (4070572049 | ((d >> 16) << 5))
+  code[(a + 3)] ^= (((((2332033024 | (c << 30)) | (17 << 16)) | (2 << 10)) | (16 << 5)) | 16)
+  code[(a + 4)] ^= (3592356352 | (origin[31] << 21))
+}
+
+-- emit instructions for expressions, reversible updates, loops, calls and return.
+part emit of native {
+  gopos[0] ^= pc[0]
+  pc[0] += 3
+  each i < nt[0] {
+    let a = tok[i]
+    let b = line[i]
+    let c = tok[b]
+    let d = ((c == 1953653104) | (c == 7823724))
+    let e = ((c == 7628140) | (c == 1751343461))
+    let f = (c == 1852139639)
+    let g = sec[i]
+    let h = (c == 28516)
+    let j = digits[i]
+    let k = save[i]
+    let l = tok[line[k]]
+    let m = (locals[(b + 1)] & 63)
+    when (g > 0) {
+      when ((i == b) & d) {
+        loc[g] ^= pc[0]
+        when (c == 1953653104) {
+          code[pc[0]] ^= 4160784062
+          -- reserve 64 local words for this call
+          code[(pc[0] + 1)] ^= 2433221268
+          pc[0] += 2
+        }
+      }
+      when ((i == b) & h) {
+        let y = loc[named[i]]
+        jump[i] ^= ((pc[0] - y) > 33554432)
+        let z = jump[i]
+        when z {
+          origin[29] ^= pc[0]
+          origin[30] ^= y
+          origin[31] ^= 1
+          do travel
+          origin[31] ^= 1
+          origin[30] ^= y
+          origin[29] ^= pc[0]
+        }
+        when (z == 0) {
+          code[pc[0]] ^= (2483027968 | ((y - pc[0]) & 67108863))
+        }
+        pc[0] += (1 + (4 * z))
+      }
+      when (((d | h) == 0) & ((e == 0) | (i >= (b + 3)))) {
+        when j {
+          code[pc[0]] ^= (3531603977 | ((a & 65535) << 5))
+          code[(pc[0] + 1)] ^= (4070572041 | (((a >> 16) & 65535) << 5))
+          code[(pc[0] + 2)] ^= (4072669193 | (((a >> 32) & 65535) << 5))
+          code[(pc[0] + 3)] ^= (4074766345 | (((a >> 48) & 65535) << 5))
+          code[(pc[0] + 4)] ^= 4160784041
+          pc[0] += 5
+        }
+        when (j == 0) {
+          when (locals[i] != 0) {
+            code[pc[0]] ^= (4181721737 | ((locals[i] & 63) << 10))
+            code[(pc[0] + 1)] ^= 4160784041
+            pc[0] += 2
+          }
+          when (a == 93) {
+            let o = regid[(k - 1)]
+            let p = ((k == (b + 1)) | ((alter[b] == 4074812) & (tok[(i + 1)] == 10)))
+            code[pc[0]] ^= 4167012009
+            -- one comparison in cells, including indices with the high bit set.
+            let x = ((3 * (o > 1)) + (2 * (o == 1)))
+            code[(pc[0] + 1)] ^= ((((3946840064 | (x << 10)) | (29 << 16)) | (9 << 5)) | 31)
+            code[(pc[0] + 2)] ^= 1409286211
+            code[(pc[0] + 3)] ^= 3592356544
+            code[(pc[0] + 4)] ^= (3531603978 | ((o & 65535) << 5))
+            when (o > 65535) {
+              code[(pc[0] + 5)] ^= (4070572042 | ((o >> 16) << 5))
+              pc[0] += 1
+            }
+            code[(pc[0] + 5)] ^= ((((2600468480 | (29 << 16)) | (19 << 10)) | (10 << 5)) | 10)
+            code[(pc[0] + 6)] ^= (2332623177 | ((((o == 1) * 2) + ((o > 1) * 3)) << 10))
+            pc[0] += 7
+            when (p == 0) {
+              code[pc[0]] ^= ((960495913 + ((o == 1) * 2147483648)) + ((o > 1) * 3221225472))
+              pc[0] += 1
+            }
+            code[pc[0]] ^= 4160784041
+            pc[0] += 1
+          }
+          when (a == 41) {
+            let q = (symbol[k] & 65535)
+            code[pc[0]] ^= 4167012009
+            code[(pc[0] + 1)] ^= 4167012010
+            pc[0] += 2
+            when (opcode[q] != 0) {
+              code[pc[0]] ^= opcode[q]
+              pc[0] += 1
+            }
+            when (cmp[q] != 0) {
+              code[pc[0]] ^= 3943235935
+              code[(pc[0] + 1)] ^= (2594113513 | (((cmp[q] - 1) ^ 1) << 12))
+              pc[0] += 2
+            }
+            fail[0] += ((opcode[q] | cmp[q]) == 0)
+            code[pc[0]] ^= 4160784041
+            pc[0] += 1
+          }
+
+          when (a == 123) {
+            code[pc[0]] ^= 4167012009
+            pc[0] += 1
+            when (c == 1751343461) {
+              code[pc[0]] ^= (4177527455 | (m << 10))
+              code[(pc[0] + 1)] ^= (4177527433 | ((m + 32) << 10))
+              code[(pc[0] + 2)] ^= 4043309375
+              pc[0] += 3
+            }
+            jump[i] ^= pc[0]
+            pc[0] += 6
+          }
+          when (a == 125) {
+            when (l == 1953653104) {
+              code[pc[0]] ^= 3506963092
+              code[(pc[0] + 1)] ^= 4167012030
+              code[(pc[0] + 2)] ^= 3596551104
+              pc[0] += 3
+            }
+            when (l == 1751343461) {
+              let r = (locals[(line[k] + 1)] & 63)
+              code[pc[0]] ^= (4181721737 | (r << 10))
+              code[(pc[0] + 1)] ^= 2432697641
+              code[(pc[0] + 2)] ^= (4177527433 | (r << 10))
+              code[(pc[0] + 3)] ^= (4181721738 | ((r + 32) << 10))
+              code[(pc[0] + 4)] ^= 3943301439
+              code[(pc[0] + 5)] ^= (1409286154 | (6 << 5))
+              pc[0] += 6
+              origin[29] ^= pc[0]
+              origin[30] ^= (jump[k] + 6)
+              do travel
+              origin[30] ^= (jump[k] + 6)
+              origin[29] ^= pc[0]
+              pc[0] += 5
+              code[jump[k]] ^= (1409286156 | (6 << 5))
+            }
+            when (l == 1852139639) {
+              code[jump[k]] ^= (3036676105 | (6 << 5))
+            }
+            when ((l == 1751343461) | (l == 1852139639)) {
+              origin[29] ^= (jump[k] + 1)
+              origin[30] ^= pc[0]
+              do travel
+              origin[30] ^= pc[0]
+              origin[29] ^= (jump[k] + 1)
+            }
+          }
+          when (a == 10) {
+            when (c == 7628140) {
+              code[pc[0]] ^= 4167012009
+              code[(pc[0] + 1)] ^= (4177527433 | (m << 10))
+              pc[0] += 2
+            }
+            when (alter[b] != 0) {
+              let s = regid[b]
+              let t = (((s == 1) * 2147483648) + ((s > 1) * 3221225472))
+              code[pc[0]] ^= 4167012009
+              code[(pc[0] + 1)] ^= 4167012010
+              code[(pc[0] + 2)] ^= (960495947 + t)
+              pc[0] += 3
+              when (alter[b] == 4074812) {
+                code[pc[0]] ^= (960495916 + t)
+                code[(pc[0] + 1)] ^= (956301611 + t)
+                code[(pc[0] + 2)] ^= (956301644 + t)
+                pc[0] += 3
+              }
+              when (alter[b] != 4074812) {
+                code[pc[0]] ^= (opcode[(alter[b] & 255)] | 32)
+                code[(pc[0] + 1)] ^= (956301641 + t)
+                pc[0] += 2
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  origin[29] ^= gopos[0]
+  origin[30] ^= loc[entryid[0]]
+  do far
+  origin[30] ^= loc[entryid[0]]
+  origin[29] ^= gopos[0]
+}

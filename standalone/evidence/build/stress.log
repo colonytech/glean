@@ -1,0 +1,68 @@
+args unsigned    65560
+d46bfcd65b9e0bd2f863b14ceed3087957a261895a0f9b728ee321de7a41f8b0
+status native 0 walked 0 coded 0
+fill: 1 instructions, seen 565495a2b01302b3, returned
+brim unsigned    65560
+305c0f2fe6cb5a54bb758b6fa016f8f56f80001158f9d9fdedaf089a5661b87a
+status native 0 walked 0 coded 0
+brim: 1 instructions, seen 518c79d72a30bdd1, returned
+bound unsigned    65560
+d5c007f1b1f66aedfef51521ebbaaa176db46f59a151e9df97ea3d4999140f11
+status native 0 walked 0 coded 0
+brim: 1 instructions, seen 518c79d72a30bdd1, returned
+over unsigned    65560
+0fbdc2fb628dd197a8500325cd26aea739dcee659a3f4f822e741b1ee300b8d0
+status native 15 walked 15 coded 15
+a fn asks itself 1048576 deep and no deeper
+mutual unsigned    65560
+1009e3847adc7916bbe5593792a1c64e0ff165e844ed3e6305644268ab9ced78
+status native 15 walked 15 coded 15
+a fn asks itself 1048576 deep and no deeper
+blocks unsigned   278552
+7e41ace0b81037dc0725c9d92b42cb147028f5ff764e14fe723a83738806ba23
+status native 0 walked 0 coded 0
+deep: 1 instructions, seen b77346b061b66f2e, returned
+rounds unsigned    81944
+138e874fe96426cebb372c728202ef63d50dc10c60ebd7f09c4d20e5b201db6a
+status native 0 walked 0 coded 0
+deep: 2 instructions, seen 53abd18c1a0ce124, returned
+loans unsigned    65560
+e35c897825bc9d1cb41b0f927c0a1c996a233bf7c99589bc67947ad586bebee0
+status native 0 walked 0 coded 0
+loaned: 2 instructions, seen 65c3819ffc612763, returned
+huge unsigned    65560
+80cbf0ee0e6a3ebfd16f3b477bbe1851d5d299f110079506c611a95dc092dcad
+status native 0 walked 0 coded 0
+hugecase: 2 instructions, seen 134e24d123d3a4bb, returned
+loop5 unsigned    65560
+3945fae0510fd47a906b853b2133cfd44de72aab04ea228269dad6f22dfc8f5b
+status native 0 walked 0 coded 0
+rotated: 1 instructions, seen aafa98daef751935, returned
+sparse unsigned    65560
+b1e42e78b289d7983a06720e5dda65ad7000cb6051b221588d40e25e3e1e8a15
+status native 0 walked 0 coded 0
+many: 2 instructions, seen 71c660e2ac0e9cdc, returned
+lets unsigned   409624
+19b67d9721680fd1a0155e463efd7f15e6718901461b1ea305a7ec9373f0b6e3
+status native 0 walked 0 coded 0
+deep: 1 instructions, seen b77346b061b66f2e, returned
+many unsigned  52690968
+a78a66a3e146ba70f882128e2b90d277fb5c688332f97a3ee81ad5ebe4c75de3
+status native 0 walked 0 coded 0
+j: 2 instructions, seen bfbe7c1d5b2b14c8, returned
+grown unsigned    65560
+7e2258d9226bf3934dd2e40dd4c6f6aec934d1f8fed946675b12c89a4336a8c2
+status native 0 walked 0 coded 0
+cycle: 24 instructions, seen 70b4457f68c418b3, returned
+orbit unsigned    65560
+7e2258d9226bf3934dd2e40dd4c6f6aec934d1f8fed946675b12c89a4336a8c2
+status native 0 walked 0 coded 0
+cycle: 24 instructions, seen 70b4457f68c418b3, returned
+reuse unsigned  1441816
+2160ec48dfddaf9d3c404d22ca2aa44d72fe283e07dd59aa458d1242c20ea516
+status native 0 walked 0 coded 0
+plenty: 1 instructions, seen aa75708ae2759ba9, returned
+dense unsigned  438206488
+fa57c11689ce9be214ea635864328f573b9c4bfeb05d03f00465f67649e5f93e
+status native 0 walked 0 coded 0
+deep: 1 instructions, seen fb328c0a710a2f20, returned

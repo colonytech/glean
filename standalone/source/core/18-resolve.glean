@@ -1,0 +1,189 @@
+-- keep the world and the formal parameter list of each law and function.
+-- inline parts acquire their caller's register map and lexical environment.
+part owners of native {
+  each i < addreg[19] {
+    let a = (i * 5)
+    when bitreg[(a + 4)] {
+      let b = bitreg[(a + 3)]
+      let c = ((save[b] + 1) - b)
+      each d < c {
+        named[(b + d)] ^= bitreg[(a + 1)]
+        entryid[(b + d)] ^= (bitreg[(a + 2)] + 1)
+      }
+    }
+  }
+  each e < addreg[13] {
+    let f = (e * 3)
+    let g = (branch[(f + 2)] + 1)
+    let h = (save[g] + 2)
+    let j = vvuntil[h]
+    fail[0] += (j <= h)
+    when (j > h) {
+      each k < (j - h) {
+        named[(h + k)] ^= branch[f]
+        entryid[(h + k)] ^= g
+        vvlimit[(h + k)] ^= 1
+      }
+    }
+  }
+  each l < origin[0] {
+    let m = secs[l]
+    each n < labels[l] {
+      let o = (sec[l] + n)
+      let p = total[o]
+      let q = locals[o]
+      let r = (q == 2693)
+      let s = ((q == 2802) | (q == 3616))
+      when (r | s) {
+        let t = ((system[p] * r) + (vvuntil[(p + 3)] * s))
+        let u = ((save[m] * r) + (system[p] * s))
+        when (u > t) {
+          each v < (u - t) {
+            let w = (t + v)
+            equals[w] += ((digits[w] == 2) & (tok[w] == tok[(p + 1)]))
+          }
+        }
+      }
+    }
+  }
+}
+
+-- count top-level commas independently for each pair, including nested calls.
+part arities of native {
+  each i < nt[0] {
+    let a = vvkind[i]
+    when (((a == 40) | (a == 91)) | (a == 123)) {
+      vvwork[2] ^= tmopen[i]
+      vvwork[2] ^= i
+      vvnext[i] += (save[i] != (i + 1))
+      when (a == 91) {
+        gopos[i] ^= (i + 1)
+      }
+    }
+    when (a == 44) {
+      let b = vvwork[2]
+      when (vvkind[b] == 91) {
+        gopos[(b + vvnext[b])] ^= (i + 1)
+      }
+      vvnext[vvwork[2]] += 1
+    }
+    when (((a == 41) | (a == 93)) | (a == 125)) {
+      vvwork[2] ^= save[i]
+      vvwork[2] ^= tmopen[save[i]]
+    }
+  }
+  each c < nt[0] {
+    let d = ((nt[0] - c) - 1)
+    when (digits[d] == 1) {
+      loc[d] ^= d
+    }
+    let e = (d + 1)
+    let f = ((digits[e] == 1) & ((e + 1) == save[d]))
+    let g = ((vvkind[e] == 40) & ((save[e] + 1) == save[d]))
+    when ((vvkind[d] == 40) & (f | g)) {
+      jump[d] ^= loc[(d + 1)]
+      loc[d] ^= jump[d]
+    }
+  }
+}
+
+-- register occurrences are resolved even inside an unvisited branch.
+part places of native {
+  each i < nt[0] {
+    let a = entryid[i]
+    let b = (i + 1)
+    let c = vvkind[b]
+    when ((a != 0) & (digits[i] == 2)) {
+      let d = tok[i]
+      when (c == 91) {
+        fail[0] += vvlimit[i]
+        each e < addreg[11] {
+          let f = (e * 12)
+          when ((addimm[f] == d) & (addimm[(f + 1)] == named[i])) {
+            regid[i] ^= (f + 1)
+            fail[0] += ((count[1] != 10) & (addimm[(f + 8)] != vvnext[b]))
+          }
+        }
+        fail[0] += ((count[1] != 10) & (regid[i] == 0))
+      }
+      when ((vvuntil[i] != 0) & ((c != 91) & (c != 40))) {
+        each g < vvnext[a] {
+          let h = ((a + 1) + (g * 2))
+          equals[i] += (tok[h] == d)
+        }
+        fail[0] += ((count[1] != 10) & (equals[i] == 0))
+      }
+    }
+  }
+}
+
+part resolve of native {
+  do owners
+  do arities
+  do places
+}
+
+-- the same primitive table supplies the emitted native helpers and arities.
+-- world-local functions take precedence, including mutually recursive ones.
+part fncheck of native {
+  let a = (11 + (tables[0] * 16))
+  let i = vvwork[120]
+  let b = (i + 1)
+  let c = tok[i]
+  let d = vvnext[b]
+  let k = (count[1] != 10)
+  let l = vvwork[122]
+  fail[0] += ((old[i] + wide[i]) != old[b])
+  each e < tables[1] {
+    let f = (a + (e * 3))
+    when ((tables[f] == vvwork[121]) & (tables[(f + 1)] == c)) {
+      called[l] += 1
+      fail[0] += (k & (d != vvnext[(tables[(f + 2)] + 1)]))
+    }
+  }
+  gate[l] ^= (called[l] == 0)
+  when gate[l] {
+    each g < 36 {
+      let h = ((libhead[4] + 1387) + (g * 4))
+      let j = (code[h] | (code[(h + 1)] * 4294967296))
+      when (c == j) {
+        called[l] += 1
+        fail[0] += (k & (d != code[(h + 2)]))
+      }
+    }
+  }
+  fail[0] += ((called[l] == 0) | (k & (called[l] != 1)))
+}
+
+part funcs of native {
+  each i < nt[0] {
+    when ((entryid[i] != 0) & ((digits[i] == 2) & (vvuntil[i] != 0))) {
+      when (vvkind[(i + 1)] == 40) {
+        vvwork[120] ^= i
+        vvwork[121] ^= named[i]
+        do fncheck
+        vvwork[121] ^= named[i]
+        vvwork[120] ^= i
+        vvwork[122] += 1
+      }
+    }
+  }
+  -- an unqualified part uses the functions of each enclosing law.
+  each j < origin[10] {
+    let a = (j + 1)
+    let b = zzwide[a]
+    when (zzprev[a] != 0) {
+      each e < ((save[b] + 1) - b) {
+        let f = (b + e)
+        when (((digits[f] == 2) & (vvuntil[f] != 0)) & (vvkind[(f + 1)] == 40)) {
+          vvwork[120] ^= f
+          vvwork[121] ^= libmap[a]
+          do fncheck
+          vvwork[121] ^= libmap[a]
+          vvwork[120] ^= f
+          vvwork[122] += 1
+        }
+      }
+    }
+  }
+}

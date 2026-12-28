@@ -1,0 +1,112 @@
+part vmcode of native {
+  libhead[4] ^= pc[0]
+  do vmp0
+  do vmp1
+  do vmp2
+  do vmp3
+  do vmp4
+  do vmp5
+  do vmp6
+  do builtin
+  do vmp7
+  do vmp8
+  do vmp9
+  do vmp10
+  do vmp11
+  do vmp12
+  do vmp13
+  do vmp14
+  do vmp15
+  do vmp16
+  do vmp17
+  do vmp18
+  do vmp19
+  do vmp20
+  do vmp21
+  do vmp22
+  do vmp23
+  do vmp24
+  do vmp25
+  do vmp26
+  do vmp27
+  do vmp28
+  do vmp29
+  -- return to the same static pass for both execution modes.
+  when (count[1] == 0) {
+    let a = libhead[4]
+    code[(a + 4608)] ^= (((load[0] | (31 << 10)) | (28 << 5)) | 9)
+    code[(a + 4609)] ^= (((addimm[0] | (7 << 10)) | (9 << 5)) | 31)
+    code[(a + 4610)] ^= (branch[5] | (((344 - 4610) & 524287) << 5))
+    code[(a + 4611)] ^= ((((pair[1] | (32 << 15)) | (20 << 10)) | (28 << 5)) | 19)
+    code[(a + 4612)] ^= ((((pair[1] | (34 << 15)) | (22 << 10)) | (28 << 5)) | 21)
+    code[(a + 4614)] ^= ((movimm[0] | (4 << 5)) | 9)
+    code[(a + 4615)] ^= ((((muladd[0] | (29 << 16)) | (19 << 10)) | (9 << 5)) | 9)
+    code[(a + 4616)] ^= ((load[0] | (9 << 5)) | 9)
+    code[(a + 4617)] ^= ((cb[3] | 9) | (((336 - 4617) & 524287) << 5))
+    code[(a + 4618)] ^= (branch[3] | ((183 - 4618) & 67108863))
+    -- the pinned checker knows five imports. the native extension adds two.
+    code[(a + 4620)] ^= (((load[0] | (31 << 10)) | (28 << 5)) | 12)
+    code[(a + 4621)] ^= (((addimm[0] | (10 << 10)) | (12 << 5)) | 31)
+    code[(a + 4622)] ^= (branch[4] | (((140 - 4622) & 524287) << 5))
+    code[(a + 4623)] ^= (((addimm[0] | (5 << 10)) | (11 << 5)) | 31)
+    code[(a + 4624)] ^= (branch[5] | (((336 - 4624) & 524287) << 5))
+    code[(a + 4625)] ^= (branch[3] | ((140 - 4625) & 67108863))
+    -- the reference syntax admits an empty list of subscripts.
+    code[(a + 4626)] ^= (branch[4] | (((336 - 4626) & 524287) << 5))
+    code[(a + 4627)] ^= ((cb[3] | 24) | (((336 - 4627) & 524287) << 5))
+    code[(a + 4628)] ^= (((load[0] | (31 << 10)) | (28 << 5)) | 9)
+    code[(a + 4629)] ^= (((addimm[0] | (10 << 10)) | (9 << 5)) | 31)
+    code[(a + 4630)] ^= (branch[6] | (((1934 - 4630) & 524287) << 5))
+    code[(a + 4631)] ^= (branch[3] | ((336 - 4631) & 67108863))
+  }
+  pc[0] += 4900
+}
+
+part vmfix of native {
+  let a = libhead[4]
+  each i < secs[0] {
+    let b = (i + 1)
+    when (labels[b] == 30787916450984560) {
+      zzwork[5] += 1
+      code[(a + 4613)] ^= (2483027968 | (4632 - 4613))
+      origin[29] ^= (a + 4632)
+      origin[30] ^= loc[b]
+      do far
+      origin[30] ^= loc[b]
+      origin[29] ^= (a + 4632)
+    }
+    when (labels[b] == 128060447027828) {
+      code[(a + 4023)] ^= (loc[b] - a)
+    }
+    when (labels[b] == 121398885184116) {
+      code[(a + 4024)] ^= (loc[b] - a)
+      code[(a + 4025)] ^= (loc[(b + 1)] - a)
+    }
+    when (labels[b] == 31073759543979382) {
+      zzwork[3] += 1
+      code[(a + 301)] ^= (2483027968 | (4635 - 301))
+      origin[29] ^= (a + 4635)
+      origin[30] ^= loc[b]
+      do far
+      origin[30] ^= loc[b]
+      origin[29] ^= (a + 4635)
+    }
+    when (labels[b] == 121398885184116) {
+      zzwork[4] += 1
+      code[(a + 313)] ^= (2483027968 | (4638 - 313))
+      origin[29] ^= (a + 4638)
+      origin[30] ^= loc[b]
+      do far
+      origin[30] ^= loc[b]
+      origin[29] ^= (a + 4638)
+    }
+  }
+  code[(a + 359)] ^= (335544320 | (4641 - 359))
+  origin[29] ^= (a + 4641)
+  origin[30] ^= pc[0]
+  do far
+  origin[30] ^= pc[0]
+  origin[29] ^= (a + 4641)
+  fail[0] += ((zzwork[3] != 1) | (zzwork[4] != 1))
+  fail[0] += (zzwork[5] != 1)
+}

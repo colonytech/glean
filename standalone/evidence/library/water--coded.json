@@ -1,0 +1,20 @@
+{
+  "name": "water",
+  "args": [
+    "--run",
+    "@water",
+    "--coded"
+  ],
+  "duration": 0.828,
+  "seed": {
+    "returncode": 0,
+    "stdout": "carry_case: 14 instructions, seen 3d62866080d053ca, returned\njoint_case: 17 instructions, seen aec3753770635ae2, returned\nwait_case: 18 instructions, seen e0f4b2f80280ad4a, returned\nwrites_case: 18 instructions, seen 9825d6bb3811221a, returned\nthe laws: 13 done as the machine's own code, 16144 bytes for arm64\nthe machine: 2000 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "stderr": ""
+  },
+  "self": {
+    "returncode": 0,
+    "stdout": "carry_case: 14 instructions, seen 3d62866080d053ca, returned\njoint_case: 17 instructions, seen aec3753770635ae2, returned\nwait_case: 18 instructions, seen e0f4b2f80280ad4a, returned\nwrites_case: 18 instructions, seen 9825d6bb3811221a, returned\nthe laws: 13 done as the machine's own code, 14580 bytes for arm64\nthe machine: 2000 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "stderr": ""
+  },
+  "same_trace": true
+}

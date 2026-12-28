@@ -1,0 +1,71 @@
+-- give each register and earlier part a unique index. entry closes the call order.
+part index of native {
+  origin[0] ^= 1
+  each i < nt[0] {
+    when (i > 0) {
+      let a = tok[i]
+      line[i] ^= origin[0]
+      let b = line[i]
+      let c = tok[b]
+      let d = ((c == 1953653104) | (c == 7823724))
+      when ((i == b) & d) {
+        fail[0] += (entryid[0] != 0)
+        secs[0] += 1
+        labels[secs[0]] ^= tok[(i + 1)]
+        when (c == 7823724) {
+          fail[0] += (((tok[(i + 1)] != 521611275877) | (tok[(i + 2)] != 40)) | (tok[(i + 3)] != 41))
+          entryid[0] += secs[0]
+        }
+      }
+      sec[i] ^= secs[0]
+      when (((i == b) & (secs[0] == 0)) & (tok[(i + 1)] == 91)) {
+        names[total[0]] ^= a
+        let o = ((tok[(i + 3)] == 60) * 2)
+        fail[0] += ((tok[((i + 3) + o)] != 93) | (tok[((i + 4) + o)] != 58))
+        when (total[0] > 1) {
+          fail[0] += (tok[((i + 5) + o)] != 3421801)
+        }
+        total[0] += 1
+      }
+      when ((a == 10) & (digits[i] == 0)) {
+        origin[0] <-> prior[i]
+        origin[0] ^= (i + 1)
+      }
+    }
+  }
+  fail[0] += ((total[0] < 5) | (entryid[0] == 0))
+  fail[0] += (((names[0] != 1684366694) | (names[1] != 1701080931)) | (names[2] != 1702521203))
+  fail[0] += ((names[3] != 500069396323) | (names[4] != 1818845542))
+  each j < nt[0] {
+    let e = tok[j]
+    let f = line[j]
+    let g = tok[f]
+    let h = sec[j]
+    let k = ((g == 1953653104) | (g == 7823724))
+    let l = (((h > 0) & (k == 0)) & (digits[j] == 0))
+    when l {
+      when ((tok[(j + 1)] == 91) & (digits[(j + 1)] == 0)) {
+        each m < total[0] {
+          when (names[m] == e) {
+            equals[j] += 1
+            regid[j] += m
+          }
+        }
+        fail[0] += (equals[j] != 1)
+      }
+      when ((g == 28516) & (j == f)) {
+        each n < h {
+          when (labels[n] == tok[(j + 1)]) {
+            called[n] += 1
+            named[j] += n
+            matched[j] += 1
+          }
+        }
+        fail[0] += (matched[j] != 1)
+      }
+      when ((e >= 97) & (e <= 122)) {
+        locals[j] ^= (((h * 64) + e) - 97)
+      }
+    }
+  }
+}

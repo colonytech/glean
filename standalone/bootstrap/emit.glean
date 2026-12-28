@@ -1,0 +1,56 @@
+/-!
+A reversible port adapter for an independent bootstrap.
+The compiler reads feed and count. It returns code, size and fail.
+Each plane has 256 bytes. The first eight bytes give the exact payload length.
+The standalone command reads the same payload directly from stdin.
+-/
+world crossing closed where
+  registers
+    sheet[f < 16, k < 4] : i32 on touch
+    film[y < 1, x < 64] : u32 on light
+    length[p < 1] : i64
+    dirty[p < 1] : i64
+    feed[a] : u8
+    count[a] : i64
+    code[a] : u32
+    size[a] : i64
+    fail[a] : i64
+
+law receive(p) of crossing {
+  when p == 0 {
+    length[0] ^= (sheet[0,0] & 4294967295) | shll(sheet[0,1],32)
+  }
+  each j < 64 {
+    let word = sheet[j >> 2,j & 3] & 4294967295
+    let pos = p * 256 + j * 4 - 8
+    when pos >= 0 && word != 0 {
+      each k < 4 {
+        let byte = shrl(word,k * 8) & 255
+        when pos + k < length[0] { feed[pos + k] ^= byte }
+        when pos + k >= length[0] { dirty[0] += byte != 0 }
+      }
+    }
+  }
+}
+
+law request() of crossing {
+  when length[0] >= 12 && length[0] <= 8388600 && dirty[0] == 0 { count[0] ^= length[0] }
+}
+
+law send(p) of crossing {
+  when fail[0] == 0 && size[0] > 0 && size[0] <= 8388600 && (size[0] & 3) == 0 {
+    when p * 256 < size[0] + 8 {
+      each j < 64 {
+        let w = p * 64 + j
+        film[0,j] ^= w == 0 ? size[0] : w == 1 ? 0 : code[w - 2]
+      }
+    }
+  }
+}
+
+journey emit_compiler {
+  each p < 32768 { touch receive(p) }
+  request()
+  entry()
+  each p < 32768 { send(p) light back send(p) }
+}

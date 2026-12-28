@@ -1,0 +1,31 @@
+-- a closed program that supplies its own functions, parts and journeys.
+world orbit closed where
+  registers
+    left[k < 2] : u64
+    right[k < 2] : u64
+    missed[k < 1] : u64
+  fns
+    evenstep(n) = n == 0 ? 1 : oddstep(n - 1)
+    oddstep(n) = n == 0 ? 0 : evenstep(n - 1)
+
+part bump of orbit left[0] += delta
+law visit(n) of orbit {
+  let delta = 1 + 2 * n
+  when evenstep(n) do bump
+  when oddstep(n) {
+    let twice = delta * 2
+    do bump where left = right
+    right[1] += twice
+  }
+  when 0 && evenstep(-1) left[1] += n
+}
+law compare(a,b) of orbit {
+  missed[0] ^= (left[0] ^ a) | (right[0] ^ b) | (right[1] ^ (2 * b)) | left[1]
+}
+
+journey cycle {
+  each i < 6 { (i + 1) times { visit(i) } }
+  round { compare(61,100) }
+  back visit(5)
+  round { compare(61,89) }
+}

@@ -1,0 +1,52 @@
+/- match the projected rows to the raw bytes of a single member
+without imports. the input planes carry the original bytes, then
+the unaltered compiler rows. only the final plane of each is padded. -/
+law load_source_plane(p) of section_input {
+  each j < 256 {
+    feed[p * 256 + j] ^= shrl(sheet[j >> 4, (j >> 2) & 3], (j & 3) * 8) & 255
+  }
+}
+
+/- only a top-level journey header contributes a name. a local called
+journey or a use of that name inside a block contributes no bytes. -/
+part index_names of native {
+  each i < rows {
+    let t = i + 1
+    when digits[t] == 0 {
+      prior[1] += tok[t] == 123
+      prior[1] -= tok[t] == 125
+    }
+    when prior[1] == 0 && digits[i] == 2 && tok[i] == 0x37f98ee886c0acd3 {
+      when digits[t] == 2 && digits[t + 1] == 0 && tok[t + 1] == 123 {
+        libpos[t] ^= libn[0]
+        libn[0] += wide[t]
+      }
+    }
+  }
+}
+
+law bind_records(bytes, rows) of native {
+  span[0] ^= bytes
+  nt[0] ^= 1
+  question vmtoken {
+    status[0] += fail[0] != 0 || nt[0] != rows + 1
+    do index_names
+    each i < rows {
+      let j = 10 * i
+      let t = i + 1
+      let tag = code[j] | shll(code[j + 1], 32)
+      let value = code[j + 2] | shll(code[j + 3], 32)
+      let mate = code[j + 4] | shll(code[j + 5], 32)
+      let pool = code[j + 6] | shll(code[j + 7], 32)
+      let width = code[j + 8] | shll(code[j + 9], 32)
+      status[0] += tag != digits[t]
+      status[0] += value != tok[t]
+      status[0] += mate != save[t]
+      status[0] += pool != libpos[t]
+      status[0] += width != wide[t]
+    }
+    undo index_names
+  }
+  nt[0] ^= 1
+  span[0] ^= bytes
+}

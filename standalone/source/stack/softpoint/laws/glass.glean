@@ -1,0 +1,39 @@
+/-! the glass of softpoint on the touch port of the machine.
+
+    the glass is where each finger is: sixteen points of four words, across and down in 1/256 of a pixel, the name the device gave
+    the finger, and a word that is odd while it is down. it stands on touch, so it comes in where a journey says touch. the register
+    holds two planes: the glass as it stands, and the glass as it stood when it last came in, which is where the world last took
+    each point from.
+
+    what a point gives is a difference: the potential of a gear at the place it stands on now, less the same potential at the place
+    the world last took it from. along a path the differences add up to the two ends, whatever the path, and read from its end the
+    journey takes all of it back. the port alone writes the glass. the world reads it. -/
+
+world sp_glass closed where
+  registers
+    glass[s < 2, f < 16, k < 4] : i32 on touch
+    given[f < 16, a < 2]        : i64
+    off[k < 1]                  : i64        -- what is found wrong, which is nothing
+  fns
+    gear(x, num, den) = (x * num) / den - ((x * num) % den < 0)
+
+/-- what point f gives across and down through a gear of num over den, since the world last took it -/
+law give(f, num, den) of sp_glass {
+  given[f, 0] += gear(glass[0, f, 0], num, den) - gear(glass[1, f, 0], num, den)
+  given[f, 1] += gear(glass[0, f, 1], num, den) - gear(glass[1, f, 1], num, den)
+}
+
+/-- nothing is written while what point f has given is the potential of the place it stands on -/
+law adds_up(f, num, den) of sp_glass {
+  off[0] ^= (given[f, 0] ^ gear(glass[0, f, 0], num, den)) | (given[f, 1] ^ gear(glass[0, f, 1], num, den))
+}
+
+/-- sixty-four dates. at each the glass comes in and every point gives through a gear of 3 over 7. whatever came in, what each point
+    has given is the potential of where it stands -/
+journey met {
+  each d < 64 {
+    touch
+    each f < 16 { give(f, 3, 7) }
+    round { each f < 16 { adds_up(f, 3, 7) } }
+  }
+}

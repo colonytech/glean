@@ -1,0 +1,229 @@
+-- keep the journey names and the statement links. reuse the machine
+-- workspace for the instruction formats after the compilation pass.
+part tables of native {
+  -- relocate descriptors by lane. a source comment can grow the compiler
+  -- arena without changing any address in the program.
+  let v = (count[26] * 8)
+  let w = (((nt[0] * 128) + 67108863) >> 26)
+  libhead[26] ^= (w + (w == 0))
+  let x = ((libhead[26] * 67108864) - v)
+  tables[0] ^= addreg[11]
+  tables[1] ^= addreg[13]
+  tables[2] ^= addreg[19]
+  tables[3] ^= addreg[21]
+  tables[4] ^= addreg[24]
+  each i < 3 {
+    let a = (48 + (i * 4))
+    let b = addreg[a]
+    let y = (b - addreg[5])
+    tables[(5 + (i * 2))] ^= ((y + ((y / v) * x)) * (b != 0))
+    tables[(6 + (i * 2))] ^= addreg[(a + 1)]
+  }
+  nwords[0] ^= 11
+  each j < addreg[11] {
+    let c = (j * 12)
+    each k < 12 {
+      let d = addimm[(c + k)]
+      let e = ((k == 2) & ((d != 0) & ((d >> 63) == 0)))
+      let z = (d - addreg[5])
+      tables[(nwords[0] + k)] ^= (d + (e * (((z / v) * x) - addreg[5])))
+    }
+    each l < 4 {
+      tables[((nwords[0] + 12) + l)] ^= ranges[(c + l)]
+    }
+    nwords[0] += 16
+  }
+  each m < (addreg[13] * 3) {
+    tables[nwords[0]] ^= branch[m]
+    nwords[0] += 1
+  }
+  each o < (addreg[19] * 5) {
+    tables[nwords[0]] ^= bitreg[o]
+    nwords[0] += 1
+  }
+  each p < (addreg[21] * 2) {
+    tables[nwords[0]] ^= shift[p]
+    nwords[0] += 1
+  }
+  each q < addreg[11] {
+    let r = (q * 12)
+    let s = addimm[(r + 8)]
+    let t = addimm[(r + 9)]
+    when (s > 3) {
+      each u < s {
+        tables[nwords[0]] ^= vvafter[(t + u)]
+        nwords[0] += 1
+      }
+    }
+  }
+}
+
+part capture of native {
+  each i < addreg[21] {
+    let a = shift[(i * 2)]
+    libpos[a] ^= libn[0]
+    each j < wide[a] {
+      libkey[(libn[0] + j)] ^= feed[(old[a] + j)]
+    }
+    libn[0] += wide[a]
+  }
+  each k < nt[0] {
+    alter[k] ^= system[k]
+  }
+  each r < 64 {
+    movimm[r] <-> libmiss[(r + 0)]
+    addreg[r] <-> libmiss[(r + 64)]
+    load[r] <-> libmiss[(r + 128)]
+    addimm[r] <-> libmiss[(r + 192)]
+    branch[r] <-> libmiss[(r + 256)]
+    pair[r] <-> libmiss[(r + 320)]
+    store[r] <-> libmiss[(r + 384)]
+    bitreg[r] <-> libmiss[(r + 448)]
+    shift[r] <-> libmiss[(r + 512)]
+    muladd[r] <-> libmiss[(r + 576)]
+    cb[r] <-> libmiss[(r + 640)]
+    memory[r] <-> libmiss[(r + 704)]
+    address[r] <-> libmiss[(r + 768)]
+    math[r] <-> libmiss[(r + 832)]
+    system[r] <-> libmiss[(r + 896)]
+    choose[r] <-> libmiss[(r + 960)]
+    tb[r] <-> libmiss[(r + 1024)]
+    bitimm[r] <-> libmiss[(r + 1088)]
+    real[r] <-> libmiss[(r + 1152)]
+  }
+}
+
+-- write the five little endian fields and run the row recognizer.
+part rows of native {
+  libhead[8] ^= pc[0]
+  let a = libhead[8]
+  let n = (nt[0] - 1)
+  each i < n {
+    let k = (i + 1)
+    let b = (a + (i * 10))
+    code[b] ^= digits[k]
+    code[(b + 1)] ^= (digits[k] >> 32)
+    code[(b + 2)] ^= tok[k]
+    code[(b + 3)] ^= (tok[k] >> 32)
+    code[(b + 4)] ^= save[k]
+    code[(b + 5)] ^= (save[k] >> 32)
+    code[(b + 6)] ^= libpos[k]
+    code[(b + 7)] ^= (libpos[k] >> 32)
+    code[(b + 8)] ^= wide[k]
+    code[(b + 9)] ^= (wide[k] >> 32)
+  }
+  pc[0] += (n * 10)
+  do ircheck
+}
+
+-- link the trace parts compiled from this compiler's own source.
+part runtime of native {
+  do formats
+  pc[0] ^= 256
+  do launch
+  do vmcode
+  do nodes
+  let a = libhead[4]
+  when (libhead[27] == 0) {
+    code[(a + 313)] ^= (2483027968 | (((pc[0] + libhead[18]) - (a + 313)) & 67108863))
+  }
+  when libhead[27] {
+    -- the veneer preserves the link from the original call.
+    code[(a + 313)] ^= (branch[2] | (4492 - 313))
+    report[28] ^= (a + 4492)
+    report[29] ^= ((pc[0] + libhead[18]) - a)
+    do farjump
+    report[29] ^= ((pc[0] + libhead[18]) - a)
+    report[28] ^= (a + 4492)
+  }
+  code[(a + 359)] ^= (335544320 | ((336 - (a + 359)) & 67108863))
+  each i < libhead[17] {
+    code[(pc[0] + i)] ^= zzsize[i]
+  }
+  pc[0] += libhead[17]
+  do blocks
+}
+
+part product of native {
+  let n = (nt[0] - 1)
+  let s = ((libn[0] + 3) >> 2)
+  do runtime
+  code[368] ^= (pc[0] - 368)
+  code[pc[0]] ^= n
+  code[(pc[0] + 1)] ^= libhead[20]
+  code[(pc[0] + 2)] ^= libn[0]
+  code[(pc[0] + 3)] ^= nwords[0]
+  pc[0] += 4
+  do rows
+  each i < n {
+    let b = (pc[0] + (i * 2))
+    code[b] ^= line[(i + 1)]
+    code[(b + 1)] ^= alter[(i + 1)]
+  }
+  pc[0] += (n * 2)
+  each k < nwords[0] {
+    let d = (pc[0] + (k * 2))
+    code[d] ^= tables[k]
+    code[(d + 1)] ^= (tables[k] >> 32)
+  }
+  pc[0] += (nwords[0] * 2)
+  each j < libn[0] {
+    code[(pc[0] + (j >> 2))] ^= (libkey[j] << ((j & 3) * 8))
+  }
+  pc[0] += s
+  do pack
+}
+
+part output of native {
+  do capture
+  let n = (nt[0] - 1)
+  when (count[1] == 8) {
+    let r = (n <= ((count[26] * 2) / 10))
+    fail[0] += (r == 0)
+    when r {
+      do rows
+      size[0] ^= (pc[0] * 4)
+    }
+  }
+  when (count[1] == 7) {
+    detach[3] ^= (((5279 + libhead[17]) + origin[4]) + ((libn[0] + 3) >> 2))
+    detach[3] += (nwords[0] * 2)
+    -- every compact site and target is inside this word interval.
+    report[27] ^= (((4900 + (n * 2)) + libhead[17]) + origin[4])
+    libhead[27] ^= (report[27] > 33554432)
+    let d = (((n * 2) + (origin[0] * 16)) + (origin[3] * 8))
+    detach[3] += (d * libhead[27])
+    fail[0] += ((report[27] + (d * libhead[27])) > (4294967295 - 375))
+    let c = (((detach[3] + (n * 14)) <= ((count[26] * 2) - 4096)) & (libn[0] < count[26]))
+    fail[0] += (c == 0)
+    when c {
+      do product
+    }
+  }
+}
+
+part program of native {
+  do grammar
+  libnum[3] ^= fail[0]
+  when ((libnum[3] == 0) & (count[1] != 8)) {
+    do worlds
+    do resolve
+    do pathsok
+    detach[9] ^= fail[0]
+    when (detach[9] == 0) {
+      do safety
+    }
+  }
+  libnum[4] ^= fail[0]
+  when (libnum[4] == 0) {
+    do tables
+    when (count[1] != 8) {
+      do builtin
+      do funcs
+      do builtin
+    }
+    when ((count[1] == 7) | (count[1] == 8)) {
+      do output
+    }
+  }
+}

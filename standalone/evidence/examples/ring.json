@@ -1,0 +1,92 @@
+{
+  "id": "ring",
+  "expected": {
+    "status": 0,
+    "trace": "walked: 200020 instructions, seen f5bf1d1587894a50, returned\nthe machine: 3200416 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "stderr": ""
+  },
+  "actual": {
+    "status": 0,
+    "trace": "walked: 200020 instructions, seen f5bf1d1587894a50, returned\nthe machine: 3200416 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "stderr": ""
+  },
+  "matched": true,
+  "modes": {
+    "--coded": {
+      "seed": {
+        "args": [
+          "--run",
+          "examples/ring.glean",
+          "--coded"
+        ],
+        "started": "2026-12-28T12:58:39.710922+00:00",
+        "timeout_s": 180,
+        "timeout": false,
+        "status": 0,
+        "stdout": "walked: 200020 instructions, seen f5bf1d1587894a50, returned\nthe laws: 5 done as the machine's own code, 5432 bytes for arm64\nthe machine: 3200416 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "stderr": "",
+        "error": null,
+        "trace": "walked: 200020 instructions, seen f5bf1d1587894a50, returned\nthe machine: 3200416 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "elapsed_s": 10.4479,
+        "code_info": "the laws: 5 done as the machine's own code, 5432 bytes for arm64\n",
+        "outcome": "returned"
+      },
+      "native": {
+        "args": [
+          "--run",
+          "examples/ring.glean",
+          "--coded"
+        ],
+        "started": "2026-12-28T12:58:50.159039+00:00",
+        "timeout_s": 1800,
+        "timeout": false,
+        "status": 0,
+        "stdout": "walked: 200020 instructions, seen f5bf1d1587894a50, returned\nthe laws: 5 done as the machine's own code, 14580 bytes for arm64\nthe machine: 3200416 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "stderr": "",
+        "error": null,
+        "trace": "walked: 200020 instructions, seen f5bf1d1587894a50, returned\nthe machine: 3200416 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "elapsed_s": 220.9422,
+        "code_info": "the laws: 5 done as the machine's own code, 14580 bytes for arm64\n",
+        "outcome": "returned"
+      },
+      "comparison": "match"
+    },
+    "--walked": {
+      "seed": {
+        "args": [
+          "--run",
+          "examples/ring.glean",
+          "--walked"
+        ],
+        "started": "2026-12-28T12:58:39.711978+00:00",
+        "timeout_s": 180,
+        "timeout": false,
+        "status": 0,
+        "stdout": "walked: 200020 instructions, seen f5bf1d1587894a50, returned\nthe machine: 3200416 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "stderr": "",
+        "error": null,
+        "trace": "walked: 200020 instructions, seen f5bf1d1587894a50, returned\nthe machine: 3200416 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "elapsed_s": 23.0448,
+        "outcome": "returned"
+      },
+      "native": {
+        "args": [
+          "--run",
+          "examples/ring.glean",
+          "--walked"
+        ],
+        "started": "2026-12-28T12:59:02.756936+00:00",
+        "timeout_s": 1800,
+        "timeout": false,
+        "status": 0,
+        "stdout": "walked: 200020 instructions, seen f5bf1d1587894a50, returned\nthe machine: 3200416 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "stderr": "",
+        "error": null,
+        "trace": "walked: 200020 instructions, seen f5bf1d1587894a50, returned\nthe machine: 3200416 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+        "elapsed_s": 218.9435,
+        "outcome": "returned"
+      },
+      "comparison": "match"
+    }
+  }
+}

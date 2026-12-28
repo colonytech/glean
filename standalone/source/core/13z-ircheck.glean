@@ -1,0 +1,18 @@
+-- a token occupies ten u32 cells. the dfa starts and ends on a row boundary.
+-- its first eight byte transitions accept only the tag 0, 1, 2 or 3.
+-- the other 32 bytes admit every value. the caller passes complete rows.
+part ircheck of native {
+  let a = libhead[8]
+  let b = (nt[0] - 1)
+  -- code holds two u32 cells per i64 arena cell. a standalone certificate
+  -- with no arena retains its original section size.
+  let c = ((2 * count[26]) + (8388608 * (count[26] == 0)))
+  let d = (((a >= 0) & (a <= c)) & ((b >= 0) & (b <= ((c - a) / 10))))
+  fail[0] += (d == 0)
+  when d {
+    each i < b {
+      let p = (a + (i * 10))
+      fail[0] += (((code[p] & 4294967292) | code[(p + 1)]) != 0)
+    }
+  }
+}

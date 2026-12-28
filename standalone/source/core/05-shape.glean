@@ -1,0 +1,53 @@
+-- bind pairs and classify arithmetic, comparison, update and exchange operations.
+part ops of native {
+  opcode[43] ^= 2332623177
+  opcode[45] ^= 3406365001
+  opcode[42] ^= 2601090377
+  opcode[47] ^= 2596867401
+  opcode[38] ^= 2315845961
+  opcode[94] ^= 3389587785
+  opcode[124] ^= 2852716873
+  opcode[15420] ^= 2596872521
+  opcode[15934] ^= 2596874569
+  cmp[15677] ^= 1
+  cmp[15649] ^= 2
+  cmp[60] ^= 12
+  cmp[62] ^= 13
+  cmp[15676] ^= 14
+  cmp[15678] ^= 11
+}
+
+part shape of native {
+  each i < nt[0] {
+    let a = tok[i]
+    let b = line[i]
+    let c = tok[b]
+    let d = ((c == 1953653104) | (c == 7823724))
+    let e = ((sec[i] > 0) & (digits[i] == 0))
+    let f = (((a == 40) | (a == 91)) | (a == 123))
+    let g = (((a == 41) | (a == 93)) | (a == 125))
+    let h = (((a == 15659) | (a == 15661)) | ((a == 15710) | (a == 4074812)))
+    when e {
+      when (f & ((d == 0) | (a == 123))) {
+        top[0] <-> parent[i]
+        top[0] ^= i
+      }
+      when (g & (d == 0)) {
+        top[0] <-> save[i]
+        top[0] ^= parent[save[i]]
+        let j = tok[save[i]]
+        fail[0] += (((j == 40) & (a != 41)) | ((j == 91) & (a != 93)))
+        fail[0] += (((j == 123) & (a != 125)) | (save[i] == 0))
+      }
+      when h {
+        alter[b] ^= a
+      }
+      when ((d == 0) & (a < 65536)) {
+        when (((opcode[a] != 0) | (cmp[a] != 0)) & (tok[top[0]] == 40)) {
+          symbol[top[0]] ^= a
+        }
+      }
+    }
+  }
+  fail[0] += (top[0] != 0)
+}

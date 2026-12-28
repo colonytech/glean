@@ -1,0 +1,20 @@
+{
+  "name": "air",
+  "args": [
+    "--run",
+    "@air",
+    "--walked"
+  ],
+  "duration": 1.091,
+  "seed": {
+    "returncode": 0,
+    "stdout": "assignment_air: 10 instructions, seen a9fbf5e1aa9dcfeb, returned\nthe machine: 288 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "stderr": ""
+  },
+  "self": {
+    "returncode": 0,
+    "stdout": "assignment_air: 10 instructions, seen a9fbf5e1aa9dcfeb, returned\nthe machine: 288 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "stderr": ""
+  },
+  "same_trace": true
+}

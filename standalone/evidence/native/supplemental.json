@@ -1,0 +1,167 @@
+{
+  "compiler": "6183384553655edb959c556adc1b4a80ff75dc8f98f0c8fa5878e63c4bceb0cd",
+  "matched_27804f1": 58,
+  "matched_extension": 3,
+  "records": [
+    {
+      "source": "reference/law/quantum/address-alias.glean",
+      "source_sha256": "e09b92f92b5181500d797ba17c7a294d79c76a1238f9207cf291ddf7446fe28e",
+      "image_sha256": "0aa218d9659d081fd290653baf15f38a1e452444ffa528c0d57f18aaf40dd839",
+      "journeys": 1,
+      "reference": "27804f1",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "full_alias: 45 instructions, seen 49ebc38796fd071d, returned\nthe machine: 1008 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+    },
+    {
+      "source": "reference/law/quantum/binary-division.glean",
+      "source_sha256": "a1dce84b1cf037471e740f97d8fa424c97ab2cf9b5c323fa94a6e5198e79ffc9",
+      "image_sha256": "0f16b3365ffe0e371e21b22d74cf3670996a2c3aa9b8fb64e3b19b765b29f2b4",
+      "journeys": 10,
+      "reference": "27804f1",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "divides_three_words_exact: 17 instructions, seen d6a73da45ac20dc3, returned\ndivides_three_words_with_remainder: 17 instructions, seen a00f0296d0a48795, returned\ndivides_padded_zero_quotient: 13 instructions, seen f1f1d3451ad812e9, returned\ndivides_empty_numerator: 10 instructions, seen a6942ee999d0d702, returned\ndivides_refuses_unaddressable: 7 instructions, seen 060bd25c06e2d40e, returned\ndivides_refuses_zero_divisor: 7 instructions, seen e60f8aa99fff8e76, returned\ndivides_refuses_unaddressable_rows: 7 instructions, seen 30078c9e6e4894cc, returned\ndivides_negative_three_words_exact: 20 instructions, seen 29a1206a4d5f31e2, returned\ndivides_negative_three_words_refuses_inexact: 16 instructions, seen 811225a967281f8d, returned\ndivides_signed_exact_zero: 10 instructions, seen d2c9c3b717956c69, returned\nthe machine: 4256 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+    },
+    {
+      "source": "reference/law/quantum/coeff.glean",
+      "source_sha256": "4a3f1e59b77791c1f5359ef30f1eb5e0b329a8aeb1701ab88c83bbdb0e294ced",
+      "image_sha256": "be45cf24fbd9712d01698387b3903afcafd03a0fadcd447a4facc4bf2f3dd5f5",
+      "journeys": 14,
+      "reference": "27804f1",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "conjugate_wide: 24 instructions, seen ce503c5bc7b80d90, returned\nconjugate_empty_lane: 11 instructions, seen f2df230fc763f8fd, returned\nnegate_wide_and_zero: 13 instructions, seen d1ca45ee249d65da, returned\nconjugate_zero: 7 instructions, seen 903ef1bb12199718, returned\nmagnitude_carry: 23 instructions, seen 43b41b39058a43d3, returned\nmagnitude_zero: 9 instructions, seen 260dab85ecda3548, returned\nmagnitude_negative_pair: 18 instructions, seen ecf73dadd5c26b69, returned\nmagnitude_mixed_sign: 8 instructions, seen 31eaa89914f06696, returned\nsigned_left_large_positive: 19 instructions, seen 8c8d7069cbf5327e, returned\nsigned_right_large_positive: 19 instructions, seen 1b69d17d2ac13d5e, returned\nsigned_right_large_negative: 17 instructions, seen 686835a0d29ffd16, returned\nsigned_exact_cancellation: 14 instructions, seen fad93f1348ab052f, returned\nsigned_high_carry: 14 instructions, seen 2c7481bf691f6231, returned\nsigned_subtracts_via_negation: 16 instructions, seen 093f18b6a8a53d62, returned\nthe machine: 7616 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+    },
+    {
+      "source": "reference/law/quantum/division.glean",
+      "source_sha256": "c4b7e40e567c0125d2f0786c9acbbb30d487233d21c0f3b560129447de9cafdc",
+      "image_sha256": "7f2db3b57a568c4a1d7a58b84df3fe5ff441b8a853536040bd73d6d0faf23998",
+      "journeys": 7,
+      "reference": "27804f1",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "divides_exact_wide: 15 instructions, seen a451a7ccb1b8d8d3, returned\ndivides_wide_with_remainder: 12 instructions, seen bbfe31de81f2e19a, returned\ndivides_half_boundary: 10 instructions, seen 790b6f96ea595ec7, returned\ndivides_zero: 6 instructions, seen a63f0116634d2ba5, returned\ndivides_outside_factor: 12 instructions, seen fe32160c7eee1999, returned\ndivides_leading_padding: 21 instructions, seen 0ab8cf1669927c5c, returned\ndivides_zero_quotient: 18 instructions, seen 8246cd4951d87fce, returned\nthe machine: 3328 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+    },
+    {
+      "source": "native-blocks/ended.glean",
+      "source_sha256": "81b96e55d57b567e0cfd99cb2108772b40b20b7b4bd3cb07c454d6b788cca597",
+      "image_sha256": "7df47bf08a0466a53eb96f21a246d30810a38928d71dd86ee1748e6e7472edd3",
+      "journeys": 1,
+      "reference": "extension",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "mixed: 3 instructions, seen b0b5a749aee72c8a, returned\nthe machine: 80 words through a bank of 237600 bytes and a page of 4096, 2 numbers were asked for and 0 of them were wrong\n"
+    },
+    {
+      "source": "reference/law/quantum/index.glean",
+      "source_sha256": "4a692d6eccba9a28c995874c412f298eff479cc302af0152819e6f7a3a7efa89",
+      "image_sha256": "797721b08d092523fcdd6b1bfcb072291f8359a38fe0cad95bc8fdcb6e672e08",
+      "journeys": 7,
+      "reference": "27804f1",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "rollover: 16 instructions, seen c943cbccc8e228b4, returned\nempty_index: 8 instructions, seen c97e33c558c1026c, returned\nfour_limb_carry: 25 instructions, seen 5727d79c787bc041, returned\ncarry_stops: 22 instructions, seen ed87e77c64774d57, returned\ntop_one: 18 instructions, seen 7db3a29eab0c37ee, returned\nzero_low: 17 instructions, seen 961ee2c300f1d75d, returned\nborrow_releases: 16 instructions, seen 604d0879b0c9f367, returned\nthe machine: 4608 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+    },
+    {
+      "source": "reference/compiler/io.glean",
+      "source_sha256": "daa4f40477325c4d55cf53fb7a098621a8cfec58a7e47d922d91754f5234fbef",
+      "image_sha256": "547d6be8b72ba141d875d85f5aee92ddd68f90f1d3f6836bf38247a86bf684fd",
+      "journeys": 1,
+      "reference": "27804f1",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "source_frames: 12 instructions, seen 77f0d4081cc1ae16, returned\nthe machine: 320 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+    },
+    {
+      "source": "reference/law/library/joined.glean",
+      "source_sha256": "4e51bf79f1c7b44701fc3085c8bf646fd5dbd1c458c99e7bcc792c729ff6a963",
+      "image_sha256": "41a3c40cf33c2bf60a77723b6160f75ffeb4488b75d6006587242e236164e16b",
+      "journeys": 1,
+      "reference": "27804f1",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "composed: 5 instructions, seen 213bda5bd697ebbf, returned\nthe machine: 144 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+    },
+    {
+      "source": "reference/law/quantum/nest.glean",
+      "source_sha256": "69d9d9fc3243c922907134e7e589a1516773b19d6c9311436fae487880e4b92a",
+      "image_sha256": "1a8332383ca81af09d30041a4101d8b0f7602f2bb5ca7839a85fb2d5e8702188",
+      "journeys": 3,
+      "reference": "27804f1",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "zero_depth: 4 instructions, seen 229c86976ac8be92, returned\nshares_until_changed: 12 instructions, seen fea76b428f73945a, returned\nfull_address: 8 instructions, seen e6f10cbb69cc5c3d, returned\nthe machine: 864 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+    },
+    {
+      "source": "reference/law/quantum/product.glean",
+      "source_sha256": "862b12d7a43dc4d7377ea79700d6d92a0e7dafb8e954e0fc1c2f369355eca294",
+      "image_sha256": "2a5b01f31b4ac4cd384c743444771e234147c7c7a05ff0109e745d9ba7a6bb94",
+      "journeys": 5,
+      "reference": "27804f1",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "sparse_three_by_four: 24 instructions, seen 4d01b4410eb990a4, returned\nthree_maximum_limbs: 22 instructions, seen 833a838ee0654984, returned\nwide_by_one: 22 instructions, seen 17958b28ef380b7b, returned\nsigned_zero: 16 instructions, seen 29aef87fb0813b5b, returned\nextent_wrap_refused: 4 instructions, seen 6ab3cd2344e5774a, returned\nthe machine: 3392 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+    },
+    {
+      "source": "reference/law/quantum/question.glean",
+      "source_sha256": "105bf73ff22c698c39c56260b8039e487aec7771c89d214e7ce1a9b580861ae0",
+      "image_sha256": "92d2150e09dd59e9172c9e1507407131d328ea1a28d6ca451f27ddada0982a2a",
+      "journeys": 1,
+      "reference": "27804f1",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "separated: 29 instructions, seen fcb69b8abf355f1c, returned\nthe machine: 752 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+    },
+    {
+      "source": "reference/law/quantum/restoring.glean",
+      "source_sha256": "c9c19e7537b05322ac99dbb10ddacb1d141141ce9256434cc806a06abe7dee18",
+      "image_sha256": "36c58e891edc9828aa72b2d48f018b62f8193357bb61c42600bcca56481b9a77",
+      "journeys": 6,
+      "reference": "27804f1",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "restoring_wide_divisor: 16 instructions, seen 9e02540d49a91b71, returned\nrestoring_keeps_shift: 12 instructions, seen 2bc8213d1f39cfdc, returned\nrestoring_carries_above_extent: 12 instructions, seen 465f3af60ff45f66, returned\nrestoring_zero_remainder: 11 instructions, seen 6de438110d8787d2, returned\nrestoring_refuses_unreduced: 10 instructions, seen 95e06566f53987b1, returned\nrestoring_refuses_wide_bit: 7 instructions, seen bd2e42c969120fbe, returned\nthe machine: 2304 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+    },
+    {
+      "source": "reference/compiler/scan.glean",
+      "source_sha256": "c923a334daa887a7783d11f796000bf58b948b88e87de45e8becdfbb2bf3ee2b",
+      "image_sha256": "cf945a33dc7bb2959d156368e8e8a273f15a3f2932181de9adb81b18a946bc38",
+      "journeys": 1,
+      "reference": "27804f1",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "source_bytes: 21 instructions, seen 94cbd8ed962b52e3, returned\nthe machine: 496 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+    },
+    {
+      "source": "native-blocks/single.glean",
+      "source_sha256": "75c55f0a37479f0445e075f8a765e2acb8b99bd4b65f052330bcb09dc59522b4",
+      "image_sha256": "b0e3a4a11c3d0e8c75f41a226e056fa3e13146843180fdc53fac7877c6827657",
+      "journeys": 1,
+      "reference": "extension",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "mixed: 3 instructions, seen b0b5a749aee72c8a, returned\nthe machine: 80 words through a bank of 237600 bytes and a page of 4096, 2 numbers were asked for and 0 of them were wrong\n"
+    },
+    {
+      "source": "native-blocks/times.glean",
+      "source_sha256": "8a630dbcc098fc2a5bd0a5d1154f066022e0f517f20982ea7e346cbba408212d",
+      "image_sha256": "445c6f29b724ab63bfe82cada4d41a5ba16a1750642192141b37a358541c75f6",
+      "journeys": 1,
+      "reference": "extension",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "mixed: 38 instructions, seen ae4ddd54406e50b4, returned\nthe machine: 640 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+    },
+    {
+      "source": "reference/compiler/wire.glean",
+      "source_sha256": "345978e72b00343be8251ad619256b7f394e932ce0807d51670a5c2f38231239",
+      "image_sha256": "899aefc6ff83c2757566c0fa4a599e9890f05c4b9eea745b44b69d6490934870",
+      "journeys": 1,
+      "reference": "27804f1",
+      "matched_reference": true,
+      "matched_walked": true,
+      "trace": "source_stream: 17 instructions, seen c46d77421582f42c, returned\nthe machine: 464 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n"
+    }
+  ]
+}

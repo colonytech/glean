@@ -1,0 +1,311 @@
+-- track words, return checks and port totals. report a lost journey with its own name.
+part trtext of native {
+  each i < 7 {
+    let a = ((trsys[20] >> (i * 8)) & 255)
+    when (a != 0) {
+      code[(size[0] >> 2)] ^= (a << ((size[0] & 3) * 8))
+      size[0] += 1
+    }
+  }
+  trsys[20] <-> trstore[traux[90]]
+  traux[90] += 1
+}
+
+part trnum of native {
+  trwork[0] ^= (1000000000 * 1000000000)
+  each i < 19 {
+    when (trsys[20] >= trwork[0]) {
+      let a = (trsys[20] / trwork[0])
+      let b = ((a - ((a / 10) * 10)) + 48)
+      code[(size[0] >> 2)] ^= (b << ((size[0] & 3) * 8))
+      size[0] += 1
+    }
+    trwork[0] <-> trstore[traux[90]]
+    trwork[0] ^= (trstore[traux[90]] / 10)
+    traux[90] += 1
+  }
+  when (trsys[20] == 0) {
+    code[(size[0] >> 2)] ^= (48 << ((size[0] & 3) * 8))
+    size[0] += 1
+  }
+  trsys[20] <-> trstore[traux[90]]
+  traux[90] += 1
+}
+
+part trend of native {
+  when (tr[0] == 6) {
+    each i < trsys[15] {
+      code[(size[0] >> 2)] ^= (feed[(trsys[14] + i)] << ((size[0] & 3) * 8))
+      size[0] += 1
+    }
+    trsys[20] ^= 8250
+    do trtext
+    trsys[20] ^= trsys[6]
+    do trnum
+    trsys[20] ^= 33058416753535264
+    do trtext
+    trsys[20] ^= 12511817128047715
+    do trtext
+    trsys[20] ^= 35658519638816
+    do trtext
+    each j < 16 {
+      let a = ((trsys[7] >> ((15 - j) * 4)) & 15)
+      let b = ((a + 48) + (39 * (a > 9)))
+      code[(size[0] >> 2)] ^= (b << ((size[0] & 3) * 8))
+      size[0] += 1
+    }
+    report[0] ^= trsys[16]
+    when (report[0] == 0) {
+      trsys[20] ^= 32217290123649068
+      do trtext
+      trsys[20] ^= 174351726
+      do trtext
+    }
+    when (report[0] != 0) {
+      trsys[20] ^= 2907466556514348
+      do trtext
+      trsys[17] += 1
+      trsys[18] ^= size[0]
+      each k < trsys[15] {
+        code[(size[0] >> 2)] ^= (feed[(trsys[14] + k)] << ((size[0] & 3) * 8))
+        size[0] += 1
+      }
+      trsys[20] ^= 33055108235337786
+      do trtext
+      trsys[20] ^= 9117603068929134
+      do trtext
+      trsys[20] ^= 30803243998408558
+      do trtext
+      trsys[20] ^= 9125273834496101
+      do trtext
+      trsys[20] ^= 32199646694633332
+      do trtext
+      trsys[20] ^= 28536864179298405
+      do trtext
+      trsys[20] ^= 138184384871
+      do trtext
+      trsys[20] ^= trsys[16]
+      do trnum
+      trsys[20] ^= 2941629231625248
+      do trtext
+    }
+    report[0] ^= trsys[16]
+  }
+  when (tr[0] == 7) {
+    report[0] ^= trsys[21]
+    when (report[0] != 0) {
+      trsys[20] ^= 32210674715551860
+      do trtext
+      trsys[20] ^= 29107835719283572
+      do trtext
+      trsys[20] ^= 32492159401751656
+      do trtext
+      trsys[20] ^= 543450483
+      do trtext
+      trsys[20] ^= trsys[22]
+      do trnum
+      trsys[20] ^= 9134078719259680
+      do trtext
+      trsys[20] ^= 33321142804835937
+      do trtext
+      trsys[20] ^= 8293
+      do trtext
+      trsys[20] ^= trsys[23]
+      do trnum
+      trsys[20] ^= 12511778558272032
+      do trtext
+      trsys[20] ^= 9117624834159392
+      do trtext
+      trsys[20] ^= 28259044203393635
+      do trtext
+      trsys[20] ^= 32
+      do trtext
+      trsys[20] ^= trsys[24]
+      do trnum
+      trsys[20] ^= 9134078719259680
+      do trtext
+      trsys[20] ^= 33321142804835937
+      do trtext
+      trsys[20] ^= 8293
+      do trtext
+      trsys[20] ^= trsys[25]
+      do trnum
+      trsys[20] ^= 12511778558272032
+      do trtext
+      trsys[20] ^= 9121975636030496
+      do trtext
+      trsys[20] ^= 28259044203393635
+      do trtext
+      trsys[20] ^= 32
+      do trtext
+      trsys[20] ^= trsys[26]
+      do trnum
+      trsys[20] ^= 9134078719259680
+      do trtext
+      trsys[20] ^= 33321142804835937
+      do trtext
+      trsys[20] ^= 8293
+      do trtext
+      trsys[20] ^= trsys[27]
+      do trnum
+      trsys[20] ^= 33058416753535264
+      do trtext
+      trsys[20] ^= 2941667919885411
+      do trtext
+    }
+    report[0] ^= trsys[21]
+    when (count[1] == 6) {
+      fail[0] += ((tr[9] <= 0) | (tr[10] <= 0))
+      trsys[20] ^= 33602639256447092
+      do trtext
+      trsys[20] ^= 2112115
+      do trtext
+      trsys[20] ^= tr[9]
+      do trnum
+      trsys[20] ^= 27338692757513248
+      do trtext
+      trsys[20] ^= 30716392377688179
+      do trtext
+      trsys[20] ^= 11089048980972385
+      do trtext
+      trsys[20] ^= 27901681516617843
+      do trtext
+      trsys[20] ^= 138183795823
+      do trtext
+      trsys[20] ^= tr[10]
+      do trnum
+      trsys[20] ^= 9134078837744160
+      do trtext
+      trsys[20] ^= 30806533943226214
+      do trtext
+      trsys[20] ^= 668726
+      do trtext
+    }
+    trsys[20] ^= 27973144017201268
+    do trtext
+    trsys[20] ^= 35435181926760
+    do trtext
+    trsys[20] ^= trsys[8]
+    do trnum
+    trsys[20] ^= 9134074508572448
+    do trtext
+    trsys[20] ^= 29387151656511604
+    do trtext
+    trsys[20] ^= 30239187045212448
+    do trtext
+    trsys[20] ^= 15537414104051488
+    do trtext
+    trsys[20] ^= 32784559652220982
+    do trtext
+    trsys[20] ^= 9117624493437797
+    do trtext
+    trsys[20] ^= 9118693945516129
+    do trtext
+    trsys[20] ^= 15262527938127471
+    do trtext
+    trsys[20] ^= 8236
+    do trtext
+    trsys[20] ^= trsys[9]
+    do trnum
+    trsys[20] ^= 32199620762627616
+    do trtext
+    trsys[20] ^= 9118741257724019
+    do trtext
+    trsys[20] ^= 28746063194846049
+    do trtext
+    trsys[20] ^= 9117624493437551
+    do trtext
+    trsys[20] ^= trsys[10]
+    do trnum
+    trsys[20] ^= 28543820616855328
+    do trtext
+    trsys[20] ^= 9118741257724013
+    do trtext
+    trsys[20] ^= 11439350706807
+    do trtext
+  }
+}
+
+part trmain of native {
+  let a = ((2654435769 << 32) | 2135587861)
+  -- writes update the register hash in ce_store and fastnest.
+  fail[0] += (((tr[0] < 1) | (tr[0] > 9)) | (tr[0] == 8))
+  when (tr[0] == 1) {
+    fail[0] += ((trsys[13] != 0) | (tr[2] <= 0))
+    trsys[13] += 1
+    trsys[14] ^= tr[1]
+    trsys[15] ^= tr[2]
+  }
+  when ((tr[0] >= 2) & (tr[0] <= 4)) {
+    trsys[8] += 8
+  }
+  when (tr[0] == 2) {
+    trwork[(256 + trsys[5])] ^= trsys[1]
+    trsys[5] += 1
+  }
+  when (tr[0] == 3) {
+    trsys[5] -= 1
+    fail[0] += (trsys[5] < 0)
+    trwork[(256 + trsys[5])] ^= trsys[1]
+    trsys[16] += (trwork[(256 + trsys[5])] != 0)
+    trwork[(256 + trsys[5])] <-> trstore[traux[90]]
+    traux[90] += 1
+  }
+  when (tr[0] == 4) {
+    when (trwork[11] == 0) {
+      trsys[1] <-> trstore[traux[90]]
+      traux[90] += 1
+      trsys[1] ^= trsys[0]
+      trsys[2] += 1
+      let b = ((1 ^ trsys[1]) * a)
+      let c = (((b ^ ((b >> 29) & 34359738367)) ^ trsys[2]) * a)
+      trnode[1] += (c ^ ((c >> 29) & 34359738367))
+    }
+    when (trwork[11] != 0) {
+      when (trsys[2] > 0) {
+        let d = ((1 ^ trsys[1]) * a)
+        let e = (((d ^ ((d >> 29) & 34359738367)) ^ trsys[2]) * a)
+        trnode[1] -= (e ^ ((e >> 29) & 34359738367))
+      }
+      trsys[2] -= 1
+      fail[0] += (trsys[2] < 0)
+      trsys[1] <-> trstore[traux[90]]
+      traux[90] += 1
+      trsys[1] ^= trsys[0]
+    }
+  }
+  when (tr[0] == 5) {
+    fail[0] += ((trsys[5] != 0) | (trwork[11] != 0))
+    trsys[6] ^= trsys[2]
+    trsys[7] ^= trnode[1]
+    trwork[11] ^= 1
+  }
+  when (tr[0] == 6) {
+    fail[0] += ((trsys[13] != 1) | (trwork[11] != 1))
+    fail[0] += (((trsys[0] | trsys[1]) | trsys[2]) != 0)
+    fail[0] += (((trnode[1] | trsys[5]) | trsys[12]) != 0)
+    do trend
+    trsys[16] <-> trstore[traux[90]]
+    traux[90] += 1
+    trsys[11] += 1
+    trsys[13] -= 1
+    trwork[11] ^= 1
+    trsys[6] <-> trstore[traux[90]]
+    traux[90] += 1
+    trsys[7] <-> trstore[traux[90]]
+    traux[90] += 1
+    trsys[14] <-> trstore[traux[90]]
+    traux[90] += 1
+    trsys[15] <-> trstore[traux[90]]
+    traux[90] += 1
+  }
+  when (tr[0] == 7) {
+    fail[0] += ((trsys[11] == 0) | (trsys[13] != 0))
+    fail[0] += (trsys[10] != 0)
+    do trend
+  }
+  when (tr[0] == 9) {
+    trsys[9] += tr[8]
+    trsys[10] += tr[11]
+  }
+}

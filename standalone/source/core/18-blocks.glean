@@ -1,0 +1,116 @@
+-- use the same image base as block dispatch. x16 and x17 are scratch.
+-- report[28] is the site, [29] the target word relative to vmstart,
+-- and [30] is one only for a call whose continuation follows the five words.
+part farjump of native {
+  let a = report[28]
+  let b = report[29]
+  fail[0] += ((b >> 32) != 0)
+  code[a] ^= ((movimm[0] | ((b & 65535) << 5)) | 17)
+  code[(a + 1)] ^= (((movimm[1] | (1 << 21)) | ((b >> 16) << 5)) | 17)
+  code[(a + 2)] ^= ((load[0] | (80 << 10)) | 912)
+  code[(a + 3)] ^= (((addreg[0] | (17 << 16)) | (2 << 10)) | 528)
+  code[(a + 4)] ^= ((system[2] | (16 << 5)) | (report[30] << 21))
+}
+
+-- emit a distinct pair of native paths for every block.
+-- the forward path follows the declaration order and the reverse path
+-- reconstitutes let scopes before calling the operations in reverse.
+part blocks of native {
+  let d = libhead[27]
+  let y = (5 + (d * 4))
+  let z = ((origin[0] * 16) + (origin[3] * 8))
+  trwork[95] ^= (((pc[0] + origin[4]) + (z * d)) > (count[26] * 2))
+  fail[0] += trwork[95]
+  when (trwork[95] == 0) {
+    each i < origin[0] {
+      let a = secs[i]
+      line[a] ^= (pc[0] - libhead[4])
+      let b = (libhead[4] + line[a])
+      let c = sec[i]
+      let n = labels[i]
+      let l = names[i]
+      let e = (((b + 6) + (d * 12)) + (n * y))
+      let f = (e + (l * y))
+      let g = ((f + (n * y)) - (l * (y - 3)))
+      let h = (save[a] + 1)
+      code[b] ^= (3531603968 | ((n & 65535) << 5))
+      code[(b + 1)] ^= (4070572032 | ((n >> 16) << 5))
+      when (d == 0) {
+        code[(b + 2)] ^= (2483027968 | (((libhead[4] + origin[1]) - (b + 2)) & 67108863))
+        code[(b + 3)] ^= 3019898945
+        code[(b + 4)] ^= (335544320 | (e - (b + 4)))
+        code[(e - 1)] ^= (335544320 | (g - (e - 1)))
+        code[(g + 2)] ^= (335544320 | (((libhead[4] + origin[2]) - (g + 2)) & 67108863))
+      }
+      when d {
+        report[28] ^= (b + 2)
+        report[29] ^= origin[1]
+        report[30] ^= 1
+        do farjump
+        report[30] ^= 1
+        report[29] ^= origin[1]
+        report[28] ^= (b + 2)
+        code[(b + 7)] ^= ((cb[0] | (6 << 5)) | 1)
+        report[28] ^= (b + 8)
+        report[29] ^= (e - libhead[4])
+        do farjump
+        report[29] ^= (e - libhead[4])
+        report[28] ^= (b + 8)
+        report[28] ^= (e - 5)
+        report[29] ^= (g - libhead[4])
+        do farjump
+        report[29] ^= (g - libhead[4])
+        report[28] ^= (e - 5)
+        report[28] ^= (g + 2)
+        report[29] ^= origin[2]
+        do farjump
+        report[29] ^= origin[2]
+        report[28] ^= (g + 2)
+      }
+      each j < n {
+        let k = (c + j)
+        let t = total[k]
+        let p = (libhead[4] + locals[k])
+        let q = parent[k]
+        let r = top[k]
+        let s = (((b + 5) + (d * 8)) + (j * y))
+        let u = ((f + (((n - j) - 1) * y)) - (((l - r) - q) * (y - 3)))
+        let v = ((u * (1 - q)) + ((e + (r * y)) * q))
+        let w = (3531603968 | ((t & 65535) << 5))
+        let x = (4070572032 | ((t >> 16) << 5))
+        code[s] ^= w
+        code[(s + 1)] ^= x
+        code[(s + 2)] ^= 3531603969
+        code[(s + 3)] ^= 3531604002
+        code[v] ^= w
+        code[(v + 1)] ^= x
+        code[(v + 2)] ^= 3531604001
+        code[(v + 3)] ^= 3531604002
+        when (d == 0) {
+          code[(s + 4)] ^= (2483027968 | ((p - (s + 4)) & 67108863))
+          code[(v + 4)] ^= (2483027968 | ((p - (v + 4)) & 67108863))
+        }
+        when d {
+          report[30] ^= 1
+          report[29] ^= locals[k]
+          report[28] ^= (s + 4)
+          do farjump
+          report[28] ^= (s + 4)
+          report[28] ^= (v + 4)
+          do farjump
+          report[28] ^= (v + 4)
+          report[29] ^= locals[k]
+          report[30] ^= 1
+        }
+        when q {
+          code[u] ^= 4181728137
+          code[(u + 1)] ^= 3506439465
+          code[(u + 2)] ^= 4177533833
+        }
+      }
+      code[g] ^= (3531603968 | ((h & 65535) << 5))
+      code[(g + 1)] ^= (4070572032 | ((h >> 16) << 5))
+      pc[0] += ((g + (y - 2)) - b)
+    }
+  }
+}

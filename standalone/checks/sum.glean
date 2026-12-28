@@ -1,0 +1,7 @@
+world sum closed where
+  registers
+    s[k < 1] : u64
+    failed[k < 1] : u64
+law add() of sum { s[0] += 5 + 7 }
+law verify() of sum { failed[0] ^= (s[0] ^ 12) }
+journey total { add() round { verify() } }

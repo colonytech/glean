@@ -1,0 +1,147 @@
+-- retain the world of calls inside a clock and resolve every register
+-- read there. the declaration's clock is independent of a part rename.
+part watches of native {
+  each i < addreg[11] {
+    let a = (i * 12)
+    when ((addimm[(a + 7)] & 16) != 0) {
+      let b = ranges[(a + 2)]
+      let c = vvuntil[b]
+      let d = addimm[(a + 1)]
+      fail[0] += ((b == 0) | (c <= b))
+      when (c > b) {
+        each j < (c - b) {
+          let e = (b + j)
+          when (digits[e] == 2) {
+            let f = vvkind[(e + 1)]
+            when (f == 40) {
+              named[e] ^= d
+              entryid[e] ^= (e + 1)
+            }
+            when (f == 91) {
+              each k < addreg[11] {
+                let g = (k * 12)
+                when ((addimm[g] == tok[e]) & (addimm[(g + 1)] == d)) {
+                  status[e] ^= (g + 1)
+                }
+              }
+              fail[0] += ((status[e] == 0) & (count[1] != 10))
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+-- the same unsized name denotes one field of the nest across worlds.
+-- a laid register in a different world and temporary loans are separate.
+part fields of native {
+  each i < addreg[11] {
+    let a = (i * 12)
+    let b = addimm[(a + 7)]
+    when ((b & 3) == 1) {
+      each j < i {
+        let c = (j * 12)
+        let d = addimm[(c + 7)]
+        when (((d & 3) == 1) & (addimm[a] == addimm[c])) {
+          fail[0] += (addimm[(a + 4)] != addimm[(c + 4)])
+          fail[0] += (addimm[(a + 5)] != addimm[(c + 5)])
+          fail[0] += (((b ^ d) & 4) != 0)
+        }
+      }
+    }
+  }
+}
+
+-- the declaration reader has checked axis sizes, field alignment, port
+-- dimensions and the cursor byte limit. require a laid field wherever
+-- a world reaches the nest. keep the declaration position of each port.
+part ownersw of native {
+  let a = (addreg[5] + (816 * (count[26] + (8388608 * (count[26] == 0)))))
+  each i < nt[0] {
+    when ((digits[i] == 2) & (tok[i] == ((1331298142 * 4294967296) + 1930201843))) {
+      let b = tok[(i + 2)]
+      let c = (b == ((2236813136 * 4294967296) + 2431137477))
+      let d = (b == ((4022726795 * 4294967296) + 122882570))
+      let y = ((b == ((933063560 * 4294967296) + 2481519736)) & (count[1] == 10))
+      when ((c | d) | y) {
+        let e = tok[(i + 1)]
+        let f = (i + (nt[0] * (i < libhead[20])))
+        each j < addreg[11] {
+          let g = (j * 12)
+          when (addimm[(g + 1)] == e) {
+            let h = (addimm[(g + 7)] & 3)
+            upto[i] += (h == 0)
+            upto[(i + 1)] += (h == 1)
+            each k < 3 {
+              when (addreg[(48 + (k * 4))] == (a + (g * 8))) {
+                origin[(13 + k)] ^= f
+                fail[0] += y
+                fail[0] += (addimm[(g + 9)] == 0)
+              }
+            }
+          }
+        }
+        fail[0] += (((d | (upto[(i + 1)] > 0)) & (upto[i] == 0)) & (y == 0))
+        each l < addreg[19] {
+          let m = (l * 5)
+          let n = bitreg[(m + 2)]
+          fail[0] += (bitreg[m] == e)
+          when (bitreg[(m + 1)] == e) {
+            upto[n] ^= y
+            fail[0] += (f >= (n + (nt[0] * (n < libhead[20]))))
+          }
+        }
+        each o < addreg[21] {
+          fail[0] += (tok[shift[(o * 2)]] == e)
+        }
+      }
+    }
+  }
+}
+
+-- libraries are appended in the token buffer and precede the local file
+-- for visibility. a journey may only call laws. a part may also do a law.
+part worlds of native {
+  do watches
+  do fields
+  do ownersw
+  each i < origin[3] {
+    let a = total[i]
+    let b = locals[i]
+    let c = (a + (nt[0] * (a < libhead[20])))
+    let d = ((b == 3126) & (vvblock[a] != 0))
+    let e = ((b == 3038) | (d & (vvkind[(a + 1)] == 40)))
+    let f = ((b == 2894) | (b == 2949))
+    when (e | f) {
+      let g = (a + (f | (vvkind[(a + 1)] != 40)))
+      each j < addreg[19] {
+        let h = (j * 5)
+        when (bitreg[h] == tok[g]) {
+          let k = bitreg[(h + 2)]
+          let t = bitreg[(h + 3)]
+          fail[0] += (e & upto[k])
+          fail[0] += ((t <= a) & (a <= save[t]))
+          fail[0] += (((k + (nt[0] * (k < libhead[20]))) >= c) & ((count[1] == 10) | e))
+          fail[0] += (e & (bitreg[(h + 4)] == 0))
+          upto[a] += 1
+        }
+      }
+      fail[0] += (upto[a] != 1)
+    }
+    when (d & (e == 0)) {
+      let l = (tok[a] == ((527553961 * 4294967296) + 3469482767))
+      let m = (tok[a] == ((1708386656 * 4294967296) + 2550595092))
+      let n = (tok[a] == ((941489533 * 4294967296) + 1518910584))
+      let o = origin[((13 + m) + (2 * n))]
+      fail[0] += (((l | m) | n) == 0)
+      fail[0] += ((o == 0) | (o >= c))
+    }
+  }
+  each p < addreg[21] {
+    let q = tok[shift[(p * 2)]]
+    each r < addreg[19] {
+      fail[0] += (bitreg[(r * 5)] == q)
+    }
+  }
+}

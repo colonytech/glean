@@ -1,0 +1,122 @@
+-- resolve each of the twelve source paths to one payload. all other paths belong to core.
+part paths of native {
+  liblen[0] ^= 16
+  liblen[1] ^= 17
+  liblen[2] ^= 19
+  liblen[3] ^= 38
+  liblen[4] ^= 32
+  liblen[5] ^= 31
+  liblen[6] ^= 31
+  liblen[7] ^= 29
+  each i < 3 {
+    libkey[(10 * i)] ^= 1919052140
+    libkey[((10 * i) + 1)] ^= 796488289
+  }
+  libkey[2] ^= 1731096693
+  libkey[3] ^= 1851876716
+  libkey[12] ^= 779250017
+  libkey[13] ^= 1634036839
+  libkey[14] ^= 110
+  libkey[22] ^= 1702125943
+  libkey[23] ^= 1818701426
+  libkey[24] ^= 7233893
+  each j < 5 {
+    let a = (30 + (10 * j))
+    libkey[a] ^= 1667331187
+    when (j < 3) {
+      libkey[(a + 1)] ^= 1651584875
+    }
+    when (j >= 3) {
+      libkey[(a + 1)] ^= 1651519339
+    }
+    when (j != 2) {
+      libkey[(a + 2)] ^= 1815049321
+      libkey[(a + 3)] ^= 796096353
+    }
+  }
+  libkey[34] ^= 1667332197
+  libkey[35] ^= 1818451828
+  libkey[36] ^= 1868981865
+  libkey[37] ^= 1952408690
+  libkey[38] ^= 1701603118
+  libkey[39] ^= 28257
+  libkey[44] ^= 1601857639
+  libkey[45] ^= 1769365859
+  libkey[46] ^= 1731098996
+  libkey[47] ^= 1851876716
+  libkey[52] ^= 1848603753
+  libkey[53] ^= 1702130533
+  libkey[54] ^= 1768107876
+  libkey[55] ^= 1769300850
+  libkey[56] ^= 1818701428
+  libkey[57] ^= 7233893
+  libkey[64] ^= 1651272040
+  libkey[65] ^= 880046693
+  libkey[66] ^= 1818701368
+  libkey[67] ^= 7233893
+  libkey[74] ^= 1600743536
+  libkey[75] ^= 778201446
+  libkey[76] ^= 1634036839
+  libkey[77] ^= 110
+  liblen[8] ^= 37
+  libkey[80] ^= 1667331187
+  libkey[81] ^= 1768697707
+  libkey[82] ^= 1684632945
+  libkey[83] ^= 1751607660
+  libkey[84] ^= 1634479988
+  libkey[85] ^= 1747940215
+  libkey[86] ^= 1700949097
+  libkey[87] ^= 775124082
+  libkey[88] ^= 1634036839
+  libkey[89] ^= 110
+  liblen[9] ^= 36
+  libkey[90] ^= 1667331187
+  libkey[91] ^= 1768697707
+  libkey[92] ^= 1684632945
+  libkey[93] ^= 1751607660
+  libkey[94] ^= 1634479988
+  libkey[95] ^= 1932489591
+  libkey[96] ^= 1819571301
+  libkey[97] ^= 1731093605
+  libkey[98] ^= 1851876716
+  liblen[10] ^= 32
+  libkey[100] ^= 1667331187
+  libkey[101] ^= 1869819755
+  libkey[102] ^= 1869640806
+  libkey[103] ^= 796159593
+  libkey[104] ^= 1937203564
+  libkey[105] ^= 1634496559
+  libkey[106] ^= 1731093870
+  libkey[107] ^= 1851876716
+  liblen[11] ^= 32
+  libkey[110] ^= 1667331187
+  libkey[111] ^= 1869819755
+  libkey[112] ^= 1869640806
+  libkey[113] ^= 796159593
+  libkey[114] ^= 1937203564
+  libkey[115] ^= 1634494255
+  libkey[116] ^= 1731097459
+  libkey[117] ^= 1851876716
+  each k < ((count[0] >> 4) + 1) {
+    when (zzwide[k] > 0) {
+      libnum[1] += 1
+      each t < 12 {
+        when (zzwide[k] == liblen[t]) {
+          let p = (zzprev[k] + 8)
+          let q = ((k * 12) + t)
+          each u < liblen[t] {
+            let b = libkey[((t * 10) + (u >> 2))]
+            libmiss[q] += (feed[(p + u)] != ((b >> ((u & 3) * 8)) & 255))
+          }
+          when (libmiss[q] == 0) {
+            libnum[0] += 1
+            libpos[t] ^= ((p + zzwide[k]) + 8)
+            libsz[t] ^= zzsize[k]
+            fail[0] += (zzsize[k] == 0)
+          }
+        }
+      }
+    }
+  }
+  fail[0] += (libnum[0] != 12)
+}

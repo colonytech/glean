@@ -1,5 +1,7 @@
 # one grammar and sample corpus for glean language registration
 
+the [unrestricted grammar](unrestricted.md) comes from the syntax declarations and the operator reader. run `make unrestricted` to check the rules and the [preservation theorem](preservation.lean).
+
 the [glean compiler](../readme.md) reads one language. a line such as `use water` selects a built-in library. the [joined program](../law/library/joined.glean) shows how to use five of them in a single law. the grammar identifies the declaration and the language of the remaining lines stays the same.
 
 open the sample files in an editor that uses the TextMate grammar. a declaration names the world, the registers it holds and the laws that act on them. a journey calls those laws. the editor can highlight a call before you build the program. run the compiler to check the registers and the return path.

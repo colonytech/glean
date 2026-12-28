@@ -1,0 +1,647 @@
+0  0  program -> ε
+1  0  program -> command program
+2  566  group0 -> ε
+3  566  group0 -> gex group1
+4  566  group1 -> ε
+5  566  group1 -> #, gex group1
+6  567  group2 -> ε
+7  567  group2 -> gex group3
+8  567  group3 -> ε
+9  567  group3 -> #, gex group3
+10  592  group4 -> ε
+11  592  group4 -> gst group4
+12  592  gst -> #{ group4 #}
+13  593  group5 -> ε
+14  593  group5 -> gex group6
+15  593  group6 -> ε
+16  593  group6 -> #, gex group6
+17  593  gst -> #ident #[ group5 #] byte0#+= byte1#+= gex
+18  594  group7 -> ε
+19  594  group7 -> gex group8
+20  594  group8 -> ε
+21  594  group8 -> #, gex group8
+22  594  gst -> #ident #[ group7 #] byte0#-= byte1#-= gex
+23  595  group9 -> ε
+24  595  group9 -> gex group10
+25  595  group10 -> ε
+26  595  group10 -> #, gex group10
+27  595  gst -> #ident #[ group9 #] byte0#^= byte1#^= gex
+28  596  group11 -> ε
+29  596  group11 -> gex group12
+30  596  group12 -> ε
+31  596  group12 -> #, gex group12
+32  596  gst -> #turn #ident #[ group11 #]
+33  597  group13 -> ε
+34  597  group13 -> gex group14
+35  597  group14 -> ε
+36  597  group14 -> #, gex group14
+37  597  group15 -> ε
+38  597  group15 -> gex group16
+39  597  group16 -> ε
+40  597  group16 -> #, gex group16
+41  597  gst -> #ident #[ group13 #] byte0#<-> byte1#<-> byte2#<-> #ident #[ group15 #]
+42  598  group17 -> ε
+43  598  group17 -> gex group18
+44  598  group18 -> ε
+45  598  group18 -> #, gex group18
+46  598  group19 -> ε
+47  598  group19 -> gex group20
+48  598  group20 -> ε
+49  598  group20 -> #, gex group20
+50  598  gst -> #trade #ident #[ group17 #] #by gex #, #ident #[ group19 #] #by gex
+51  599  gst -> #when gex gst
+52  600  gst -> #let #ident #= gex
+53  601  gst -> #each #ident #< gex:51 gst
+54  602  group21 -> ε
+55  602  group21 -> gex group22
+56  602  group22 -> ε
+57  602  group22 -> #, gex group22
+58  602  gst -> #once #ident #[ group21 #] #when gex gst
+59  603  group23 -> ε
+60  603  group23 -> gex group24
+61  603  group24 -> ε
+62  603  group24 -> #, gex group24
+63  603  gst -> #with #ident #( group23 #) gst
+64  604  group25 -> #ident #= #ident
+65  604  group26 -> group25 group27
+66  604  group27 -> ε
+67  604  group27 -> #, group25 group27
+68  604  group28 -> #where group26
+69  604  group29 -> ε
+70  604  group29 -> group28
+71  604  gst -> #do #ident group29
+72  605  gst -> #rungs #ident #of gex gst
+73  606  group30 -> #ident #= #ident
+74  606  group31 -> group30 group32
+75  606  group32 -> ε
+76  606  group32 -> #, group30 group32
+77  606  group33 -> #where group31
+78  606  group34 -> ε
+79  606  group34 -> group33
+80  606  gst -> #undo #ident group34
+81  607  gst -> #borrow #ident #[ #num #] gst
+82  608  group35 -> #on #ident #[ #num #]
+83  608  group36 -> ε
+84  608  group36 -> group35
+85  608  gst -> #question #ident group36 gst
+86  724  command -> #use #ident
+87  731  group37 -> #< gex:51
+88  731  group38 -> ε
+89  731  group38 -> group37
+90  731  gsize -> #ident group38
+91  732  group39 -> ε
+92  732  group39 -> #-
+93  732  gclock -> #struck #at gex #from group39 #num
+94  733  group40 -> #ident #[
+95  733  group41 -> ε
+96  733  group41 -> gsize group42
+97  733  group42 -> ε
+98  733  group42 -> #, gsize group42
+99  733  group43 -> #is #str
+100  733  group44 -> ε
+101  733  group44 -> group43
+102  733  group45 -> #lent
+103  733  group46 -> ε
+104  733  group46 -> group45
+105  733  group47 -> #on #ident
+106  733  group48 -> ε
+107  733  group48 -> group47
+108  733  group49 -> gclock
+109  733  group50 -> ε
+110  733  group50 -> group49
+111  733  greg -> group40 group41 #] #: gty group44 group46 group48 group50
+112  734  group51 -> #ident #(
+113  734  group52 -> ε
+114  734  group52 -> #ident group53
+115  734  group53 -> ε
+116  734  group53 -> #, #ident group53
+117  734  group54 -> #all #str
+118  734  group55 -> ε
+119  734  group55 -> group54
+120  734  gtable -> group51 group52 #) #is #str group55
+121  735  group56 -> #ident #(
+122  735  group57 -> ε
+123  735  group57 -> #ident group58
+124  735  group58 -> ε
+125  735  group58 -> #, #ident group58
+126  735  group59 -> #ident group60
+127  735  group60 -> ε
+128  735  group60 -> #, #ident group60
+129  735  group61 -> #of group59
+130  735  group62 -> ε
+131  735  group62 -> group61
+132  735  group63 -> #ident group64
+133  735  group64 -> ε
+134  735  group64 -> #, #ident group64
+135  735  glook -> group56 group57 #) #is #str group62 #makes group63
+136  736  group65 -> #ident #(
+137  736  group66 -> ε
+138  736  group66 -> #ident group67
+139  736  group67 -> ε
+140  736  group67 -> #, #ident group67
+141  736  gfn -> group65 group66 #) #= gex
+142  737  gty -> #ident
+143  738  group68 -> ε
+144  738  group68 -> #-
+145  738  group69 -> #as #ident
+146  738  group70 -> ε
+147  738  group70 -> group69
+148  738  gty -> group68 #num byte0#..< byte1#..< byte2#..< #num group70
+149  739  group71 -> #docComment
+150  739  group72 -> ε
+151  739  group72 -> group71
+152  739  group73 -> #closed
+153  739  group74 -> ε
+154  739  group74 -> group73
+155  739  group75 -> #nested
+156  739  group76 -> ε
+157  739  group76 -> group75
+158  739  group77 -> greg
+159  739  group78 -> ε
+160  739  group78 -> group77 group78
+161  739  group79 -> gfn
+162  739  group80 -> ε
+163  739  group80 -> group79 group80
+164  739  group81 -> #fns group80
+165  739  group82 -> ε
+166  739  group82 -> group81
+167  739  group83 -> gtable
+168  739  group84 -> ε
+169  739  group84 -> group83 group84
+170  739  group85 -> #tables group84
+171  739  group86 -> ε
+172  739  group86 -> group85
+173  739  group87 -> glook
+174  739  group88 -> ε
+175  739  group88 -> group87 group88
+176  739  group89 -> #looks group88
+177  739  group90 -> ε
+178  739  group90 -> group89
+179  739  command -> group72 #world #ident group74 group76 #where #registers group78 group82 group86 group90
+180  740  group91 -> #docComment
+181  740  group92 -> ε
+182  740  group92 -> group91
+183  740  command -> group92 #law #ident #of #ident #str gst
+184  741  group93 -> #docComment
+185  741  group94 -> ε
+186  741  group94 -> group93
+187  741  group95 -> ε
+188  741  group95 -> #ident group96
+189  741  group96 -> ε
+190  741  group96 -> #, #ident group96
+191  741  command -> group94 #law #ident #( group95 #) #of #ident gst
+192  935  group97 -> #docComment
+193  935  group98 -> ε
+194  935  group98 -> group97
+195  935  group99 -> #of #ident
+196  935  group100 -> ε
+197  935  group100 -> group99
+198  935  command -> group98 #part #ident group100 gst
+199  995  group101 -> ε
+200  995  group101 -> gex group102
+201  995  group102 -> ε
+202  995  group102 -> #, gex group102
+203  995  gjo -> #ident #( group101 #)
+204  996  group103 -> ε
+205  996  group103 -> gex group104
+206  996  group104 -> ε
+207  996  group104 -> #, gex group104
+208  996  gjo -> #back #ident #( group103 #)
+209  997  group105 -> ε
+210  997  group105 -> gjo group105
+211  997  gjo -> #each #ident #< gex:51 #{ group105 #}
+212  998  group106 -> ε
+213  998  group106 -> gjo group106
+214  998  gjo -> gex:51 #times #{ group106 #}
+215  999  group107 -> ε
+216  999  group107 -> gjo group107
+217  999  gjo -> #round #{ group107 #}
+218  1000  gjo -> #ident
+219  1028  group108 -> #docComment
+220  1028  group109 -> ε
+221  1028  group109 -> group108
+222  1028  group110 -> ε
+223  1028  group110 -> gjo group110
+224  1028  command -> group109 #journey #ident #{ group110 #}
+225  564  gex:51 -> #num
+226  565  gex:51 -> #ident
+227  566  gex:51 -> #ident #[ group0 #]
+228  567  gex:51 -> #ident #( group2 #)
+229  568  gex:51 -> #( gex #)
+230  569  gex:51 -> #- gex:75
+231  570  gex:51 -> #! gex:75
+232  571  gex:51 -> #~ gex:75
+233  572  gex:51 -> gex:70 #* gex:71
+234  573  gex:51 -> gex:70 #/ gex:71
+235  574  gex:51 -> gex:70 #% gex:71
+236  575  gex:51 -> gex:65 #+ gex:66
+237  576  gex:51 -> gex:65 #- gex:66
+238  577  gex:51 -> gex:60 byte0#<< byte1#<< gex:61
+239  578  gex:51 -> gex:60 byte0#>> byte1#>> gex:61
+240  564  gex:20 -> #num
+241  565  gex:20 -> #ident
+242  566  gex:20 -> #ident #[ group0 #]
+243  567  gex:20 -> #ident #( group2 #)
+244  568  gex:20 -> #( gex #)
+245  569  gex:20 -> #- gex:75
+246  570  gex:20 -> #! gex:75
+247  571  gex:20 -> #~ gex:75
+248  572  gex:20 -> gex:70 #* gex:71
+249  573  gex:20 -> gex:70 #/ gex:71
+250  574  gex:20 -> gex:70 #% gex:71
+251  575  gex:20 -> gex:65 #+ gex:66
+252  576  gex:20 -> gex:65 #- gex:66
+253  577  gex:20 -> gex:60 byte0#<< byte1#<< gex:61
+254  578  gex:20 -> gex:60 byte0#>> byte1#>> gex:61
+255  579  gex:20 -> gex:51 #< gex:51
+256  580  gex:20 -> gex:51 byte0#<= byte1#<= gex:51
+257  581  gex:20 -> gex:51 #> gex:51
+258  582  gex:20 -> gex:51 byte0#>= byte1#>= gex:51
+259  583  gex:20 -> gex:51 byte0#== byte1#== gex:51
+260  584  gex:20 -> gex:51 byte0#!= byte1#!= gex:51
+261  585  gex:20 -> gex:46 #& gex:47
+262  586  gex:20 -> gex:44 #^ gex:45
+263  587  gex:20 -> gex:42 #| gex:43
+264  588  gex:20 -> gex:36 byte0#&& byte1#&& gex:35
+265  589  gex:20 -> gex:31 byte0#|| byte1#|| gex:30
+266  590  gex:20 -> gex:21 #? gex:20 #: gex:20
+267  564  gex:21 -> #num
+268  565  gex:21 -> #ident
+269  566  gex:21 -> #ident #[ group0 #]
+270  567  gex:21 -> #ident #( group2 #)
+271  568  gex:21 -> #( gex #)
+272  569  gex:21 -> #- gex:75
+273  570  gex:21 -> #! gex:75
+274  571  gex:21 -> #~ gex:75
+275  572  gex:21 -> gex:70 #* gex:71
+276  573  gex:21 -> gex:70 #/ gex:71
+277  574  gex:21 -> gex:70 #% gex:71
+278  575  gex:21 -> gex:65 #+ gex:66
+279  576  gex:21 -> gex:65 #- gex:66
+280  577  gex:21 -> gex:60 byte0#<< byte1#<< gex:61
+281  578  gex:21 -> gex:60 byte0#>> byte1#>> gex:61
+282  579  gex:21 -> gex:51 #< gex:51
+283  580  gex:21 -> gex:51 byte0#<= byte1#<= gex:51
+284  581  gex:21 -> gex:51 #> gex:51
+285  582  gex:21 -> gex:51 byte0#>= byte1#>= gex:51
+286  583  gex:21 -> gex:51 byte0#== byte1#== gex:51
+287  584  gex:21 -> gex:51 byte0#!= byte1#!= gex:51
+288  585  gex:21 -> gex:46 #& gex:47
+289  586  gex:21 -> gex:44 #^ gex:45
+290  587  gex:21 -> gex:42 #| gex:43
+291  588  gex:21 -> gex:36 byte0#&& byte1#&& gex:35
+292  589  gex:21 -> gex:31 byte0#|| byte1#|| gex:30
+293  564  gex:30 -> #num
+294  565  gex:30 -> #ident
+295  566  gex:30 -> #ident #[ group0 #]
+296  567  gex:30 -> #ident #( group2 #)
+297  568  gex:30 -> #( gex #)
+298  569  gex:30 -> #- gex:75
+299  570  gex:30 -> #! gex:75
+300  571  gex:30 -> #~ gex:75
+301  572  gex:30 -> gex:70 #* gex:71
+302  573  gex:30 -> gex:70 #/ gex:71
+303  574  gex:30 -> gex:70 #% gex:71
+304  575  gex:30 -> gex:65 #+ gex:66
+305  576  gex:30 -> gex:65 #- gex:66
+306  577  gex:30 -> gex:60 byte0#<< byte1#<< gex:61
+307  578  gex:30 -> gex:60 byte0#>> byte1#>> gex:61
+308  579  gex:30 -> gex:51 #< gex:51
+309  580  gex:30 -> gex:51 byte0#<= byte1#<= gex:51
+310  581  gex:30 -> gex:51 #> gex:51
+311  582  gex:30 -> gex:51 byte0#>= byte1#>= gex:51
+312  583  gex:30 -> gex:51 byte0#== byte1#== gex:51
+313  584  gex:30 -> gex:51 byte0#!= byte1#!= gex:51
+314  585  gex:30 -> gex:46 #& gex:47
+315  586  gex:30 -> gex:44 #^ gex:45
+316  587  gex:30 -> gex:42 #| gex:43
+317  588  gex:30 -> gex:36 byte0#&& byte1#&& gex:35
+318  589  gex:30 -> gex:31 byte0#|| byte1#|| gex:30
+319  564  gex:31 -> #num
+320  565  gex:31 -> #ident
+321  566  gex:31 -> #ident #[ group0 #]
+322  567  gex:31 -> #ident #( group2 #)
+323  568  gex:31 -> #( gex #)
+324  569  gex:31 -> #- gex:75
+325  570  gex:31 -> #! gex:75
+326  571  gex:31 -> #~ gex:75
+327  572  gex:31 -> gex:70 #* gex:71
+328  573  gex:31 -> gex:70 #/ gex:71
+329  574  gex:31 -> gex:70 #% gex:71
+330  575  gex:31 -> gex:65 #+ gex:66
+331  576  gex:31 -> gex:65 #- gex:66
+332  577  gex:31 -> gex:60 byte0#<< byte1#<< gex:61
+333  578  gex:31 -> gex:60 byte0#>> byte1#>> gex:61
+334  579  gex:31 -> gex:51 #< gex:51
+335  580  gex:31 -> gex:51 byte0#<= byte1#<= gex:51
+336  581  gex:31 -> gex:51 #> gex:51
+337  582  gex:31 -> gex:51 byte0#>= byte1#>= gex:51
+338  583  gex:31 -> gex:51 byte0#== byte1#== gex:51
+339  584  gex:31 -> gex:51 byte0#!= byte1#!= gex:51
+340  585  gex:31 -> gex:46 #& gex:47
+341  586  gex:31 -> gex:44 #^ gex:45
+342  587  gex:31 -> gex:42 #| gex:43
+343  588  gex:31 -> gex:36 byte0#&& byte1#&& gex:35
+344  564  gex:35 -> #num
+345  565  gex:35 -> #ident
+346  566  gex:35 -> #ident #[ group0 #]
+347  567  gex:35 -> #ident #( group2 #)
+348  568  gex:35 -> #( gex #)
+349  569  gex:35 -> #- gex:75
+350  570  gex:35 -> #! gex:75
+351  571  gex:35 -> #~ gex:75
+352  572  gex:35 -> gex:70 #* gex:71
+353  573  gex:35 -> gex:70 #/ gex:71
+354  574  gex:35 -> gex:70 #% gex:71
+355  575  gex:35 -> gex:65 #+ gex:66
+356  576  gex:35 -> gex:65 #- gex:66
+357  577  gex:35 -> gex:60 byte0#<< byte1#<< gex:61
+358  578  gex:35 -> gex:60 byte0#>> byte1#>> gex:61
+359  579  gex:35 -> gex:51 #< gex:51
+360  580  gex:35 -> gex:51 byte0#<= byte1#<= gex:51
+361  581  gex:35 -> gex:51 #> gex:51
+362  582  gex:35 -> gex:51 byte0#>= byte1#>= gex:51
+363  583  gex:35 -> gex:51 byte0#== byte1#== gex:51
+364  584  gex:35 -> gex:51 byte0#!= byte1#!= gex:51
+365  585  gex:35 -> gex:46 #& gex:47
+366  586  gex:35 -> gex:44 #^ gex:45
+367  587  gex:35 -> gex:42 #| gex:43
+368  588  gex:35 -> gex:36 byte0#&& byte1#&& gex:35
+369  564  gex:36 -> #num
+370  565  gex:36 -> #ident
+371  566  gex:36 -> #ident #[ group0 #]
+372  567  gex:36 -> #ident #( group2 #)
+373  568  gex:36 -> #( gex #)
+374  569  gex:36 -> #- gex:75
+375  570  gex:36 -> #! gex:75
+376  571  gex:36 -> #~ gex:75
+377  572  gex:36 -> gex:70 #* gex:71
+378  573  gex:36 -> gex:70 #/ gex:71
+379  574  gex:36 -> gex:70 #% gex:71
+380  575  gex:36 -> gex:65 #+ gex:66
+381  576  gex:36 -> gex:65 #- gex:66
+382  577  gex:36 -> gex:60 byte0#<< byte1#<< gex:61
+383  578  gex:36 -> gex:60 byte0#>> byte1#>> gex:61
+384  579  gex:36 -> gex:51 #< gex:51
+385  580  gex:36 -> gex:51 byte0#<= byte1#<= gex:51
+386  581  gex:36 -> gex:51 #> gex:51
+387  582  gex:36 -> gex:51 byte0#>= byte1#>= gex:51
+388  583  gex:36 -> gex:51 byte0#== byte1#== gex:51
+389  584  gex:36 -> gex:51 byte0#!= byte1#!= gex:51
+390  585  gex:36 -> gex:46 #& gex:47
+391  586  gex:36 -> gex:44 #^ gex:45
+392  587  gex:36 -> gex:42 #| gex:43
+393  564  gex:43 -> #num
+394  565  gex:43 -> #ident
+395  566  gex:43 -> #ident #[ group0 #]
+396  567  gex:43 -> #ident #( group2 #)
+397  568  gex:43 -> #( gex #)
+398  569  gex:43 -> #- gex:75
+399  570  gex:43 -> #! gex:75
+400  571  gex:43 -> #~ gex:75
+401  572  gex:43 -> gex:70 #* gex:71
+402  573  gex:43 -> gex:70 #/ gex:71
+403  574  gex:43 -> gex:70 #% gex:71
+404  575  gex:43 -> gex:65 #+ gex:66
+405  576  gex:43 -> gex:65 #- gex:66
+406  577  gex:43 -> gex:60 byte0#<< byte1#<< gex:61
+407  578  gex:43 -> gex:60 byte0#>> byte1#>> gex:61
+408  579  gex:43 -> gex:51 #< gex:51
+409  580  gex:43 -> gex:51 byte0#<= byte1#<= gex:51
+410  581  gex:43 -> gex:51 #> gex:51
+411  582  gex:43 -> gex:51 byte0#>= byte1#>= gex:51
+412  583  gex:43 -> gex:51 byte0#== byte1#== gex:51
+413  584  gex:43 -> gex:51 byte0#!= byte1#!= gex:51
+414  585  gex:43 -> gex:46 #& gex:47
+415  586  gex:43 -> gex:44 #^ gex:45
+416  564  gex:42 -> #num
+417  565  gex:42 -> #ident
+418  566  gex:42 -> #ident #[ group0 #]
+419  567  gex:42 -> #ident #( group2 #)
+420  568  gex:42 -> #( gex #)
+421  569  gex:42 -> #- gex:75
+422  570  gex:42 -> #! gex:75
+423  571  gex:42 -> #~ gex:75
+424  572  gex:42 -> gex:70 #* gex:71
+425  573  gex:42 -> gex:70 #/ gex:71
+426  574  gex:42 -> gex:70 #% gex:71
+427  575  gex:42 -> gex:65 #+ gex:66
+428  576  gex:42 -> gex:65 #- gex:66
+429  577  gex:42 -> gex:60 byte0#<< byte1#<< gex:61
+430  578  gex:42 -> gex:60 byte0#>> byte1#>> gex:61
+431  579  gex:42 -> gex:51 #< gex:51
+432  580  gex:42 -> gex:51 byte0#<= byte1#<= gex:51
+433  581  gex:42 -> gex:51 #> gex:51
+434  582  gex:42 -> gex:51 byte0#>= byte1#>= gex:51
+435  583  gex:42 -> gex:51 byte0#== byte1#== gex:51
+436  584  gex:42 -> gex:51 byte0#!= byte1#!= gex:51
+437  585  gex:42 -> gex:46 #& gex:47
+438  586  gex:42 -> gex:44 #^ gex:45
+439  587  gex:42 -> gex:42 #| gex:43
+440  564  gex:45 -> #num
+441  565  gex:45 -> #ident
+442  566  gex:45 -> #ident #[ group0 #]
+443  567  gex:45 -> #ident #( group2 #)
+444  568  gex:45 -> #( gex #)
+445  569  gex:45 -> #- gex:75
+446  570  gex:45 -> #! gex:75
+447  571  gex:45 -> #~ gex:75
+448  572  gex:45 -> gex:70 #* gex:71
+449  573  gex:45 -> gex:70 #/ gex:71
+450  574  gex:45 -> gex:70 #% gex:71
+451  575  gex:45 -> gex:65 #+ gex:66
+452  576  gex:45 -> gex:65 #- gex:66
+453  577  gex:45 -> gex:60 byte0#<< byte1#<< gex:61
+454  578  gex:45 -> gex:60 byte0#>> byte1#>> gex:61
+455  579  gex:45 -> gex:51 #< gex:51
+456  580  gex:45 -> gex:51 byte0#<= byte1#<= gex:51
+457  581  gex:45 -> gex:51 #> gex:51
+458  582  gex:45 -> gex:51 byte0#>= byte1#>= gex:51
+459  583  gex:45 -> gex:51 byte0#== byte1#== gex:51
+460  584  gex:45 -> gex:51 byte0#!= byte1#!= gex:51
+461  585  gex:45 -> gex:46 #& gex:47
+462  564  gex:44 -> #num
+463  565  gex:44 -> #ident
+464  566  gex:44 -> #ident #[ group0 #]
+465  567  gex:44 -> #ident #( group2 #)
+466  568  gex:44 -> #( gex #)
+467  569  gex:44 -> #- gex:75
+468  570  gex:44 -> #! gex:75
+469  571  gex:44 -> #~ gex:75
+470  572  gex:44 -> gex:70 #* gex:71
+471  573  gex:44 -> gex:70 #/ gex:71
+472  574  gex:44 -> gex:70 #% gex:71
+473  575  gex:44 -> gex:65 #+ gex:66
+474  576  gex:44 -> gex:65 #- gex:66
+475  577  gex:44 -> gex:60 byte0#<< byte1#<< gex:61
+476  578  gex:44 -> gex:60 byte0#>> byte1#>> gex:61
+477  579  gex:44 -> gex:51 #< gex:51
+478  580  gex:44 -> gex:51 byte0#<= byte1#<= gex:51
+479  581  gex:44 -> gex:51 #> gex:51
+480  582  gex:44 -> gex:51 byte0#>= byte1#>= gex:51
+481  583  gex:44 -> gex:51 byte0#== byte1#== gex:51
+482  584  gex:44 -> gex:51 byte0#!= byte1#!= gex:51
+483  585  gex:44 -> gex:46 #& gex:47
+484  586  gex:44 -> gex:44 #^ gex:45
+485  564  gex:47 -> #num
+486  565  gex:47 -> #ident
+487  566  gex:47 -> #ident #[ group0 #]
+488  567  gex:47 -> #ident #( group2 #)
+489  568  gex:47 -> #( gex #)
+490  569  gex:47 -> #- gex:75
+491  570  gex:47 -> #! gex:75
+492  571  gex:47 -> #~ gex:75
+493  572  gex:47 -> gex:70 #* gex:71
+494  573  gex:47 -> gex:70 #/ gex:71
+495  574  gex:47 -> gex:70 #% gex:71
+496  575  gex:47 -> gex:65 #+ gex:66
+497  576  gex:47 -> gex:65 #- gex:66
+498  577  gex:47 -> gex:60 byte0#<< byte1#<< gex:61
+499  578  gex:47 -> gex:60 byte0#>> byte1#>> gex:61
+500  579  gex:47 -> gex:51 #< gex:51
+501  580  gex:47 -> gex:51 byte0#<= byte1#<= gex:51
+502  581  gex:47 -> gex:51 #> gex:51
+503  582  gex:47 -> gex:51 byte0#>= byte1#>= gex:51
+504  583  gex:47 -> gex:51 byte0#== byte1#== gex:51
+505  584  gex:47 -> gex:51 byte0#!= byte1#!= gex:51
+506  564  gex:46 -> #num
+507  565  gex:46 -> #ident
+508  566  gex:46 -> #ident #[ group0 #]
+509  567  gex:46 -> #ident #( group2 #)
+510  568  gex:46 -> #( gex #)
+511  569  gex:46 -> #- gex:75
+512  570  gex:46 -> #! gex:75
+513  571  gex:46 -> #~ gex:75
+514  572  gex:46 -> gex:70 #* gex:71
+515  573  gex:46 -> gex:70 #/ gex:71
+516  574  gex:46 -> gex:70 #% gex:71
+517  575  gex:46 -> gex:65 #+ gex:66
+518  576  gex:46 -> gex:65 #- gex:66
+519  577  gex:46 -> gex:60 byte0#<< byte1#<< gex:61
+520  578  gex:46 -> gex:60 byte0#>> byte1#>> gex:61
+521  579  gex:46 -> gex:51 #< gex:51
+522  580  gex:46 -> gex:51 byte0#<= byte1#<= gex:51
+523  581  gex:46 -> gex:51 #> gex:51
+524  582  gex:46 -> gex:51 byte0#>= byte1#>= gex:51
+525  583  gex:46 -> gex:51 byte0#== byte1#== gex:51
+526  584  gex:46 -> gex:51 byte0#!= byte1#!= gex:51
+527  585  gex:46 -> gex:46 #& gex:47
+528  564  gex:61 -> #num
+529  565  gex:61 -> #ident
+530  566  gex:61 -> #ident #[ group0 #]
+531  567  gex:61 -> #ident #( group2 #)
+532  568  gex:61 -> #( gex #)
+533  569  gex:61 -> #- gex:75
+534  570  gex:61 -> #! gex:75
+535  571  gex:61 -> #~ gex:75
+536  572  gex:61 -> gex:70 #* gex:71
+537  573  gex:61 -> gex:70 #/ gex:71
+538  574  gex:61 -> gex:70 #% gex:71
+539  575  gex:61 -> gex:65 #+ gex:66
+540  576  gex:61 -> gex:65 #- gex:66
+541  564  gex:60 -> #num
+542  565  gex:60 -> #ident
+543  566  gex:60 -> #ident #[ group0 #]
+544  567  gex:60 -> #ident #( group2 #)
+545  568  gex:60 -> #( gex #)
+546  569  gex:60 -> #- gex:75
+547  570  gex:60 -> #! gex:75
+548  571  gex:60 -> #~ gex:75
+549  572  gex:60 -> gex:70 #* gex:71
+550  573  gex:60 -> gex:70 #/ gex:71
+551  574  gex:60 -> gex:70 #% gex:71
+552  575  gex:60 -> gex:65 #+ gex:66
+553  576  gex:60 -> gex:65 #- gex:66
+554  577  gex:60 -> gex:60 byte0#<< byte1#<< gex:61
+555  578  gex:60 -> gex:60 byte0#>> byte1#>> gex:61
+556  564  gex:66 -> #num
+557  565  gex:66 -> #ident
+558  566  gex:66 -> #ident #[ group0 #]
+559  567  gex:66 -> #ident #( group2 #)
+560  568  gex:66 -> #( gex #)
+561  569  gex:66 -> #- gex:75
+562  570  gex:66 -> #! gex:75
+563  571  gex:66 -> #~ gex:75
+564  572  gex:66 -> gex:70 #* gex:71
+565  573  gex:66 -> gex:70 #/ gex:71
+566  574  gex:66 -> gex:70 #% gex:71
+567  564  gex:65 -> #num
+568  565  gex:65 -> #ident
+569  566  gex:65 -> #ident #[ group0 #]
+570  567  gex:65 -> #ident #( group2 #)
+571  568  gex:65 -> #( gex #)
+572  569  gex:65 -> #- gex:75
+573  570  gex:65 -> #! gex:75
+574  571  gex:65 -> #~ gex:75
+575  572  gex:65 -> gex:70 #* gex:71
+576  573  gex:65 -> gex:70 #/ gex:71
+577  574  gex:65 -> gex:70 #% gex:71
+578  575  gex:65 -> gex:65 #+ gex:66
+579  576  gex:65 -> gex:65 #- gex:66
+580  564  gex:71 -> #num
+581  565  gex:71 -> #ident
+582  566  gex:71 -> #ident #[ group0 #]
+583  567  gex:71 -> #ident #( group2 #)
+584  568  gex:71 -> #( gex #)
+585  569  gex:71 -> #- gex:75
+586  570  gex:71 -> #! gex:75
+587  571  gex:71 -> #~ gex:75
+588  564  gex:70 -> #num
+589  565  gex:70 -> #ident
+590  566  gex:70 -> #ident #[ group0 #]
+591  567  gex:70 -> #ident #( group2 #)
+592  568  gex:70 -> #( gex #)
+593  569  gex:70 -> #- gex:75
+594  570  gex:70 -> #! gex:75
+595  571  gex:70 -> #~ gex:75
+596  572  gex:70 -> gex:70 #* gex:71
+597  573  gex:70 -> gex:70 #/ gex:71
+598  574  gex:70 -> gex:70 #% gex:71
+599  564  gex:75 -> #num
+600  565  gex:75 -> #ident
+601  566  gex:75 -> #ident #[ group0 #]
+602  567  gex:75 -> #ident #( group2 #)
+603  568  gex:75 -> #( gex #)
+604  569  gex:75 -> #- gex:75
+605  570  gex:75 -> #! gex:75
+606  571  gex:75 -> #~ gex:75
+607  564  gex -> #num
+608  565  gex -> #ident
+609  566  gex -> #ident #[ group0 #]
+610  567  gex -> #ident #( group2 #)
+611  568  gex -> #( gex #)
+612  569  gex -> #- gex:75
+613  570  gex -> #! gex:75
+614  571  gex -> #~ gex:75
+615  572  gex -> gex:70 #* gex:71
+616  573  gex -> gex:70 #/ gex:71
+617  574  gex -> gex:70 #% gex:71
+618  575  gex -> gex:65 #+ gex:66
+619  576  gex -> gex:65 #- gex:66
+620  577  gex -> gex:60 byte0#<< byte1#<< gex:61
+621  578  gex -> gex:60 byte0#>> byte1#>> gex:61
+622  579  gex -> gex:51 #< gex:51
+623  580  gex -> gex:51 byte0#<= byte1#<= gex:51
+624  581  gex -> gex:51 #> gex:51
+625  582  gex -> gex:51 byte0#>= byte1#>= gex:51
+626  583  gex -> gex:51 byte0#== byte1#== gex:51
+627  584  gex -> gex:51 byte0#!= byte1#!= gex:51
+628  585  gex -> gex:46 #& gex:47
+629  586  gex -> gex:44 #^ gex:45
+630  587  gex -> gex:42 #| gex:43
+631  588  gex -> gex:36 byte0#&& byte1#&& gex:35
+632  589  gex -> gex:31 byte0#|| byte1#|| gex:30
+633  590  gex -> gex:21 #? gex:20 #: gex:20
+634  0  byte0#+= byte1#+= -> #+=
+635  0  byte0#-= byte1#-= -> #-=
+636  0  byte0#^= byte1#^= -> #^=
+637  0  byte0#<-> byte1#<-> byte2#<-> -> #<->
+638  0  byte0#..< byte1#..< byte2#..< -> #..<
+639  0  byte0#<< byte1#<< -> #<<
+640  0  byte0#>> byte1#>> -> #>>
+641  0  byte0#<= byte1#<= -> #<=
+642  0  byte0#>= byte1#>= -> #>=
+643  0  byte0#== byte1#== -> #==
+644  0  byte0#!= byte1#!= -> #!=
+645  0  byte0#&& byte1#&& -> #&&
+646  0  byte0#|| byte1#|| -> #||

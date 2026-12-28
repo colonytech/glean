@@ -1,0 +1,52 @@
+checking closure-work/next.macho against standalone/source
+self-build matched 1753112 bytes from 592536 packed bytes
+checking direct source exports across all seven libraries
+up library match 119477
+air library match 2996
+water library match 3154
+qbit library match 13489
+pbit library match 7330
+liquidlight library match 7592
+softpoint library match 5313
+['--library', 'liquid'] 2 b'usage: glean --library [up|air|water|qbit|pbit|liquidlight|softpoint]\n'
+['--run', '@softpointX'] 2 b'ARG\n'
+['--library', 'airX'] 2 b'usage: glean --library [up|air|water|qbit|pbit|liquidlight|softpoint]\n'
+['--library', 'liquidlight', 'unexpected'] 2 b'usage: glean --library [up|air|water|qbit|pbit|liquidlight|softpoint]\n'
+tested softpoint --walked in 1.378 seconds, match=True, status=0
+tested up --walked in 1.822 seconds, match=True, status=0
+tested air --walked in 1.091 seconds, match=True, status=0
+tested water --walked in 0.97 seconds, match=True, status=0
+tested qbit --walked in 1.158 seconds, match=True, status=0
+tested liquidlight --walked in 5.286 seconds, match=True, status=0
+tested pbit --walked in 2.892 seconds, match=True, status=0
+tested softpoint --coded in 1.2 seconds, match=True, status=0
+tested up --coded in 1.297 seconds, match=True, status=0
+tested air --coded in 0.871 seconds, match=True, status=0
+tested water --coded in 0.828 seconds, match=True, status=0
+tested liquidlight --coded in 4.463 seconds, match=True, status=0
+tested qbit --coded in 0.924 seconds, match=True, status=0
+tested pbit --coded in 2.34 seconds, match=True, status=0
+matched 14 / 14
+joined --walked 0 0 b'composed: 5 instructions, seen 095a01b193b6a6ef, returned\nthe machine: 144 words through a bank of 237600 bytes and a page of 4096, 0 numbers were ask'
+joined --coded 0 0 b"composed: 5 instructions, seen 095a01b193b6a6ef, returned\nthe laws: 2 done as the machine's own code, 14580 bytes for arm64\nthe machine: 144 words thr"
+refusal --walked expected 1 b'composed: a round did not come back to where it began, 2 times\n'
+refusal --coded expected 1 b'composed: a round did not come back to where it began, 2 times\n'
+refusal --walked import 15 b'BAD\n'
+refusal --coded import 15 b'BAD\n'
+changed --coded 0 0 b"composed: 5 instructions, seen 92306417dad4cbfb, returned\nthe laws: 2 done as the machine's own code, 14580 bytes for arm64\nthe machine: 144 words thr"
+changed --walked 0 0 b'composed: 5 instructions, seen 92306417dad4cbfb, returned\nthe machine: 144 words through a bank of 237600 bytes and a page of 4096, 0 numbers were ask'
+clean composed: 3 instructions, seen 7c8b704a5bd24271, returned
+air composed: 3 instructions, seen 348f93d8c0596f61, returned
+up composed: 3 instructions, seen aa2f891f7a93c98c, returned
+water composed: 3 instructions, seen cd62dbd662d1f9cf, returned
+qbit composed: 3 instructions, seen 1f2ce05ae965242b, returned
+pbit composed: 3 instructions, seen 2f86de2d20f7ce00, returned
+liquidlight composed: 3 instructions, seen b4e08ee1d49bc81a, returned
+softpoint composed: 3 instructions, seen 303aecb0ebaf4bc4, returned
+missing stack/liquidlight/laws/settled.glean refused 15
+missing stack/pbit/laws/hilbert48.glean refused 15
+missing stack/qbit/laws/ghz_cavity.glean refused 15
+missing stack/qbit/nested/circuit.glean refused 15
+missing stack/softpoint/laws/glass.glean refused 15
+verified all seven sources, runs, composition, edits and member omissions
+verified 13 malformed inputs and two valid members

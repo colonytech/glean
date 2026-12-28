@@ -1,0 +1,400 @@
+/-!
+a certificate for a regular expression over bytes.
+
+declare one expression node per occurrence, in child-before-parent order.
+the root has the last number. a range is inclusive. state 1 starts the
+dfa. a missing byte edge goes to 0. enter each state's set of next
+positions with rx_expects, its acceptance bit with rx_accepts and its edges
+with rx_transfer or a computed table. use disjoint byte ranges.
+
+certify constructs a position automaton from the expression. its initial
+configuration and each of its 256 successors at every named state must
+match the dfa, including the acceptance bit. a passing round extends to
+words of any length by induction on the number of bytes consumed.
+-/
+world byte_language nested where
+  registers
+    op[t] : i64
+    lhs[t] : i64
+    rhs[t] : i64
+    entered[t] : i64
+    used[t] : i64
+    nullable[t] : i64
+    first[p] : i64
+    last[p] : i64
+    follow[p] : i64
+    pending[p] : i64
+    accept[q] : i64
+    move[k] : i64
+    wrote[k] : i64
+    nodes[i < 1] : i64
+    recorded[i < 1] : i64
+    found[i < 1] : i64
+    routes[p] : i64
+    edge[i < 1] : i64
+    stop[i < 1] : i64
+    head[i < 1] : i64
+    tail[i < 1] : i64
+    emptyword[i < 1] : i64
+    malformed[i < 1] : i64
+    mismatch[i < 1] : i64
+    invalid[i < 1] : i64
+    fault[i < 1] : i64
+    rdpos[i] : i64
+    rdc[i] : i64
+    rdph[i] : i64
+    rddp[i] : i64
+    rdutf[i] : i64
+    rderr[i] : i64
+    rdmark[i] : i64
+    rdst[i] : i64
+  fns
+    nodeok(t, k, a, b) = k == 1 || k == 2 ? (a == 0 && b == 0) : k == 3 ? (a >= 0 && a <= b && b < 256) : k == 4 || k == 5 ? (a >= 0 && a < t && b >= 0 && b < t) : k == 6 && a >= 0 && a < t && b == 0
+    placeof(q, i) = shll(q, 32) + i
+    sizeok(nt, ns) = nt > 0 && ns > 1 && nt < 67108864 && ns < 67108864
+
+law rx_empty_set(t) of byte_language {
+  nodes[0] += 1  entered[t] += 1  op[t] ^= 1
+}
+
+law rx_empty_word(t) of byte_language {
+  nodes[0] += 1  entered[t] += 1  op[t] ^= 2
+}
+
+law rx_interval(t, lo, hi) of byte_language {
+  nodes[0] += 1  entered[t] += 1  op[t] ^= 3  lhs[t] ^= lo  rhs[t] ^= hi
+}
+
+law rx_union_of(t, a, b) of byte_language {
+  nodes[0] += 1  entered[t] += 1  op[t] ^= 4  lhs[t] ^= a  rhs[t] ^= b
+}
+
+law rx_concatenate(t, a, b) of byte_language {
+  nodes[0] += 1  entered[t] += 1  op[t] ^= 5  lhs[t] ^= a  rhs[t] ^= b
+}
+
+law rx_kleene(t, a) of byte_language {
+  nodes[0] += 1  entered[t] += 1  op[t] ^= 6  lhs[t] ^= a
+}
+
+law rx_expects(q, i) of byte_language {
+  invalid[0] += q < 0 || i < 0 || q >= 67108864 || i >= 67108864
+  recorded[0] += 1  pending[placeof(q, i)] += 1
+}
+law rx_accepts(q) of byte_language {
+  recorded[0] += 1  accept[q] += 1
+}
+law rx_transfer(q, lo, hi, next) of byte_language {
+  when q >= 0 && q < 67108864 && lo >= 0 && lo <= hi && hi < 256 {
+    each j < hi - lo + 1 {
+      let key = q * 256 + lo + j
+      recorded[0] += 1  wrote[key] += 1  move[key] ^= next
+    }
+  }
+  invalid[0] += !(q >= 0 && q < 67108864 && lo >= 0 && lo <= hi && hi < 256)
+}
+
+/- every index below the root must be the child of exactly one
+operator. together with the strict index order this rules out cycles,
+shared occurrences, duplicate declarations and unused branches. -/
+part rx_shape of byte_language {
+  each t < nt {
+    let k = op[t]
+    malformed[0] += entered[t] != 1 || !nodeok(t, k, lhs[t], rhs[t])
+    when k >= 4 { used[lhs[t]] += 1 }
+    when k == 4 || k == 5 { used[rhs[t]] += 1 }
+  }
+  each i < nt { malformed[0] += used[i] != (i + 1 < nt) }
+  each q < ns {
+    found[0] += accept[q] == 1
+    each i < nt { found[0] += pending[placeof(q, i)] == 1 && op[i] == 3 }
+    each c < 256 { found[0] += wrote[q * 256 + c] == 1 }
+  }
+  malformed[0] += found[0] != recorded[0] || nodes[0] != nt
+}
+
+/- a position has the number of its interval node. concatenation adds edges from
+the last positions of the left child to the first of the right.
+star closes the same relation within a single child. a positive
+count means there is a route, even with overlapping choices. -/
+part rx_construct of byte_language {
+  each t < nt {
+    let k = op[t]
+    let a = lhs[t]
+    let b = rhs[t]
+    when k == 2 || k == 6 { emptyword[0] ^= 1 }
+    when k == 4 { emptyword[0] ^= nullable[a] | nullable[b] }
+    when k == 5 { emptyword[0] ^= nullable[a] & nullable[b] }
+    emptyword[0] <-> nullable[t]
+    when k == 3 {
+      first[placeof(t, t)] ^= 1
+      last[placeof(t, t)] ^= 1
+    }
+    when k >= 4 {
+      each i < nt {
+        let ai = placeof(a, i)
+        let bi = placeof(b, i)
+        when k == 4 {
+          head[0] ^= first[ai] | first[bi]
+          tail[0] ^= last[ai] | last[bi]
+        }
+        when k == 5 {
+          head[0] ^= first[ai] | (nullable[a] & first[bi])
+          tail[0] ^= last[bi] | (nullable[b] & last[ai])
+        }
+        when k == 6 {
+          head[0] ^= first[ai]
+          tail[0] ^= last[ai]
+        }
+        head[0] <-> first[placeof(t, i)]
+        tail[0] <-> last[placeof(t, i)]
+        when (k == 5 || k == 6) && last[ai] {
+          each j < nt {
+            follow[placeof(i, j)] += first[placeof(k == 5 ? b : a, j)]
+          }
+        }
+      }
+    }
+  }
+}
+
+/- collect the union of destinations, preserving multiplicity until
+the comparison. the final transition also sets the acceptance bit. -/
+part rx_advance of byte_language {
+  each p < nt {
+    when pending[placeof(q, p)] && op[p] == 3 && c >= lhs[p] && c <= rhs[p] {
+      stop[0] += last[placeof(nt - 1, p)]
+      each j < nt { routes[j] += follow[placeof(p, j)] != 0 }
+    }
+  }
+}
+
+part rx_compare of byte_language {
+  mismatch[0] += nullable[nt - 1] != accept[1]
+  each i < nt { mismatch[0] += first[placeof(nt - 1, i)] != pending[placeof(1, i)] }
+  each q < ns {
+    each c < 256 {
+      let dest = move[q * 256 + c]
+      mismatch[0] += dest < 0 || dest >= ns
+      when dest >= 0 && dest < ns {
+        question rx_advance {
+          mismatch[0] += (stop[0] != 0) != accept[dest]
+          each j < nt { mismatch[0] += (routes[j] != 0) != pending[placeof(dest, j)] }
+        }
+      }
+    }
+  }
+}
+
+/- the two field widths keep nested addresses disjoint. with 26-bit
+row counts the sum of all possible mismatches fits a signed word. -/
+law certify(nt, ns) of byte_language {
+  fault[0] += !sizeok(nt, ns) || invalid[0] != 0
+  when sizeok(nt, ns) {
+    do rx_shape
+    fault[0] += malformed[0] != 0
+    when malformed[0] == 0 {
+      do rx_construct
+      do rx_compare
+      fault[0] += mismatch[0] != 0
+      undo rx_compare
+      undo rx_construct
+    }
+    undo rx_shape
+  }
+}
+
+/- the scanner bridge invokes these same parts in reader.glean. each row
+of the dfa maps an input byte to its destination. -/
+part rx_integer_edge of byte_language {
+  let d = c >= 48 && c <= 57
+  let h = d || (c >= 65 && c <= 70) || (c >= 97 && c <= 102)
+  let b = c >= 48 && c <= 49
+  let o = c >= 48 && c <= 55
+  when q == 1 { edge[0] ^= (c == 48 ? 2 : d ? 3 : 0) }
+  when q == 2 { edge[0] ^= (d ? 3 : c == 120 ? 4 : c == 98 ? 5 : c == 111 ? 6 : 0) }
+  when q == 3 && d { edge[0] ^= 3 }
+  when (q == 4 || q == 7) && h { edge[0] ^= 7 }
+  when (q == 5 || q == 8) && b { edge[0] ^= 8 }
+  when (q == 6 || q == 9) && o { edge[0] ^= 9 }
+}
+
+part rx_blank_edge of byte_language {
+  when q == 1 { edge[0] ^= c == 9 || c == 10 || c == 13 || c == 32 }
+}
+
+law rx_integer_table() of byte_language {
+  each q < 10 {
+    each c < 256 {
+      do rx_integer_edge
+      recorded[0] += 1  wrote[q * 256 + c] += 1
+      edge[0] <-> move[q * 256 + c]
+    }
+  }
+}
+
+law rx_blank_table() of byte_language {
+  each q < 2 {
+    each c < 256 {
+      do rx_blank_edge
+      recorded[0] += 1  wrote[q * 256 + c] += 1
+      edge[0] <-> move[q * 256 + c]
+    }
+  }
+}
+
+/- decimal digits, or a radix prefix followed by one or more digits
+in that base. both alternatives can consume the same first zero. -/
+journey certify_integers {
+  rx_interval(0, 48, 57)
+  rx_interval(1, 48, 57)
+  rx_kleene(2, 1)
+  rx_concatenate(3, 0, 2)
+  rx_interval(4, 48, 48)
+  rx_interval(5, 120, 120)
+  rx_interval(6, 48, 57)
+  rx_interval(7, 65, 70)
+  rx_interval(8, 97, 102)
+  rx_union_of(9, 6, 7)
+  rx_union_of(10, 9, 8)
+  rx_interval(11, 48, 57)
+  rx_interval(12, 65, 70)
+  rx_interval(13, 97, 102)
+  rx_union_of(14, 11, 12)
+  rx_union_of(15, 14, 13)
+  rx_kleene(16, 15)
+  rx_concatenate(17, 10, 16)
+  rx_concatenate(18, 5, 17)
+  rx_interval(19, 98, 98)
+  rx_interval(20, 48, 49)
+  rx_interval(21, 48, 49)
+  rx_kleene(22, 21)
+  rx_concatenate(23, 20, 22)
+  rx_concatenate(24, 19, 23)
+  rx_interval(25, 111, 111)
+  rx_interval(26, 48, 55)
+  rx_interval(27, 48, 55)
+  rx_kleene(28, 27)
+  rx_concatenate(29, 26, 28)
+  rx_concatenate(30, 25, 29)
+  rx_union_of(31, 18, 24)
+  rx_union_of(32, 31, 30)
+  rx_concatenate(33, 4, 32)
+  rx_union_of(34, 3, 33)
+
+  rx_expects(1, 0) rx_expects(1, 4)
+  rx_expects(2, 1) rx_expects(2, 5) rx_expects(2, 19) rx_expects(2, 25)
+  rx_expects(3, 1)
+  rx_expects(4, 6) rx_expects(4, 7) rx_expects(4, 8)
+  rx_expects(5, 20)
+  rx_expects(6, 26)
+  rx_expects(7, 11) rx_expects(7, 12) rx_expects(7, 13)
+  rx_expects(8, 21)
+  rx_expects(9, 27)
+  rx_accepts(2) rx_accepts(3) rx_accepts(7) rx_accepts(8) rx_accepts(9)
+  rx_integer_table()
+  round { certify(35, 10) }
+}
+
+/- zero or more whitespace bytes. both branches of the union
+match a space. empty factors exercise both nullable sides. -/
+journey certify_blanks {
+  rx_empty_set(0)
+  rx_interval(1, 9, 10)
+  rx_interval(2, 13, 13)
+  rx_interval(3, 32, 32)
+  rx_interval(4, 32, 32)
+  rx_union_of(5, 0, 1)
+  rx_union_of(6, 5, 2)
+  rx_union_of(7, 6, 3)
+  rx_union_of(8, 7, 4)
+  rx_empty_word(9)
+  rx_concatenate(10, 9, 8)
+  rx_empty_word(11)
+  rx_concatenate(12, 10, 11)
+  rx_kleene(13, 12)
+  rx_expects(1, 1) rx_expects(1, 2) rx_expects(1, 3) rx_expects(1, 4)
+  rx_accepts(1)
+  rx_blank_table()
+  round { certify(14, 2) }
+}
+
+/- the standalone compiler's complete punctuation vocabulary.
+states 3 through 5 accept their first byte and may extend it. only
+the two-byte prefix <- must read a third byte to form a token. -/
+journey certify_operators {
+  rx_interval(0, 38, 38)
+  rx_interval(1, 40, 42)
+  rx_interval(2, 47, 47)
+  rx_interval(3, 58, 58)
+  rx_interval(4, 91, 91)
+  rx_interval(5, 93, 93)
+  rx_interval(6, 123, 125)
+  rx_union_of(7, 0, 1)
+  rx_union_of(8, 7, 2)
+  rx_union_of(9, 8, 3)
+  rx_union_of(10, 9, 4)
+  rx_union_of(11, 10, 5)
+  rx_union_of(12, 11, 6)
+
+  rx_interval(13, 33, 33)
+  rx_interval(14, 43, 43)
+  rx_interval(15, 45, 45)
+  rx_interval(16, 61, 61)
+  rx_interval(17, 94, 94)
+  rx_union_of(18, 13, 14)
+  rx_union_of(19, 18, 15)
+  rx_union_of(20, 19, 16)
+  rx_union_of(21, 20, 17)
+  rx_empty_word(22)
+  rx_interval(23, 61, 61)
+  rx_union_of(24, 22, 23)
+  rx_concatenate(25, 21, 24)
+
+  rx_interval(26, 60, 60)
+  rx_empty_word(27)
+  rx_interval(28, 60, 61)
+  rx_interval(29, 45, 45)
+  rx_interval(30, 62, 62)
+  rx_concatenate(31, 29, 30)
+  rx_union_of(32, 27, 28)
+  rx_union_of(33, 32, 31)
+  rx_concatenate(34, 26, 33)
+  rx_interval(35, 62, 62)
+  rx_empty_word(36)
+  rx_interval(37, 61, 62)
+  rx_union_of(38, 36, 37)
+  rx_concatenate(39, 35, 38)
+  rx_union_of(40, 12, 25)
+  rx_union_of(41, 34, 39)
+  rx_union_of(42, 40, 41)
+
+  each p < 7 { rx_expects(1, p) }
+  each p < 5 { rx_expects(1, p + 13) }
+  rx_expects(1, 26) rx_expects(1, 35)
+  rx_expects(3, 23)
+  rx_expects(4, 28) rx_expects(4, 29)
+  rx_expects(5, 37)
+  rx_expects(6, 30)
+  each s < 4 { rx_accepts(s + 2) }
+  rx_transfer(1, 38, 38, 2)
+  rx_transfer(1, 40, 42, 2)
+  rx_transfer(1, 47, 47, 2)
+  rx_transfer(1, 58, 58, 2)
+  rx_transfer(1, 91, 91, 2)
+  rx_transfer(1, 93, 93, 2)
+  rx_transfer(1, 123, 125, 2)
+  rx_transfer(1, 33, 33, 3)
+  rx_transfer(1, 43, 43, 3)
+  rx_transfer(1, 45, 45, 3)
+  rx_transfer(1, 61, 61, 3)
+  rx_transfer(1, 94, 94, 3)
+  rx_transfer(1, 60, 60, 4)
+  rx_transfer(1, 62, 62, 5)
+  rx_transfer(3, 61, 61, 2)
+  rx_transfer(4, 60, 61, 2)
+  rx_transfer(4, 45, 45, 6)
+  rx_transfer(5, 61, 62, 2)
+  rx_transfer(6, 62, 62, 2)
+  round { certify(43, 7) }
+}

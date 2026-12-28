@@ -1,0 +1,20 @@
+{
+  "name": "liquidlight",
+  "args": [
+    "--run",
+    "@liquidlight",
+    "--coded"
+  ],
+  "duration": 4.463,
+  "seed": {
+    "returncode": 0,
+    "stdout": "lit: 38464 instructions, seen 507167dd06a0f9c5, returned\nshown: 6504 instructions, seen b823a4c2f9258197, returned\nthe laws: 14 done as the machine's own code, 32168 bytes for arm64\nthe machine: 996032 words through a bank of 237600 bytes and a page of 4096, 1002540 numbers were asked for and 0 of them were wrong\n",
+    "stderr": ""
+  },
+  "self": {
+    "returncode": 0,
+    "stdout": "lit: 38464 instructions, seen 507167dd06a0f9c5, returned\nshown: 6504 instructions, seen b823a4c2f9258197, returned\nthe laws: 14 done as the machine's own code, 14580 bytes for arm64\nthe machine: 996032 words through a bank of 237600 bytes and a page of 4096, 1002540 numbers were asked for and 0 of them were wrong\n",
+    "stderr": ""
+  },
+  "same_trace": true
+}

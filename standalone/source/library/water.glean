@@ -1,0 +1,139 @@
+world carry nested where
+  registers
+    input[k < 2] : u64
+    off[k < 1] : u64
+
+law carry_laid(left, right) of carry {
+  input[0] ^= left
+  input[1] ^= right
+}
+
+law carry_flip_first() of carry { input[0] ^= 1 }
+
+law carry_observed(left, right, total) of carry {
+  off[0] ^= (input[0] ^ left) | (input[1] ^ right) | ((input[0] + input[1]) ^ total)
+}
+
+journey carry_case {
+  carry_laid(0, 1)
+  round { carry_observed(0, 1, 1) }
+  carry_flip_first()
+  round { carry_observed(1, 1, 2) }
+  back carry_flip_first()
+  round { carry_observed(0, 1, 1) }
+  back carry_laid(0, 1)
+  carry_laid(1, 0)
+  round { carry_observed(1, 0, 1) }
+  carry_flip_first()
+  round { carry_observed(0, 0, 0) }
+  back carry_flip_first()
+  round { carry_observed(1, 0, 1) }
+  back carry_laid(1, 0)
+}
+
+world joint nested where
+  registers
+    answer[k < 2] : u64
+    parity[k < 1] : u64
+    pairs[k < 2] : u64
+    last_pair[k < 1] : u64
+    off[k < 1] : u64
+
+law joint_questions(left, right) of joint {
+  answer[0] ^= left
+  answer[1] ^= right
+  parity[0] ^= left ^ right
+}
+
+law joint_observed(left, right, result) of joint {
+  off[0] ^= (answer[0] ^ left) | (answer[1] ^ right) | (parity[0] ^ result)
+}
+
+law joint_projected() of joint {
+  pairs[0] += 1 << (2 * answer[0] + answer[1])
+  pairs[1] += 1 << (2 * answer[0] + parity[0])
+  last_pair[0] += 1 << (2 * answer[1] + parity[0])
+}
+
+law joint_complete() of joint {
+  off[0] ^= (pairs[0] ^ 15) | (pairs[1] ^ 15) | (last_pair[0] ^ 15)
+}
+
+journey joint_case {
+  joint_questions(0, 0)
+  round { joint_observed(0, 0, 0) }
+  joint_projected()
+  back joint_questions(0, 0)
+  joint_questions(0, 1)
+  round { joint_observed(0, 1, 1) }
+  joint_projected()
+  back joint_questions(0, 1)
+  joint_questions(1, 0)
+  round { joint_observed(1, 0, 1) }
+  joint_projected()
+  back joint_questions(1, 0)
+  joint_questions(1, 1)
+  round { joint_observed(1, 1, 0) }
+  joint_projected()
+  back joint_questions(1, 1)
+  round { joint_complete() }
+}
+
+world wait_case_world nested where
+  registers
+    names[k < 2] : u64
+    off[k < 1] : u64
+
+law wait_seeded() of wait_case_world {
+  names[0] += 1
+  names[1] += 1
+}
+
+law wait_next_date() of wait_case_world { names[0] += names[1] }
+
+law wait_observed(date) of wait_case_world {
+  off[0] ^= (names[0] ^ (date + 1)) | (names[1] ^ 1)
+}
+
+journey wait_case {
+  wait_seeded()
+  round { wait_observed(0) }
+  each t < 8 {
+    wait_next_date()
+    round { wait_observed(t + 1) }
+  }
+}
+
+world writes nested where
+  registers
+    names[k < 2] : u64
+    scratch[k < 2] : u64
+    off[k < 1] : u64
+
+law writes_seeded() of writes {
+  names[0] += 1
+  names[1] += 1
+}
+
+law writes_next_date() of writes {
+  scratch[0] += names[0] + names[1]
+  scratch[1] += names[0] + names[1]
+  names[0] -= scratch[0] >> 1
+  names[1] -= scratch[1] >> 1
+  names[0] <-> scratch[0]
+  names[1] <-> scratch[1]
+}
+
+law writes_observed(date) of writes {
+  off[0] ^= (names[0] ^ (1 << date)) | (names[1] ^ (1 << date)) |
+    ((names[0] + names[1]) ^ (1 << (date + 1))) | scratch[0] | scratch[1]
+}
+
+journey writes_case {
+  writes_seeded()
+  round { writes_observed(0) }
+  each t < 8 {
+    writes_next_date()
+    round { writes_observed(t + 1) }
+  }
+}

@@ -1,0 +1,91 @@
+-- check the library tokens and declaration boundaries in a separate region of the token store.
+part libread of native {
+  nt[0] <-> libnum[2]
+  nt[0] += (upto[0] + 4)
+  each i < 12 {
+    gate[i] ^= fail[0]
+    when (gate[i] == 0) {
+      start[0] ^= libpos[i]
+      span[0] ^= libsz[i]
+      edge[i] ^= nt[0]
+      let a = edge[i]
+      do vmtoken
+      let b = nt[0]
+      fail[0] += ((b - a) < 2)
+      each j < (b - a) {
+        let k = (a + j)
+        let l = ((digits[k] == 0) & (tok[k] == 123))
+        let m = ((digits[k] == 0) & (tok[k] == 125))
+        libnum[16] += l
+        libnum[16] -= m
+        when ((j == 0) | (m & (libnum[16] == 0))) {
+          let p = (k + m)
+          when (p < b) {
+            fail[0] += ((p + 1) >= b)
+            let c = tok[p]
+            let d = (c == ((1331298142 * 4294967296) + 1930201843))
+            let e = (c == ((61941005 * 4294967296) + 3955642324))
+            let f = (c == ((308642585 * 4294967296) + 499239787))
+            let g = (c == ((939101928 * 4294967296) + 2260774099))
+            let h = (c == ((1280487449 * 4294967296) + 1036838452))
+            fail[0] += ((((d | e) | (f | g)) | h) == 0)
+            fail[0] += (digits[p] != 2)
+            fail[0] += (digits[(p + 1)] != 2)
+          }
+        }
+      }
+      fail[0] += (libnum[16] != 0)
+      span[0] ^= libsz[i]
+      start[0] ^= libpos[i]
+    }
+  }
+  nt[0] <-> libnum[3]
+  nt[0] <-> libnum[2]
+}
+
+law entry() of native {
+  when ((count[1] >= 2) & (count[1] <= 4)) {
+    do rdmain
+  }
+  when (count[1] > 4) {
+    trsys[95] ^= fail[0]
+    when (trsys[95] == 0) {
+      do program
+    }
+  }
+  when (count[1] == 0) {
+    do frames
+    status[1] ^= zzwork[1]
+    when (status[1] == 1) {
+      do paths
+      do link
+      do scan
+      do index
+      do ops
+      do shape
+      do verify
+    }
+    status[0] ^= fail[0]
+    when (status[0] == 0) {
+      do formats
+      pc[0] ^= 256
+      when (libnum[0] == 12) {
+        do libdata
+        do libcode
+        do route
+        code[(libhead[0] + 11)] ^= (268435478 | (((pc[0] + 54) - (libhead[0] + 11)) << 5))
+      }
+      do enter
+      do vmcode
+      do emit
+      do vmfix
+      do libread
+      when (libnum[0] == 12) {
+        do libfix
+      }
+      do leave
+      do refusal
+      do pack
+    }
+  }
+}

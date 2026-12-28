@@ -1,0 +1,299 @@
+/-! compare the two computed dfa columns in certify.glean with the
+program reader's rdscan part. lookahead recognizes a radix prefix
+only when the first digit is present. the dfa delays acceptance for
+that digit. in the continuation states rdmark equals 5 for a byte
+that belongs to the current token. -/
+law check_reader_column(q, c) of native {
+  let marker = q == 4 ? 120 : q == 5 ? 98 : 111
+  let radix = q == 4 ? 11 : q == 5 ? 13 : 12
+  let phase = q == 3 ? 2 : q == 7 ? 14 : q == 8 ? 16 : q == 9 ? 15 : 0
+  let packed = q == 2 ? 48 + c * 256 + 48 * 65536 : (q >= 4 && q <= 6) ? 48 + marker * 256 + c * 65536 : c
+  do rx_integer_edge where edge = hold
+  rdc[0] ^= packed
+  rdph[0] ^= phase
+  question rdscan {
+    let tag = rdst[10]
+    let more = rdmark[0] == 5
+    when q == 0 { status[0] += hold[0] != 0 }
+    when q == 1 { status[0] += hold[0] != (rdmark[0] == 2 ? (c == 48 ? 2 : 3) : 0) }
+    when q == 2 {
+      status[0] += (hold[0] >= 4) != (tag >= 11 && tag <= 13)
+      when tag >= 11 && tag <= 13 { status[0] += hold[0] != (tag == 11 ? 4 : tag == 13 ? 5 : 6) }
+    }
+    when q == 3 { status[0] += hold[0] != (more ? 3 : 0) }
+    when q >= 4 && q <= 6 { status[0] += hold[0] != (tag == radix ? q + 3 : 0) }
+    when q >= 7 { status[0] += hold[0] != (more ? q : 0) }
+  }
+  rdph[0] ^= phase
+  rdc[0] ^= packed
+  when q == 2 {
+    rdc[0] ^= c
+    rdph[0] ^= 2
+    question rdscan { status[0] += (hold[0] == 3) != (rdmark[0] == 5) }
+    rdph[0] ^= 2
+    rdc[0] ^= c
+  }
+  undo rx_integer_edge where edge = hold
+}
+
+law check_reader_blank(q, c) of native {
+  do rx_blank_edge where edge = hold
+  rdc[0] ^= c
+  question rdscan { status[0] += hold[0] != (q == 1 && rdmark[0] == 0) }
+  rdc[0] ^= c
+  undo rx_blank_edge where edge = hold
+}
+
+law check_reader_name(c) of native {
+  let headbyte = (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || c >= 128
+  let tailbyte = headbyte || c == 39 || (c >= 48 && c <= 57)
+  rdc[0] ^= c
+  question rdscan { status[0] += headbyte != (rdmark[0] == 1) }
+  rdph[0] ^= 1
+  question rdscan { status[0] += tailbyte != (rdmark[0] == 5) }
+  rdph[0] ^= 1
+  rdc[0] ^= c
+}
+
+journey certify_reader {
+  each q < 10 { each c < 256 { round { check_reader_column(q, c) } } }
+  each q < 2 { each c < 256 { round { check_reader_blank(q, c) } } }
+  each c < 256 { round { check_reader_name(c) } }
+}
+
+/- use the reader itself to supply every edge of a deterministic table.
+the expression in each journey is an independent specification. -/
+part record_edge of byte_language {
+  let key = q * 256 + c
+  recorded[0] += 1
+  wrote[key] += 1
+  edge[0] <-> move[key]
+}
+
+/- state 1 begins a scalar, states 2, 3 and 4 need one to three ordinary
+continuation bytes. the four special leads constrain the next byte. -/
+law reader_utf_table() of byte_language {
+  rdpos[0] ^= 1
+  each q < 9 {
+    let prev = q == 2 ? 194 : q == 3 ? 225 : q == 4 ? 241 : q == 5 ? 224 : q == 6 ? 237 : q == 7 ? 240 : q == 8 ? 244 : 0
+    let wait = q < 2 ? 0 : q < 5 ? q - 1 : q < 7 ? 2 : 3
+    rdc[0] ^= prev
+    rdutf[1] ^= wait
+    each c < 256 {
+      rdc[1] ^= c
+      question rdcheck {
+        when q > 0 && rderr[1] == 0 {
+          let n = rdst[12]
+          let special = n == 2 && c == 224 ? 5 : n == 2 && c == 237 ? 6 : n == 3 && c == 240 ? 7 : n == 3 && c == 244 ? 8 : 0
+          edge[0] ^= special ? special : n + 1
+        }
+      }
+      rdc[1] ^= c
+      do record_edge
+    }
+    rdutf[1] ^= wait
+    rdc[0] ^= prev
+  }
+  rdpos[0] ^= 1
+}
+
+journey certify_encoding {
+  rx_interval(0, 9, 10)
+  rx_interval(1, 13, 13)
+  rx_interval(2, 32, 126)
+  rx_union_of(3, 0, 1)
+  rx_union_of(4, 3, 2)
+  rx_interval(5, 194, 223)
+  rx_interval(6, 225, 236)
+  rx_interval(7, 238, 239)
+  rx_union_of(8, 6, 7)
+  rx_interval(9, 224, 224)
+  rx_interval(10, 160, 191)
+  rx_concatenate(11, 9, 10)
+  rx_interval(12, 237, 237)
+  rx_interval(13, 128, 159)
+  rx_concatenate(14, 12, 13)
+  rx_interval(15, 241, 243)
+  rx_interval(16, 240, 240)
+  rx_interval(17, 144, 191)
+  rx_concatenate(18, 16, 17)
+  rx_interval(19, 244, 244)
+  rx_interval(20, 128, 143)
+  rx_concatenate(21, 19, 20)
+  rx_interval(22, 128, 191)
+  rx_concatenate(23, 15, 22)
+  rx_union_of(24, 23, 18)
+  rx_union_of(25, 24, 21)
+  rx_union_of(26, 8, 25)
+  rx_interval(27, 128, 191)
+  rx_concatenate(28, 26, 27)
+  rx_union_of(29, 5, 11)
+  rx_union_of(30, 29, 14)
+  rx_union_of(31, 30, 28)
+  rx_interval(32, 128, 191)
+  rx_concatenate(33, 31, 32)
+  rx_union_of(34, 4, 33)
+  rx_kleene(35, 34)
+
+  rx_accepts(1)
+  rx_expects(1, 0) rx_expects(1, 1) rx_expects(1, 2)
+  rx_expects(1, 5) rx_expects(1, 6) rx_expects(1, 7)
+  rx_expects(1, 9) rx_expects(1, 12) rx_expects(1, 15)
+  rx_expects(1, 16) rx_expects(1, 19)
+  rx_expects(2, 32) rx_expects(3, 27) rx_expects(4, 22)
+  rx_expects(5, 10) rx_expects(6, 13)
+  rx_expects(7, 17) rx_expects(8, 20)
+  reader_utf_table()
+  round { certify(36, 9) }
+}
+
+/- names and quoted strings are checked on bytes. encoding validity is
+the separate condition checked above. a string ends after the closing
+quote, and an escape consumes the next byte even when it is a quote. -/
+law reader_token_table(quoted, states) of byte_language {
+  each q < states {
+    let phase = q == 2 ? (quoted ? 3 : 1) : q == 3 ? 4 : 0
+    rdph[0] ^= phase
+    each c < 256 {
+      rdc[0] ^= c
+      question rdscan {
+        let mark = rdmark[0]
+        let next = rdst[10]
+        when !quoted && next == 1 {
+          when (q == 1 && mark == 1) || (q == 2 && mark == 5) { edge[0] ^= 2 }
+        }
+        when quoted {
+          when q == 1 && mark == 3 && next == 3 { edge[0] ^= 2 }
+          when (q == 2 || q == 3) && mark == 5 {
+            edge[0] ^= next == 3 ? 2 : next == 4 ? 3 : next == 0 ? 4 : 0
+          }
+        }
+      }
+      rdc[0] ^= c
+      do record_edge
+    }
+    rdph[0] ^= phase
+  }
+}
+
+journey certify_names {
+  each k < 2 {
+    rx_interval(k * 7, 65, 90)
+    rx_interval(k * 7 + 1, 95, 95)
+    rx_interval(k * 7 + 2, 97, 122)
+    rx_interval(k * 7 + 3, 128, 255)
+    rx_union_of(k * 7 + 4, k * 7, k * 7 + 1)
+    rx_union_of(k * 7 + 5, k * 7 + 2, k * 7 + 3)
+    rx_union_of(k * 7 + 6, k * 7 + 4, k * 7 + 5)
+  }
+  rx_interval(14, 39, 39)
+  rx_interval(15, 48, 57)
+  rx_union_of(16, 14, 15)
+  rx_union_of(17, 13, 16)
+  rx_kleene(18, 17)
+  rx_concatenate(19, 6, 18)
+  each p < 4 { rx_expects(1, p) rx_expects(2, p + 7) }
+  rx_expects(2, 14) rx_expects(2, 15)
+  rx_accepts(2)
+  reader_token_table(0, 3)
+  round { certify(20, 3) }
+}
+
+journey certify_strings {
+  rx_interval(0, 34, 34)
+  rx_interval(1, 0, 33)
+  rx_interval(2, 35, 91)
+  rx_interval(3, 93, 255)
+  rx_union_of(4, 1, 2)
+  rx_union_of(5, 4, 3)
+  rx_interval(6, 92, 92)
+  rx_interval(7, 0, 255)
+  rx_concatenate(8, 6, 7)
+  rx_union_of(9, 5, 8)
+  rx_kleene(10, 9)
+  rx_interval(11, 34, 34)
+  rx_concatenate(12, 0, 10)
+  rx_concatenate(13, 12, 11)
+  rx_expects(1, 0)
+  rx_expects(2, 1) rx_expects(2, 2) rx_expects(2, 3)
+  rx_expects(2, 6) rx_expects(2, 11)
+  rx_expects(3, 7)
+  rx_accepts(4)
+  reader_token_table(1, 5)
+  round { certify(14, 5) }
+}
+
+/- each possible two-byte prefix at a token boundary. the only prefixes
+which test a third byte are the two long operators and three radices. -/
+law check_reader_start(phase, c, a, b) of native {
+  let blank = c == 9 || c == 10 || c == 13 || c == 32
+  let letter = (c >= 65 && c <= 90) || (c >= 97 && c <= 122) || c == 95 || c >= 128
+  let digit = c >= 48 && c <= 57
+  let hex = digit || (c >= 65 && c <= 70) || (c >= 97 && c <= 102)
+  let more = phase == 1 ? (letter || digit || c == 39) : phase == 2 ? digit : phase == 14 ? hex : phase == 15 ? (digit && c < 56) : phase == 16 && digit && c < 50
+  let line_comment = c == 45 && a == 45
+  let open_comment = c == 47 && a == 45
+  let equals = a == 61 && (c == 33 || c == 43 || c == 45 || c == 60 || c == 61 || c == 62 || c == 94)
+  let repeated = a == c && (c == 38 || c == 60 || c == 62 || c == 124)
+  let triple = (c == 60 && a == 45 && b == 62) || (c == 46 && a == 46 && b == 60)
+  let based = b >= 48 && b <= 57
+  let hexbyte = based || (b >= 65 && b <= 70) || (b >= 97 && b <= 102)
+  let radix = a == 120 && hexbyte ? 11 : a == 111 && based && b < 56 ? 12 : a == 98 && based && b < 50 ? 13 : 2
+  let mark = more ? 5 : blank || line_comment || open_comment ? 0 : letter ? 1 : digit ? 2 : c == 34 ? 3 : 4
+  let next = more ? phase : open_comment ? 7 : line_comment ? 5 : c == 48 ? radix : triple ? 10 : equals || repeated ? 9 : mark == 4 ? 0 : mark
+  let packed = c + a * 256 + b * 65536
+  rdph[0] ^= phase
+  rdc[0] ^= packed
+  question rdscan {
+    status[0] += rdmark[0] != mark || rdst[10] != next || rdst[11] != open_comment
+  }
+  rdc[0] ^= packed
+  rdph[0] ^= phase
+}
+
+journey certify_reader_lookahead {
+  each c < 256 {
+    each a < 256 { round { check_reader_start(0, c, a, 0) } }
+    round { check_reader_start(0, 60, 45, c) }
+    round { check_reader_start(0, 46, 46, c) }
+    round { check_reader_start(0, 48, 120, c) }
+    round { check_reader_start(0, 48, 111, c) }
+    round { check_reader_start(0, 48, 98, c) }
+    round { check_reader_start(1, c, 45, 62) }
+    round { check_reader_start(2, c, 45, 62) }
+    each q < 3 { round { check_reader_start(14 + q, c, 45, 62) } }
+  }
+}
+
+/- check the continuation and comment transitions separately. the
+depth counter is unbounded in the grammar. these tests distinguish
+last close, nested close and the skip after either delimiter. -/
+law check_reader_tail(p, depth, c, a) of native {
+  let opens = p == 6 && c == 47 && a == 45
+  let closes = p == 6 && c == 45 && a == 47
+  let mark = p == 3 || p == 4 || p >= 9 ? 5 : 0
+  let quoted = p == 4 ? 3 : c == 34 ? 0 : c == 92 ? 4 : 3
+  let comment = p == 5 ? (c == 10 ? 0 : 5) : opens ? 7 : closes ? 8 : p == 8 && depth == 0 ? 0 : 6
+  let next = p <= 4 ? quoted : p <= 8 ? comment : p == 9 ? 0 : p == 10 ? 9 : p + 3
+  rdph[0] ^= p
+  rddp[0] ^= depth
+  rdc[0] ^= c + a * 256
+  question rdscan {
+    status[0] += rdmark[0] != mark || rdst[10] != next || rdst[11] != depth + opens - closes
+  }
+  rdc[0] ^= c + a * 256
+  rddp[0] ^= depth
+  rdph[0] ^= p
+}
+
+journey certify_reader_tail {
+  each c < 256 {
+    each q < 3 { round { check_reader_tail(3 + q, 0, c, 0) } }
+    round { check_reader_tail(6, 1, c, 0) }
+    round { check_reader_tail(6, 1, 47, c) }
+    round { check_reader_tail(6, 2, 45, c) }
+    round { check_reader_tail(7, 1, c, 0) }
+    round { check_reader_tail(8, 1, c, 0) }
+    each q < 6 { round { check_reader_tail(8 + q, 0, c, 0) } }
+  }
+}

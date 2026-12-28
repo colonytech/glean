@@ -1,0 +1,121 @@
+{
+  "records": {
+    "port-stage": {
+      "files": [
+        "stage.glean"
+      ],
+      "source_tokens": 356,
+      "entry_offset": 49300,
+      "native_block_bytes": 1116,
+      "block_pairs": 11,
+      "forward_calls": 18,
+      "reverse_calls": 18,
+      "let_bindings": 0,
+      "distinct_helpers": 6,
+      "links": {
+        "vmstart": 375,
+        "matched_rows": 356,
+        "linked_pairs": 11,
+        "linked_statements": 18,
+        "metadata_words": 101,
+        "journey_labels": 1
+      }
+    },
+    "trial-cold": {
+      "files": [
+        "01 world.glean",
+        "02 paths.glean"
+      ],
+      "source_tokens": 287,
+      "entry_offset": 48748,
+      "native_block_bytes": 1476,
+      "block_pairs": 13,
+      "forward_calls": 24,
+      "reverse_calls": 20,
+      "let_bindings": 4,
+      "distinct_helpers": 7,
+      "links": {
+        "vmstart": 375,
+        "matched_rows": 287,
+        "linked_pairs": 13,
+        "linked_statements": 24,
+        "metadata_words": 102,
+        "journey_labels": 2
+      }
+    },
+    "trial-live": {
+      "files": [
+        "01 world.glean",
+        "02 paths.glean"
+      ],
+      "source_tokens": 281,
+      "entry_offset": 48700,
+      "native_block_bytes": 1436,
+      "block_pairs": 13,
+      "forward_calls": 23,
+      "reverse_calls": 19,
+      "let_bindings": 4,
+      "distinct_helpers": 7,
+      "links": {
+        "vmstart": 375,
+        "matched_rows": 281,
+        "linked_pairs": 13,
+        "linked_statements": 23,
+        "metadata_words": 102,
+        "journey_labels": 2
+      }
+    },
+    "trial-lost": {
+      "files": [
+        "01 world.glean",
+        "02 paths.glean"
+      ],
+      "source_tokens": 281,
+      "entry_offset": 48700,
+      "native_block_bytes": 1436,
+      "block_pairs": 13,
+      "forward_calls": 23,
+      "reverse_calls": 19,
+      "let_bindings": 4,
+      "distinct_helpers": 7,
+      "links": {
+        "vmstart": 375,
+        "matched_rows": 281,
+        "linked_pairs": 13,
+        "linked_statements": 23,
+        "metadata_words": 102,
+        "journey_labels": 2
+      }
+    },
+    "trial-original": {
+      "files": [
+        "01 world.glean",
+        "02 paths.glean"
+      ],
+      "source_tokens": 281,
+      "entry_offset": 48700,
+      "native_block_bytes": 1436,
+      "block_pairs": 13,
+      "forward_calls": 23,
+      "reverse_calls": 19,
+      "let_bindings": 4,
+      "distinct_helpers": 7,
+      "links": {
+        "vmstart": 375,
+        "matched_rows": 281,
+        "linked_pairs": 13,
+        "linked_statements": 23,
+        "metadata_words": 102,
+        "journey_labels": 2
+      }
+    }
+  },
+  "totals": {
+    "vmstart": 1875,
+    "matched_rows": 1486,
+    "linked_pairs": 63,
+    "linked_statements": 111,
+    "metadata_words": 509,
+    "journey_labels": 9
+  }
+}

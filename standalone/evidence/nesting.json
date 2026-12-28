@@ -1,0 +1,82 @@
+[
+  {
+    "open": 0,
+    "close": 0,
+    "mode": "--walked",
+    "exit": 0,
+    "trace": "crossed: 3 instructions, seen 01555809869912e3, returned\nthe machine: 80 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "error": ""
+  },
+  {
+    "open": 0,
+    "close": 0,
+    "mode": "--coded",
+    "exit": 0,
+    "trace": "crossed: 3 instructions, seen 01555809869912e3, returned\nthe laws: 3 done as the machine's own code, 14580 bytes for arm64\nthe machine: 80 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "error": ""
+  },
+  {
+    "open": 1,
+    "close": 1,
+    "mode": "--walked",
+    "exit": 0,
+    "trace": "crossed: 3 instructions, seen 01555809869912e3, returned\nthe machine: 80 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "error": ""
+  },
+  {
+    "open": 1,
+    "close": 1,
+    "mode": "--coded",
+    "exit": 0,
+    "trace": "crossed: 3 instructions, seen 01555809869912e3, returned\nthe laws: 3 done as the machine's own code, 14580 bytes for arm64\nthe machine: 80 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "error": ""
+  },
+  {
+    "open": 12,
+    "close": 12,
+    "mode": "--walked",
+    "exit": 0,
+    "trace": "crossed: 3 instructions, seen 01555809869912e3, returned\nthe machine: 80 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "error": ""
+  },
+  {
+    "open": 12,
+    "close": 12,
+    "mode": "--coded",
+    "exit": 0,
+    "trace": "crossed: 3 instructions, seen 01555809869912e3, returned\nthe laws: 3 done as the machine's own code, 14580 bytes for arm64\nthe machine: 80 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong\n",
+    "error": ""
+  },
+  {
+    "open": 12,
+    "close": 11,
+    "mode": "--walked",
+    "exit": 15,
+    "trace": "",
+    "error": "BAD\n"
+  },
+  {
+    "open": 12,
+    "close": 11,
+    "mode": "--coded",
+    "exit": 15,
+    "trace": "",
+    "error": "BAD\n"
+  },
+  {
+    "open": 12,
+    "close": 13,
+    "mode": "--walked",
+    "exit": 15,
+    "trace": "",
+    "error": "BAD\n"
+  },
+  {
+    "open": 12,
+    "close": 13,
+    "mode": "--coded",
+    "exit": 15,
+    "trace": "",
+    "error": "BAD\n"
+  }
+]

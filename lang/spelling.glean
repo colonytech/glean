@@ -1,0 +1,16 @@
+-- rdscan must read exactly the width of each compound left side.
+law spelling(r, token, a, b, c) of grammar {
+  let n = 2 + (c != 0)
+  let word = a + b * 256 + c * 65536
+  bad[0] += headcount[r] != n || bodycount[r] != 1
+  bad[0] += value[address(r,n)] != token || token >= 0
+  each j < n {
+    let v = value[address(r,j)]
+    bad[0] += v <= 0 || v != value[address(r,0)] + j
+  }
+  rdc[0] ^= word
+  question rdscan {
+    bad[0] += rdmark[0] != 4 || rdst[10] != 7 + n
+  }
+  rdc[0] ^= word
+}

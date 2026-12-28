@@ -1,0 +1,347 @@
+-- mark source bytes, retain line positions and restore the original frames.
+part rdcheck of native {
+  let i = rdpos[0]
+  let c = (rdc[i] & 255)
+  let b = (rdc[(i - 1)] & 255)
+  let n = rdutf[i]
+  let a = ((c < 128) | (c > 191))
+  let d = (((b == 224) & (c < 160)) | ((b == 237) & (c >= 160)))
+  let e = (((b == 240) & (c < 144)) | ((b == 244) & (c >= 144)))
+  let f = (((n > 0) & ((a | d) | e)) | ((n == 0) & (((c > 127) & (c < 194)) | (c > 244))))
+  let g = (((c < 32) & ((c != 9) & ((c != 10) & (c != 13)))) | (c == 127))
+  rderr[i] += (c == 0)
+  when (c != 0) {
+    rderr[i] += (2 * f)
+    rderr[i] += ((3 * g) * (f == 0))
+  }
+  when (n > 0) {
+    rdst[12] ^= (n - 1)
+  }
+  when (n == 0) {
+    rdst[12] ^= (((c >= 192) + (c >= 224)) + (c >= 240))
+  }
+}
+
+part rdscan of native {
+  let i = rdpos[0]
+  let c = (rdc[i] & 255)
+  let a = ((rdc[i] >> 8) & 255)
+  let b = ((rdc[i] >> 16) & 255)
+  let p = rdph[i]
+  let d = rddp[i]
+  let e = ((c >= 48) & (c <= 57))
+  let f = ((((c >= 65) & (c <= 90)) | ((c >= 97) & (c <= 122))) | ((c == 95) | (c >= 128)))
+  let g = ((c == 47) & (a == 45))
+  let h = ((c == 45) & (a == 47))
+  let j = ((c == 45) & (a == 45))
+  let k = (e | (((c >= 65) & (c <= 70)) | ((c >= 97) & (c <= 102))))
+  let l = (((p == 14) & k) | (((p == 15) & (e & (c < 56))) | ((p == 16) & (e & (c < 50)))))
+  let m = ((((p == 1) & ((e | f) | (c == 39))) | ((p == 2) & e)) | l)
+  let n = (((c == 9) | (c == 10)) | ((c == 13) | (c == 32)))
+  let o = (((p <= 2) | (p >= 14)) & (m == 0))
+  rdst[11] ^= d
+  when ((p <= 2) | (p >= 14)) {
+    rdst[11] += g
+  }
+  when (p == 6) {
+    rdst[11] += g
+    rdst[11] -= h
+  }
+  when m {
+    rdst[10] ^= p
+  }
+  when (p == 3) {
+    rdst[10] ^= ((3 * (c != 34)) + (c == 92))
+  }
+  when (p == 4) {
+    rdst[10] ^= 3
+  }
+  when (p == 5) {
+    rdst[10] ^= (5 * (c != 10))
+  }
+  when (p == 6) {
+    rdst[10] ^= ((6 + g) + (2 * h))
+  }
+  when (p == 7) {
+    rdst[10] ^= 6
+  }
+  when (p == 8) {
+    rdst[10] ^= (6 * (d != 0))
+  }
+  when (p == 10) {
+    rdst[10] ^= 9
+  }
+  when ((p >= 11) & (p <= 13)) {
+    rdst[10] ^= (p + 3)
+  }
+  when (m | (((p >= 3) & (p <= 4)) | ((p >= 9) & (p <= 13)))) {
+    rdmark[i] ^= 5
+  }
+  when o {
+    let q = (((c == 43) | (c == 45)) | (((c == 94) | (c == 61)) | (((c == 33) | (c == 60)) | (c == 62))))
+    let r = (((c == 38) | (c == 124)) | ((c == 60) | (c == 62)))
+    let s = (((a == 61) & q) | ((c == a) & r))
+    let t = ((((c == 60) & (a == 45)) & (b == 62)) | (((c == 46) & (a == 46)) & (b == 60)))
+    let u = ((b >= 48) & (b <= 57))
+    let v = (u | (((b >= 65) & (b <= 70)) | ((b >= 97) & (b <= 102))))
+    let w = (((a == 120) & v) * 9)
+    let x = (((a == 111) & (u & (b < 56))) * 10)
+    let y = (((a == 98) & (u & (b < 50))) * 11)
+    let z = ((f + (2 * e)) + (3 * (c == 34)))
+    rdst[10] ^= (((5 * j) + (7 * g)) + ((9 * s) + (10 * t)))
+    rdst[10] += z
+    rdst[10] += ((c == 48) * ((w + x) + y))
+    when (((n | g) | j) == 0) {
+      rdmark[i] ^= (z + (4 * (z == 0)))
+    }
+  }
+}
+
+-- the compiler groups escaped names and separated digits. transport uses
+-- the original wire marks, so old products still restore byte for byte.
+part rdtoken of native {
+  let i = rdpos[0]
+  let p = rdph[i]
+  let c = (rdc[i] & 255)
+  let a = ((rdc[i] >> 8) & 255)
+  let b = ((rdc[i] >> 16) & 255)
+  let d = ((p == 2) | ((p >= 14) & (p <= 16)))
+  let e = (((p <= 1) | d) & (c == 194))
+  let f = (e & (a == 171))
+  let g = (d & (c == 95))
+  let h = (a | 32)
+  let j = (((h == 120) * 11) + (((h == 111) * 12) + ((h == 98) * 13)))
+  let k = (((p == 0) & (c == 48)) & (j > 0))
+  fail[0] += (e & (a == 187))
+  when f {
+    rdmark[i] ^= 1
+    rdst[10] ^= 17
+  }
+  when (p >= 17) {
+    rdmark[i] ^= 5
+    when (p == 17) {
+      rdst[10] ^= 18
+    }
+    when (p == 18) {
+      rdst[10] ^= (18 + ((c == 194) & (a == 187)))
+    }
+  }
+  -- a prefix or separator admits another separator or a digit of this
+  -- radix. the final separator always fails, including at end of file.
+  when (g | k) {
+    let l = ((a * g) + (b * k))
+    let m = ((p * g) + ((j + 3) * k))
+    let n = ((58 - (2 * (m == 15))) - (8 * (m == 16)))
+    let o = ((l >= 48) & (l < n))
+    let q = (l | 32)
+    let r = ((m == 14) & ((q >= 97) & (q <= 102)))
+    fail[0] += (((l == 95) | (o | r)) == 0)
+    when g {
+      let s = (i - 1)
+      fail[0] += (((p == 2) & (rdph[s] == 0)) & ((rdc[s] & 255) == 48))
+      rdmark[i] ^= 5
+      rdst[10] ^= p
+    }
+    when k {
+      rdmark[i] ^= 2
+      rdst[10] ^= j
+    }
+  }
+  when ((p < 17) & ((f | (g | k)) == 0)) {
+    do rdscan
+  }
+}
+
+part rdstep of native {
+  let i = rdpos[0]
+  rdph[i] <-> rdst[10]
+  rddp[i] <-> rdst[11]
+  rdutf[i] <-> rdst[12]
+  do rdcheck
+  let w = ((count[1] >= 2) & (count[1] <= 4))
+  when w {
+    do rdscan
+  }
+  when (w == 0) {
+    do rdtoken
+  }
+  rdhold[i] ^= rdst[8]
+  when (rdhold[i] == 0) {
+    rdst[8] ^= rderr[i]
+  }
+}
+
+part rddata of native {
+  let i = rdcur[0]
+  let n = rdlen[i]
+  let p = rdcur[(i + 1)]
+  let b = ((p + n) + 16)
+  let q = rdsiz[i]
+  let r = (count[1] == 3)
+  let w = (1 + r)
+  -- a restored byte has a mark beside it. check before scaling the length.
+  let h = ((count[0] - b) / w)
+  when (q > h) {
+    rdst[3] += 11
+  }
+  when (q <= h) {
+    let e = (b + (w * q))
+    rdptr[0] ^= e
+    rdst[6] += q
+    each j < (16 + n) {
+      code[(rdst[2] >> 2)] ^= (feed[(p + j)] << ((rdst[2] & 3) * 8))
+      rdst[2] += 1
+    }
+    each k < q {
+      let x = (b + (k * w))
+      let c = feed[x]
+      code[(rdst[2] >> 2)] ^= (c << ((rdst[2] & 3) * 8))
+      rdst[2] += 1
+      when (count[1] != 4) {
+        rdpos[0] += 1
+        let a = rdpos[0]
+        rdc[a] ^= c
+        when ((k + 1) < q) {
+          rdc[a] ^= (feed[(x + w)] << 8)
+        }
+        when ((k + 2) < q) {
+          rdc[a] ^= (feed[((x + w) + w)] << 16)
+        }
+        do rdstep
+        when r {
+          when ((rdhold[a] == 0) & (rderr[a] == 0)) {
+            rdst[8] += (13 * (rdmark[a] != feed[(x + 1)]))
+          }
+        }
+        when (count[1] == 2) {
+          code[(rdst[2] >> 2)] ^= (rdmark[a] << ((rdst[2] & 3) * 8))
+          rdst[2] += 1
+        }
+      }
+    }
+    when (((count[1] != 4) & (q > 0)) & (feed[(e - w)] != 10)) {
+      rdpos[0] += 1
+      rdc[rdpos[0]] ^= 10
+      do rdstep
+    }
+  }
+}
+
+part rdpath of native {
+  let i = rdcur[0]
+  let n = rdlen[i]
+  let p = (rdcur[(i + 1)] + 8)
+  let b = (p + n)
+  let k = i
+  when ((b + 8) > count[0]) {
+    rdst[3] += 11
+  }
+  when ((b + 8) <= count[0]) {
+    each j < n {
+      let t = (p + j)
+      let c = feed[t]
+      let a = feed[(t + 1)]
+      let d = feed[(t + 2)]
+      let f = ((j == 0) | (feed[(t - 1)] == 47))
+      let g = (((j + 1) == n) | (a == 47))
+      let h = (((j + 2) == n) | (d == 47))
+      rdbad[k] += (c == 0)
+      rdbad[k] += (((j + 1) == n) & (c == 47))
+      rdbad[k] += (f & ((c == 47) | ((c == 46) & (g | ((a == 46) & h)))))
+    }
+    when (rdbad[k] > 0) {
+      rdst[3] += 7
+    }
+    when (rdbad[k] == 0) {
+      each l < 8 {
+        rdsiz[i] ^= (feed[(b + l)] << (8 * l))
+      }
+      when (rdsiz[i] < 0) {
+        rdst[3] += 8
+      }
+      when (rdsiz[i] >= 0) {
+        do rddata
+      }
+    }
+  }
+}
+
+part rdframe of native {
+  let i = rdcur[0]
+  let p = rdcur[(i + 1)]
+  when ((p + 8) > count[0]) {
+    rdst[3] += 11
+  }
+  when ((p + 8) <= count[0]) {
+    each j < 8 {
+      rdlen[i] ^= (feed[(p + j)] << (8 * j))
+    }
+    let n = rdlen[i]
+    when (n < 0) {
+      rdst[3] += 8
+    }
+    when (n > 4095) {
+      rdst[3] += 9
+    }
+    when ((n >= 0) & (n <= 4095)) {
+      when (n == 0) {
+        rdst[3] += (10 * (i == 0))
+        rdst[3] += (12 * ((i > 0) & ((p + 8) != count[0])))
+        rdst[5] += 1
+        rdst[2] += 8
+      }
+      when (n > 0) {
+        do rdpath
+      }
+    }
+  }
+}
+
+part rdmain of native {
+  let n = count[0]
+  let z = (count[26] + (8388608 * (count[26] == 0)))
+  let r = (count[1] == 3)
+  let b = (count[1] == 2)
+  when (n < 4) {
+    rdst[3] += 11
+  }
+  when (n >= z) {
+    rdst[3] += 8
+  }
+  when ((n >= 4) & (n < z)) {
+    let m = ((feed[0] != 71) | (feed[1] != 83))
+    let a = ((feed[2] != (70 - (3 * r))) | (feed[3] != 49))
+    when ((m | a) > 0) {
+      rdst[3] += 6
+    }
+    when ((m | a) == 0) {
+      code[0] ^= (826692423 - (196608 * b))
+      rdptr[0] ^= 4
+      rdst[2] += 4
+      each i < ((n >> 4) + 1) {
+        rdcur[(i + 1)] <-> rdptr[0]
+        when (rdcur[(i + 1)] > 0) {
+          do rdframe
+        }
+        rdcur[0] += 1
+      }
+    }
+  }
+  let e = rdst[8]
+  let u = (rdst[12] != 0)
+  let d = (rdst[11] != 0)
+  let s = ((rdst[10] == 3) | (rdst[10] == 4))
+  fail[0] += e
+  when (e == 0) {
+    fail[0] += rdst[3]
+    when (rdst[3] == 0) {
+      fail[0] += (11 * (rdst[5] != 1))
+      fail[0] += (2 * u)
+      fail[0] += (4 * ((u == 0) & d))
+      fail[0] += (5 * (((u | d) == 0) & s))
+    }
+  }
+  when (fail[0] == 0) {
+    size[0] ^= rdst[2]
+  }
+}

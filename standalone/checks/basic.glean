@@ -1,0 +1,8 @@
+world local closed where
+  registers
+    s[k < 2] : u64
+    fail[k < 1] : u64
+    tmp[k] : i64 lent
+part increment of local s[0] += 1
+law inc(k) of local { s[0] += k }
+journey mixed { inc(2) }

@@ -1,0 +1,58 @@
+/- check the exact bytes from --ir. only the final transport plane
+has zero padding. the caller gives the unpadded length. -/
+world section_input closed where
+  registers
+    sheet[f < 16, k < 4] : i32 on touch
+    off[k < 1] : i64
+    code[a] : u32
+    count[a] : i64
+    feed[a] : u8
+    nt[a < 1] : i64
+    fail[a] : i64
+    fail_total[a < 1] : i64
+    plane_count[a < 1] : i64
+    libhead[a] : i64
+
+law load_token_plane(p) of section_input {
+  fail_total[0] += p != plane_count[0]
+  plane_count[0] += 1
+  each j < 64 {
+    code[p * 64 + j] ^= sheet[j >> 2, j & 3] & 4294967295
+  }
+}
+
+law read_section(bytes) of section_input {
+  off[0] += plane_count[0] != bytes / 256 + (bytes % 256 != 0)
+  off[0] += fail_total[0] != 0
+  nt[0] ^= bytes / 40 + 1
+  question ircheck {
+    off[0] += fail[0] != 0 || bytes % 40 != 0 || bytes < 0
+  }
+  nt[0] ^= bytes / 40 + 1
+}
+
+/- a tag starts at a multiple of 8, so a 256-byte plane contains
+both halves or neither. reuse the first two cells for each row. -/
+law check_plane(p, bytes) of section_input {
+  fail_total[0] += p != plane_count[0]
+  plane_count[0] += 1
+  nt[0] ^= 2
+  each j < 32 {
+    let k = 32 * p + j
+    when k % 5 == 0 && k * 8 < bytes {
+      let lo = sheet[j >> 1, (2 * j) & 3] & 4294967295
+      let hi = sheet[j >> 1, ((2 * j) & 3) + 1] & 4294967295
+      code[0] ^= lo
+      code[1] ^= hi
+      question ircheck { fail_total[0] += fail[0] != 0 }
+      code[1] ^= hi
+      code[0] ^= lo
+    }
+  }
+  nt[0] ^= 2
+}
+
+law finish_section(bytes) of section_input {
+  off[0] += plane_count[0] != bytes / 256 + (bytes % 256 != 0)
+  off[0] += fail_total[0] != 0 || bytes % 40 != 0 || bytes < 0
+}

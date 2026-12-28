@@ -1,0 +1,209 @@
+-- check declarations, expression roots, operand scopes, calls and nested addresses.
+part verify of native {
+  when (fail[0] == 0) {
+    each i < nt[0] {
+      when (digits[i] == 0) {
+        vvkind[i] ^= tok[i]
+        when (tok[i] == 10) {
+          vvend[line[i]] ^= i
+        }
+        when (save[i] != 0) {
+          vvpair[save[i]] ^= i
+        }
+        when ((tok[i] == 123) & (sec[i] > 0)) {
+          vvwork[0] ^= parent[i]
+          vvwork[0] ^= i
+        }
+        when ((tok[i] == 125) & (sec[i] > 0)) {
+          vvwork[0] ^= save[i]
+          vvwork[0] ^= parent[save[i]]
+        }
+      }
+      vvblock[i] ^= vvwork[0]
+    }
+    vvbad[0] += (vvkind[1] != 431316168567)
+    vvbad[0] += (vvkind[2] != 111559249781102)
+    vvbad[0] += (vvkind[3] != 110386908194158)
+    vvbad[0] += (vvkind[4] != 435710945399)
+    vvbad[0] += (vvkind[5] != 10)
+    vvbad[0] += (vvkind[6] != 28557011686221170)
+    vvbad[0] += (vvkind[7] != 10)
+    each a < total[0] {
+      each b < a {
+        vvbad[0] += (names[a] == names[b])
+      }
+    }
+    each c < secs[0] {
+      let z = (c + 1)
+      vvbad[0] += (((called[z] == 0) & (z != entryid[0])) & ((labels[z] != 31073759543979382) & (labels[z] != 121398885184116)))
+      each d < c {
+        vvbad[0] += (labels[(c + 1)] == labels[(d + 1)])
+      }
+    }
+    each j < nt[0] {
+      let e = vvkind[j]
+      let f = line[j]
+      let g = vvkind[f]
+      let h = vvend[f]
+      when (((j == f) & (j >= 8)) & (e != 10)) {
+        when (sec[j] == 0) {
+          let k = ((vvkind[(j + 3)] == 60) * 2)
+          vvbad[0] += (((e & 255) < 97) | ((e & 255) > 122))
+          vvbad[0] += (e < 256)
+          vvbad[0] += (vvkind[(j + 1)] != 91)
+          vvbad[0] += (vvkind[(j + 2)] != 97)
+          vvbad[0] += (vvkind[((j + 3) + k)] != 93)
+          vvbad[0] += (vvkind[((j + 4) + k)] != 58)
+          vvbad[0] += (h != ((j + 6) + k))
+          when (k > 0) {
+            vvbad[0] += (vvwork[1] < 5)
+            vvbad[0] += (digits[(j + 4)] == 0)
+            vvbad[0] += ((tok[(j + 4)] < 1) | (tok[(j + 4)] > 2))
+            vvlimit[vvwork[1]] ^= tok[(j + 4)]
+            vvwork[2] += tok[(j + 4)]
+          }
+          when (vvwork[1] == 0) {
+            vvbad[0] += (vvkind[(j + 5)] != 14453)
+          }
+          when (vvwork[1] == 1) {
+            vvbad[0] += (vvkind[(j + 5)] != 3289973)
+          }
+          when (vvwork[1] > 1) {
+            vvbad[0] += (vvkind[((j + 5) + k)] != 3421801)
+          }
+          vvwork[1] += 1
+        }
+        when (sec[j] > 0) {
+          let l = (e == 1953653104)
+          let m = (e == 7823724)
+          when (l | m) {
+            vvbad[0] += (vvblock[j] != 0)
+            vvbad[0] += (h != ((j + 5) + (2 * m)))
+            vvbad[0] += ((vvkind[(j + 1)] & 255) < 97)
+            vvbad[0] += ((vvkind[(j + 1)] & 255) > 122)
+            vvbad[0] += (vvkind[(j + 1)] < 256)
+            vvbad[0] += (vvkind[((j + 2) + (2 * m))] != 26223)
+            vvbad[0] += (vvkind[((j + 3) + (2 * m))] != 111559249781102)
+            vvbad[0] += (vvkind[((j + 4) + (2 * m))] != 123)
+            when m {
+              vvbad[0] += (vvkind[(j + 1)] != 521611275877)
+              vvbad[0] += (vvkind[(j + 2)] != 40)
+              vvbad[0] += (vvkind[(j + 3)] != 41)
+            }
+          }
+          when (e == 125) {
+            vvbad[0] += (h != (j + 1))
+          }
+          when (((l | m) == 0) & (e != 125)) {
+            vvbad[0] += (vvblock[j] == 0)
+            when (e == 28516) {
+              vvbad[0] += (h != (j + 2))
+              vvbad[0] += (matched[j] != 1)
+              vvbad[0] += (vvkind[(j + 1)] < 256)
+            }
+            when ((e == 7628140) | (e == 1751343461)) {
+              let n = locals[(j + 1)]
+              vvbad[0] += (n == 0)
+              vvbad[0] += (vvafter[n] != 0)
+              vvafter[n] ^= h
+              when (e == 7628140) {
+                vvbad[0] += (vvkind[(j + 2)] != 61)
+                vvuntil[n] ^= vvpair[vvblock[j]]
+              }
+              when (e == 1751343461) {
+                vvbad[0] += (vvkind[(j + 2)] != 60)
+                vvbad[0] += (vvkind[(h - 1)] != 123)
+                vvuntil[n] ^= vvpair[(h - 1)]
+              }
+            }
+            when (e == 1852139639) {
+              vvbad[0] += (vvkind[(h - 1)] != 123)
+            }
+          }
+        }
+      }
+      when (((sec[j] > 0) & (g != 1953653104)) & (g != 7823724)) {
+        when (digits[j] != 0) {
+          vvnext[j] ^= j
+          vvwork[3] += 5
+        }
+        when (locals[j] != 0) {
+          when ((j != (f + 1)) | ((g != 7628140) & (g != 1751343461))) {
+            vvbad[0] += (vvafter[locals[j]] == 0)
+            vvbad[0] += (j <= vvafter[locals[j]])
+            vvbad[0] += (j >= vvuntil[locals[j]])
+          }
+          vvnext[j] ^= j
+          vvwork[3] += 2
+        }
+        when (e == 93) {
+          let o = save[j]
+          let p = regid[(o - 1)]
+          vvbad[0] += (equals[(o - 1)] != 1)
+          vvbad[0] += (vvroot[(j - 1)] != (o + 1))
+          vvbad[0] += (vvkind[(o - 1)] < 256)
+          when (vvlimit[p] != 0) {
+            vvbad[0] += (digits[(o + 1)] == 0)
+            vvbad[0] += (tok[(o + 1)] >= vvlimit[p])
+          }
+          vvnext[j] ^= (o - 1)
+          vvwork[3] += 9
+        }
+        when (e == 41) {
+          let q = vvroot[(j - 1)]
+          vvbad[0] += (q < 3)
+          when (q >= 3) {
+            let r = vvkind[(q - 1)]
+            vvbad[0] += (r > 65535)
+            vvbad[0] += ((opcode[(r & 65535)] | cmp[(r & 65535)]) == 0)
+            vvbad[0] += (vvroot[(q - 2)] != (save[j] + 1))
+          }
+          vvnext[j] ^= save[j]
+          vvwork[3] += 5
+        }
+        when ((e == 123) | (e == 125)) {
+          vvwork[3] += 6
+        }
+        when (e == 10) {
+          vvwork[3] += 6
+        }
+      }
+      vvroot[j] ^= vvnext[j]
+    }
+    vvbad[0] += (vvwork[1] != total[0])
+    vvbad[0] += ((vvwork[2] == 0) | (vvwork[2] > 512))
+    when (count[26] != 0) {
+      vvbad[0] += (vvwork[3] > ((count[26] * 2) - 4096))
+    }
+    each s < nt[0] {
+      let t = vvkind[s]
+      when ((((s == line[s]) & (sec[s] > 0)) & (t != 10)) & (vvend[s] > s)) {
+        let u = vvend[s]
+        when (t == 7628140) {
+          vvbad[0] += (vvroot[(u - 1)] != (s + 3))
+        }
+        when ((t == 1751343461) | (t == 1852139639)) {
+          vvbad[0] += (vvroot[(u - 2)] != ((s + 1) + ((t == 1751343461) * 2)))
+        }
+        when (((((t != 1953653104) & (t != 7823724)) & ((t != 7628140) & (t != 1751343461))) & ((t != 28516) & (t != 125))) & (t != 1852139639)) {
+          let v = vvpair[(s + 1)]
+          let w = vvkind[(v + 1)]
+          vvbad[0] += (equals[s] != 1)
+          vvbad[0] += (vvkind[(s + 1)] != 91)
+          vvbad[0] += (vvroot[v] != s)
+          vvbad[0] += (vvroot[(u - 1)] != (v + 2))
+          vvbad[0] += (alter[s] != w)
+          vvbad[0] += (((w != 15659) & (w != 15661)) & ((w != 15710) & (w != 4074812)))
+          when (w == 4074812) {
+            let x = regid[s]
+            let y = regid[(v + 2)]
+            vvbad[0] += (vvkind[(u - 1)] != 93)
+            vvbad[0] += (equals[(v + 2)] != 1)
+            vvbad[0] += ((x != y) & ((x < 2) | (y < 2)))
+          }
+        }
+      }
+    }
+  }
+  fail[0] += vvbad[0]
+}

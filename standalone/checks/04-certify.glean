@@ -1,0 +1,202 @@
+/-!
+The lexical language of the standalone compiler after link.
+Run with the compiler's actual 00-world.glean, 02-link.glean and 03-lex.glean.
+
+The next token is q, with every q above six in one class.
+width is the consumed prefix length. A nonempty prefix remembers
+whether it began with a digit. A held operator skips its remaining
+one or two bytes. Two bytes of lookahead suffice to resolve all
+punctuation. Prior token values affect the payload only.
+
+Give scan one source byte and its lookahead, placing its cursor
+exactly as it would be after a prefix. Remove the leading counter
+offset on entry and account for its synthetic final LF on exit.
+The machine derives the inverse of both the scan and the setup.
+-/
+part lexical_setup of native {
+  nt[0] ^= q - 1
+  width[0] ^= length
+  digits[q] ^= number
+  hold[0] ^= held
+  upto[0] ^= 1
+  joined[0] ^= byte
+  joined[1] ^= nextbyte
+  joined[2] ^= third
+}
+
+law lexical_step(q, length, number, held, byte, nextbyte, third) of native {
+  let digit = byte >= 48 && byte <= 57
+  let letter = byte >= 97 && byte <= 122
+  let word = digit || letter
+  let continues = (nextbyte >= 48 && nextbyte <= 57) || (nextbyte >= 97 && nextbyte <= 122)
+  let asnumber = length == 0 ? digit : number
+  let wordsize = length + 1
+  let special = q == 6 && ((wordsize == 8 && byte != 114) || (wordsize == 9 && byte != 115) || wordsize > 9)
+  let badword = (asnumber ? !digit : special) || (!continues && q == 6 && wordsize != 9)
+
+  let skip = byte == 9 || byte == 13 || byte == 32
+  let group = byte == 40 || byte == 41 || byte == 91 || byte == 93 || byte == 123 || byte == 125
+  let single = byte == 38 || byte == 42 || byte == 47 || byte == 58 || byte == 124
+  let equal = byte == 33 || byte == 43 || byte == 45 || byte == 60 || byte == 61 || byte == 62 || byte == 94
+  let shift = (byte == 60 || byte == 62) && byte == nextbyte
+  let pair = shift || (equal && nextbyte == 61)
+  let swap = byte == 60 && nextbyte == 45
+  let invalidbyte = !(word || skip || group || single || equal || byte == 10)
+  let reject = held == 0 && (invalidbyte || (word && badword) || (swap && third != 62))
+  let running = held == 0 && word && continues
+  let issued = held == 0 && !skip && !running
+  let delay = held > 0 ? held - 1 : swap ? 2 : pair ? 1 : 0
+
+  do lexical_setup
+  question scan {
+    zzwork[0] += (fail[0] != 0) != reject
+    when !reject {
+      zzwork[0] += nt[0] != q + issued + 1
+      when !running { zzwork[0] += tok[nt[0] - 1] != 10 }
+      zzwork[0] += width[0] != (running ? wordsize : 0)
+      zzwork[0] += hold[0] != delay
+      when held == 0 && word {
+        zzwork[0] += digits[q] != asnumber
+        zzwork[0] += wide[0] != (issued ? wordsize : 0)
+      }
+      when issued && !word {
+        zzwork[0] += tok[q] != byte + (swap ? 4074752 : pair ? nextbyte * 256 : 0)
+      }
+    }
+  }
+  undo lexical_setup
+}
+
+/- All bytes at a token boundary. The eighth row checks saturation.
+Use one continuing and one ending lookahead. -/
+journey certify_boundaries {
+  each index < 8 {
+    each ch < 256 {
+      round { lexical_step(index + 1, 0, 0, 0, ch, 32, 0) }
+      round { lexical_step(index + 1, 0, 0, 0, ch, 48, 0) }
+    }
+  }
+}
+
+/- three long spellings share their entire prefix. only the middle
+one has a different final letter. the number has a long zero prefix. -/
+part spelling_setup of native {
+  let step = length + 1
+  upto[0] ^= 4 * step
+  each i < 3 {
+    each j < length {
+      joined[i * step + j] ^= 97 + (i == 1 && j + 1 == length)
+    }
+    joined[i * step + length] ^= 32
+  }
+  each j < length {
+    joined[3 * step + j] ^= 48 + (j + 1 == length)
+  }
+  joined[3 * step + length] ^= 10
+}
+
+law verify_spellings(length) of native {
+  do spelling_setup
+  question scan {
+    zzwork[0] += fail[0] != 0
+    zzwork[0] += nt[0] != 7
+    zzwork[0] += tok[1] != tok[3]
+    zzwork[0] += tok[1] == tok[2]
+    zzwork[0] += tok[1] < 72057594037927936
+    zzwork[0] += (tok[1] & 255) != 97
+    zzwork[0] += tok[4] != 1 || digits[4] != 1
+  }
+  undo spelling_setup
+}
+
+/- the special sixth token distinguishes prefix lengths through eight.
+nine or more is one state. other named and numeric tokens continue
+without a width bound. exercise real complete words beyond that state. -/
+journey certify_widths {
+  each index < 8 {
+    each ch < 36 {
+      each countname < 9 {
+        round { lexical_step(index + 1, countname + 1, 0, 0, ch + 48 + 39 * (ch >= 10), 32, 0) }
+        round { lexical_step(index + 1, countname + 1, 0, 0, ch + 48 + 39 * (ch >= 10), 97, 0) }
+      }
+      each countdigit < 9 {
+        round { lexical_step(index + 1, countdigit + 1, 1, 0, ch + 48 + 39 * (ch >= 10), 32, 0) }
+        round { lexical_step(index + 1, countdigit + 1, 1, 0, ch + 48 + 39 * (ch >= 10), 97, 0) }
+      }
+    }
+  }
+  round { verify_spellings(8) }
+  round { verify_spellings(19) }
+  round { verify_spellings(64) }
+  round { verify_spellings(257) }
+}
+
+/- All byte pairs, including disabled operators and end padding.
+Only the pair <- reads the third byte in scan. -/
+journey certify_lookahead {
+  each ch < 256 {
+    each afterbyte < 256 {
+      round { lexical_step(7, 0, 0, 0, ch, afterbyte, 0) }
+    }
+    round { lexical_step(7, 0, 0, 0, 60, 45, ch) }
+  }
+}
+
+/- A multi-byte operator emits exactly once. Check every skipped
+byte in both the one- and two-byte countdown states. -/
+journey certify_operator_tail {
+  each index < 8 {
+    each ch < 256 {
+      round { lexical_step(index + 1, 0, 0, 1, ch, 0, 0) }
+      round { lexical_step(index + 1, 0, 0, 2, ch, 0, 0) }
+    }
+  }
+}
+
+/- The line-comment filter runs before scan. Put one member under
+core/ and vary the byte at a position in plain text or after --.
+A byte beyond the end belongs to the following frame. -/
+part comment_setup of native {
+  libnum[1] ^= 1
+  zzwide[0] ^= 5
+  zzsize[0] ^= spanbytes
+  feed[8] ^= 99
+  feed[9] ^= 111
+  feed[10] ^= 114
+  feed[11] ^= 101
+  feed[12] ^= 47
+  feed[21] ^= 97
+  when inside {
+    feed[22] ^= 45
+    feed[23] ^= 45
+  }
+  feed[21 + offset] ^= byte
+  feed[22 + offset] ^= nextbyte
+}
+
+law comment_step(inside, byte, nextbyte, finalbyte) of native {
+  let offset = 1 + inside * 2
+  let spanbytes = offset + 2 - finalbyte
+  let plain = !inside && (finalbyte || byte != 45 || nextbyte != 45)
+  let replace = !plain && byte != 10
+  do comment_setup
+  question link {
+    status[0] += fail[0] != 0
+    status[0] += joined[offset] != (replace ? 32 : byte)
+    status[0] += remark[offset + 1] != replace
+    status[0] += upto[0] != spanbytes + 1
+    status[0] += joined[spanbytes] != 10
+    status[0] += remark[spanbytes + 1] != 0
+  }
+  undo comment_setup
+}
+
+journey certify_comments {
+  each ch < 256 {
+    round { comment_step(0, ch, 45, 0) }
+    round { comment_step(0, 45, ch, 0) }
+    round { comment_step(1, ch, 45, 0) }
+    round { comment_step(0, ch, 45, 1) }
+    round { comment_step(1, ch, 45, 1) }
+  }
+}

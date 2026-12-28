@@ -1,0 +1,38 @@
+refused 15        0: s[] += k
+refused 15        0: s[0 +] += k
+refused 15        0: s[0,,1] += k
+refused 15        0: s[0 44 1] += k
+refused 15        0: borrow tmp 0 1 0 { s[0] += k }
+refused 15        0: rungs i bogus 1 { s[0] += i }
+refused 15        0: question increment on tmp 0 1 0 { fail[0] += 1 }
+refused 15        0: do increment where s x fail
+refused 15        0: do increment where s = 2
+refused 15        0: when 0 { do ghost }
+refused 15        0: s[0] += s[0]
+refused 15        0: s[0] += unknown
+refused 15        0: wrong[0] += k
+refused 15        0: s[0] ^= outsider(k)
+refused 15        0: s[0] += k + (1 < 3 < 5)
+refused 15        0: inc()
+refused 15        0: inc(3,)
+refused 15        0: inc(2) inc(1,2)
+refused 15        0: inc(t)
+refused 15        0: inc(s[1])
+refused 15        0: inc(b(2))
+refused 15        0: each i < 2 { each i < 2 { inc(i) } }
+refused 15        0: let k = 2 inc(k)
+refused 15        0: each i < 0 { inc(missing) }
+refused 15        0: each i < 2 { inc(i) } inc(i)
+refused 15        0: inc(1 +)
+refused 15        0: each i < 1 { when 0 {inc(1)} }
+refused 15        0: round { do increment }
+refused 15        0: back increment()
+accepted: each i < 2 { inc(i) }
+accepted: inc(2) back inc(2)
+refused 15        0: law inc(3) of local
+refused 15        0: law inc(k,) of local
+refused 15        0: law inc(k) of ghost
+refused 15        0: law inc(k,x) of local
+refused 15        0: s[(0 + 1)] += s[1]
+refused 15        0: s[((0 + 1))] += s[1]
+accepted: s[((0))] += s[(1)]

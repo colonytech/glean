@@ -14,8 +14,8 @@ static void walk(const J *j) {
     } else if (is(j, J_ARR)) for (size_t i = 0; i < j->len; i++) walk(j->v[i]);
 }
 int main(void) {
-    char *text = slurp("lang/glean.tmlanguage.json", NULL); const char *why = "it is not there";
-    const J *tm = text ? json(text, &why) : NULL; if (!tm) die("lang: lang/glean.tmlanguage.json: %s", why);
+    char *text = slurp("lang/syntaxes/glean.tmlanguage.json", NULL); const char *why = "it is not there";
+    const J *tm = text ? json(text, &why) : NULL; if (!tm) die("lang: lang/syntaxes/glean.tmlanguage.json: %s", why);
     const J *types = at(tm, "fileTypes"); int named = 0;
     for (size_t i = 0; is(types, J_ARR) && i < types->len; i++) named |= str(types->v[i]) && !strcmp(types->v[i]->s, "glean");
     if (!str(at(tm, "name")) || strcmp(at(tm, "name")->s, "glean") || !str(at(tm, "scopeName")) || strcmp(at(tm, "scopeName")->s, "source.glean") || !named) die("lang: the grammar is not named glean, source.glean, for .glean files");

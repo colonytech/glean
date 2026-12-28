@@ -1,0 +1,286 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "glean",
+  "scopeName": "source.glean",
+  "fileTypes": [
+    "glean"
+  ],
+  "patterns": [
+    {
+      "include": "#comments"
+    },
+    {
+      "include": "#strings"
+    },
+    {
+      "include": "#declarations"
+    },
+    {
+      "include": "#keywords"
+    },
+    {
+      "include": "#types"
+    },
+    {
+      "include": "#builtins"
+    },
+    {
+      "include": "#numbers"
+    },
+    {
+      "include": "#operators"
+    },
+    {
+      "include": "#tokens"
+    }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.block.glean",
+          "match": "/--/"
+        },
+        {
+          "name": "comment.block.documentation.glean",
+          "begin": "/-[-!]",
+          "end": "-/",
+          "patterns": [
+            {
+              "include": "#block"
+            }
+          ]
+        },
+        {
+          "include": "#block"
+        },
+        {
+          "name": "comment.line.double-dash.glean",
+          "match": "--.*$"
+        }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.glean",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        {
+          "name": "constant.character.escape.glean",
+          "match": "\\\\."
+        }
+      ]
+    },
+    "declarations": {
+      "patterns": [
+        {
+          "match": "(world)\\s+((?:[A-Za-z_]|[^\\x00-\\x7f])(?:[A-Za-z0-9_']|[^\\x00-\\x7f])*)(?:\\s+(closed))?(?:\\s+(nested))?\\s+(where)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.world.glean"
+            },
+            "2": {
+              "name": "entity.name.type.world.glean"
+            },
+            "3": {
+              "name": "storage.modifier.glean"
+            },
+            "4": {
+              "name": "storage.modifier.glean"
+            },
+            "5": {
+              "name": "keyword.other.glean"
+            }
+          }
+        },
+        {
+          "match": "(law)\\s+((?:[A-Za-z_]|[^\\x00-\\x7f])(?:[A-Za-z0-9_']|[^\\x00-\\x7f])*)",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.law.glean"
+            },
+            "2": {
+              "name": "entity.name.function.law.glean"
+            }
+          }
+        },
+        {
+          "match": "(journey)\\s+((?:[A-Za-z_]|[^\\x00-\\x7f])(?:[A-Za-z0-9_']|[^\\x00-\\x7f])*)",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.journey.glean"
+            },
+            "2": {
+              "name": "entity.name.function.journey.glean"
+            }
+          }
+        },
+        {
+          "match": "(part)\\s+((?:[A-Za-z_]|[^\\x00-\\x7f])(?:[A-Za-z0-9_']|[^\\x00-\\x7f])*)",
+          "captures": {
+            "1": {
+              "name": "keyword.declaration.part.glean"
+            },
+            "2": {
+              "name": "entity.name.function.part.glean"
+            }
+          }
+        },
+        {
+          "match": "(use)\\s+((?:[A-Za-z_]|[^\\x00-\\x7f])(?:[A-Za-z0-9_']|[^\\x00-\\x7f])*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.import.glean"
+            },
+            "2": {
+              "name": "entity.name.namespace.glean"
+            }
+          }
+        },
+        {
+          "match": "(question)\\s+((?:[A-Za-z_]|[^\\x00-\\x7f])(?:[A-Za-z0-9_']|[^\\x00-\\x7f])*)",
+          "captures": {
+            "1": {
+              "name": "keyword.control.question.glean"
+            },
+            "2": {
+              "name": "entity.name.function.part.reference.glean"
+            }
+          }
+        },
+        {
+          "match": "^\\s*((?:[A-Za-z_]|[^\\x00-\\x7f])(?:[A-Za-z0-9_']|[^\\x00-\\x7f])*)(\\((?:[A-Za-z0-9_\\s,']|[^\\x00-\\x7f])*\\)\\s*)(=)",
+          "captures": {
+            "1": {
+              "name": "entity.name.function.glean"
+            },
+            "2": {
+              "patterns": [
+                {
+                  "include": "#tokens"
+                }
+              ]
+            },
+            "3": {
+              "name": "keyword.operator.arithmetic.glean"
+            }
+          }
+        },
+        {
+          "name": "variable.other.glean",
+          "match": "(?:[A-Za-z_]|[^\\x00-\\x7f])(?:[A-Za-z0-9_]|[^\\x00-\\x7f])*'(?:[A-Za-z0-9_']|[^\\x00-\\x7f])*"
+        }
+      ]
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.glean",
+          "match": "\\b(each|when|once|with|rungs|borrow|question|do|undo|where|let|times|round|back)\\b"
+        },
+        {
+          "name": "keyword.other.glean",
+          "match": "\\b(use|world|closed|nested|registers|fns|tables|looks|law|part|journey|of|is|all|makes|lent|on|struck|at|from|as|turn|trade|by)\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "storage.type.primitive.glean",
+          "match": "\\b(i8|i16|i32|i64|u8|u16|u32|u64|IO|Unit)\\b"
+        },
+        {
+          "name": "keyword.operator.range.glean",
+          "match": "\\.\\.<"
+        }
+      ]
+    },
+    "builtins": {
+      "patterns": [
+        {
+          "name": "support.function.builtin.glean",
+          "match": "\\b(mulq|divq|sqrtq|log2q|hypq|rootq|addf|subf|mulf|divf|remf|cmpf|fmaf|addd|subd|muld|divd|remd|cmpd|fmad|sqrtd|ftod|dtof|itof|ltof|itod|ltod|ftoi|ftol|dtoi|dtol|addl|subl|mull|shll|shrl)\\b"
+        }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.glean",
+          "match": "0x[0-9a-fA-F]+"
+        },
+        {
+          "name": "constant.numeric.binary.glean",
+          "match": "0b[01]+"
+        },
+        {
+          "name": "constant.numeric.octal.glean",
+          "match": "0o[0-7]+"
+        },
+        {
+          "name": "constant.numeric.integer.glean",
+          "match": "[0-9]+"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.reversible.glean",
+          "match": "(<->|\\+=|-=|\\^=)"
+        },
+        {
+          "name": "keyword.operator.bitwise.glean",
+          "match": "<<|>>"
+        },
+        {
+          "name": "keyword.operator.logical.glean",
+          "match": "&&|\\|\\|"
+        },
+        {
+          "name": "keyword.operator.comparison.glean",
+          "match": "(<=|>=|==|!=|<|>)"
+        },
+        {
+          "name": "keyword.operator.bitwise.glean",
+          "match": "[&^|~]"
+        },
+        {
+          "name": "keyword.operator.logical.glean",
+          "match": "!"
+        },
+        {
+          "name": "keyword.operator.arithmetic.glean",
+          "match": "(\\+|-|\\*|/|%|\\?|:|=)"
+        }
+      ]
+    },
+    "block": {
+      "name": "comment.block.glean",
+      "begin": "/-",
+      "end": "-/",
+      "patterns": [
+        {
+          "include": "#block"
+        }
+      ]
+    },
+    "tokens": {
+      "patterns": [
+        {
+          "name": "variable.other.glean",
+          "match": "(?:[A-Za-z_]|[^\\x00-\\x7f])(?:[A-Za-z0-9_']|[^\\x00-\\x7f])*"
+        },
+        {
+          "name": "punctuation.section.brackets.glean",
+          "match": "[()\\[\\]{}]"
+        },
+        {
+          "name": "punctuation.separator.glean",
+          "match": "[.,]"
+        }
+      ]
+    }
+  }
+}

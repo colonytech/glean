@@ -281,7 +281,7 @@ one theorem, [`returns`](../src/glean/step.lean), stands for every law that is n
 
 **a stamp** is for what happens once: a grain strikes, a flake breaks off. `met[i] : i32 struck at t from -1` says -1 until `once met[i] when c { … }` strikes it with the clock. on the way back the stamp says that this is the moment, and `c` is not asked again. a look that is handed a stamp its own part strikes sees it as it was before.
 
-**a decision** that changes what it was made from is written down, used, and taken back by a second look from the other side. [smoke's ash](https://smoke.aquariuslab.org/) breaks from the rod this way:
+**a decision** that changes what it was made from is written down, used, and taken back by a second look from the other side. smoke's ash breaks from the rod this way:
 
 ```lean
 borrow cut[1] {
@@ -303,7 +303,7 @@ law thrown(n) of lives {
 }
 ```
 
-2,000 throws and their way back run in the registers of one. the surf of [beach](https://beach.aquariuslab.org) breaks this way: every wave is lived once on the sand, and undone out at sea while the next one breaks.
+in [lives](../examples/lives.glean), 2,000 throws and their way back run in the registers of one. the surf of beach breaks this way: every wave is lived once on the sand, and undone out at sea while the next one breaks.
 
 ## a closed world
 

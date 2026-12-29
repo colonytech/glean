@@ -1,3 +1,38 @@
+-- the words of the pages after --seal, each with the page it asks for. they stand in the free words of the machine,
+-- and the launcher's test for --seal goes on to them before the test for check.
+part vmwords of native {
+  let a = libhead[4]
+  let b = libhead[2]
+  when (count[1] == 0) {
+    code[(b + 158)] ^= (branch[4] | ((((a + 4493) - (b + 158)) & 524287) << 5))  -- b.ne the other words
+    code[(a + 4493)] ^= (((load[0] | (1 << 10)) | (1 << 5)) | 9)  -- ldr x9,[x1,#8]
+    code[(a + 4494)] ^= ((address[0] | (((4499 - 4494) & 524287) << 5)) | 10)  -- adr x10,the word --said
+    code[(a + 4495)] ^= (branch[2] | (((b + 265) - (a + 4495)) & 67108863))  -- bl lequal
+    code[(a + 4496)] ^= (branch[4] | (((4501 - 4496) & 524287) << 5))  -- b.ne the next word
+    code[(a + 4497)] ^= ((movimm[0] | (12 << 5)) | 6)  -- mov x6,#12
+    code[(a + 4498)] ^= (branch[3] | (((b + 22) - (a + 4498)) & 67108863))  -- b lsingle
+    code[(a + 4499)] ^= 1634938157
+    code[(a + 4500)] ^= 25705
+    code[(a + 4501)] ^= (((load[0] | (1 << 10)) | (1 << 5)) | 9)  -- ldr x9,[x1,#8]
+    code[(a + 4502)] ^= ((address[0] | (((4507 - 4502) & 524287) << 5)) | 10)  -- adr x10,the word --law
+    code[(a + 4503)] ^= (branch[2] | (((b + 265) - (a + 4503)) & 67108863))  -- bl lequal
+    code[(a + 4504)] ^= (branch[4] | (((4509 - 4504) & 524287) << 5))  -- b.ne the next word
+    code[(a + 4505)] ^= ((movimm[0] | (13 << 5)) | 6)  -- mov x6,#13
+    code[(a + 4506)] ^= (branch[3] | (((b + 22) - (a + 4506)) & 67108863))  -- b lsingle
+    code[(a + 4507)] ^= 1634479405
+    code[(a + 4508)] ^= 119
+    code[(a + 4509)] ^= (((load[0] | (1 << 10)) | (1 << 5)) | 9)  -- ldr x9,[x1,#8]
+    code[(a + 4510)] ^= ((address[0] | (((4515 - 4510) & 524287) << 5)) | 10)  -- adr x10,the word --whole
+    code[(a + 4511)] ^= (branch[2] | (((b + 265) - (a + 4511)) & 67108863))  -- bl lequal
+    code[(a + 4512)] ^= (branch[4] | (((4517 - 4512) & 524287) << 5))  -- b.ne the next word
+    code[(a + 4513)] ^= ((movimm[0] | (14 << 5)) | 6)  -- mov x6,#14
+    code[(a + 4514)] ^= (branch[3] | (((b + 22) - (a + 4514)) & 67108863))  -- b lsingle
+    code[(a + 4515)] ^= 1752640813
+    code[(a + 4516)] ^= 6646895
+    code[(a + 4517)] ^= (branch[3] | ((((b - 128) + 102) - (a + 4517)) & 67108863))  -- b the test for check
+  }
+}
+
 part vmcode of native {
   libhead[4] ^= pc[0]
   do vmp0
@@ -31,6 +66,7 @@ part vmcode of native {
   do vmp27
   do vmp28
   do vmp29
+  do vmwords
   -- return to the same static pass for both execution modes.
   when (count[1] == 0) {
     let a = libhead[4]
@@ -44,13 +80,6 @@ part vmcode of native {
     code[(a + 4616)] ^= ((load[0] | (9 << 5)) | 9)
     code[(a + 4617)] ^= ((cb[3] | 9) | (((336 - 4617) & 524287) << 5))
     code[(a + 4618)] ^= (branch[3] | ((183 - 4618) & 67108863))
-    -- the pinned checker knows five imports. the native extension adds two.
-    code[(a + 4620)] ^= (((load[0] | (31 << 10)) | (28 << 5)) | 12)
-    code[(a + 4621)] ^= (((addimm[0] | (10 << 10)) | (12 << 5)) | 31)
-    code[(a + 4622)] ^= (branch[4] | (((140 - 4622) & 524287) << 5))
-    code[(a + 4623)] ^= (((addimm[0] | (5 << 10)) | (11 << 5)) | 31)
-    code[(a + 4624)] ^= (branch[5] | (((336 - 4624) & 524287) << 5))
-    code[(a + 4625)] ^= (branch[3] | ((140 - 4625) & 67108863))
     -- the reference syntax admits an empty list of subscripts.
     code[(a + 4626)] ^= (branch[4] | (((336 - 4626) & 524287) << 5))
     code[(a + 4627)] ^= ((cb[3] | 24) | (((336 - 4627) & 524287) << 5))

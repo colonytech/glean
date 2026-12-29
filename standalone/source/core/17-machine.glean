@@ -22,7 +22,21 @@ part vmp0 of native {
   code[(a + 18)] ^= ((addimm[1] | (12 << 5)) | 31)  -- mov sp,x12
   code[(a + 19)] ^= (((store[0] | (31 << 10)) | (28 << 5)) | 10)  -- str x10,[x28,#248]
   code[(a + 20)] ^= (((addimm[0] | (10 << 10)) | (10 << 5)) | 31)  -- cmp x10,#10
-  code[(a + 21)] ^= (branch[1] | (((336 - 21) & 524287) << 5))  -- b.hi bad
+  when (count[1] != 0) {
+    code[(a + 21)] ^= (branch[1] | (((336 - 21) & 524287) << 5))  -- b.hi bad
+  }
+  when (count[1] == 0) {
+    -- a report is the check and then its page. count[21] says which page.
+    code[(a + 21)] ^= (branch[1] | (((4861 - 21) & 524287) << 5))  -- b.hi vmreport
+    code[(a + 4861)] ^= (((addimm[2] | (10 << 10)) | (10 << 5)) | 11)  -- sub x11,x10,#10
+    code[(a + 4862)] ^= (((addimm[0] | (4 << 10)) | (11 << 5)) | 31)  -- cmp x11,#4
+    code[(a + 4863)] ^= (branch[1] | (((336 - 4863) & 524287) << 5))  -- b.hi bad
+    code[(a + 4864)] ^= (((store[0] | (21 << 10)) | (9 << 5)) | 11)  -- str x11,[x9,#168]
+    code[(a + 4865)] ^= ((movimm[0] | (10 << 5)) | 10)  -- mov x10,#10
+    code[(a + 4866)] ^= (((store[0] | (1 << 10)) | (9 << 5)) | 10)  -- str x10,[x9,#8]
+    code[(a + 4867)] ^= (((store[0] | (31 << 10)) | (28 << 5)) | 10)  -- str x10,[x28,#248]
+    code[(a + 4868)] ^= (branch[3] | ((22 - 4868) & 67108863))  -- b vmstart+22
+  }
   code[(a + 22)] ^= (((bitreg[0] | (9 << 16)) | (31 << 5)) | 23)  -- mov x23,x9
   code[(a + 23)] ^= system[3]
   code[(a + 24)] ^= (((bitreg[0] | (29 << 16)) | (31 << 5)) | 8)  -- mov x8,x29
@@ -139,7 +153,7 @@ part vmp0 of native {
     -- ve_find
     code[(a + 131)] ^= (((memory[1] | (11 << 16)) | (10 << 5)) | 12)  -- ldr x12,[x10,x11,lsl #3]
     code[(a + 132)] ^= (((addreg[1] | (12 << 16)) | (9 << 5)) | 31)  -- cmp x9,x12
-    code[(a + 133)] ^= (branch[6] | ((4620 - 133) << 5))
+    code[(a + 133)] ^= (branch[6] | ((140 - 133) << 5))  -- b.eq ve_import
     code[(a + 134)] ^= (((addimm[1] | (1 << 10)) | (11 << 5)) | 11)  -- add x11,x11,#1
     code[(a + 135)] ^= (((addimm[0] | (7 << 10)) | (11 << 5)) | 31)  -- cmp x11,#7
     code[(a + 136)] ^= (branch[0] | (((131 - 136) & 524287) << 5))  -- b.lo ve_find
@@ -1156,7 +1170,7 @@ part vmp4 of native {
   -- ex_var
   code[(a + 1041)] ^= ((cb[0] | 23) | (((1065 - 1041) & 524287) << 5))  -- cbz x23,ex_skip
   code[(a + 1042)] ^= (((bitreg[0] | (24 << 16)) | (31 << 5)) | 0)  -- mov x0,x24
-  code[(a + 1043)] ^= (branch[2] | ((1776 - 1043) & 67108863))  -- bl getvar
+  code[(a + 1043)] ^= (branch[2] | ((4531 - 1043) & 67108863))  -- bl varget
   code[(a + 1044)] ^= ((bitreg[0] | (31 << 5)) | 24)  -- mov x24,x0
   code[(a + 1045)] ^= (((bitreg[0] | (1 << 16)) | (31 << 5)) | 25)  -- mov x25,x1
   code[(a + 1046)] ^= (branch[3] | ((1197 - 1046) & 67108863))  -- b ex_op
@@ -1219,7 +1233,7 @@ part vmp5 of native {
   code[(a + 1092)] ^= (((addimm[0] | (1 << 10)) | (23 << 5)) | 31)  -- cmp x23,#1
   code[(a + 1093)] ^= (branch[4] | (((1133 - 1093) & 524287) << 5))  -- b.ne ex_empty_call
   code[(a + 1094)] ^= (((bitreg[0] | (24 << 16)) | (31 << 5)) | 0)  -- mov x0,x24
-  code[(a + 1095)] ^= (branch[2] | ((1800 - 1095) & 67108863))  -- bl getfn
+  code[(a + 1095)] ^= (branch[2] | ((4520 - 1095) & 67108863))  -- bl fnremap
   code[(a + 1096)] ^= ((cb[0] | 0) | (((1374 - 1096) & 524287) << 5))  -- cbz x0,ex_builtin
   code[(a + 1097)] ^= (branch[3] | (4348 - 1097))  -- b open_function
   code[(a + 1098)] ^= (((load[0] | (6 << 10)) | (28 << 5)) | 9)  -- ldr x9,[x28,#48]
@@ -1255,8 +1269,8 @@ part vmp5 of native {
   code[(a + 1125)] ^= (((addimm[1] | (1 << 10)) | (26 << 5)) | 0)  -- add x0,x26,#1
   code[(a + 1126)] ^= (movimm[0] | 1)  -- mov x1,#0
   code[(a + 1127)] ^= ((movimm[0] | (1 << 5)) | 2)  -- mov x2,#1
-  code[(a + 1128)] ^= (branch[2] | ((966 - 1128) & 67108863))  -- bl expr
-  code[(a + 1129)] ^= (branch[3] | (4410 - 1129))  -- b close_function
+  code[(a + 1128)] ^= (branch[2] | ((4553 - 1128) & 67108863))  -- bl fnopen
+  code[(a + 1129)] ^= (branch[3] | (4557 - 1129))  -- b fnclose
   code[(a + 1130)] ^= (((store[0] | (6 << 10)) | (28 << 5)) | 9)  -- str x9,[x28,#48]
   code[(a + 1131)] ^= (((bitreg[0] | (1 << 16)) | (31 << 5)) | 24)  -- mov x24,x1
   code[(a + 1132)] ^= (branch[3] | ((1134 - 1132) & 67108863))  -- b ex_call_done
@@ -2542,7 +2556,15 @@ part vmp10 of native {
   code[(a + 2271)] ^= (branch[0] | (((2266 - 2271) & 524287) << 5))  -- b.lo up_check
   code[(a + 2272)] ^= (branch[2] | (4173 - 2272))  -- bl release
   code[(a + 2273)] ^= ((cb[3] | 27) | (((2279 - 2273) & 524287) << 5))  -- cbnz x27,up_report
-  code[(a + 2274)] ^= (((memory[1] | (20 << 16)) | (21 << 5)) | 9)  -- ldr x9,[x21,x20,lsl #3]
+  -- a flat braid has already passed every call-site check. a nonzero
+  -- wire is always reported by the preceding branch.
+  code[(a + 2274)] ^= (branch[3] | (4571 - 2274))  -- b up_flat
+  code[(a + 4571)] ^= (((load[0] | (4 << 10)) | (28 << 5)) | 9)  -- ldr x9,[x28,#32]
+  code[(a + 4572)] ^= (((addimm[2] | (5 << 10)) | (20 << 5)) | 10)  -- sub x10,x20,#5
+  code[(a + 4573)] ^= (((memory[1] | (10 << 16)) | (9 << 5)) | 9)  -- ldr x9,[x9,x10,lsl #3]
+  code[(a + 4574)] ^= (((tb[0] | 9) | (31 << 19)) | (((2287 - 4574) & 16383) << 5))  -- tbnz x9,#63,up_loan_end
+  code[(a + 4575)] ^= (((memory[1] | (20 << 16)) | (21 << 5)) | 9)  -- ldr x9,[x21,x20,lsl #3]
+  code[(a + 4576)] ^= (branch[3] | ((2275 - 4576) & 67108863))  -- b up_group
   code[(a + 2275)] ^= (((addimm[0] | (123 << 10)) | (9 << 5)) | 31)  -- cmp x9,#123
   code[(a + 2276)] ^= (branch[4] | (((2279 - 2276) & 524287) << 5))  -- b.ne up_report
   code[(a + 2277)] ^= (branch[2] | ((2295 - 2277) & 67108863))  -- bl up_strung
@@ -3033,7 +3055,7 @@ part vmp12 of native {
   code[(a + 2707)] ^= ((load[0] | (28 << 5)) | 9)  -- ldr x9,[x28]
   code[(a + 2708)] ^= (((addimm[1] | (1 << 10)) | (19 << 5)) | 19)  -- add x19,x19,#1
   code[(a + 2709)] ^= (((memory[1] | (19 << 16)) | (9 << 5)) | 0)  -- ldr x0,[x9,x19,lsl #3]
-  code[(a + 2710)] ^= (branch[2] | ((1787 - 2710) & 67108863))  -- bl setvar
+  code[(a + 2710)] ^= (branch[2] | ((4542 - 2710) & 67108863))  -- bl varset
   code[(a + 2711)] ^= (((load[0] | (3 << 10)) | (31 << 5)) | 0)  -- ldr x0,[sp,#24]
   -- bc_setend
   code[(a + 2712)] ^= ((((pair[3] | (4 << 15)) | (30 << 10)) | (31 << 5)) | 19)  -- ldp x19,x30,[sp],#32
@@ -3217,7 +3239,7 @@ part vmp13 of native {
   code[(a + 2867)] ^= (((choose[1] | (9 << 16)) | (26 << 5)) | 1)  -- csel x1,x26,x9,eq
   code[(a + 2868)] ^= (((addreg[0] | (21 << 16)) | (1 << 5)) | 1)  -- add x1,x1,x21
   code[(a + 2869)] ^= ((movimm[0] | (2 << 5)) | 2)  -- mov x2,#2
-  code[(a + 2870)] ^= (branch[2] | ((1787 - 2870) & 67108863))  -- bl setvar
+  code[(a + 2870)] ^= (branch[2] | ((4542 - 2870) & 67108863))  -- bl varset
   -- bc_novar
   code[(a + 2871)] ^= (((bitreg[0] | (20 << 16)) | (31 << 5)) | 0)  -- mov x0,x20
   code[(a + 2872)] ^= (((bitreg[0] | (19 << 16)) | (31 << 5)) | 1)  -- mov x1,x19
@@ -3284,7 +3306,7 @@ part vmp13 of native {
   code[(a + 2926)] ^= (branch[5] | (((336 - 2926) & 524287) << 5))  -- b.hs bad
   code[(a + 2927)] ^= (((memory[1] | (22 << 16)) | (20 << 5)) | 11)  -- ldr x11,[x20,x22,lsl #3]
   code[(a + 2928)] ^= (((memory[1] | (10 << 16)) | (20 << 5)) | 12)  -- ldr x12,[x20,x10,lsl #3]
-  code[(a + 2929)] ^= ((((addreg[0] | (4 << 10)) | (26 << 16)) | (24 << 5)) | 13)  -- add x13,x24,x26,lsl #4
+  code[(a + 2929)] ^= (branch[2] | ((4561 - 2929) & 67108863))  -- bl aliasto
   code[(a + 2930)] ^= (((pair[0] | (12 << 10)) | (13 << 5)) | 11)  -- stp x11,x12,[x13]
   code[(a + 2931)] ^= (((addimm[1] | (1 << 10)) | (26 << 5)) | 26)  -- add x26,x26,#1
   code[(a + 2932)] ^= (((addimm[1] | (3 << 10)) | (22 << 5)) | 22)  -- add x22,x22,#3
@@ -4088,7 +4110,7 @@ part vmp17 of native {
   code[(a + 3645)] ^= (((bitreg[5] | (12 << 16)) | (23 << 5)) | 23)  -- eor x23,x23,x12
   code[(a + 3646)] ^= (((bitreg[0] | (21 << 16)) | (31 << 5)) | 0)  -- mov x0,x21
   code[(a + 3647)] ^= (movimm[0] | 2)  -- mov x2,#0
-  code[(a + 3648)] ^= (branch[2] | ((1787 - 3648) & 67108863))  -- bl setvar
+  code[(a + 3648)] ^= (branch[2] | ((4542 - 3648) & 67108863))  -- bl varset
   code[(a + 3649)] ^= (((bitreg[0] | (22 << 16)) | (31 << 5)) | 0)  -- mov x0,x22
   code[(a + 3650)] ^= (((bitreg[0] | (19 << 16)) | (31 << 5)) | 1)  -- mov x1,x19
   code[(a + 3651)] ^= (branch[2] | ((2464 - 3651) & 67108863))  -- bl block
@@ -5008,6 +5030,70 @@ part vmp25 of native {
   code[(a + 4432)] ^= 1869488228
   code[(a + 4433)] ^= 1701143584
   code[(a + 4434)] ^= 175269232
+  -- fnremap: a fn asked in a part is the one the doings name. outside a fn
+  -- body the name is read through the aliases, the newest first, like a register.
+  -- [x28,#760] counts the fn bodies being worked out: their names are their own.
+  code[(a + 4520)] ^= ((load[0] | (95 << 10)) | 906)  -- ldr x10,[x28,#760]
+  code[(a + 4521)] ^= ((cb[3] | 10) | (((4530 - 4521) & 524287) << 5))  -- cbnz x10,fn_named
+  code[(a + 4522)] ^= ((((pair[1] | (16 << 15)) | (11 << 10)) | (28 << 5)) | 10)  -- ldp x10,x11,[x28,#128]
+  code[(a + 4523)] ^= ((((addreg[0] | (4 << 10)) | (11 << 16)) | (10 << 5)) | 10)  -- add x10,x10,x11,lsl #4
+  -- fn_alias
+  code[(a + 4524)] ^= ((cb[0] | 11) | (((4530 - 4524) & 524287) << 5))  -- cbz x11,fn_named
+  code[(a + 4525)] ^= ((((pair[4] | (126 << 15)) | (13 << 10)) | (10 << 5)) | 12)  -- ldp x12,x13,[x10,#-16]!
+  code[(a + 4526)] ^= (((addimm[2] | (1 << 10)) | (11 << 5)) | 11)  -- sub x11,x11,#1
+  code[(a + 4527)] ^= ((addreg[1] | (12 << 5)) | 31)  -- cmp x12,x0
+  code[(a + 4528)] ^= (branch[4] | (((4524 - 4528) & 524287) << 5))  -- b.ne fn_alias
+  code[(a + 4529)] ^= (((bitreg[0] | (13 << 16)) | (31 << 5)) | 0)  -- mov x0,x13
+  -- fn_named
+  code[(a + 4530)] ^= (branch[3] | ((1800 - 4530) & 67108863))  -- b getfn
+  -- varget: a name read in a part is the one the doings name
+  code[(a + 4531)] ^= ((load[0] | (95 << 10)) | 906)  -- ldr x10,[x28,#760]
+  code[(a + 4532)] ^= ((cb[3] | 10) | (((4541 - 4532) & 524287) << 5))  -- cbnz x10,named
+  code[(a + 4533)] ^= ((((pair[1] | (16 << 15)) | (11 << 10)) | (28 << 5)) | 10)  -- ldp x10,x11,[x28,#128]
+  code[(a + 4534)] ^= ((((addreg[0] | (4 << 10)) | (11 << 16)) | (10 << 5)) | 10)  -- add x10,x10,x11,lsl #4
+  code[(a + 4535)] ^= ((cb[0] | 11) | (((4541 - 4535) & 524287) << 5))  -- cbz x11,named
+  code[(a + 4536)] ^= ((((pair[4] | (126 << 15)) | (9 << 10)) | (10 << 5)) | 12)  -- ldp x12,x9,[x10,#-16]!
+  code[(a + 4537)] ^= (((addimm[2] | (1 << 10)) | (11 << 5)) | 11)  -- sub x11,x11,#1
+  code[(a + 4538)] ^= ((addreg[1] | (12 << 5)) | 31)  -- cmp x12,x0
+  code[(a + 4539)] ^= (branch[4] | (((4535 - 4539) & 524287) << 5))  -- b.ne alias
+  code[(a + 4540)] ^= (((bitreg[0] | (9 << 16)) | (31 << 5)) | 0)  -- mov x0,x9
+  code[(a + 4541)] ^= (branch[3] | ((1776 - 4541) & 67108863))  -- b get
+  -- varset: and so is a name a let, an each or the rungs give
+  code[(a + 4542)] ^= ((load[0] | (95 << 10)) | 906)  -- ldr x10,[x28,#760]
+  code[(a + 4543)] ^= ((cb[3] | 10) | (((4552 - 4543) & 524287) << 5))  -- cbnz x10,named
+  code[(a + 4544)] ^= ((((pair[1] | (16 << 15)) | (11 << 10)) | (28 << 5)) | 10)  -- ldp x10,x11,[x28,#128]
+  code[(a + 4545)] ^= ((((addreg[0] | (4 << 10)) | (11 << 16)) | (10 << 5)) | 10)  -- add x10,x10,x11,lsl #4
+  code[(a + 4546)] ^= ((cb[0] | 11) | (((4552 - 4546) & 524287) << 5))  -- cbz x11,named
+  code[(a + 4547)] ^= ((((pair[4] | (126 << 15)) | (9 << 10)) | (10 << 5)) | 12)  -- ldp x12,x9,[x10,#-16]!
+  code[(a + 4548)] ^= (((addimm[2] | (1 << 10)) | (11 << 5)) | 11)  -- sub x11,x11,#1
+  code[(a + 4549)] ^= ((addreg[1] | (12 << 5)) | 31)  -- cmp x12,x0
+  code[(a + 4550)] ^= (branch[4] | (((4546 - 4550) & 524287) << 5))  -- b.ne alias
+  code[(a + 4551)] ^= (((bitreg[0] | (9 << 16)) | (31 << 5)) | 0)  -- mov x0,x9
+  code[(a + 4552)] ^= (branch[3] | ((1787 - 4552) & 67108863))  -- b set
+  -- fnopen, fnclose: the body of a fn is worked out between them
+  code[(a + 4553)] ^= (((load[0] | (95 << 10)) | (28 << 5)) | 9)  -- ldr x9,[x28,#760]
+  code[(a + 4554)] ^= (((addimm[1] | (1 << 10)) | (9 << 5)) | 9)  -- add x9,x9,#1
+  code[(a + 4555)] ^= (((store[0] | (95 << 10)) | (28 << 5)) | 9)  -- str x9,[x28,#760]
+  code[(a + 4556)] ^= (branch[3] | ((966 - 4556) & 67108863))  -- b expr
+  code[(a + 4557)] ^= (((load[0] | (95 << 10)) | (28 << 5)) | 9)  -- ldr x9,[x28,#760]
+  code[(a + 4558)] ^= (((addimm[2] | (1 << 10)) | (9 << 5)) | 9)  -- sub x9,x9,#1
+  code[(a + 4559)] ^= (((store[0] | (95 << 10)) | (28 << 5)) | 9)  -- str x9,[x28,#760]
+  code[(a + 4560)] ^= (branch[3] | ((4410 - 4560) & 67108863))  -- b close_function
+  -- aliasto: a doing inside a part names what the part's own doings named.
+  -- the new name is read through the caller's aliases before it is kept,
+  -- so every alias kept is whole and one reading finds the register.
+  code[(a + 4561)] ^= (((bitreg[0] | (25 << 16)) | (31 << 5)) | 9)  -- mov x9,x25
+  -- to_alias
+  code[(a + 4562)] ^= ((cb[0] | 9) | (((4569 - 4562) & 524287) << 5))  -- cbz x9,to_whole
+  code[(a + 4563)] ^= (((addimm[2] | (1 << 10)) | (9 << 5)) | 9)  -- sub x9,x9,#1
+  code[(a + 4564)] ^= ((((addreg[0] | (4 << 10)) | (9 << 16)) | (24 << 5)) | 13)  -- add x13,x24,x9,lsl #4
+  code[(a + 4565)] ^= ((load[0] | (13 << 5)) | 10)  -- ldr x10,[x13]
+  code[(a + 4566)] ^= (((addreg[1] | (12 << 16)) | (10 << 5)) | 31)  -- cmp x10,x12
+  code[(a + 4567)] ^= (branch[4] | (((4562 - 4567) & 524287) << 5))  -- b.ne to_alias
+  code[(a + 4568)] ^= (((load[0] | (1 << 10)) | (13 << 5)) | 12)  -- ldr x12,[x13,#8]
+  -- to_whole
+  code[(a + 4569)] ^= ((((addreg[0] | (4 << 10)) | (26 << 16)) | (24 << 5)) | 13)  -- add x13,x24,x26,lsl #4
+  code[(a + 4570)] ^= (system[1] | (30 << 5))  -- ret
 }
 
 -- cells and tree nodes keep their addresses while the arena grows.

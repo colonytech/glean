@@ -1,15 +1,13 @@
-# native checker and compiler on the m6 · 28 december 2026
+# binary compiler · 29 december 2026
 
-the parent is `029ad81f81eb97f81750591e50a3050c1714f073`. the 31 compiler modules and 12 library files pack to 749,490 bytes. the unsigned compiler is 2,277,400 bytes. its sha256 is `75646e04581c7bd16d0273d50e5d01b5d083aef2b4ea2655467a0c4895d385e4`.
+the source starts at `04cc04e`. the 53 files pack to 5,035,924 bytes. the unsigned `arm64-apple-darwin` image occupies 5,188,176 bytes. its `SHA-256` is `08659d8e4946059a2bb3eb319d8488d581b31324b1345548bb50549647297319`. the signed executable occupies 5,198,560 bytes. [rebuild it](readme.md#rebuild-the-compiler) with an empty environment. the second and third builds produced identical source frames, unsigned images and signed executables.
 
-## reproduce the build
+the [binary layout proofs](proof/frames.lean) cover the split into two 32-bit words, page rounding and the separation of relocated offsets. the [target table](source/binary/arm64.glean) contains machine instructions and linked data. the [driver](source/core/19-driver.glean) compiles the core from its statements. the translation kit documents the toolchain that produced the table.
 
-in the repository, run `make self` from the root on an arm64 mac. the seed packs the sources and runs the port adapter. each native compiler packs the sources again and emits its successor. the check compares both generations with the independent seed image, signs each executable and runs orbit. from the extracted package, follow [the rebuild instructions](readme.md#rebuild-the-compiler).
+the [command entry](source/entry/main.glean) selects the reader, law suite, program or self-build. mode zero calls the same image writer as the [port adapter](bootstrap/emit.glean). both use `produce` in the driver. the [dispatch proofs](proof/frames.lean) check the mode selection in the model.
 
-the [digests](evidence/build/images.log) show the first build with the parent emitter, three identical builds with the new emitter and the independently generated image.
+## rebuild
 
-## independent origin
+in a source checkout, run `make self` on an arm64 mac. the [port adapter](bootstrap/emit.glean) carries the packed compiler through the independent seed. the seed and two successors must emit the same bytes. the [native rebuild](evidence/binary/bootstrap.log) shows the source count and transfer results. the [image record](evidence/binary/images.log) covers the bit representation and source round trip.
 
-the pinned glean 0.14.0 at `effe42f` ran [the reversible adapter](bootstrap/emit.glean) with the 31 core files. the adapter transports the packed source and image in 32,768 planes of 256 bytes apiece in each direction. the return half reproduces the planes in reverse order. only the independent adapter uses that fixed transport. the [seed run](evidence/build/pinned.log) returned after 115,872 instructions and produced exactly the same unsigned image.
-
-all compiler and certificate code is glean. the build uses the system loader and local signing tools. the lean models, the source audit and the independent test harnesses serve as separate checks. [the verification record](evidence/readme.md) links the tests to their results.
+from the archive, follow [the self-build instructions](readme.md#rebuild-the-compiler). compare the unsigned image before signing. the [verification record](evidence/readme.md) links to the execution logs.

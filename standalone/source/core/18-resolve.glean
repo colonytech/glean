@@ -129,7 +129,7 @@ part fncheck of native {
   let a = (11 + (tables[0] * 16))
   let i = vvwork[120]
   let b = (i + 1)
-  let c = tok[i]
+  let c = vvwork[123]
   let d = vvnext[b]
   let k = (count[1] != 10)
   let l = vvwork[122]
@@ -161,14 +161,17 @@ part funcs of native {
       when (vvkind[(i + 1)] == 40) {
         vvwork[120] ^= i
         vvwork[121] ^= named[i]
+        vvwork[123] ^= tok[i]
         do fncheck
+        vvwork[123] ^= tok[i]
         vvwork[121] ^= named[i]
         vvwork[120] ^= i
         vvwork[122] += 1
       }
     }
   }
-  -- an unqualified part uses the functions of each enclosing law.
+  -- an unqualified part uses the functions of each enclosing law, and a fn
+  -- of a part is the one the doings name: its name is read through the chain.
   each j < origin[10] {
     let a = (j + 1)
     let b = zzwide[a]
@@ -178,7 +181,9 @@ part funcs of native {
         when (((digits[f] == 2) & (vvuntil[f] != 0)) & (vvkind[(f + 1)] == 40)) {
           vvwork[120] ^= f
           vvwork[121] ^= libmap[a]
+          vvwork[123] ^= liblen[(rdlen[a] + e)]
           do fncheck
+          vvwork[123] ^= liblen[(rdlen[a] + e)]
           vvwork[121] ^= libmap[a]
           vvwork[120] ^= f
           vvwork[122] += 1

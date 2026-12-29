@@ -21,7 +21,7 @@
       "glean.addresses.exact", "glean.addresses.relocation", "glean.bootstrap.no_merge",
       "glean.decision.no_bypass", "glean.decision.decision_visible",
       "glean.depth.no_fixed_frame", "glean.depth.row_major", "glean.distance.arrives",
-      "glean.frames.observed_span", "glean.frames.same_name", "glean.layout.checked",
+      "glean.frames.observed_span", "glean.frames.same_name", "glean.binary.port_entry", "glean.binary.select_command", "glean.binary.halves", "glean.binary.layout", "glean.binary.separate", "glean.binary.distinct", "glean.layout.checked",
       "glean.safety.observable", "glean.safety.back_separate", "glean.safety.push_digit",
       "glean.safety.compare_step", "glean.safety.no_word_alias", "glean.worlds.observed"
     ]
@@ -29,7 +29,8 @@
   "mandatory_native_symbols": ["entry", "arena", "intern", "program", "grammar", "resolve", "worlds", "safety", "pathsok", "funcs", "runtime", "blocks", "nodes", "ircheck", "pack"],
   "glean_spec": {
     "root": "source",
-    "entrypoints": {"core": ["law entry", "part trmain"]},
+    "entrypoints": {"core": ["part produce", "part trmain", "part rdmain", "part aklaws", "part program"]},
+    "linked_units": {"compiler": {"paths": ["core", "entry"], "entrypoints": ["law entry", "part trmain"]}},
     "required_updates": {
       "part arena": ["code", "pc"],
       "part changes": ["fail", "vvend"],
@@ -83,7 +84,17 @@
       "core/18-safety.glean": ["part spans", "part rings", "part clear", "part changes", "part marks", "part loans", "part stable", "part answers", "part safety"],
       "core/18-scope.glean": ["part watches", "part fields", "part ownersw", "part worlds"],
       "core/18-standalone.glean": ["part tables", "part capture", "part rows", "part runtime", "part product", "part output", "part program"],
-      "core/19-driver.glean": ["part libread", "law entry"],
+      "core/18-sb-braid.glean": ["part brproof"],
+      "core/18-seal.glean": ["part sealed"],
+      "core/18-sf-said.glean": ["part sdmain"],
+      "core/18-sg-law.glean": ["part lwmain"],
+      "core/18-sh-whole.glean": ["part whmain"],
+      "core/18-si-words.glean": ["part gwords"],
+      "core/18-si-zlaws.glean": ["part aklaws"],
+      "entry/main.glean": ["part askmain", "law entry"],
+      "core/18-target.glean": ["part arpack"],
+      "core/19-driver.glean": ["part libread", "part produce"],
+      "binary/arm64.glean": ["world armwords", "law b000", "law b342"],
       "library/air.glean": ["part air_value", "law assignment_lay"],
       "library/up.glean": ["law encode_scalar", "law read_state"],
       "library/water.glean": ["law carry_laid", "law joint_questions"],

@@ -1,0 +1,8 @@
+native file, memory, branch 278528 0x100084000 8312 76368
+fixups [1392, 1408, 1536, 1552, 1592, 1600, 1616, 1624, 1640, 1648, 1712, 2072, 2088] 1472
+arm64 rows 43904 bytes 3565548
+entry 69888 words 327 516
+match  core/07-library.glean
+match  core/18-target.glean
+match  core/19-driver.glean
+match  binary/arm64.glean

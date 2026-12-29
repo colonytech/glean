@@ -88,7 +88,7 @@ cmp "$work/changed" "$work/expected"
 cat "$work/changed"
 ```
 
-the [observed traces](../evidence/build/operator.log) are `a913c8cd4dd6c45b` and `b8e831ed41b4f157`. [the paired call tests](../evidence/native/reachability.json) independently suppress forward and reverse instructions.
+the [observed traces](../evidence/binary/grammar.log) are `a913c8cd4dd6c45b` and `b8e831ed41b4f157`.
 
 ## refuse a malformed expression
 
@@ -103,4 +103,4 @@ test "$result" = 15
 test ! -s "$work/out"
 ```
 
-[the grammar controls](../evidence/build/grammar.log) replace the update, the call or the law header in [basic](basic.glean). each refused row records its status and output length. the three accepted controls exercise a scoped counter, a reverse call and distinct literal indices.
+the [record](../evidence/binary/grammar.log) ends with the refusal of the malformed expression. the compiler returned status 15 and wrote zero bytes.

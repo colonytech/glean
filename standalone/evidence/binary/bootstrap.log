@@ -1,0 +1,30 @@
+GSD1 145 code=0 field=6 members=53 line=1 column=0 frame=5035927 payload=5033898 staged=5035927 retained=5035927 discarded=0 reads=1254 pending=0 returned
+08659d8e4946059a2bb3eb319d8488d581b31324b1345548bb50549647297319  stage0.image
+ 5198560 stage0
+ 5035927 stage0.gsf
+ 5188176 stage0.image
+ 15422663 total
+GSD1 145 code=0 field=6 members=53 line=1 column=0 frame=5035924 payload=5033898 staged=5035924 retained=5035924 discarded=0 reads=1254 pending=0 returned
+08659d8e4946059a2bb3eb319d8488d581b31324b1345548bb50549647297319  first.image
+ 5198560 first
+ 5035924 first.gsf
+ 5188176 first.image
+ 15422660 total
+GSD1 145 code=0 field=6 members=53 line=1 column=0 frame=5035924 payload=5033898 staged=5035924 retained=5035924 discarded=0 reads=1254 pending=0 returned
+08659d8e4946059a2bb3eb319d8488d581b31324b1345548bb50549647297319  second.image
+ 5198560 second
+ 5035924 second.gsf
+ 5188176 second.image
+ 15422660 total
+GSD1 145 code=0 field=6 members=53 line=1 column=0 frame=5035924 payload=5033898 staged=5035924 retained=5035924 discarded=0 reads=1254 pending=0 returned
+08659d8e4946059a2bb3eb319d8488d581b31324b1345548bb50549647297319  third.image
+ 5198560 third
+ 5035924 third.gsf
+ 5188176 third.image
+ 15422660 total
+composed: 5 instructions, seen 095a01b193b6a6ef, returned
+the laws: 2 done as the machine's own code, 24664 bytes for arm64
+the machine: 144 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong
+refused: x1 has no place for done. what is done is worked out, and never written
+ 17519680 core.ir
+native chain complete

@@ -1,0 +1,14 @@
+limbs: index.glean, 64 counts on and back through carries of nought to five limbs: every limb as it was worked out another way, walked and as code pass
+limbs: index.glean, one limb put wrong by one, and the journey is lost, in the same words walked and as code pass
+limbs: coeff.glean, 96 sums, differences and turnings of numbers of nought to five limbs with their signs: every limb as it was worked out another way, walked and as code pass
+limbs: coeff.glean, one limb put wrong by one, and the journey is lost, in the same words walked and as code pass
+limbs: product.glean, 64 products of numbers of nought to four limbs with their signs: every limb as it was worked out another way, walked and as code pass
+limbs: product.glean, one limb put wrong by one, and the journey is lost, in the same words walked and as code pass
+limbs: division.glean, 64 divisions of nought to five limbs by a factor of at most 2^32: every limb as it was worked out another way, walked and as code pass
+limbs: division.glean, one limb put wrong by one, and the journey is lost, in the same words walked and as code pass
+limbs: restoring.glean, 64 steps of a division by a number of one to five limbs: every limb as it was worked out another way, walked and as code pass
+limbs: restoring.glean, one limb put wrong by one, and the journey is lost, in the same words walked and as code pass
+limbs: binary-division.glean, 64 divisions and exact signed reductions past a machine word: every limb as it was worked out another way, walked and as code pass
+limbs: binary-division.glean, one limb put wrong by one, and the journey is lost, in the same words walked and as code pass
+limbs: 416 journeys walked in 2.16 s and as the machine's own code in 2.17 s
+limbs: 416 answers past a machine word that glean had not seen, from 16 holders and 6 files of laws, every limb as it was worked out another way

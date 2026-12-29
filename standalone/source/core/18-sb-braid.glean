@@ -1,0 +1,270 @@
+-- trstore[190..194] select the reverse pass for each independent table.
+-- the token reader is idle here. use only cells beyond its last byte.
+-- direction and first position of one expansion.
+part brbase of native {
+  let a = (rdpos[0] + 32)
+  let b = report[170]
+  let c = zzprev[b]
+  let d = zzline[b]
+  let g = (rdsiz[(rdlen[c] + (d - zzwide[c]))] - rdsiz[rdlen[c]])
+  let h = (tok[d] == ((1690167524 * 4294967296) + 2239422255))
+  rdst[40] ^= (rdph[(a + c)] ^ h)
+  when (c == 0) {
+    rdst[41] ^= rdsiz[rdlen[b]]
+  }
+  when (c != 0) {
+    let e = rdph[(a + c)]
+    let f = rdmark[(a + c)]
+    rdst[41] ^= ((f + ((g + 1) * (1 - e))) + (((rdcur[c] - (g + 1)) - rdcur[b]) * e))
+  }
+}
+
+-- an undo reverses all the rows of the part, including rows of parts it does.
+-- the positions are spans in the checked call tree. the frame keeps its own
+-- spelling map, so two differently named parts can have the same effect.
+part brframe of native {
+  let a = (rdpos[0] + 32)
+  each i < origin[10] {
+    let b = (((i + 1) * (1 - trstore[190])) + ((origin[10] - i) * trstore[190]))
+    report[170] ^= b
+    do brbase
+    rdph[(a + b)] ^= rdst[40]
+    rdmark[(a + b)] ^= rdst[41]
+    do brbase
+    report[170] ^= b
+  }
+}
+
+-- map from the order of execution back to a source token and its resolved name.
+-- repeated once, this releases the map again.
+part brmap of native {
+  let a = (rdpos[0] + 32)
+  each i < origin[10] {
+    let b = (i + 1)
+    let c = zzwide[b]
+    let d = rdph[(a + b)]
+    let e = (a + rdmark[(a + b)])
+    each j < ((save[c] + 1) - c) {
+      let f = (rdsiz[(rdlen[b] + j)] - rdsiz[rdlen[b]])
+      let g = ((e + (f * (1 - d))) + (((rdcur[b] - 1) - f) * d))
+      rdbad[g] ^= (c + j)
+      rdc[g] ^= (rdlen[b] + j)
+      rdhold[g] ^= d
+    }
+  }
+}
+
+-- check the two outside rows after applying the names of each call.
+part brpair of native {
+  let a = rdst[42]
+  let b = rdutf[((rdpos[0] + 32) + (a - 1))]
+  let c = rdutf[((rdpos[0] + 32) + (rdst[43] - a))]
+  let d = rdbad[b]
+  let e = rdbad[c]
+  let f = (system[d] - d)
+  let g = (system[e] - e)
+  let h = (rdhold[b] == rdhold[c])
+  report[173] += ((f != g) * (1 - (2 * trstore[191])))
+  each i < (f * (f == g)) {
+    let j = (d + i)
+    -- a trade returns by exchanging its two weights. the places keep
+    -- their order. walk the opposite weight even when the lengths differ.
+    let q = (e + i)
+    let r = ((skipn[e] == 3434) & h)
+    let s = (save[((e + 2) * r)] + 2)
+    let t = vvuntil[(s * r)]
+    let u = (save[((t + 2) * r)] + 2)
+    let v = (t - s)
+    let w = (system[e] - u)
+    let x = ((q >= s) & (q < (s + w)))
+    let y = ((q >= (s + w)) & (q < (system[e] - v)))
+    let z = (q >= (system[e] - v))
+    let k = (q + (r * (((x * (u - s)) + (y * (v - w))) + (z * (t - system[e])))))
+    let l = digits[j]
+    let m = tok[j]
+    let n = tok[k]
+    let o = ((l == 0) & ((m == 15659) | (m == 15661)))
+    report[173] += ((l != digits[k]) * (1 - (2 * trstore[191])))
+    when (l == 2) {
+      report[173] += ((liblen[(rdc[b] + i)] != liblen[(rdc[c] + (k - e))]) * (1 - (2 * trstore[191])))
+    }
+    when (l != 2) {
+      report[173] += (((m ^ ((o & h) * 6)) != n) * (1 - (2 * trstore[191])))
+    }
+    -- compare number spellings too, since a literal can exceed a word.
+    when (l == 1) {
+      report[173] += ((wide[j] != wide[k]) * (1 - (2 * trstore[191])))
+      each p < (wide[j] * (wide[j] == wide[k])) {
+        report[173] += ((feed[(old[j] + p)] != feed[(old[k] + p)]) * (1 - (2 * trstore[191])))
+      }
+    }
+  }
+}
+
+-- the middle leaves the wire and every register of the prefix alone.
+part brread of native {
+  let a = rdst[42]
+  let b = (rdpos[0] + 32)
+  each i < (rdst[43] - (a * 2)) {
+    let c = rdutf[((b + a) + i)]
+    let d = rdbad[c]
+    each j < (system[d] - d) {
+      let e = vvend[rdsiz[(rdc[c] + j)]]
+      when ((e >> 63) != 0) {
+        report[174] += (((0 - e) == rdst[44]) * (1 - (2 * trstore[192])))
+        each k < a {
+          let f = rdutf[(b + k)]
+          let g = rdbad[f]
+          each l < (system[g] - g) {
+            let h = vvend[rdsiz[(rdc[f] + l)]]
+            report[174] += (((e == h) | ((0 - e) == h)) * (1 - (2 * trstore[192])))
+          }
+        }
+      }
+    }
+  }
+}
+
+-- try every cut of the flattened row. pair mismatches accumulate, so
+-- once a cut has failed to match, no longer cut can match.
+part brcuts of native {
+  let a = (vvwork[138] >> 1)
+  each i < (a + 1) {
+    rdst[42] ^= i
+    when (i != 0) {
+      do brpair
+    }
+    traux[190] ^= (report[173] == 0)
+    when traux[190] {
+      do brread
+      rdst[45] += ((report[174] == 0) * (1 - (2 * trstore[193])))
+      trstore[192] ^= 1
+      do brread
+      trstore[192] ^= 1
+    }
+    traux[190] ^= (report[173] == 0)
+    rdst[42] ^= i
+  }
+  each j < a {
+    rdst[42] ^= (a - j)
+    trstore[191] ^= 1
+    do brpair
+    trstore[191] ^= 1
+    rdst[42] ^= (a - j)
+  }
+}
+
+-- the sequence of flat actions of a single borrowing. compound statements
+-- keep their existing structural proof and are never split here.
+part brloan of native {
+  let a = (rdpos[0] + 32)
+  let b = nwords[42]
+  let c = nwords[43]
+  let d = nwords[44]
+  let e = rdph[(a + b)]
+  let f = ((a + rdmark[(a + b)]) - rdsiz[rdlen[b]])
+  let g = ((rdsiz[(c + 5)] * (1 - e)) + (((rdcur[b] + (2 * rdsiz[rdlen[b]])) - width[rdsiz[c]]) * e))
+  let h = (f + g)
+  let l = (width[rdsiz[c]] - rdsiz[(c + 5)])
+  each i < l {
+    let t = (h + i)
+    let k = skipn[rdbad[t]]
+    when ((k == 2053) | (k == 3434)) {
+      rdutf[(a + rdst[43])] ^= t
+      rdst[43] += 1
+    }
+    rdst[46] += (((k != 0) & (k != 2053)) & ((k != 2894) & (k != 3434)))
+  }
+  rdst[44] ^= vvend[rdsiz[c]]
+  trnode[191] ^= (rdst[46] == 0)
+  when trnode[191] {
+    vvwork[138] ^= rdst[43]
+    do brcuts
+    rddp[(a + d)] += ((rdst[45] != 0) * (1 - (2 * trstore[194])))
+    trstore[193] ^= 1
+    do brcuts
+    trstore[193] ^= 1
+    vvwork[138] ^= rdst[43]
+  }
+  trnode[191] ^= (rdst[46] == 0)
+  rdst[44] ^= vvend[rdsiz[c]]
+  rderr[(a + d)] += (1 * (1 - (2 * trstore[194])))
+  each j < l {
+    let u = (h + ((l - 1) - j))
+    let m = skipn[rdbad[u]]
+    rdst[46] -= (((m != 0) & (m != 2053)) & ((m != 2894) & (m != 3434)))
+    when ((m == 2053) | (m == 3434)) {
+      rdst[43] -= 1
+      rdutf[(a + rdst[43])] ^= u
+    }
+  }
+}
+
+part brscan of native {
+  do brframe
+  do brmap
+  each i < origin[10] {
+    let a = (i + 1)
+    let b = zzwide[a]
+    each j < ((save[b] + 1) - b) {
+      let c = (b + j)
+      when (skipn[c] == 2753) {
+        nwords[42] ^= a
+        nwords[43] ^= (rdlen[a] + j)
+        nwords[44] ^= c
+        do brloan
+        nwords[44] ^= c
+        nwords[43] ^= (rdlen[a] + j)
+        nwords[42] ^= a
+      }
+    }
+  }
+  do brmap
+  trstore[190] ^= 1
+  do brframe
+  trstore[190] ^= 1
+}
+
+-- reserve a high bit on the borrow keyword only, after the lexer and
+-- checker are finished. all pages and both machines read this bit. the
+-- second scan uncomputes the occurrence counts. only the proof bit stays.
+part brtag of native {
+  let a = (rdpos[0] + 32)
+  each i < origin[3] {
+    when (locals[i] == 2753) {
+      let b = (a + total[i])
+      let c = ((rderr[b] != 0) & (rddp[b] == rderr[b]))
+      wide[total[i]] ^= (c << 63)
+    }
+  }
+}
+
+part brproof of native {
+  let a = (rdpos[0] + 32)
+  each i < origin[3] {
+    report[178] += (locals[i] == 2753)
+  }
+  libhead[41] ^= (report[178] != 0)
+  when libhead[41] {
+    let b = ((a + origin[11]) < count[26])
+    let c = ((a + nt[0]) < count[26])
+    fail[0] += ((b & c) == 0)
+    when (b & c) {
+      do brscan
+      do brtag
+      trstore[194] ^= 1
+      do brscan
+      trstore[194] ^= 1
+      each k < origin[3] {
+        when (locals[k] == 2753) {
+          let h = (a + total[k])
+          fail[0] += ((rddp[h] != 0) | (rderr[h] != 0))
+        }
+      }
+    }
+  }
+  libhead[41] ^= (report[178] != 0)
+  each j < origin[3] {
+    report[178] -= (locals[j] == 2753)
+  }
+}

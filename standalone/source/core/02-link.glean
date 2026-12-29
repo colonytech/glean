@@ -1,4 +1,4 @@
--- join core modules in input order. a comment ends at its own member boundary.
+-- join core and command modules in input order. a comment ends at its own member boundary.
 part link of native {
   each i < libnum[1] {
     let a = (zzprev[i] + 8)
@@ -6,7 +6,17 @@ part link of native {
     let c = zzsize[i]
     let d = ((feed[a] == 99) & (feed[(a + 1)] == 111))
     let e = ((feed[(a + 2)] == 114) & (feed[(a + 3)] == 101))
-    when ((d & e) & (feed[(a + 4)] == 47)) {
+    let m = ((d & e) & (feed[(a + 4)] == 47))
+    let n = ((feed[(a + 0)] == 101) & (feed[(a + 1)] == 110))
+    let p = ((feed[(a + 2)] == 116) & (feed[(a + 3)] == 114))
+    let q = ((feed[(a + 4)] == 121) & (feed[(a + 5)] == 47))
+    let r = ((feed[(a + 6)] == 109) & (feed[(a + 7)] == 97))
+    let s = ((feed[(a + 8)] == 105) & (feed[(a + 9)] == 110))
+    let t = ((feed[(a + 10)] == 46) & (feed[(a + 11)] == 103))
+    let u = ((feed[(a + 12)] == 108) & (feed[(a + 13)] == 101))
+    let v = ((feed[(a + 14)] == 97) & (feed[(a + 15)] == 110))
+    let w = (((n & p) & (q & r)) & ((s & t) & (u & v)))
+    when (m | ((zzwide[i] == 16) & w)) {
       zzwork[2] += 1
       fail[0] += (c == 0)
       each j < c {

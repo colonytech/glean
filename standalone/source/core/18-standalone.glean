@@ -222,8 +222,23 @@ part program of native {
       do funcs
       do builtin
     }
+    when ((count[1] < 8) | ((count[21] > 0) & (count[21] <= 4))) {
+      do brproof
+    }
     when ((count[1] == 7) | (count[1] == 8)) {
       do output
+    }
+    when (count[21] == 1) {
+      do sealed
+    }
+    when (count[21] == 2) {
+      do sdmain
+    }
+    when (count[21] == 3) {
+      do lwmain
+    }
+    when (count[21] == 4) {
+      do whmain
     }
   }
 }

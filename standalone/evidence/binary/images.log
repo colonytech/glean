@@ -1,0 +1,14 @@
+native source check passed
+recorded ir
+composed: 5 instructions, seen 095a01b193b6a6ef, returned
+the machine: 144 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong
+GSD1 148 code=0 field=6 members=53 line=78 column=0 frame=5035924 payload=5033898 staged=10069822 retained=10069822 discarded=0 reads=1230 pending=0 returned
+GSD1 149 code=0 field=6 members=53 line=78 column=0 frame=10069822 payload=5033898 staged=5035924 retained=5035924 discarded=0 reads=592343 pending=0 returned
+bit image exact 41505408
+ 5198560 binary/glean
+ 46693584 binary/glean.bits
+ 5035924 binary/glean.gsf
+ 5188176 binary/glean.image
+ 29720120 binary/glean.ir
+ 91836364 total
+No errors detected in compressed data of ../publish/assets/glean-binary-arm64-08659d8.zip.

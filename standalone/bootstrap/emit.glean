@@ -48,9 +48,14 @@ law send(p) of crossing {
   }
 }
 
+-- the port carries source bytes. its command selector remains zero.
+law build_image() of native {
+  do produce
+}
+
 journey emit_compiler {
   each p < 32768 { touch receive(p) }
   request()
-  entry()
+  build_image()
   each p < 32768 { send(p) light back send(p) }
 }

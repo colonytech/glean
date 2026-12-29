@@ -22,7 +22,7 @@ part routbeg of native {
   code[(a + 17)] ^= (((load[0] | (1 << 10)) | (1 << 5)) | 9)  -- ldr x9,[x1,#8]
   code[(a + 18)] ^= (((address[0] | (1 << 29)) | (456 << 5)) | 10)  -- adr x10,lir
   code[(a + 19)] ^= (branch[2] | ((265 - 19) & 67108863))  -- bl lequal
-  code[(a + 20)] ^= (branch[4] | (((102 - 148) & 524287) << 5))
+  code[(a + 20)] ^= (branch[4] | (((155 - 20) & 524287) << 5))  -- b.ne lseal
   code[(a + 21)] ^= ((movimm[0] | (8 << 5)) | 6)  -- mov x6,#8
   -- lsingle
   code[(a + 22)] ^= ((addimm[0] | (3 << 10)) | 31)  -- cmp x0,#3
@@ -127,6 +127,9 @@ part routbeg of native {
   code[(a + 111)] ^= (((addimm[0] | (11 << 10)) | (24 << 5)) | 31)  -- cmp x24,#11
   code[(a + 112)] ^= (branch[11] | (((263 - 112) & 524287) << 5))  -- b.gt lbad
   code[(a + 113)] ^= (branch[3] | 3)
+  -- the word --seal
+  code[(a + 114)] ^= 1702047021
+  code[(a + 115)] ^= 27745
   code[(a + 116)] ^= ((movimm[0] | (3 << 5)) | 13)  -- mov x13,#3
   code[(a + 117)] ^= (movimm[0] | 14)  -- mov x14,#0
   code[(a + 118)] ^= (movimm[0] | 15)  -- mov x15,#0
@@ -167,6 +170,12 @@ part routbeg of native {
   code[(a + 152)] ^= (((store[0] | (22 << 10)) | (23 << 5)) | 9)
   code[(a + 153)] ^= (((bitreg[0] | (9 << 16)) | (31 << 5)) | 15)
   code[(a + 154)] ^= (branch[3] | (177 - 154))
+  -- lseal: the seal of one file, or on to the test for check
+  code[(a + 155)] ^= (((load[0] | (1 << 10)) | (1 << 5)) | 9)  -- ldr x9,[x1,#8]
+  code[(a + 156)] ^= ((address[0] | (((114 - 156) & 524287) << 5)) | 10)  -- adr x10,lsealword
+  code[(a + 157)] ^= (branch[2] | ((265 - 157) & 67108863))  -- bl lequal
+  code[(a + 159)] ^= ((movimm[0] | (11 << 5)) | 6)  -- mov x6,#11
+  code[(a + 160)] ^= (branch[3] | ((22 - 160) & 67108863))  -- b lsingle
   -- lpath
   code[(a + 162)] ^= (((memory[0] | (6 << 16)) | (23 << 5)) | 10)  -- ldr x10,[x23,x6]
   code[(a + 163)] ^= ((cb[3] | 10) | (((263 - 163) & 524287) << 5))  -- cbnz x10,lbad

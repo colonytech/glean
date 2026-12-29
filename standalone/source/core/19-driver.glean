@@ -43,21 +43,14 @@ part libread of native {
   nt[0] <-> libnum[2]
 }
 
-law entry() of native {
-  when ((count[1] >= 2) & (count[1] <= 4)) {
-    do rdmain
-  }
-  when (count[1] > 4) {
-    trsys[95] ^= fail[0]
-    when (trsys[95] == 0) {
-      do program
-    }
-  }
+-- one emitter for the port adapter and the command line.
+part produce of native {
   when (count[1] == 0) {
     do frames
     status[1] ^= zzwork[1]
     when (status[1] == 1) {
       do paths
+      do arfile
       do link
       do scan
       do index
@@ -68,7 +61,7 @@ law entry() of native {
     status[0] ^= fail[0]
     when (status[0] == 0) {
       do formats
-      pc[0] ^= 256
+      pc[0] ^= 69888
       when (libnum[0] == 12) {
         do libdata
         do libcode
@@ -85,7 +78,8 @@ law entry() of native {
       }
       do leave
       do refusal
-      do pack
+      do gwords
+      do arpack
     }
   }
 }

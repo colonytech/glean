@@ -40,7 +40,7 @@ codesign -s - --timestamp=none -i org.glean.rows "$work/check"
 env -i "$work/check" --touch "$work/planes"
 ```
 
-the [core run](../evidence/grammar/core.log) checked 8,186,480 bytes, or 204,662 rows. the native trace matched the walked trace. [earlier transport controls](../evidence/grammar/transport.log) rejected an omitted plane, lengths off by one byte in either direction, and a high bit set in each of the eight tag bytes in turn.
+the [core run](../evidence/binary/measure.log) checked 17,519,680 bytes, or 437,992 rows. the [walked run](../evidence/binary/walked-rows.log) returned the same trace, `c5b816717c5bed44`.
 
 ## compare the certificate with its own source
 
@@ -76,6 +76,4 @@ codesign -s - --timestamp=none -i org.glean.members "$work/bind"
 env -i "$work/bind" --touch "$work/both"
 ```
 
-the [source replay](../evidence/grammar/verify.log) matched all 13,985 rows to 48,590 bytes of certificate source. an [earlier replay](../evidence/grammar/member.log) matched all 136 rows of `checks/cursor.glean`. changing one field at a time kept the record grammar valid in all five cases. all five changes failed the comparison with the original source.
-
-at `029ad81`, the [compiler replay](../evidence/grammar/core-members.json) split the core at declaration boundaries into 15 groups that fit the guest store. glean checked all five fields in each group. after adjusting nonzero partner indices by the preceding row counts, the concatenated records matched the 7,203,280 bytes from `--ir source/core` exactly.
+the [source replay](../evidence/binary/measure.log) matched all 14,276 rows to 49,198 bytes of certificate source. the journey returned `dd27ae91ecbf208a`.

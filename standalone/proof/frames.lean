@@ -249,3 +249,71 @@ theorem byte_width (s : unified_cavity) (h : cavity_confined s) (n : Nat) :
 #print axioms skip_run
 #print axioms byte_width
 end glean.frames
+
+/-! The arm64 table prints most significant bit first. The image stores
+the low word at the lower address. The linker moves the suffix in units
+of 16384 bytes, leaving the prefix at its original address. -/
+namespace glean.binary
+
+def word (n : Nat) := (n % 4294967296, n / 4294967296)
+
+theorem halves (n : Nat) (h : n < 18446744073709551616) :
+    (word n).1 < 4294967296 ∧ (word n).2 < 4294967296 ∧
+    (word n).1 + 4294967296 * (word n).2 = n := by
+  unfold word
+  dsimp
+  omega
+
+def page (n : Nat) := ((n + 16383) / 16384) * 16384
+
+theorem layout (n : Nat) :
+    n ≤ page n ∧ page n < n + 16384 ∧ page n % 16384 = 0 := by
+  unfold page
+  omega
+
+def address (n i : Nat) := i + if i < 278528 then 0 else page n
+
+theorem separate (n i j : Nat) (a : i < 278528) (b : 278528 ≤ j) :
+    address n i < 278528 ∧ 278528 + n ≤ address n j := by
+  have h := (layout n).1
+  simp only [address, ite_eq_left a, ite_eq_right (Nat.not_lt.mpr b)]
+  omega
+
+theorem distinct (n i j : Nat) (h : i < j) : address n i < address n j := by
+  unfold address
+  split <;> split <;> omega
+
+#print axioms halves
+#print axioms layout
+#print axioms separate
+#print axioms distinct
+/-- The port adapter supplies a byte count in cell zero. The adjacent
+    command selector starts at zero. The same build law runs in both entries. -/
+def dispatch {α : Type} (mode : Nat) (read ask program build : α → α) (state : α) : α :=
+  let a := if 2 ≤ mode ∧ mode ≤ 4 then read state else state
+  let b := if mode = 1 then ask a else a
+  let c := if mode > 4 then program b else b
+  if mode = 0 then build c else c
+
+theorem port_entry {α : Type} (read ask program build : α → α) (s : α) :
+    dispatch 0 read ask program build s = build s := by
+  simp [dispatch]
+
+theorem select_command {α : Type} (mode : Nat) (h : mode ≠ 0)
+    (read ask program build : α → α) (s : α) :
+    dispatch mode read ask program build s =
+    (if mode = 1 then ask s else if mode ≤ 4 then read s else program s) := by
+  by_cases one : mode = 1
+  · subst mode
+    simp [dispatch]
+  · have two : 2 ≤ mode := by omega
+    by_cases hi : mode ≤ 4
+    · have nh : ¬mode > 4 := by omega
+      simp [dispatch, h, one, two, hi, nh]
+    · have gt : mode > 4 := by omega
+      simp [dispatch, h, one, hi, gt]
+
+#print axioms port_entry
+#print axioms select_command
+
+end glean.binary

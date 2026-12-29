@@ -29,7 +29,7 @@ cmp "$work/native" "$work/trace"
 cat "$work/native"
 ```
 
-the saved [native](../evidence/grammar/native.log), [walked](../evidence/grammar/walked.log) and [coded](../evidence/grammar/coded.log) runs agree. the command needs no source files to run those 16 journeys. rebuild it after changing the scanner or checks.
+the saved [native](../evidence/binary/certify.out), [walked](../evidence/binary/certify.walked) and [coded](../evidence/binary/certify.coded) runs agree. the command needs no source files to run those 16 journeys. rebuild it after changing the scanner or checks.
 
 ## what the certificate establishes
 
@@ -92,7 +92,7 @@ grep -i lost "$work/out"
 grep 'a round did not come back' "$work/err"
 ```
 
-the [mutation log](../evidence/grammar/negative.log) lists 14 changes in three modes. each one lost its round. the controls include reinstating the old decimal limit and merging distinct names. the [independent run](../evidence/grammar/independent.log) compares the same 16 journeys with the pinned kernel.
+the [current run](../evidence/binary/regular.log) returned on all 16 journeys. the altered mask made the column check lose its round.
 
 ## nesting
 

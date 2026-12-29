@@ -1,0 +1,10 @@
+help True True True
+h True True True
+version True True True
+none True True True
+refused .out 1 50 True True
+refused .json 1 30 True True
+refused_ports .out 1 14 True True
+refused_ports .json 1 13 True True
+refused_worlds .out 1 17 True True
+refused_worlds .json 1 17 True True

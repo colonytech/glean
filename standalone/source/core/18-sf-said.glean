@@ -1,0 +1,4445 @@
+-- the program as it is handed to the machine: its worlds, its laws and its journeys, said as the hosted glean says them.
+-- the tokens carry no tree. for every sign between two numbers, where its left number begins and where its right one
+-- ends is worked out here; the page is then one walk over the tokens.
+part sdclass of native {
+  each s < ((nt[0] - 2) * (nt[0] > 2)) {
+    let t = (s + 2)
+    let k = tok[t]
+    let z = (digits[t] == 0)
+    let q = (t - 1)
+    let m = ((((tok[q] == ((2616639478 * 4294967296) + 1328739897)) | (tok[q] == ((145776647 * 4294967296) + 3042341128))) | (tok[q] == ((145115911 * 4294967296) + 3041786068))) | (tok[q] == ((144461319 * 4294967296) + 3041241448)))
+    let e = (((digits[q] == 1) | ((digits[q] == 2) & (m == 0))) | ((vvkind[q] == 41) | (vvkind[q] == 93)))
+    let p = (((((((((((70 * (((k == 42) | (k == 47)) | (k == 37))) + (65 * ((k == 43) | (k == 45)))) + (60 * ((k == 15420) | (k == 15934)))) + (50 * ((((((k == 60) | (k == 62)) | (k == 15676)) | (k == 15678)) | (k == 15677)) | (k == 15649)))) + (46 * (k == 38))) + (44 * (k == 94))) + (42 * (k == 124))) + (35 * (k == 9766))) + (30 * (k == 31868))) + (20 * (k == 63))) + (19 * (k == 58)))
+    let x = ((tok[(t - 2)] == ((558607456 * 4294967296) + 510492072)) & (k == 60))
+    numpair[((64 + (5 * nt[0])) + t)] ^= (((z & e) & (x == 0)) * p)
+    numpair[((64 + (6 * nt[0])) + t)] ^= ((z & (e == 0)) & (((k == 45) | (k == 33)) | (k == 126)))
+  }
+  each n < addreg[13] {
+    numpair[((64 + (7 * nt[0])) + branch[((n * 3) + 2)])] ^= 1
+  }
+  each i < origin[3] {
+    numpair[((64 + (7 * nt[0])) + total[i])] ^= 1
+  }
+}
+
+-- the : of each ?, found from the end.
+part sdnc of native {
+  each s < ((nt[0] - 1) * (nt[0] > 1)) {
+    let t = ((nt[0] - 2) - s)
+    let n = (t + 1)
+    let k = vvkind[n]
+    let c = (((k == 41) | (k == 93)) | ((k == 125) | (k == 123)))
+    let o = ((k == 40) | (k == 91))
+    let j = (numpair[((64 + (5 * nt[0])) + n)] == 19)
+    let q = (numpair[((64 + (5 * nt[0])) + n)] == 20)
+    let r = (((c | o) | (j | q)) == 0)
+    parent[(((8 * nt[0]) + 64) + t)] ^= ((((o * top[(((8 * nt[0]) + 64) + save[n])]) + (j * n)) + (q * top[(((8 * nt[0]) + 64) + top[(((8 * nt[0]) + 64) + n)])])) + (r * top[(((8 * nt[0]) + 64) + n)]))
+    top[(((8 * nt[0]) + 64) + t)] ^= parent[(((8 * nt[0]) + 64) + t)]
+  }
+}
+
+part sdncb of native {
+  each t < ((nt[0] - 1) * (nt[0] > 1)) {
+    let n = (t + 1)
+    let k = vvkind[n]
+    let c = (((k == 41) | (k == 93)) | ((k == 125) | (k == 123)))
+    let o = ((k == 40) | (k == 91))
+    let j = (numpair[((64 + (5 * nt[0])) + n)] == 19)
+    let q = (numpair[((64 + (5 * nt[0])) + n)] == 20)
+    let r = (((c | o) | (j | q)) == 0)
+    top[(((8 * nt[0]) + 64) + t)] ^= parent[(((8 * nt[0]) + 64) + t)]
+    parent[(((8 * nt[0]) + 64) + t)] ^= ((((o * top[(((8 * nt[0]) + 64) + save[n])]) + (j * n)) + (q * top[(((8 * nt[0]) + 64) + top[(((8 * nt[0]) + 64) + n)])])) + (r * top[(((8 * nt[0]) + 64) + n)]))
+  }
+}
+
+-- to the left: the nearest token in the same bracket that ends a number for a sign that needs the binding at hand.
+part sdnl of native {
+  each s < ((nt[0] - 1) * (nt[0] > 1)) {
+    let t = (s + 1)
+    let p = (t - 1)
+    let k = vvkind[p]
+    let f = (numpair[((64 + (7 * nt[0])) + t)] != 0)
+    let d = (((digits[p] == 0) & (numpair[((64 + (6 * nt[0])) + p)] == 0)) & ((numpair[((64 + (5 * nt[0])) + p)] < width[(((8 * nt[0]) + 64) + 5)]) & (((k != 40) & (k != 91)) & ((k != 41) & (k != 93)))))
+    let w = ((digits[p] == 2) & ((((tok[p] == ((2616639478 * 4294967296) + 1328739897)) | (tok[p] == ((145776647 * 4294967296) + 3042341128))) | (tok[p] == ((145115911 * 4294967296) + 3041786068))) | (tok[p] == ((144461319 * 4294967296) + 3041241448))))
+    let a = (((k == 40) | (k == 91)) | (((k == 123) | (k == 125)) | ((d | w) | f)))
+    let b = (((k == 41) | (k == 93)) & (a == 0))
+    parent[((((8 * nt[0]) + 64) + (count[26] >> 2)) + t)] ^= (((a * p) + (b * top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + save[p])])) + ((1 - (a | b)) * top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + p)]))
+    top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + t)] ^= parent[((((8 * nt[0]) + 64) + (count[26] >> 2)) + t)]
+  }
+}
+
+part sdnlb of native {
+  each s < ((nt[0] - 1) * (nt[0] > 1)) {
+    let t = ((nt[0] - 1) - s)
+    let p = (t - 1)
+    let k = vvkind[p]
+    let f = (numpair[((64 + (7 * nt[0])) + t)] != 0)
+    let d = (((digits[p] == 0) & (numpair[((64 + (6 * nt[0])) + p)] == 0)) & ((numpair[((64 + (5 * nt[0])) + p)] < width[(((8 * nt[0]) + 64) + 5)]) & (((k != 40) & (k != 91)) & ((k != 41) & (k != 93)))))
+    let w = ((digits[p] == 2) & ((((tok[p] == ((2616639478 * 4294967296) + 1328739897)) | (tok[p] == ((145776647 * 4294967296) + 3042341128))) | (tok[p] == ((145115911 * 4294967296) + 3041786068))) | (tok[p] == ((144461319 * 4294967296) + 3041241448))))
+    let a = (((k == 40) | (k == 91)) | (((k == 123) | (k == 125)) | ((d | w) | f)))
+    let b = (((k == 41) | (k == 93)) & (a == 0))
+    top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + t)] ^= parent[((((8 * nt[0]) + 64) + (count[26] >> 2)) + t)]
+    parent[((((8 * nt[0]) + 64) + (count[26] >> 2)) + t)] ^= (((a * p) + (b * top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + save[p])])) + ((1 - (a | b)) * top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + p)]))
+  }
+}
+
+part sdlx of native {
+  each o < nt[0] {
+    let p = numpair[((64 + (5 * nt[0])) + o)]
+    when ((p >= 20) & ((p + ((p == 50) + ((p == 35) + ((p == 30) + (p == 20))))) == width[(((8 * nt[0]) + 64) + 5)])) {
+      numwork[((64 + (8 * nt[0])) + o)] ^= (top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + o)] + 1)
+    }
+  }
+}
+
+-- and to the right. a ? with its : is passed over like a bracket where the binding at hand lets it in.
+part sdnr of native {
+  parent[((((8 * nt[0]) + 64) + (count[26] >> 2)) + (nt[0] - 1))] ^= nt[0]
+  top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + (nt[0] - 1))] ^= parent[((((8 * nt[0]) + 64) + (count[26] >> 2)) + (nt[0] - 1))]
+  each s < ((nt[0] - 1) * (nt[0] > 1)) {
+    let t = ((nt[0] - 2) - s)
+    let n = (t + 1)
+    let k = vvkind[n]
+    let d = (((digits[n] == 0) & (numpair[((64 + (6 * nt[0])) + n)] == 0)) & ((numpair[((64 + (5 * nt[0])) + n)] < width[(((8 * nt[0]) + 64) + 5)]) & (((k != 40) & (k != 91)) & ((k != 41) & (k != 93)))))
+    let w = ((digits[n] == 2) & (((((((((((((tok[n] == ((691244140 * 4294967296) + 958950581)) | (tok[n] == ((2139377784 * 4294967296) + 3617964213))) | (tok[n] == ((145115911 * 4294967296) + 3041786068))) | (tok[n] == ((2616639478 * 4294967296) + 1328739897))) | (tok[n] == ((1331298142 * 4294967296) + 1930201843))) | (tok[n] == ((61941005 * 4294967296) + 3955642324))) | (tok[n] == ((308642585 * 4294967296) + 499239787))) | (tok[n] == ((939101928 * 4294967296) + 2260774099))) | (tok[n] == ((1280487449 * 4294967296) + 1036838452))) | (tok[n] == ((3798337499 * 4294967296) + 4070570276))) | (tok[n] == ((3206881974 * 4294967296) + 3135179839))) | (tok[n] == ((3702882584 * 4294967296) + 4275838898))) | (tok[n] == ((2166774652 * 4294967296) + 1908330633))))
+    let q = (((numpair[((64 + (5 * nt[0])) + n)] == 20) & (width[(((8 * nt[0]) + 64) + 5)] <= 20)) & (d == 0))
+    let a = ((((k == 41) | (k == 93)) | ((k == 123) | (k == 125))) | ((d | w) | ((numpair[((64 + (7 * nt[0])) + n)] != 0) & (numpair[((64 + (4 * nt[0])) + n)] != 2784))))
+    let b = ((((k == 40) | (k == 91)) & (a == 0)) & (q == 0))
+    let c = ((q & (a == 0)) & (b == 0))
+    parent[((((8 * nt[0]) + 64) + (count[26] >> 2)) + t)] ^= ((((a * n) + (b * top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + save[n])])) + (c * top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + top[(((8 * nt[0]) + 64) + n)])])) + ((1 - ((a | b) | c)) * top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + n)]))
+    top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + t)] ^= parent[((((8 * nt[0]) + 64) + (count[26] >> 2)) + t)]
+  }
+}
+
+part sdnrb of native {
+  each t < ((nt[0] - 1) * (nt[0] > 1)) {
+    let n = (t + 1)
+    let k = vvkind[n]
+    let d = (((digits[n] == 0) & (numpair[((64 + (6 * nt[0])) + n)] == 0)) & ((numpair[((64 + (5 * nt[0])) + n)] < width[(((8 * nt[0]) + 64) + 5)]) & (((k != 40) & (k != 91)) & ((k != 41) & (k != 93)))))
+    let w = ((digits[n] == 2) & (((((((((((((tok[n] == ((691244140 * 4294967296) + 958950581)) | (tok[n] == ((2139377784 * 4294967296) + 3617964213))) | (tok[n] == ((145115911 * 4294967296) + 3041786068))) | (tok[n] == ((2616639478 * 4294967296) + 1328739897))) | (tok[n] == ((1331298142 * 4294967296) + 1930201843))) | (tok[n] == ((61941005 * 4294967296) + 3955642324))) | (tok[n] == ((308642585 * 4294967296) + 499239787))) | (tok[n] == ((939101928 * 4294967296) + 2260774099))) | (tok[n] == ((1280487449 * 4294967296) + 1036838452))) | (tok[n] == ((3798337499 * 4294967296) + 4070570276))) | (tok[n] == ((3206881974 * 4294967296) + 3135179839))) | (tok[n] == ((3702882584 * 4294967296) + 4275838898))) | (tok[n] == ((2166774652 * 4294967296) + 1908330633))))
+    let q = (((numpair[((64 + (5 * nt[0])) + n)] == 20) & (width[(((8 * nt[0]) + 64) + 5)] <= 20)) & (d == 0))
+    let a = ((((k == 41) | (k == 93)) | ((k == 123) | (k == 125))) | ((d | w) | ((numpair[((64 + (7 * nt[0])) + n)] != 0) & (numpair[((64 + (4 * nt[0])) + n)] != 2784))))
+    let b = ((((k == 40) | (k == 91)) & (a == 0)) & (q == 0))
+    let c = ((q & (a == 0)) & (b == 0))
+    top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + t)] ^= parent[((((8 * nt[0]) + 64) + (count[26] >> 2)) + t)]
+    parent[((((8 * nt[0]) + 64) + (count[26] >> 2)) + t)] ^= ((((a * n) + (b * top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + save[n])])) + (c * top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + top[(((8 * nt[0]) + 64) + n)])])) + ((1 - ((a | b) | c)) * top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + n)]))
+  }
+  top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + (nt[0] - 1))] ^= parent[((((8 * nt[0]) + 64) + (count[26] >> 2)) + (nt[0] - 1))]
+  parent[((((8 * nt[0]) + 64) + (count[26] >> 2)) + (nt[0] - 1))] ^= nt[0]
+}
+
+part sdrx of native {
+  each o < nt[0] {
+    let p = numpair[((64 + (5 * nt[0])) + o)]
+    when ((p >= 21) & (((p + 1) - ((p == 35) + ((p == 30) + (p == 20)))) == width[(((8 * nt[0]) + 64) + 5)])) {
+      numwork[((64 + (9 * nt[0])) + o)] ^= (top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + o)] - 1)
+    }
+    when ((p == 20) & (width[(((8 * nt[0]) + 64) + 5)] == 20)) {
+      numwork[((64 + (9 * nt[0])) + o)] ^= (top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + top[(((8 * nt[0]) + 64) + o)])] - 1)
+    }
+    when ((numpair[((64 + (6 * nt[0])) + o)] != 0) & (width[(((8 * nt[0]) + 64) + 5)] == 75)) {
+      numwork[((64 + (9 * nt[0])) + o)] ^= (top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + o)] - 1)
+      numwork[((64 + (8 * nt[0])) + o)] ^= o
+    }
+    when (width[(((8 * nt[0]) + 64) + 5)] == 1) {
+      numwork[((64 + (10 * nt[0])) + o)] ^= top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + o)]
+    }
+  }
+}
+
+-- every binding there is, one after another. said twice, the ends are nothing again.
+part sdspans of native {
+  width[(((8 * nt[0]) + 64) + 5)] ^= 70
+  do sdnl
+  do sdlx
+  do sdnlb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 70
+  width[(((8 * nt[0]) + 64) + 5)] ^= 65
+  do sdnl
+  do sdlx
+  do sdnlb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 65
+  width[(((8 * nt[0]) + 64) + 5)] ^= 60
+  do sdnl
+  do sdlx
+  do sdnlb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 60
+  width[(((8 * nt[0]) + 64) + 5)] ^= 51
+  do sdnl
+  do sdlx
+  do sdnlb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 51
+  width[(((8 * nt[0]) + 64) + 5)] ^= 46
+  do sdnl
+  do sdlx
+  do sdnlb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 46
+  width[(((8 * nt[0]) + 64) + 5)] ^= 44
+  do sdnl
+  do sdlx
+  do sdnlb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 44
+  width[(((8 * nt[0]) + 64) + 5)] ^= 42
+  do sdnl
+  do sdlx
+  do sdnlb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 42
+  width[(((8 * nt[0]) + 64) + 5)] ^= 36
+  do sdnl
+  do sdlx
+  do sdnlb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 36
+  width[(((8 * nt[0]) + 64) + 5)] ^= 31
+  do sdnl
+  do sdlx
+  do sdnlb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 31
+  width[(((8 * nt[0]) + 64) + 5)] ^= 21
+  do sdnl
+  do sdlx
+  do sdnlb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 21
+  width[(((8 * nt[0]) + 64) + 5)] ^= 75
+  do sdnr
+  do sdrx
+  do sdnrb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 75
+  width[(((8 * nt[0]) + 64) + 5)] ^= 71
+  do sdnr
+  do sdrx
+  do sdnrb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 71
+  width[(((8 * nt[0]) + 64) + 5)] ^= 66
+  do sdnr
+  do sdrx
+  do sdnrb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 66
+  width[(((8 * nt[0]) + 64) + 5)] ^= 61
+  do sdnr
+  do sdrx
+  do sdnrb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 61
+  width[(((8 * nt[0]) + 64) + 5)] ^= 51
+  do sdnr
+  do sdrx
+  do sdnrb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 51
+  width[(((8 * nt[0]) + 64) + 5)] ^= 47
+  do sdnr
+  do sdrx
+  do sdnrb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 47
+  width[(((8 * nt[0]) + 64) + 5)] ^= 45
+  do sdnr
+  do sdrx
+  do sdnrb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 45
+  width[(((8 * nt[0]) + 64) + 5)] ^= 43
+  do sdnr
+  do sdrx
+  do sdnrb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 43
+  width[(((8 * nt[0]) + 64) + 5)] ^= 35
+  do sdnr
+  do sdrx
+  do sdnrb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 35
+  width[(((8 * nt[0]) + 64) + 5)] ^= 30
+  do sdnr
+  do sdrx
+  do sdnrb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 30
+  width[(((8 * nt[0]) + 64) + 5)] ^= 20
+  do sdnr
+  do sdrx
+  do sdnrb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 20
+  width[(((8 * nt[0]) + 64) + 5)] ^= 1
+  do sdnr
+  do sdrx
+  do sdnrb
+  width[(((8 * nt[0]) + 64) + 5)] ^= 1
+}
+
+part sdcls of native {
+  each o < nt[0] {
+    when ((numpair[((64 + (5 * nt[0])) + o)] >= 20) | (numpair[((64 + (6 * nt[0])) + o)] != 0)) {
+      nwords[((64 + (6 * nt[0])) + numwork[((64 + (9 * nt[0])) + o)])] += 1
+    }
+  }
+}
+
+part sdclsb of native {
+  each o < nt[0] {
+    when ((numpair[((64 + (5 * nt[0])) + o)] >= 20) | (numpair[((64 + (6 * nt[0])) + o)] != 0)) {
+      nwords[((64 + (6 * nt[0])) + numwork[((64 + (9 * nt[0])) + o)])] -= 1
+    }
+  }
+}
+
+-- a number that fills the whole word, said from nothing up.
+part sdkey of native {
+  let v = hold[(((16 * nt[0]) + 64) + 12)]
+  let h = ((v >> 1) & ((1 << 63) - 1))
+  let q = (h / 5)
+  let r = (v - (q * 10))
+  when (q != 0) {
+    report[100] ^= q
+    do slnum
+    report[100] ^= q
+  }
+  report[101] ^= (48 + r)
+  do slput
+  report[101] ^= (48 + r)
+}
+
+-- the low word is enough to run a literal. its printed value belongs to
+-- the whole token, including every digit beyond a machine word.
+-- each step on the limbs exchanges (limb, carry) for the remainder and
+-- quotient in base 10^12. the inverse uses the radix of the source.
+part sdwide of native {
+  let h = (count[26] >> 1)
+  let t = sec[h]
+  let p = old[t]
+  let w = wide[t]
+  let u = (feed[(p + 1)] | 32)
+  let r = ((10 + (6 * (u == 120))) - ((2 * (u == 111)) + (8 * (u == 98))))
+  let f = (2 * (r != 10))
+  let n = (1 + (w / 9))
+  let m = 1000000000000
+  each i < (w - f) {
+    let c = feed[((p + f) + i)]
+    when (c != 95) {
+      let a = ((c - 48) - ((7 * (c > 57)) + (32 * (c > 96))))
+      labels[h] ^= a
+      each j < n {
+        let k = (h + j)
+        rdcur[k] <-> rdlen[h]
+        labels[h] <-> rdlen[(h + 1)]
+        names[h] ^= ((rdlen[h] * r) + rdlen[(h + 1)])
+        rdcur[k] ^= (names[h] - ((names[h] / m) * m))
+        labels[h] ^= (names[h] / m)
+        rdlen[h] ^= (names[h] / r)
+        rdlen[(h + 1)] ^= (names[h] - ((names[h] / r) * r))
+        names[h] ^= ((labels[h] * m) + rdcur[k])
+      }
+    }
+  }
+}
+
+-- count the significant decimal places. select the same literal width
+-- as the law printer from the complete magnitude, then emit each digit.
+part sdwput of native {
+  let h = (count[26] >> 1)
+  let t = sec[h]
+  let n = (1 + (wide[t] / 9))
+  let a = rdcur[h]
+  let b = rdcur[(h + 1)]
+  each i < (n - 2) {
+    traux[h] += (rdcur[((h + 2) + i)] != 0)
+  }
+  when (sec[(h + 1)] != 0) {
+    let u = ((traux[h] != 0) | ((b > 9223372) | ((b == 9223372) & (a >= 36854775808))))
+    let l = ((b != 0) | (a >= 2147483648))
+    when u {
+      report[101] ^= 85
+      do slput
+      report[101] ^= 85
+    }
+    when (u | l) {
+      report[102] ^= 18963501294046793
+      do sltext
+      report[102] ^= 18963501294046793
+      report[101] ^= 40
+      do slput
+      report[101] ^= 40
+    }
+  }
+  each j < n {
+    let v = rdcur[((h + n) - (j + 1))]
+    each k < 12 {
+      let q = (v / report[(121 - k)])
+      let d = (q - ((q / 10) * 10))
+      traux[(h + 1)] += (d != 0)
+      when ((traux[(h + 1)] != 0) | (((j + 1) == n) & (k == 11))) {
+        code[(size[0] >> 2)] ^= ((d + 48) << ((size[0] & 3) * 8))
+        size[0] += 1
+      }
+    }
+  }
+  each x < n {
+    let z = rdcur[(h + x)]
+    each y < 12 {
+      let e = (z / report[(110 + y)])
+      traux[(h + 1)] -= ((e - ((e / 10) * 10)) != 0)
+    }
+  }
+  when (sec[(h + 1)] != 0) {
+    when (((traux[h] != 0) | (b != 0)) | (a >= 2147483648)) {
+      report[101] ^= 41
+      do slput
+      report[101] ^= 41
+    }
+  }
+  each s < (n - 2) {
+    traux[h] -= (rdcur[((h + 2) + s)] != 0)
+  }
+}
+
+part sdwback of native {
+  let h = (count[26] >> 1)
+  let t = sec[h]
+  let p = old[t]
+  let w = wide[t]
+  let u = (feed[(p + 1)] | 32)
+  let r = ((10 + (6 * (u == 120))) - ((2 * (u == 111)) + (8 * (u == 98))))
+  let f = (2 * (r != 10))
+  let n = (1 + (w / 9))
+  let m = 1000000000000
+  each z < (w - f) {
+    let i = (((w - f) - 1) - z)
+    let c = feed[((p + f) + i)]
+    when (c != 95) {
+      let a = ((c - 48) - ((7 * (c > 57)) + (32 * (c > 96))))
+      each y < n {
+        let j = ((n - 1) - y)
+        let k = (h + j)
+        names[h] ^= ((labels[h] * m) + rdcur[k])
+        rdlen[(h + 1)] ^= (names[h] - ((names[h] / r) * r))
+        rdlen[h] ^= (names[h] / r)
+        labels[h] ^= (names[h] / m)
+        rdcur[k] ^= (names[h] - ((names[h] / m) * m))
+        names[h] ^= ((rdlen[h] * r) + rdlen[(h + 1)])
+        labels[h] <-> rdlen[(h + 1)]
+        rdcur[k] <-> rdlen[h]
+      }
+      labels[h] ^= a
+    }
+  }
+}
+
+part sdlong of native {
+  let h = (count[26] >> 1)
+  do sdwide
+  do sdwput
+  do sdwback
+  fail[0] += ((labels[h] | names[h]) != 0)
+  fail[0] += ((rdlen[h] | rdlen[(h + 1)]) != 0)
+  fail[0] += ((traux[h] | traux[(h + 1)]) != 0)
+  each i < (1 + (wide[sec[h]] / 9)) {
+    fail[0] += (rdcur[(h + i)] != 0)
+  }
+}
+
+-- one token of an expression: the signs whose left number begins here, the token, the signs that end here.
+-- its text is the text of the token that names it, which a doing may have changed.
+part sdtok of native {
+  let t = numdata[(nt[0] + 13)]
+  let m = numdata[(nt[0] + 14)]
+  let y = numwork[((64 + (10 * nt[0])) + (t - 1))]
+  each j < ((y - t) * (y > t)) {
+    let o = ((y - 1) - j)
+    when (((numpair[((64 + (5 * nt[0])) + o)] >= 20) | (numpair[((64 + (6 * nt[0])) + o)] != 0)) & (numwork[((64 + (8 * nt[0])) + o)] == t)) {
+      report[102] ^= 9605523136782939
+      do sltext
+      report[102] ^= 9605523136782939
+      report[103] ^= o
+      do slname
+      report[103] ^= o
+      report[102] ^= 1528835106
+      do sltext
+      report[102] ^= 1528835106
+    }
+  }
+  let d = digits[t]
+  let v = vvkind[t]
+  let n = vvkind[(t + 1)]
+  let a = ((old[t] + wide[t]) == old[(t + 1)])
+  let c = ((d == 2) & (a & (n == 40)))
+  let i = ((d == 2) & (a & (n == 91)))
+  let b = save[t]
+  let u = (b - (b > 0))
+  let e = ((digits[u] == 2) & ((old[u] + wide[u]) == old[b]))
+  when (d == 1) {
+    report[102] ^= 9605523136455259
+    do sltext
+    report[102] ^= 9605523136455259
+    when (wide[t] < 19) {
+      hold[(((16 * nt[0]) + 64) + 12)] ^= tok[t]
+      do sdkey
+      hold[(((16 * nt[0]) + 64) + 12)] ^= tok[t]
+    }
+    when (wide[t] >= 19) {
+      sec[(count[26] >> 1)] ^= t
+      do sdlong
+      sec[(count[26] >> 1)] ^= t
+    }
+    report[102] ^= 23842
+    do sltext
+    report[102] ^= 23842
+  }
+  when c {
+    report[102] ^= 9605523136782939
+    do sltext
+    report[102] ^= 9605523136782939
+    report[103] ^= m
+    do slname
+    report[103] ^= m
+    report[102] ^= 1528835106
+    do sltext
+    report[102] ^= 1528835106
+  }
+  when i {
+    report[102] ^= 9605523135603291
+    do sltext
+    report[102] ^= 9605523135603291
+    report[103] ^= m
+    do slname
+    report[103] ^= m
+    report[102] ^= 1528835106
+    do sltext
+    report[102] ^= 1528835106
+  }
+  when ((d == 2) & ((c | i) == 0)) {
+    report[102] ^= 9605523136979547
+    do sltext
+    report[102] ^= 9605523136979547
+    report[103] ^= m
+    do slname
+    report[103] ^= m
+    report[102] ^= 23842
+    do sltext
+    report[102] ^= 23842
+  }
+  when ((v == 44) | (numpair[((64 + (5 * nt[0])) + t)] >= 19)) {
+    report[102] ^= 8236
+    do sltext
+    report[102] ^= 8236
+  }
+  when (((v == 41) | (v == 93)) & e) {
+    report[102] ^= 23901
+    do sltext
+    report[102] ^= 23901
+  }
+  each k < nwords[((64 + (6 * nt[0])) + t)] {
+    report[102] ^= 23901
+    do sltext
+    report[102] ^= 23901
+  }
+}
+
+-- one expression: the tokens from where it begins to where it ends.
+part sdex of native {
+  let x = remark[(((8 * nt[0]) + 64) + 2)]
+  let y = remark[(((8 * nt[0]) + 64) + 3)]
+  each k < ((y - x) * (y > x)) {
+    numdata[(nt[0] + 13)] ^= (x + k)
+    numdata[(nt[0] + 14)] ^= (x + k)
+    do sdtok
+    numdata[(nt[0] + 14)] ^= (x + k)
+    numdata[(nt[0] + 13)] ^= (x + k)
+  }
+}
+
+-- one register, as the machine is handed it.
+part sdreg of native {
+  let i = numflag[(nt[0] + 8)]
+  let a = (i * 12)
+  let f = addimm[(a + 7)]
+  let u = ((addimm[(a + 4)] & 1) | ((f >> 2) & 1))
+  let b = (addimm[(a + 5)] * 8)
+  let r = ranges[(a + 1)]
+  let l = ranges[a]
+  let n = addimm[(a + 8)]
+  let o = ((f & 3) == 0)
+  let p = (addreg[5] + (816 * (count[26] + (8388608 * (count[26] == 0)))))
+  let q = (p + (i * 96))
+  let t = numwork[(64 + i)]
+  let c = save[(t + 1)]
+  let z = ranges[(a + 2)]
+  report[102] ^= 9681669668610683
+  do sltext
+  report[102] ^= 9681669668610683
+  report[102] ^= 8250
+  do sltext
+  report[102] ^= 8250
+  report[101] ^= 34
+  do slput
+  report[101] ^= 34
+  report[103] ^= t
+  do slname
+  report[103] ^= t
+  report[101] ^= 34
+  do slput
+  report[101] ^= 34
+  report[102] ^= 9703625704218668
+  do sltext
+  report[102] ^= 9703625704218668
+  report[102] ^= 2236474
+  do sltext
+  report[102] ^= 2236474
+  hold[(((16 * nt[0]) + 64) + 12)] ^= tok[t]
+  do sdkey
+  hold[(((16 * nt[0]) + 64) + 12)] ^= tok[t]
+  report[102] ^= 31658737087294498
+  do sltext
+  report[102] ^= 31658737087294498
+  report[102] ^= 146569568869
+  do sltext
+  report[102] ^= 146569568869
+  when u {
+    report[101] ^= 117
+    do slput
+    report[101] ^= 117
+  }
+  report[102] ^= 7630441
+  do sltext
+  report[102] ^= 7630441
+  report[100] ^= b
+  do slnum
+  report[100] ^= b
+  report[102] ^= 28747969199240287
+  do sltext
+  report[102] ^= 28747969199240287
+  report[102] ^= 9605583265951602
+  do sltext
+  report[102] ^= 9605583265951602
+  when (r != 0) {
+    when (l < 0) {
+      report[101] ^= 45
+      do slput
+      report[101] ^= 45
+      report[100] ^= (0 - l)
+      do slnum
+      report[100] ^= (0 - l)
+    }
+    when (l >= 0) {
+      report[100] ^= l
+      do slnum
+      report[100] ^= l
+    }
+  }
+  when (r == 0) {
+    when u {
+      report[101] ^= 48
+      do slput
+      report[101] ^= 48
+    }
+    when (u == 0) {
+      report[101] ^= 45
+      do slput
+      report[101] ^= 45
+      when (b < 64) {
+        report[100] ^= (1 << (b - 1))
+        do slnum
+        report[100] ^= (1 << (b - 1))
+      }
+      when (b == 64) {
+        report[102] ^= 14134441877320249
+        do sltext
+        report[102] ^= 14134441877320249
+        report[102] ^= 15538526900073264
+        do sltext
+        report[102] ^= 15538526900073264
+        report[102] ^= 241327158583
+        do sltext
+        report[102] ^= 241327158583
+      }
+    }
+  }
+  report[102] ^= 30809888340847650
+  do sltext
+  report[102] ^= 30809888340847650
+  report[102] ^= 9071118894916962
+  do sltext
+  report[102] ^= 9071118894916962
+  report[102] ^= 34
+  do sltext
+  report[102] ^= 34
+  when (r != 0) {
+    report[100] ^= r
+    do slnum
+    report[100] ^= r
+  }
+  when (r == 0) {
+    when (b < 64) {
+      report[100] ^= (1 << b)
+      do slnum
+      report[100] ^= (1 << b)
+    }
+    when (b == 64) {
+      report[102] ^= 14697404732553265
+      do sltext
+      report[102] ^= 14697404732553265
+      report[102] ^= 16097087313096756
+      do sltext
+      report[102] ^= 16097087313096756
+      report[102] ^= 59584990491957
+      do sltext
+      report[102] ^= 59584990491957
+    }
+  }
+  report[102] ^= 28268895494220834
+  do sltext
+  report[102] ^= 28268895494220834
+  report[102] ^= 100193972418661
+  do sltext
+  report[102] ^= 100193972418661
+  each j < (((c - t) - 2) * (c > (t + 2))) {
+    let g = ((t + 2) + j)
+    when ((digits[g] == 2) & ((j == 0) | (vvkind[(g - 1)] == 44))) {
+      when (j != 0) {
+        report[102] ^= 8236
+        do sltext
+        report[102] ^= 8236
+      }
+      report[101] ^= 34
+      do slput
+      report[101] ^= 34
+      report[103] ^= g
+      do slname
+      report[103] ^= g
+      report[101] ^= 34
+      do slput
+      report[101] ^= 34
+    }
+  }
+  report[102] ^= 29661989611514973
+  do sltext
+  report[102] ^= 29661989611514973
+  report[102] ^= 391382704740
+  do sltext
+  report[102] ^= 391382704740
+  when o {
+    report[100] ^= addimm[(a + 9)]
+    do slnum
+    report[100] ^= addimm[(a + 9)]
+    when (n > 1) {
+      report[102] ^= 8236
+      do sltext
+      report[102] ^= 8236
+      report[100] ^= addimm[(a + 10)]
+      do slnum
+      report[100] ^= addimm[(a + 10)]
+    }
+    when (n > 2) {
+      report[102] ^= 8236
+      do sltext
+      report[102] ^= 8236
+      report[100] ^= addimm[(a + 11)]
+      do slnum
+      report[100] ^= addimm[(a + 11)]
+    }
+  }
+  report[102] ^= 31093566635781213
+  do sltext
+  report[102] ^= 31093566635781213
+  report[102] ^= 2112034
+  do sltext
+  report[102] ^= 2112034
+  when o {
+    report[102] ^= 1702195828
+    do sltext
+    report[102] ^= 1702195828
+  }
+  when (o == 0) {
+    report[102] ^= 435728179558
+    do sltext
+    report[102] ^= 435728179558
+  }
+  report[102] ^= 32772479183364140
+  do sltext
+  report[102] ^= 32772479183364140
+  report[102] ^= 2112034
+  do sltext
+  report[102] ^= 2112034
+  when ((f & 3) == 2) {
+    report[102] ^= 1702195828
+    do sltext
+    report[102] ^= 1702195828
+  }
+  when (((f & 3) == 2) == 0) {
+    report[102] ^= 435728179558
+    do sltext
+    report[102] ^= 435728179558
+  }
+  report[102] ^= 16363406355472428
+  do sltext
+  report[102] ^= 16363406355472428
+  report[102] ^= 32
+  do sltext
+  report[102] ^= 32
+  when (addreg[48] == q) {
+    report[102] ^= 9698140968545314
+    do sltext
+    report[102] ^= 9698140968545314
+  }
+  when (addreg[52] == q) {
+    report[102] ^= 9680574787580706
+    do sltext
+    report[102] ^= 9680574787580706
+  }
+  when (addreg[56] == q) {
+    report[102] ^= 9684925589451810
+    do sltext
+    report[102] ^= 9684925589451810
+  }
+  when (((addreg[48] != q) & (addreg[52] != q)) & (addreg[56] != q)) {
+    report[102] ^= 1819047278
+    do sltext
+    report[102] ^= 1819047278
+  }
+  report[102] ^= 32777976775057452
+  do sltext
+  report[102] ^= 32777976775057452
+  report[102] ^= 2112034
+  do sltext
+  report[102] ^= 2112034
+  when ((f & 3) == 1) {
+    report[102] ^= 1702195828
+    do sltext
+    report[102] ^= 1702195828
+  }
+  when (((f & 3) == 1) == 0) {
+    report[102] ^= 435728179558
+    do sltext
+    report[102] ^= 435728179558
+  }
+  report[102] ^= 27988534004686892
+  do sltext
+  report[102] ^= 27988534004686892
+  report[102] ^= 540680811
+  do sltext
+  report[102] ^= 540680811
+  when ((f & 16) == 0) {
+    report[102] ^= 1819047278
+    do sltext
+    report[102] ^= 1819047278
+  }
+  when ((f & 16) != 0) {
+    let e = ranges[(a + 3)]
+    report[102] ^= 8795
+    do sltext
+    report[102] ^= 8795
+    when (e < 0) {
+      report[101] ^= 45
+      do slput
+      report[101] ^= 45
+      report[100] ^= (0 - e)
+      do slnum
+      report[100] ^= (0 - e)
+    }
+    when (e >= 0) {
+      report[100] ^= e
+      do slnum
+      report[100] ^= e
+    }
+    report[102] ^= 2108450
+    do sltext
+    report[102] ^= 2108450
+    remark[(((8 * nt[0]) + 64) + 2)] ^= z
+    remark[(((8 * nt[0]) + 64) + 3)] ^= numwork[((64 + (10 * nt[0])) + (z - 1))]
+    do sdex
+    remark[(((8 * nt[0]) + 64) + 3)] ^= numwork[((64 + (10 * nt[0])) + (z - 1))]
+    remark[(((8 * nt[0]) + 64) + 2)] ^= z
+    report[101] ^= 93
+    do slput
+    report[101] ^= 93
+  }
+  report[101] ^= 125
+  do slput
+  report[101] ^= 125
+}
+
+-- one world: its registers and its fns.
+part sdworld of native {
+  let w = numpair[21]
+  let e = tok[(w + 1)]
+  let n = (tok[(w + 2)] == ((4022726795 * 4294967296) + 122882570))
+  report[102] ^= 9681669668610683
+  do sltext
+  report[102] ^= 9681669668610683
+  report[102] ^= 8250
+  do sltext
+  report[102] ^= 8250
+  report[101] ^= 34
+  do slput
+  report[101] ^= 34
+  report[103] ^= (w + 1)
+  do slname
+  report[103] ^= (w + 1)
+  report[101] ^= 34
+  do slput
+  report[101] ^= 34
+  report[102] ^= 9703625704218668
+  do sltext
+  report[102] ^= 9703625704218668
+  report[102] ^= 2236474
+  do sltext
+  report[102] ^= 2236474
+  hold[(((16 * nt[0]) + 64) + 12)] ^= e
+  do sdkey
+  hold[(((16 * nt[0]) + 64) + 12)] ^= e
+  report[102] ^= 31362895444978722
+  do sltext
+  report[102] ^= 31362895444978722
+  report[102] ^= 32686531355633011
+  do sltext
+  report[102] ^= 32686531355633011
+  report[102] ^= 30999769017316722
+  do sltext
+  report[102] ^= 30999769017316722
+  report[102] ^= 16363363243422565
+  do sltext
+  report[102] ^= 16363363243422565
+  report[102] ^= 32
+  do sltext
+  report[102] ^= 32
+  when n {
+    report[102] ^= 1702195828
+    do sltext
+    report[102] ^= 1702195828
+  }
+  when (n == 0) {
+    report[102] ^= 435728179558
+    do sltext
+    report[102] ^= 435728179558
+  }
+  report[102] ^= 31073781013422124
+  do sltext
+  report[102] ^= 31073781013422124
+  report[102] ^= 2863529239525922
+  do sltext
+  report[102] ^= 2863529239525922
+  report[102] ^= 29668557958815776
+  do sltext
+  report[102] ^= 29668557958815776
+  report[102] ^= 16363427885053043
+  do sltext
+  report[102] ^= 16363427885053043
+  report[102] ^= 23328
+  do sltext
+  report[102] ^= 23328
+  each i < numpos[(nt[0] + 10)] {
+    when (addimm[((i * 12) + 1)] == e) {
+      when (nwords[20] != 0) {
+        report[102] ^= 8236
+        do sltext
+        report[102] ^= 8236
+      }
+      numflag[(nt[0] + 8)] ^= i
+      do sdreg
+      numflag[(nt[0] + 8)] ^= i
+      nwords[20] += 1
+    }
+  }
+  each j < numpos[(nt[0] + 10)] {
+    nwords[20] -= (addimm[((j * 12) + 1)] == e)
+  }
+  report[102] ^= 28747968996322397
+  do sltext
+  report[102] ^= 28747968996322397
+  report[102] ^= 100193972417390
+  do sltext
+  report[102] ^= 100193972417390
+  each k < addreg[13] {
+    let o = (k * 3)
+    let t = branch[(o + 2)]
+    let c = save[(t + 1)]
+    when (branch[o] == e) {
+      when (nwords[22] != 0) {
+        report[102] ^= 8236
+        do sltext
+        report[102] ^= 8236
+      }
+      report[102] ^= 9681669668610683
+      do sltext
+      report[102] ^= 9681669668610683
+      report[102] ^= 8250
+      do sltext
+      report[102] ^= 8250
+      report[101] ^= 34
+      do slput
+      report[101] ^= 34
+      report[103] ^= t
+      do slname
+      report[103] ^= t
+      report[101] ^= 34
+      do slput
+      report[101] ^= 34
+      report[102] ^= 32483363275284524
+      do sltext
+      report[102] ^= 32483363275284524
+      report[102] ^= 1528838690
+      do sltext
+      report[102] ^= 1528838690
+      each p < ((((c - t) - 1) >> 1) * (c > (t + 1))) {
+        when (p > 0) {
+          report[102] ^= 8236
+          do sltext
+          report[102] ^= 8236
+        }
+        report[101] ^= 34
+        do slput
+        report[101] ^= 34
+        report[103] ^= ((t + 2) + (p * 2))
+        do slname
+        report[103] ^= ((t + 2) + (p * 2))
+        report[101] ^= 34
+        do slput
+        report[101] ^= 34
+      }
+      report[102] ^= 28269964941077597
+      do sltext
+      report[102] ^= 28269964941077597
+      report[102] ^= 540680825
+      do sltext
+      report[102] ^= 540680825
+      remark[(((8 * nt[0]) + 64) + 2)] ^= (c + 2)
+      remark[(((8 * nt[0]) + 64) + 3)] ^= numwork[((64 + (10 * nt[0])) + (c + 1))]
+      do sdex
+      remark[(((8 * nt[0]) + 64) + 3)] ^= numwork[((64 + (10 * nt[0])) + (c + 1))]
+      remark[(((8 * nt[0]) + 64) + 2)] ^= (c + 2)
+      report[101] ^= 125
+      do slput
+      report[101] ^= 125
+      nwords[22] += 1
+    }
+  }
+  each m < addreg[13] {
+    nwords[22] -= (branch[(m * 3)] == e)
+  }
+  report[102] ^= 32093
+  do sltext
+  report[102] ^= 32093
+}
+
+-- the runs of records: what the page will say of each statement, out and back, written before the page is.
+part sdemit of native {
+  parent[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])] ^= width[(((8 * nt[0]) + 64) + 6)]
+  symbol[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= width[(((8 * nt[0]) + 64) + 7)]
+  jump[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= width[(((8 * nt[0]) + 64) + 8)]
+  top[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])] ^= parent[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])]
+  equals[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= symbol[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])]
+  gopos[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= jump[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])]
+  skipn[((8 * nt[0]) + 64)] += 1
+  skipn[(((8 * nt[0]) + 64) + 1)] += 1
+}
+
+part sdrun of native {
+  let x = width[((8 * nt[0]) + 64)]
+  let y = width[(((8 * nt[0]) + 64) + 1)]
+  each k < ((y - x) * (y > x)) {
+    let t = (x + k)
+    parent[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])] ^= width[(((8 * nt[0]) + 64) + 6)]
+    symbol[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= t
+    jump[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= t
+    top[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])] ^= parent[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])]
+    equals[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= symbol[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])]
+    gopos[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= jump[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])]
+    skipn[((8 * nt[0]) + 64)] += 1
+    skipn[(((8 * nt[0]) + 64) + 1)] += 1
+  }
+}
+
+-- a run said again, under the names a doing gives.
+part sdcopy of native {
+  let d = width[(((8 * nt[0]) + 64) + 9)]
+  let n = (((system[d] - (d + 2)) >> 2) * ((d != 0) & (tok[(d + 2)] == ((933063560 * 4294967296) + 2481519736))))
+  each q < width[(((8 * nt[0]) + 64) + 4)] {
+    let p = (width[(((8 * nt[0]) + 64) + 3)] + q)
+    parent[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])] += top[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + p)]
+    symbol[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] += equals[(((8 * nt[0]) + 64) + p)]
+    jump[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] += gopos[(((8 * nt[0]) + 64) + p)]
+    each v < n {
+      let g = ((tok[gopos[(((8 * nt[0]) + 64) + p)]] == tok[((d + 3) + (v * 4))]) & (digits[gopos[(((8 * nt[0]) + 64) + p)]] == 2))
+      jump[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] += (g * (((d + 5) + (v * 4)) - gopos[(((8 * nt[0]) + 64) + p)]))
+    }
+    top[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])] ^= parent[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])]
+    equals[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= symbol[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])]
+    gopos[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= jump[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])]
+    skipn[((8 * nt[0]) + 64)] += 1
+    skipn[(((8 * nt[0]) + 64) + 1)] += 1
+  }
+}
+
+-- a sum, a difference, a flip, a turn, two that change places.
+part sdact of native {
+  let a = numflag[(nt[0] + 9)]
+  let n = (tok[a] == ((2258275055 * 4294967296) + 1774616314))
+  let x = (a + n)
+  let c = save[(x + 1)]
+  let o = vvkind[(c + 1)]
+  let s = ((n == 0) & (o == 4074812))
+  let f = ((10 + (o == 15661)) + (2 * (o == 15710)))
+  let b = ((10 + (o == 15659)) + (2 * (o == 15710)))
+  let d = save[((c + 3) * s)]
+  hold[(((8 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  when ((n == 0) & (s == 0)) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= f
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 6)] ^= f
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    do sdrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 14
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 14
+    width[((8 * nt[0]) + 64)] ^= (c + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+    do sdrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+    width[((8 * nt[0]) + 64)] ^= (c + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  when n {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 13
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 6)] ^= 13
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    do sdrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 15
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 15
+  }
+  when s {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 16
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 6)] ^= 16
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    do sdrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 17
+    width[(((8 * nt[0]) + 64) + 8)] ^= (c + 2)
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (c + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 17
+    width[((8 * nt[0]) + 64)] ^= (c + 4)
+    width[(((8 * nt[0]) + 64) + 1)] ^= d
+    do sdrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= d
+    width[((8 * nt[0]) + 64)] ^= (c + 4)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 18
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 18
+  }
+  hold[(((9 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((10 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  when ((n == 0) & (s == 0)) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= b
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 6)] ^= b
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    do sdrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 14
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 14
+    width[((8 * nt[0]) + 64)] ^= (c + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+    do sdrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+    width[((8 * nt[0]) + 64)] ^= (c + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  when n {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 13
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 6)] ^= 13
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    do sdrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 15
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 15
+  }
+  when s {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 16
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 6)] ^= 16
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    do sdrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 17
+    width[(((8 * nt[0]) + 64) + 8)] ^= (c + 2)
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (c + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 17
+    width[((8 * nt[0]) + 64)] ^= (c + 4)
+    width[(((8 * nt[0]) + 64) + 1)] ^= d
+    do sdrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= d
+    width[((8 * nt[0]) + 64)] ^= (c + 4)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 18
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 18
+  }
+  hold[(((11 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((12 * nt[0]) + 64) + a)] += 4
+}
+
+-- a trade. on the way back the two shares change places.
+part sdtrade of native {
+  let a = numflag[(nt[0] + 9)]
+  let c = save[(a + 2)]
+  let y = numwork[((64 + (10 * nt[0])) + (c + 1))]
+  let d = save[(y + 2)]
+  hold[(((8 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 19
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 19
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 20
+  width[(((8 * nt[0]) + 64) + 8)] ^= (y + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (y + 1)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 20
+  width[((8 * nt[0]) + 64)] ^= (y + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= d
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= d
+  width[((8 * nt[0]) + 64)] ^= (y + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  width[((8 * nt[0]) + 64)] ^= (d + 2)
+  width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+  width[((8 * nt[0]) + 64)] ^= (d + 2)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  hold[(((9 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((10 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 32
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 32
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  width[((8 * nt[0]) + 64)] ^= (d + 2)
+  width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+  width[((8 * nt[0]) + 64)] ^= (d + 2)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 20
+  width[(((8 * nt[0]) + 64) + 8)] ^= (y + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (y + 1)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 20
+  width[((8 * nt[0]) + 64)] ^= (y + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= d
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= d
+  width[((8 * nt[0]) + 64)] ^= (y + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  hold[(((11 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((12 * nt[0]) + 64) + a)] += 4
+}
+
+part sdwhen of native {
+  let a = numflag[(nt[0] + 9)]
+  let y = numwork[((64 + (10 * nt[0])) + a)]
+  hold[(((8 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 21
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 21
+  width[((8 * nt[0]) + 64)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + y)]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 42
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 42
+  hold[(((9 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((10 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 21
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 21
+  width[((8 * nt[0]) + 64)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + y)]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 42
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 42
+  hold[(((11 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((12 * nt[0]) + 64) + a)] += 4
+}
+
+part sdeach of native {
+  let a = numflag[(nt[0] + 9)]
+  let y = numwork[((64 + (10 * nt[0])) + (a + 2))]
+  hold[(((8 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 22
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 22
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + y)]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 44
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 44
+  hold[(((9 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((10 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 23
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 23
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + y)]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 44
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 44
+  hold[(((11 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((12 * nt[0]) + 64) + a)] += 4
+}
+
+part sdonce of native {
+  let a = numflag[(nt[0] + 9)]
+  let c = save[(a + 2)]
+  let y = numwork[((64 + (10 * nt[0])) + (c + 1))]
+  hold[(((8 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 24
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 24
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + y)]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 47
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 47
+  hold[(((9 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((10 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 25
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 25
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + y)]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 48
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 48
+  width[(((8 * nt[0]) + 64) + 6)] ^= 50
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 50
+  width[(((8 * nt[0]) + 64) + 6)] ^= 50
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 50
+  hold[(((11 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((12 * nt[0]) + 64) + a)] += 4
+}
+
+part sdrungs of native {
+  let a = numflag[(nt[0] + 9)]
+  let y = numwork[((64 + (10 * nt[0])) + (a + 2))]
+  hold[(((8 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 29
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 29
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 26
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 26
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + y)]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 30
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 30
+  hold[(((9 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((10 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 31
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 31
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do sdrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 26
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 26
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + y)]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 30
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 30
+  hold[(((11 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((12 * nt[0]) + 64) + a)] += 4
+}
+
+part sdlend of native {
+  let a = numflag[(nt[0] + 9)]
+  let f = numpair[((64 + (8 * nt[0])) + a)]
+  hold[(((8 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= (27 + f)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= (27 + f)
+  when (hold[(((12 * nt[0]) + 64) + (a + 5))] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  when (hold[(((12 * nt[0]) + 64) + (a + 5))] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + (a + 5))]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + (a + 5))]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + (a + 5))]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + (a + 5))]
+  when (hold[(((12 * nt[0]) + 64) + (a + 5))] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= (45 + f)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= (45 + f)
+  hold[(((9 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((10 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= (27 + f)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= (27 + f)
+  when (hold[(((12 * nt[0]) + 64) + (a + 5))] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  when (hold[(((12 * nt[0]) + 64) + (a + 5))] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + (a + 5))]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + (a + 5))]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + (a + 5))]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + (a + 5))]
+  when (hold[(((12 * nt[0]) + 64) + (a + 5))] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= (45 + f)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= (45 + f)
+  hold[(((11 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((12 * nt[0]) + 64) + a)] += 4
+}
+
+-- a part done: its run, under the names the doing gives. undone: the run of its way back.
+part sddo of native {
+  let a = numflag[(nt[0] + 9)]
+  let i = numpair[((64 + (3 * nt[0])) + a)]
+  let c = numwork[((64 + (2 * nt[0])) + ((i - 1) * (i != 0)))]
+  let h = ((c - 1) * (c != 0))
+  let k = bitreg[((h * 5) + 3)]
+  let u = (tok[a] == ((1690167524 * 4294967296) + 2239422255))
+  skipn[(((8 * nt[0]) + 64) + 7)] += hold[(((12 * nt[0]) + 64) + k)]
+  hold[(((12 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 7)]
+  skipn[(((8 * nt[0]) + 64) + 7)] -= hold[(((12 * nt[0]) + 64) + k)]
+  hold[(((8 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  when (u == 0) {
+    width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    do sdcopy
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + k)]
+  }
+  when u {
+    width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    do sdcopy
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + k)]
+  }
+  hold[(((9 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((10 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  when (u == 0) {
+    width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    do sdcopy
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + k)]
+  }
+  when u {
+    width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    do sdcopy
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + k)]
+  }
+  hold[(((11 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((11 * nt[0]) + 64) + a)]
+}
+
+-- a question: its part, the answer, the part's way back. on a lent wire all of it is one borrowing.
+part sdquest of native {
+  let a = numflag[(nt[0] + 9)]
+  let i = numpair[((64 + (3 * nt[0])) + a)]
+  let c = numwork[((64 + (2 * nt[0])) + ((i - 1) * (i != 0)))]
+  let h = ((c - 1) * (c != 0))
+  let k = bitreg[((h * 5) + 3)]
+  let w = (tok[(a + 2)] == ((145774599 * 4294967296) + 3042337648))
+  let y = ((a + 2) + (5 * w))
+  hold[(((8 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  when w {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 28
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 28
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + k)]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + y)]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + k)]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + k)]
+  when w {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    width[(((8 * nt[0]) + 64) + 6)] ^= 46
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 46
+  }
+  hold[(((9 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((10 * nt[0]) + 64) + a)] += skipn[((8 * nt[0]) + 64)]
+  when w {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 28
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 28
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + k)]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + y)]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do sdemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + k)]
+  do sdcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + k)]
+  when w {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    width[(((8 * nt[0]) + 64) + 6)] ^= 46
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 46
+  }
+  hold[(((11 * nt[0]) + 64) + a)] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((12 * nt[0]) + 64) + a)] += (3 + w)
+}
+
+-- a block: where each statement written in it begins.
+part sdchase of native {
+  let b = numflag[(nt[0] + 9)]
+  let e = save[b]
+  let f = (b + 1)
+  parent[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)] ^= (f * (f < e))
+  top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)] ^= parent[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)]
+  each j < ((e - f) * (e > f)) {
+    parent[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (j + 1))] ^= (system[top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + j)]] * ((top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + j)] != 0) & (top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + j)] < e)))
+    top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (j + 1))] ^= parent[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (j + 1))]
+    hold[(((16 * nt[0]) + 64) + 0)] += ((top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + j)] != 0) & (top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + j)] < e))
+  }
+}
+
+part sdchasb of native {
+  let b = numflag[(nt[0] + 9)]
+  let e = save[b]
+  let f = (b + 1)
+  each d < ((e - f) * (e > f)) {
+    let j = (((e - f) - 1) - d)
+    hold[(((16 * nt[0]) + 64) + 0)] -= ((top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + j)] != 0) & (top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + j)] < e))
+    top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (j + 1))] ^= parent[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (j + 1))]
+    parent[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (j + 1))] ^= (system[top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + j)]] * ((top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + j)] != 0) & (top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + j)] < e)))
+  }
+  top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)] ^= parent[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)]
+  parent[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)] ^= (f * (f < e))
+}
+
+-- a block is built from its end. a let is a node that holds the rest after it. the statements from the start of
+-- the block, or from just after a let, up to the next let are one run: in their order on the way out, with the let
+-- last; on the way back the let first, then the statements from the last to the first.
+part sdcount of native {
+  let s = remark[(((8 * nt[0]) + 64) + 7)]
+  let x = remark[(((8 * nt[0]) + 64) + 8)]
+  let l = (numpair[((64 + (4 * nt[0])) + s)] == 2693)
+  numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] ^= ((l == 0) * (1 + status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + x))]))
+  status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] ^= numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))]
+}
+
+part sdrest of native {
+  let s = remark[(((8 * nt[0]) + 64) + 7)]
+  let x = remark[(((8 * nt[0]) + 64) + 8)]
+  let i = remark[(((8 * nt[0]) + 64) + 9)]
+  let z = remark[(((8 * nt[0]) + 64) + 10)]
+  let u = remark[(((8 * nt[0]) + 64) + 11)]
+  let l = (numpair[((64 + (4 * nt[0])) + s)] == 2693)
+  numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + s))] += skipn[((8 * nt[0]) + 64)]
+  when l {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 5
+    width[(((8 * nt[0]) + 64) + 7)] ^= s
+    width[(((8 * nt[0]) + 64) + 8)] ^= (s + 1)
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (s + 1)
+    width[(((8 * nt[0]) + 64) + 7)] ^= s
+    width[(((8 * nt[0]) + 64) + 6)] ^= 5
+    width[((8 * nt[0]) + 64)] ^= (s + 3)
+    width[(((8 * nt[0]) + 64) + 1)] ^= numwork[((64 + (10 * nt[0])) + (s + 2))]
+    do sdrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= numwork[((64 + (10 * nt[0])) + (s + 2))]
+    width[((8 * nt[0]) + 64)] ^= (s + 3)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 4
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 4
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + x))] == 0) {
+      width[(((8 * nt[0]) + 64) + 6)] ^= 3
+      do sdemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    }
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + x))] == 3) {
+      width[(((8 * nt[0]) + 64) + 6)] ^= 1
+      do sdemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    }
+    width[(((8 * nt[0]) + 64) + 3)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + x))]
+    width[(((8 * nt[0]) + 64) + 4)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + x))]
+    do sdcopy
+    width[(((8 * nt[0]) + 64) + 4)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + x))]
+    width[(((8 * nt[0]) + 64) + 3)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + x))]
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + x))] == 3) {
+      width[(((8 * nt[0]) + 64) + 6)] ^= 2
+      do sdemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    }
+    width[(((8 * nt[0]) + 64) + 6)] ^= 43
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 43
+  }
+  when ((l == 0) & z) {
+    each j < status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] {
+      when (j > 0) {
+        width[(((8 * nt[0]) + 64) + 6)] ^= 4
+        do sdemit
+        width[(((8 * nt[0]) + 64) + 6)] ^= 4
+      }
+      width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + j))])]
+      width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + j))])]
+      do sdcopy
+      width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + j))])]
+      width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + j))])]
+    }
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + u))] == 2) {
+      width[(((8 * nt[0]) + 64) + 6)] ^= 4
+      do sdemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 4
+      width[(((8 * nt[0]) + 64) + 3)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + u))]
+      width[(((8 * nt[0]) + 64) + 4)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + u))]
+      do sdcopy
+      width[(((8 * nt[0]) + 64) + 4)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + u))]
+      width[(((8 * nt[0]) + 64) + 3)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + u))]
+    }
+  }
+  numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + s))] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + s))]
+  numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + s))] += skipn[((8 * nt[0]) + 64)]
+  when l {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 5
+    width[(((8 * nt[0]) + 64) + 7)] ^= s
+    width[(((8 * nt[0]) + 64) + 8)] ^= (s + 1)
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (s + 1)
+    width[(((8 * nt[0]) + 64) + 7)] ^= s
+    width[(((8 * nt[0]) + 64) + 6)] ^= 5
+    width[((8 * nt[0]) + 64)] ^= (s + 3)
+    width[(((8 * nt[0]) + 64) + 1)] ^= numwork[((64 + (10 * nt[0])) + (s + 2))]
+    do sdrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= numwork[((64 + (10 * nt[0])) + (s + 2))]
+    width[((8 * nt[0]) + 64)] ^= (s + 3)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 4
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 4
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + x))] == 0) {
+      width[(((8 * nt[0]) + 64) + 6)] ^= 3
+      do sdemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    }
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + x))] == 3) {
+      width[(((8 * nt[0]) + 64) + 6)] ^= 1
+      do sdemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    }
+    width[(((8 * nt[0]) + 64) + 3)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + x))]
+    width[(((8 * nt[0]) + 64) + 4)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + x))]
+    do sdcopy
+    width[(((8 * nt[0]) + 64) + 4)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + x))]
+    width[(((8 * nt[0]) + 64) + 3)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + x))]
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + x))] == 3) {
+      width[(((8 * nt[0]) + 64) + 6)] ^= 2
+      do sdemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    }
+    width[(((8 * nt[0]) + 64) + 6)] ^= 43
+    do sdemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 43
+  }
+  when ((l == 0) & z) {
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + u))] == 2) {
+      width[(((8 * nt[0]) + 64) + 3)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + u))]
+      width[(((8 * nt[0]) + 64) + 4)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + u))]
+      do sdcopy
+      width[(((8 * nt[0]) + 64) + 4)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + u))]
+      width[(((8 * nt[0]) + 64) + 3)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + u))]
+      width[(((8 * nt[0]) + 64) + 6)] ^= 4
+      do sdemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 4
+    }
+    each k < status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] {
+      when (k > 0) {
+        width[(((8 * nt[0]) + 64) + 6)] ^= 4
+        do sdemit
+        width[(((8 * nt[0]) + 64) + 6)] ^= 4
+      }
+      width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + ((status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] - 1) - k)))])]
+      width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + ((status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] - 1) - k)))])]
+      do sdcopy
+      width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + ((status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] - 1) - k)))])]
+      width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + ((status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] - 1) - k)))])]
+    }
+  }
+  numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + s))] += skipn[(((8 * nt[0]) + 64) + 1)]
+  skipn[(((8 * nt[0]) + 64) + 1)] -= numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + s))]
+  numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + s))] += ((2 * l) + (3 * ((l == 0) & z)))
+  status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + s))] ^= numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + s))]
+  status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + s))] ^= numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + s))]
+  status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + s))] ^= numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + s))]
+  status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + s))] ^= numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + s))]
+  status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + s))] ^= numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + s))]
+}
+
+part sdblock of native {
+  let b = numflag[(nt[0] + 9)]
+  do sdchase
+  each d < hold[(((16 * nt[0]) + 64) + 0)] {
+    let i = ((hold[(((16 * nt[0]) + 64) + 0)] - 1) - d)
+    remark[(((8 * nt[0]) + 64) + 7)] ^= top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + i)]
+    remark[(((8 * nt[0]) + 64) + 8)] ^= top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + 1))]
+    remark[(((8 * nt[0]) + 64) + 9)] ^= i
+    remark[(((8 * nt[0]) + 64) + 10)] ^= ((i == 0) | (numpair[((64 + (4 * nt[0])) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + ((i - 1) * (i > 0)))])] == 2693))
+    do sdcount
+    remark[(((8 * nt[0]) + 64) + 11)] ^= top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + i)]))]))]
+    do sdrest
+    remark[(((8 * nt[0]) + 64) + 11)] ^= top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + i)]))]))]
+    remark[(((8 * nt[0]) + 64) + 10)] ^= ((i == 0) | (numpair[((64 + (4 * nt[0])) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + ((i - 1) * (i > 0)))])] == 2693))
+    remark[(((8 * nt[0]) + 64) + 9)] ^= i
+    remark[(((8 * nt[0]) + 64) + 8)] ^= top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + 1))]
+    remark[(((8 * nt[0]) + 64) + 7)] ^= top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + i)]
+  }
+  skipn[(((8 * nt[0]) + 64) + 7)] += (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)]))] + (hold[(((16 * nt[0]) + 64) + 0)] == 0))
+  hold[(((12 * nt[0]) + 64) + b)] += skipn[(((8 * nt[0]) + 64) + 7)]
+  skipn[(((8 * nt[0]) + 64) + 7)] -= (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)]))] + (hold[(((16 * nt[0]) + 64) + 0)] == 0))
+  hold[(((8 * nt[0]) + 64) + b)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)]))]
+  hold[(((9 * nt[0]) + 64) + b)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)]))]
+  hold[(((10 * nt[0]) + 64) + b)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)]))]
+  hold[(((11 * nt[0]) + 64) + b)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)]))]
+  do sdchasb
+}
+
+-- whatever begins at a token: a block or a statement of one kind.
+part sdnode of native {
+  let t = numflag[(nt[0] + 9)]
+  let q = numpair[((64 + (4 * nt[0])) + t)]
+  when (vvkind[t] == 123) {
+    do sdblock
+  }
+  when ((q == 2053) | (q == 3126)) {
+    do sdact
+  }
+  when (q == 3434) {
+    do sdtrade
+  }
+  when (q == 2758) {
+    do sdwhen
+  }
+  when (q == 2802) {
+    do sdeach
+  }
+  when (q == 3538) {
+    do sdonce
+  }
+  when (q == 3616) {
+    do sdrungs
+  }
+  when (q == 2753) {
+    do sdlend
+  }
+  when (q == 2894) {
+    do sddo
+  }
+  when (q == 2949) {
+    do sdquest
+  }
+}
+
+-- what the page needs: the laws it says, and every part one of them does, undoes or asks, however deep.
+part sdneed of native {
+  each j < addreg[19] {
+    numpair[((64 + (9 * nt[0])) + j)] += (((bitreg[((j * 5) + 4)] != 0) & (bitreg[((j * 5) + 2)] < libhead[20])) | (numpos[((((8 * nt[0]) + 64) + (count[26] >> 2)) + j)] != 0))
+  }
+  each v < addreg[19] {
+    let l = numpos[(nt[0] + 9)]
+    let n = addreg[19]
+    let u = ((n - 1) - v)
+    let g = ((u + l) - (n * ((u + l) >= n)))
+    numwork[((64 + (11 * nt[0])) + g)] ^= numpair[((64 + (9 * nt[0])) + g)]
+    when (numwork[((64 + (11 * nt[0])) + g)] != 0) {
+      each i < origin[3] {
+        let c = numwork[((64 + (2 * nt[0])) + i)]
+        when ((numwork[((64 + nt[0]) + i)] == (g + 1)) & (c != 0)) {
+          numpair[((64 + (9 * nt[0])) + (c - 1))] += 1
+        }
+      }
+    }
+  }
+}
+
+-- every law and part the page needs, a part before whatever does it; in each, from its last token to its first.
+part sdnodes of native {
+  each i < origin[3] {
+    numpair[((64 + (8 * nt[0])) + total[i])] ^= width[(((9 * nt[0]) + 64) + i)]
+  }
+  each v < addreg[19] {
+    let l = numpos[(nt[0] + 9)]
+    let n = addreg[19]
+    let g = ((v + l) - (n * ((v + l) >= n)))
+    let b = bitreg[((g * 5) + 3)]
+    let c = (vvkind[b] == 123)
+    let e = ((save[b] * c) + (system[b] * (1 - c)))
+    when (numwork[((64 + (11 * nt[0])) + g)] != 0) {
+      each k < ((e - b) * (e > b)) {
+        numflag[(nt[0] + 9)] ^= ((e - 1) - k)
+        do sdnode
+        numflag[(nt[0] + 9)] ^= ((e - 1) - k)
+      }
+    }
+  }
+}
+
+-- a run on the page.
+-- the inverse of the record builder. unwind each run in reverse
+-- order while its dependencies and names are still present.
+part ubemit of native {
+  skipn[(((8 * nt[0]) + 64) + 1)] -= 1
+  skipn[((8 * nt[0]) + 64)] -= 1
+  gopos[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= jump[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])]
+  equals[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= symbol[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])]
+  top[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])] ^= parent[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])]
+  jump[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= width[(((8 * nt[0]) + 64) + 8)]
+  symbol[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= width[(((8 * nt[0]) + 64) + 7)]
+  parent[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])] ^= width[(((8 * nt[0]) + 64) + 6)]
+}
+
+part ubrun of native {
+  let x = width[((8 * nt[0]) + 64)]
+  let y = width[(((8 * nt[0]) + 64) + 1)]
+  each z < ((y - x) * (y > x)) {
+    let k = ((((y - x) * (y > x)) - 1) - z)
+    let t = (x + k)
+    skipn[(((8 * nt[0]) + 64) + 1)] -= 1
+    skipn[((8 * nt[0]) + 64)] -= 1
+    gopos[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= jump[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])]
+    equals[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= symbol[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])]
+    top[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])] ^= parent[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])]
+    jump[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= t
+    symbol[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= t
+    parent[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])] ^= width[(((8 * nt[0]) + 64) + 6)]
+  }
+}
+
+part ubcopy of native {
+  let d = width[(((8 * nt[0]) + 64) + 9)]
+  let n = (((system[d] - (d + 2)) >> 2) * ((d != 0) & (tok[(d + 2)] == ((933063560 * 4294967296) + 2481519736))))
+  each z < width[(((8 * nt[0]) + 64) + 4)] {
+    let q = ((width[(((8 * nt[0]) + 64) + 4)] - 1) - z)
+    let p = (width[(((8 * nt[0]) + 64) + 3)] + q)
+    skipn[(((8 * nt[0]) + 64) + 1)] -= 1
+    skipn[((8 * nt[0]) + 64)] -= 1
+    gopos[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= jump[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])]
+    equals[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] ^= symbol[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])]
+    top[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])] ^= parent[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])]
+    each y < n {
+      let v = ((n - 1) - y)
+      let g = ((tok[gopos[(((8 * nt[0]) + 64) + p)]] == tok[((d + 3) + (v * 4))]) & (digits[gopos[(((8 * nt[0]) + 64) + p)]] == 2))
+      jump[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] -= (g * (((d + 5) + (v * 4)) - gopos[(((8 * nt[0]) + 64) + p)]))
+    }
+    jump[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] -= gopos[(((8 * nt[0]) + 64) + p)]
+    symbol[(((8 * nt[0]) + 64) + skipn[((8 * nt[0]) + 64)])] -= equals[(((8 * nt[0]) + 64) + p)]
+    parent[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + skipn[((8 * nt[0]) + 64)])] -= top[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + p)]
+  }
+}
+
+part ubact of native {
+  let a = numflag[(nt[0] + 9)]
+  let n = (tok[a] == ((2258275055 * 4294967296) + 1774616314))
+  let x = (a + n)
+  let c = save[(x + 1)]
+  let o = vvkind[(c + 1)]
+  let s = ((n == 0) & (o == 4074812))
+  let f = ((10 + (o == 15661)) + (2 * (o == 15710)))
+  let b = ((10 + (o == 15659)) + (2 * (o == 15710)))
+  let d = save[((c + 3) * s)]
+  hold[(((12 * nt[0]) + 64) + a)] -= 4
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((11 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  when s {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 18
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 18
+    width[((8 * nt[0]) + 64)] ^= (c + 4)
+    width[(((8 * nt[0]) + 64) + 1)] ^= d
+    do ubrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= d
+    width[((8 * nt[0]) + 64)] ^= (c + 4)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 17
+    width[(((8 * nt[0]) + 64) + 8)] ^= (c + 2)
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (c + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 17
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    do ubrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 16
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 6)] ^= 16
+  }
+  when n {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 15
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 15
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    do ubrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 13
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 6)] ^= 13
+  }
+  when ((n == 0) & (s == 0)) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    width[((8 * nt[0]) + 64)] ^= (c + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+    do ubrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+    width[((8 * nt[0]) + 64)] ^= (c + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 14
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 14
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    do ubrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= b
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 6)] ^= b
+  }
+  hold[(((10 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((9 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  when s {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 18
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 18
+    width[((8 * nt[0]) + 64)] ^= (c + 4)
+    width[(((8 * nt[0]) + 64) + 1)] ^= d
+    do ubrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= d
+    width[((8 * nt[0]) + 64)] ^= (c + 4)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 17
+    width[(((8 * nt[0]) + 64) + 8)] ^= (c + 2)
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (c + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 17
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    do ubrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 16
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 6)] ^= 16
+  }
+  when n {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 15
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 15
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    do ubrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 13
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 6)] ^= 13
+  }
+  when ((n == 0) & (s == 0)) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    width[((8 * nt[0]) + 64)] ^= (c + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+    do ubrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+    width[((8 * nt[0]) + 64)] ^= (c + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 14
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 14
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    do ubrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= c
+    width[((8 * nt[0]) + 64)] ^= (x + 2)
+    width[(((8 * nt[0]) + 64) + 6)] ^= f
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= x
+    width[(((8 * nt[0]) + 64) + 7)] ^= a
+    width[(((8 * nt[0]) + 64) + 6)] ^= f
+  }
+  hold[(((8 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+}
+
+part ubtrade of native {
+  let a = numflag[(nt[0] + 9)]
+  let c = save[(a + 2)]
+  let y = numwork[((64 + (10 * nt[0])) + (c + 1))]
+  let d = save[(y + 2)]
+  hold[(((12 * nt[0]) + 64) + a)] -= 4
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((11 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  width[((8 * nt[0]) + 64)] ^= (y + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= d
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= d
+  width[((8 * nt[0]) + 64)] ^= (y + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 20
+  width[(((8 * nt[0]) + 64) + 8)] ^= (y + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (y + 1)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 20
+  width[((8 * nt[0]) + 64)] ^= (d + 2)
+  width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+  width[((8 * nt[0]) + 64)] ^= (d + 2)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 32
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 32
+  hold[(((10 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((9 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  width[((8 * nt[0]) + 64)] ^= (d + 2)
+  width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= system[a]
+  width[((8 * nt[0]) + 64)] ^= (d + 2)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  width[((8 * nt[0]) + 64)] ^= (y + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= d
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= d
+  width[((8 * nt[0]) + 64)] ^= (y + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 20
+  width[(((8 * nt[0]) + 64) + 8)] ^= (y + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (y + 1)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 20
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 19
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 19
+  hold[(((8 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+}
+
+part ubwhen of native {
+  let a = numflag[(nt[0] + 9)]
+  let y = numwork[((64 + (10 * nt[0])) + a)]
+  hold[(((12 * nt[0]) + 64) + a)] -= 4
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((11 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 42
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 42
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + y)]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  width[((8 * nt[0]) + 64)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 21
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 21
+  hold[(((10 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((9 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 42
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 42
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + y)]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  width[((8 * nt[0]) + 64)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 21
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 21
+  hold[(((8 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+}
+
+part ubeach of native {
+  let a = numflag[(nt[0] + 9)]
+  let y = numwork[((64 + (10 * nt[0])) + (a + 2))]
+  hold[(((12 * nt[0]) + 64) + a)] -= 4
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((11 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 44
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 44
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + y)]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 23
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 23
+  hold[(((10 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((9 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 44
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 44
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + y)]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 22
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 22
+  hold[(((8 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+}
+
+part ubonce of native {
+  let a = numflag[(nt[0] + 9)]
+  let c = save[(a + 2)]
+  let y = numwork[((64 + (10 * nt[0])) + (c + 1))]
+  hold[(((12 * nt[0]) + 64) + a)] -= 4
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((11 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 50
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 50
+  width[(((8 * nt[0]) + 64) + 6)] ^= 50
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 50
+  width[(((8 * nt[0]) + 64) + 6)] ^= 48
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 48
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + y)]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 25
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 25
+  hold[(((10 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((9 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 47
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 47
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + y)]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (c + 2)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 14
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= c
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 24
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 24
+  hold[(((8 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+}
+
+part ubrungs of native {
+  let a = numflag[(nt[0] + 9)]
+  let y = numwork[((64 + (10 * nt[0])) + (a + 2))]
+  hold[(((12 * nt[0]) + 64) + a)] -= 4
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((11 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 30
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 30
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + y)]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 26
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 26
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 31
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 31
+  hold[(((10 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((9 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 30
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 30
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + y)]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + y)]
+  when (hold[(((12 * nt[0]) + 64) + y)] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  when (hold[(((12 * nt[0]) + 64) + y)] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= 26
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 26
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  do ubrun
+  width[(((8 * nt[0]) + 64) + 1)] ^= y
+  width[((8 * nt[0]) + 64)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= 29
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= a
+  width[(((8 * nt[0]) + 64) + 6)] ^= 29
+  hold[(((8 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+}
+
+part ublend of native {
+  let a = numflag[(nt[0] + 9)]
+  let f = numpair[((64 + (8 * nt[0])) + a)]
+  hold[(((12 * nt[0]) + 64) + a)] -= 4
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((11 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= (45 + f)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= (45 + f)
+  when (hold[(((12 * nt[0]) + 64) + (a + 5))] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + (a + 5))]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + (a + 5))]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + (a + 5))]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + (a + 5))]
+  when (hold[(((12 * nt[0]) + 64) + (a + 5))] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  when (hold[(((12 * nt[0]) + 64) + (a + 5))] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= (27 + f)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= (27 + f)
+  hold[(((10 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((9 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= (45 + f)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= (45 + f)
+  when (hold[(((12 * nt[0]) + 64) + (a + 5))] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + (a + 5))]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + (a + 5))]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + (a + 5))]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + (a + 5))]
+  when (hold[(((12 * nt[0]) + 64) + (a + 5))] == 3) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+  }
+  when (hold[(((12 * nt[0]) + 64) + (a + 5))] == 1) {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 3
+  }
+  width[(((8 * nt[0]) + 64) + 6)] ^= (27 + f)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 8)] ^= (a + 1)
+  width[(((8 * nt[0]) + 64) + 7)] ^= (a + 3)
+  width[(((8 * nt[0]) + 64) + 6)] ^= (27 + f)
+  hold[(((8 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+}
+
+part ubdo of native {
+  let a = numflag[(nt[0] + 9)]
+  let i = numpair[((64 + (3 * nt[0])) + a)]
+  let c = numwork[((64 + (2 * nt[0])) + ((i - 1) * (i != 0)))]
+  let h = ((c - 1) * (c != 0))
+  let k = bitreg[((h * 5) + 3)]
+  let u = (tok[a] == ((1690167524 * 4294967296) + 2239422255))
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((11 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  when u {
+    width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    do ubcopy
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + k)]
+  }
+  when (u == 0) {
+    width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    do ubcopy
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + k)]
+  }
+  hold[(((10 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((9 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  when u {
+    width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    do ubcopy
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + k)]
+  }
+  when (u == 0) {
+    width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    do ubcopy
+    width[(((8 * nt[0]) + 64) + 9)] ^= a
+    width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + k)]
+    width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + k)]
+  }
+  hold[(((8 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+  skipn[(((8 * nt[0]) + 64) + 7)] += hold[(((12 * nt[0]) + 64) + k)]
+  hold[(((12 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 7)]
+  skipn[(((8 * nt[0]) + 64) + 7)] -= hold[(((12 * nt[0]) + 64) + k)]
+}
+
+part ubquest of native {
+  let a = numflag[(nt[0] + 9)]
+  let i = numpair[((64 + (3 * nt[0])) + a)]
+  let c = numwork[((64 + (2 * nt[0])) + ((i - 1) * (i != 0)))]
+  let h = ((c - 1) * (c != 0))
+  let k = bitreg[((h * 5) + 3)]
+  let w = (tok[(a + 2)] == ((145774599 * 4294967296) + 3042337648))
+  let y = ((a + 2) + (5 * w))
+  hold[(((12 * nt[0]) + 64) + a)] -= (3 + w)
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((11 * nt[0]) + 64) + a)]
+  hold[(((11 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  when w {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 46
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 46
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + k)]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + y)]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + k)]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + k)]
+  when w {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    width[(((8 * nt[0]) + 64) + 6)] ^= 28
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 28
+  }
+  hold[(((10 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+  skipn[(((8 * nt[0]) + 64) + 1)] += hold[(((9 * nt[0]) + 64) + a)]
+  hold[(((9 * nt[0]) + 64) + a)] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  when w {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 46
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 46
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 2
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + k)]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + y)]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + y)]
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  do ubemit
+  width[(((8 * nt[0]) + 64) + 6)] ^= 4
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + k)]
+  do ubcopy
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + k)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + k)]
+  when w {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    width[(((8 * nt[0]) + 64) + 6)] ^= 28
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (a + 3)
+    width[(((8 * nt[0]) + 64) + 7)] ^= (a + 5)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 28
+  }
+  hold[(((8 * nt[0]) + 64) + a)] -= skipn[((8 * nt[0]) + 64)]
+}
+
+part ubcount of native {
+  let s = remark[(((8 * nt[0]) + 64) + 7)]
+  let x = remark[(((8 * nt[0]) + 64) + 8)]
+  let l = (numpair[((64 + (4 * nt[0])) + s)] == 2693)
+  status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] ^= numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))]
+  numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] ^= ((l == 0) * (1 + status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + x))]))
+}
+
+part ubrest of native {
+  let s = remark[(((8 * nt[0]) + 64) + 7)]
+  let x = remark[(((8 * nt[0]) + 64) + 8)]
+  let i = remark[(((8 * nt[0]) + 64) + 9)]
+  let z = remark[(((8 * nt[0]) + 64) + 10)]
+  let u = remark[(((8 * nt[0]) + 64) + 11)]
+  let l = (numpair[((64 + (4 * nt[0])) + s)] == 2693)
+  status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + s))] ^= numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + s))]
+  status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + s))] ^= numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + s))]
+  status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + s))] ^= numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + s))]
+  status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + s))] ^= numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + s))]
+  status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + s))] ^= numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + s))]
+  numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + s))] -= ((2 * l) + (3 * ((l == 0) & z)))
+  skipn[(((8 * nt[0]) + 64) + 1)] += numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + s))]
+  numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + s))] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  when ((l == 0) & z) {
+    each w < status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] {
+      let k = ((status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] - 1) - w)
+      width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + ((status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] - 1) - k)))])]
+      width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + ((status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] - 1) - k)))])]
+      do ubcopy
+      width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + ((status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] - 1) - k)))])]
+      width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + ((status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] - 1) - k)))])]
+      when (k > 0) {
+        width[(((8 * nt[0]) + 64) + 6)] ^= 4
+        do ubemit
+        width[(((8 * nt[0]) + 64) + 6)] ^= 4
+      }
+    }
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + u))] == 2) {
+      width[(((8 * nt[0]) + 64) + 6)] ^= 4
+      do ubemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 4
+      width[(((8 * nt[0]) + 64) + 3)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + u))]
+      width[(((8 * nt[0]) + 64) + 4)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + u))]
+      do ubcopy
+      width[(((8 * nt[0]) + 64) + 4)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + u))]
+      width[(((8 * nt[0]) + 64) + 3)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + u))]
+    }
+  }
+  when l {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 43
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 43
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + x))] == 3) {
+      width[(((8 * nt[0]) + 64) + 6)] ^= 2
+      do ubemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    }
+    width[(((8 * nt[0]) + 64) + 3)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + x))]
+    width[(((8 * nt[0]) + 64) + 4)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + x))]
+    do ubcopy
+    width[(((8 * nt[0]) + 64) + 4)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + x))]
+    width[(((8 * nt[0]) + 64) + 3)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + x))]
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + x))] == 3) {
+      width[(((8 * nt[0]) + 64) + 6)] ^= 1
+      do ubemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    }
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + x))] == 0) {
+      width[(((8 * nt[0]) + 64) + 6)] ^= 3
+      do ubemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    }
+    width[(((8 * nt[0]) + 64) + 6)] ^= 4
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 4
+    width[((8 * nt[0]) + 64)] ^= (s + 3)
+    width[(((8 * nt[0]) + 64) + 1)] ^= numwork[((64 + (10 * nt[0])) + (s + 2))]
+    do ubrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= numwork[((64 + (10 * nt[0])) + (s + 2))]
+    width[((8 * nt[0]) + 64)] ^= (s + 3)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 5
+    width[(((8 * nt[0]) + 64) + 7)] ^= s
+    width[(((8 * nt[0]) + 64) + 8)] ^= (s + 1)
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (s + 1)
+    width[(((8 * nt[0]) + 64) + 7)] ^= s
+    width[(((8 * nt[0]) + 64) + 6)] ^= 5
+  }
+  numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + s))] -= skipn[((8 * nt[0]) + 64)]
+  skipn[(((8 * nt[0]) + 64) + 1)] += numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + s))]
+  numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + s))] -= skipn[(((8 * nt[0]) + 64) + 1)]
+  when ((l == 0) & z) {
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + u))] == 2) {
+      width[(((8 * nt[0]) + 64) + 3)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + u))]
+      width[(((8 * nt[0]) + 64) + 4)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + u))]
+      do ubcopy
+      width[(((8 * nt[0]) + 64) + 4)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + u))]
+      width[(((8 * nt[0]) + 64) + 3)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + u))]
+      width[(((8 * nt[0]) + 64) + 6)] ^= 4
+      do ubemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 4
+    }
+    each y < status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] {
+      let j = ((status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + s))] - 1) - y)
+      width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + j))])]
+      width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + j))])]
+      do ubcopy
+      width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + j))])]
+      width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + j))])]
+      when (j > 0) {
+        width[(((8 * nt[0]) + 64) + 6)] ^= 4
+        do ubemit
+        width[(((8 * nt[0]) + 64) + 6)] ^= 4
+      }
+    }
+  }
+  when l {
+    width[(((8 * nt[0]) + 64) + 6)] ^= 43
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 43
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + x))] == 3) {
+      width[(((8 * nt[0]) + 64) + 6)] ^= 2
+      do ubemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 2
+    }
+    width[(((8 * nt[0]) + 64) + 3)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + x))]
+    width[(((8 * nt[0]) + 64) + 4)] += status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + x))]
+    do ubcopy
+    width[(((8 * nt[0]) + 64) + 4)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + x))]
+    width[(((8 * nt[0]) + 64) + 3)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + x))]
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + x))] == 3) {
+      width[(((8 * nt[0]) + 64) + 6)] ^= 1
+      do ubemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 1
+    }
+    when (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + x))] == 0) {
+      width[(((8 * nt[0]) + 64) + 6)] ^= 3
+      do ubemit
+      width[(((8 * nt[0]) + 64) + 6)] ^= 3
+    }
+    width[(((8 * nt[0]) + 64) + 6)] ^= 4
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 6)] ^= 4
+    width[((8 * nt[0]) + 64)] ^= (s + 3)
+    width[(((8 * nt[0]) + 64) + 1)] ^= numwork[((64 + (10 * nt[0])) + (s + 2))]
+    do ubrun
+    width[(((8 * nt[0]) + 64) + 1)] ^= numwork[((64 + (10 * nt[0])) + (s + 2))]
+    width[((8 * nt[0]) + 64)] ^= (s + 3)
+    width[(((8 * nt[0]) + 64) + 6)] ^= 5
+    width[(((8 * nt[0]) + 64) + 7)] ^= s
+    width[(((8 * nt[0]) + 64) + 8)] ^= (s + 1)
+    do ubemit
+    width[(((8 * nt[0]) + 64) + 8)] ^= (s + 1)
+    width[(((8 * nt[0]) + 64) + 7)] ^= s
+    width[(((8 * nt[0]) + 64) + 6)] ^= 5
+  }
+  numdata[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + s))] -= skipn[((8 * nt[0]) + 64)]
+}
+
+part ubblock of native {
+  let b = numflag[(nt[0] + 9)]
+  do sdchase
+  hold[(((11 * nt[0]) + 64) + b)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((4 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)]))]
+  hold[(((10 * nt[0]) + 64) + b)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((3 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)]))]
+  hold[(((9 * nt[0]) + 64) + b)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((1 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)]))]
+  hold[(((8 * nt[0]) + 64) + b)] -= status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((0 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)]))]
+  skipn[(((8 * nt[0]) + 64) + 7)] += (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)]))] + (hold[(((16 * nt[0]) + 64) + 0)] == 0))
+  hold[(((12 * nt[0]) + 64) + b)] -= skipn[(((8 * nt[0]) + 64) + 7)]
+  skipn[(((8 * nt[0]) + 64) + 7)] -= (status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((2 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + 0)]))] + (hold[(((16 * nt[0]) + 64) + 0)] == 0))
+  each z < hold[(((16 * nt[0]) + 64) + 0)] {
+    let d = ((hold[(((16 * nt[0]) + 64) + 0)] - 1) - z)
+    let i = ((hold[(((16 * nt[0]) + 64) + 0)] - 1) - d)
+    remark[(((8 * nt[0]) + 64) + 7)] ^= top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + i)]
+    remark[(((8 * nt[0]) + 64) + 8)] ^= top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + 1))]
+    remark[(((8 * nt[0]) + 64) + 9)] ^= i
+    remark[(((8 * nt[0]) + 64) + 10)] ^= ((i == 0) | (numpair[((64 + (4 * nt[0])) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + ((i - 1) * (i > 0)))])] == 2693))
+    remark[(((8 * nt[0]) + 64) + 11)] ^= top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + i)]))]))]
+    do ubrest
+    remark[(((8 * nt[0]) + 64) + 11)] ^= top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + status[((((8 * nt[0]) + 64) + (3 * (count[26] >> 3))) + ((5 * nt[0]) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + i)]))]))]
+    do ubcount
+    remark[(((8 * nt[0]) + 64) + 10)] ^= ((i == 0) | (numpair[((64 + (4 * nt[0])) + top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + ((i - 1) * (i > 0)))])] == 2693))
+    remark[(((8 * nt[0]) + 64) + 9)] ^= i
+    remark[(((8 * nt[0]) + 64) + 8)] ^= top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + (i + 1))]
+    remark[(((8 * nt[0]) + 64) + 7)] ^= top[((((8 * nt[0]) + 64) + (2 * (count[26] >> 2))) + i)]
+  }
+  do sdchasb
+}
+
+part ubnode of native {
+  let t = numflag[(nt[0] + 9)]
+  let q = numpair[((64 + (4 * nt[0])) + t)]
+  when (q == 2949) {
+    do ubquest
+  }
+  when (q == 2894) {
+    do ubdo
+  }
+  when (q == 2753) {
+    do ublend
+  }
+  when (q == 3616) {
+    do ubrungs
+  }
+  when (q == 3538) {
+    do ubonce
+  }
+  when (q == 2802) {
+    do ubeach
+  }
+  when (q == 2758) {
+    do ubwhen
+  }
+  when (q == 3434) {
+    do ubtrade
+  }
+  when ((q == 2053) | (q == 3126)) {
+    do ubact
+  }
+  when (vvkind[t] == 123) {
+    do ubblock
+  }
+}
+
+part ubneed of native {
+  each y < addreg[19] {
+    let v = ((addreg[19] - 1) - y)
+    let l = numpos[(nt[0] + 9)]
+    let n = addreg[19]
+    let u = ((n - 1) - v)
+    let g = ((u + l) - (n * ((u + l) >= n)))
+    when (numwork[((64 + (11 * nt[0])) + g)] != 0) {
+      each x < origin[3] {
+        let i = ((origin[3] - 1) - x)
+        let c = numwork[((64 + (2 * nt[0])) + i)]
+        when ((numwork[((64 + nt[0]) + i)] == (g + 1)) & (c != 0)) {
+          numpair[((64 + (9 * nt[0])) + (c - 1))] -= 1
+        }
+      }
+    }
+    numwork[((64 + (11 * nt[0])) + g)] ^= numpair[((64 + (9 * nt[0])) + g)]
+  }
+  each z < addreg[19] {
+    let j = ((addreg[19] - 1) - z)
+    numpair[((64 + (9 * nt[0])) + j)] -= (((bitreg[((j * 5) + 4)] != 0) & (bitreg[((j * 5) + 2)] < libhead[20])) | (numpos[((((8 * nt[0]) + 64) + (count[26] >> 2)) + j)] != 0))
+  }
+}
+
+part ubnodes of native {
+  each y < addreg[19] {
+    let v = ((addreg[19] - 1) - y)
+    let l = numpos[(nt[0] + 9)]
+    let n = addreg[19]
+    let g = ((v + l) - (n * ((v + l) >= n)))
+    let b = bitreg[((g * 5) + 3)]
+    let c = (vvkind[b] == 123)
+    let e = ((save[b] * c) + (system[b] * (1 - c)))
+    when (numwork[((64 + (11 * nt[0])) + g)] != 0) {
+      each x < ((e - b) * (e > b)) {
+        let k = ((((e - b) * (e > b)) - 1) - x)
+        numflag[(nt[0] + 9)] ^= ((e - 1) - k)
+        do ubnode
+        numflag[(nt[0] + 9)] ^= ((e - 1) - k)
+      }
+    }
+  }
+  each z < origin[3] {
+    let i = ((origin[3] - 1) - z)
+    numpair[((64 + (8 * nt[0])) + total[i])] ^= width[(((9 * nt[0]) + 64) + i)]
+  }
+}
+
+part sdclear of native {
+  let h = ((8 * nt[0]) + 64)
+  fail[0] += (skipn[h] >= ((3 * (count[26] >> 3)) - h))
+  do ubnodes
+  do ubneed
+  fail[0] += (skipn[h] != 0)
+  fail[0] += (skipn[(h + 1)] != 0)
+}
+
+part sdprint of native {
+  each r < width[(((8 * nt[0]) + 64) + 4)] {
+    let p = (width[(((8 * nt[0]) + 64) + 3)] + r)
+    let c = top[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + p)]
+    let t = equals[(((8 * nt[0]) + 64) + p)]
+    let m = gopos[(((8 * nt[0]) + 64) + p)]
+    when (c == 0) {
+      numdata[(nt[0] + 13)] ^= t
+      numdata[(nt[0] + 14)] ^= m
+      do sdtok
+      numdata[(nt[0] + 14)] ^= m
+      numdata[(nt[0] + 13)] ^= t
+    }
+    when (c == 1) {
+      report[102] ^= 12422769403961947
+      do sltext
+      report[102] ^= 12422769403961947
+      report[102] ^= 32
+      do sltext
+      report[102] ^= 32
+    }
+    when (c == 2) {
+      report[102] ^= 93
+      do sltext
+      report[102] ^= 93
+    }
+    when (c == 3) {
+      report[102] ^= 9693747284746843
+      do sltext
+      report[102] ^= 9693747284746843
+      report[102] ^= 93
+      do sltext
+      report[102] ^= 93
+    }
+    when (c == 4) {
+      report[102] ^= 8236
+      do sltext
+      report[102] ^= 8236
+    }
+    when (c == 5) {
+      report[102] ^= 12422782288405083
+      do sltext
+      report[102] ^= 12422782288405083
+      report[102] ^= 8736
+      do sltext
+      report[102] ^= 8736
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 2108450
+      do sltext
+      report[102] ^= 2108450
+    }
+    when (c == 10) {
+      report[102] ^= 12422782254129755
+      do sltext
+      report[102] ^= 12422782254129755
+      report[102] ^= 12422713551430176
+      do sltext
+      report[102] ^= 12422713551430176
+      report[102] ^= 8736
+      do sltext
+      report[102] ^= 8736
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 1528835106
+      do sltext
+      report[102] ^= 1528835106
+    }
+    when (c == 11) {
+      report[102] ^= 12422782254129755
+      do sltext
+      report[102] ^= 12422782254129755
+      report[102] ^= 12422705247887904
+      do sltext
+      report[102] ^= 12422705247887904
+      report[102] ^= 8736
+      do sltext
+      report[102] ^= 8736
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 1528835106
+      do sltext
+      report[102] ^= 1528835106
+    }
+    when (c == 12) {
+      report[102] ^= 12422782254129755
+      do sltext
+      report[102] ^= 12422782254129755
+      report[102] ^= 9693747300672032
+      do sltext
+      report[102] ^= 9693747300672032
+      report[102] ^= 2236460
+      do sltext
+      report[102] ^= 2236460
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 1528835106
+      do sltext
+      report[102] ^= 1528835106
+    }
+    when (c == 13) {
+      report[102] ^= 12422782254129755
+      do sltext
+      report[102] ^= 12422782254129755
+      report[102] ^= 9691587084034592
+      do sltext
+      report[102] ^= 9691587084034592
+      report[102] ^= 2236460
+      do sltext
+      report[102] ^= 2236460
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 1528835106
+      do sltext
+      report[102] ^= 1528835106
+    }
+    when (c == 14) {
+      report[102] ^= 2108509
+      do sltext
+      report[102] ^= 2108509
+    }
+    when (c == 15) {
+      report[102] ^= 9691243044940893
+      do sltext
+      report[102] ^= 9691243044940893
+      report[102] ^= 26279574251905068
+      do sltext
+      report[102] ^= 26279574251905068
+    }
+    when (c == 16) {
+      report[102] ^= 9693713126335067
+      do sltext
+      report[102] ^= 9693713126335067
+      report[102] ^= 2236460
+      do sltext
+      report[102] ^= 2236460
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 1528835106
+      do sltext
+      report[102] ^= 1528835106
+    }
+    when (c == 17) {
+      report[102] ^= 572533853
+      do sltext
+      report[102] ^= 572533853
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 1528835106
+      do sltext
+      report[102] ^= 1528835106
+    }
+    when (c == 18) {
+      report[102] ^= 23901
+      do sltext
+      report[102] ^= 23901
+    }
+    when (c == 19) {
+      report[102] ^= 28539342342595163
+      do sltext
+      report[102] ^= 28539342342595163
+      report[102] ^= 572533794
+      do sltext
+      report[102] ^= 572533794
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 1528835106
+      do sltext
+      report[102] ^= 1528835106
+    }
+    when (c == 32) {
+      report[102] ^= 28539342342595163
+      do sltext
+      report[102] ^= 28539342342595163
+      report[102] ^= 572533794
+      do sltext
+      report[102] ^= 572533794
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 1528835106
+      do sltext
+      report[102] ^= 1528835106
+    }
+    when (c == 42) {
+      report[102] ^= 93
+      do sltext
+      report[102] ^= 93
+    }
+    when (c == 43) {
+      report[102] ^= 93
+      do sltext
+      report[102] ^= 93
+    }
+    when (c == 44) {
+      report[102] ^= 93
+      do sltext
+      report[102] ^= 93
+    }
+    when (c == 45) {
+      report[102] ^= 93
+      do sltext
+      report[102] ^= 93
+    }
+    when (c == 46) {
+      report[102] ^= 93
+      do sltext
+      report[102] ^= 93
+    }
+    when (c == 47) {
+      report[102] ^= 93
+      do sltext
+      report[102] ^= 93
+    }
+    when (c == 48) {
+      report[102] ^= 93
+      do sltext
+      report[102] ^= 93
+    }
+    when (c == 20) {
+      report[102] ^= 2236460
+      do sltext
+      report[102] ^= 2236460
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 1528835106
+      do sltext
+      report[102] ^= 1528835106
+    }
+    when (c == 21) {
+      report[102] ^= 9691531031552603
+      do sltext
+      report[102] ^= 9691531031552603
+      report[102] ^= 8236
+      do sltext
+      report[102] ^= 8236
+    }
+    when (c == 22) {
+      report[102] ^= 9684925253231195
+      do sltext
+      report[102] ^= 9684925253231195
+      report[102] ^= 12496454081060908
+      do sltext
+      report[102] ^= 12496454081060908
+      report[102] ^= 8736
+      do sltext
+      report[102] ^= 8736
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 2108450
+      do sltext
+      report[102] ^= 2108450
+    }
+    when (c == 23) {
+      report[102] ^= 9684925253231195
+      do sltext
+      report[102] ^= 9684925253231195
+      report[102] ^= 28555881975521324
+      do sltext
+      report[102] ^= 28555881975521324
+      report[102] ^= 2236460
+      do sltext
+      report[102] ^= 2236460
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 2108450
+      do sltext
+      report[102] ^= 2108450
+    }
+    when (c == 24) {
+      report[102] ^= 9681626937107035
+      do sltext
+      report[102] ^= 9681626937107035
+      report[102] ^= 12496454081060908
+      do sltext
+      report[102] ^= 12496454081060908
+      report[102] ^= 8736
+      do sltext
+      report[102] ^= 8736
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 1528835106
+      do sltext
+      report[102] ^= 1528835106
+    }
+    when (c == 25) {
+      report[102] ^= 9681626937107035
+      do sltext
+      report[102] ^= 9681626937107035
+      report[102] ^= 28555881975521324
+      do sltext
+      report[102] ^= 28555881975521324
+      report[102] ^= 2236460
+      do sltext
+      report[102] ^= 2236460
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 1528835106
+      do sltext
+      report[102] ^= 1528835106
+    }
+    when (c == 26) {
+      report[102] ^= 12422789753151532
+      do sltext
+      report[102] ^= 12422789753151532
+      report[102] ^= 8736
+      do sltext
+      report[102] ^= 8736
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 25649597797719330
+      do sltext
+      report[102] ^= 25649597797719330
+      report[102] ^= 13829795433573922
+      do sltext
+      report[102] ^= 13829795433573922
+      report[102] ^= 35374917049634
+      do sltext
+      report[102] ^= 35374917049634
+    }
+    when (c == 27) {
+      report[102] ^= 9680574518927963
+      do sltext
+      report[102] ^= 9680574518927963
+      report[102] ^= 2236460
+      do sltext
+      report[102] ^= 2236460
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 2108450
+      do sltext
+      report[102] ^= 2108450
+      when ((wide[t] < 19) & (tok[t] >= 0)) {
+        report[100] ^= tok[t]
+        do slnum
+        report[100] ^= tok[t]
+      }
+      when ((wide[t] >= 19) | (tok[t] < 0)) {
+        sec[(count[26] >> 1)] ^= t
+        do sdlong
+        sec[(count[26] >> 1)] ^= t
+      }
+      report[102] ^= 28555881975521324
+      do sltext
+      report[102] ^= 28555881975521324
+      report[102] ^= 8236
+      do sltext
+      report[102] ^= 8236
+    }
+    when (c == 28) {
+      report[102] ^= 9680574518927963
+      do sltext
+      report[102] ^= 9680574518927963
+      report[102] ^= 2236460
+      do sltext
+      report[102] ^= 2236460
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 2108450
+      do sltext
+      report[102] ^= 2108450
+      when ((wide[t] < 19) & (tok[t] >= 0)) {
+        report[100] ^= tok[t]
+        do slnum
+        report[100] ^= tok[t]
+      }
+      when ((wide[t] >= 19) | (tok[t] < 0)) {
+        sec[(count[26] >> 1)] ^= t
+        do sdlong
+        sec[(count[26] >> 1)] ^= t
+      }
+      report[102] ^= 12496454081060908
+      do sltext
+      report[102] ^= 12496454081060908
+      report[102] ^= 32
+      do sltext
+      report[102] ^= 32
+    }
+    when (c == 29) {
+      report[102] ^= 9684925253231195
+      do sltext
+      report[102] ^= 9684925253231195
+      report[102] ^= 12496454081060908
+      do sltext
+      report[102] ^= 12496454081060908
+      report[102] ^= 8736
+      do sltext
+      report[102] ^= 8736
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 9691243044940834
+      do sltext
+      report[102] ^= 9691243044940834
+      report[102] ^= 26214776180973612
+      do sltext
+      report[102] ^= 26214776180973612
+      report[102] ^= 28543833534570540
+      do sltext
+      report[102] ^= 28543833534570540
+      report[102] ^= 32407397098857070
+      do sltext
+      report[102] ^= 32407397098857070
+      report[102] ^= 12422446151904290
+      do sltext
+      report[102] ^= 12422446151904290
+      report[102] ^= 12422776868264736
+      do sltext
+      report[102] ^= 12422776868264736
+      report[102] ^= 9055724839510560
+      do sltext
+      report[102] ^= 9055724839510560
+      report[102] ^= 91
+      do sltext
+      report[102] ^= 91
+    }
+    when (c == 31) {
+      report[102] ^= 9684925253231195
+      do sltext
+      report[102] ^= 9684925253231195
+      report[102] ^= 28555881975521324
+      do sltext
+      report[102] ^= 28555881975521324
+      report[102] ^= 2236460
+      do sltext
+      report[102] ^= 2236460
+      report[103] ^= m
+      do slname
+      report[103] ^= m
+      report[102] ^= 9691243044940834
+      do sltext
+      report[102] ^= 9691243044940834
+      report[102] ^= 26214776180973612
+      do sltext
+      report[102] ^= 26214776180973612
+      report[102] ^= 28543833534570540
+      do sltext
+      report[102] ^= 28543833534570540
+      report[102] ^= 32407397098857070
+      do sltext
+      report[102] ^= 32407397098857070
+      report[102] ^= 12422446151904290
+      do sltext
+      report[102] ^= 12422446151904290
+      report[102] ^= 12422776868264736
+      do sltext
+      report[102] ^= 12422776868264736
+      report[102] ^= 9055724839510560
+      do sltext
+      report[102] ^= 9055724839510560
+      report[102] ^= 91
+      do sltext
+      report[102] ^= 91
+    }
+    when (c == 30) {
+      report[102] ^= 23901
+      do sltext
+      report[102] ^= 23901
+    }
+  }
+}
+
+-- one law: its step, and the same step from its end.
+part sdlaw of native {
+  let g = numflag[(nt[0] + 8)]
+  let j = bitreg[((g * 5) + 2)]
+  let o = (j + 1)
+  let c = save[o]
+  let b = bitreg[((g * 5) + 3)]
+  report[102] ^= 9681669668610683
+  do sltext
+  report[102] ^= 9681669668610683
+  report[102] ^= 8250
+  do sltext
+  report[102] ^= 8250
+  report[101] ^= 34
+  do slput
+  report[101] ^= 34
+  report[103] ^= j
+  do slname
+  report[103] ^= j
+  report[101] ^= 34
+  do slput
+  report[101] ^= 34
+  report[102] ^= 30525120550412332
+  do sltext
+  report[102] ^= 30525120550412332
+  report[102] ^= 540680804
+  do sltext
+  report[102] ^= 540680804
+  report[101] ^= 34
+  do slput
+  report[101] ^= 34
+  report[103] ^= (c + 2)
+  do slname
+  report[103] ^= (c + 2)
+  report[101] ^= 34
+  do slput
+  report[101] ^= 34
+  report[102] ^= 28549237874761772
+  do sltext
+  report[102] ^= 28549237874761772
+  report[102] ^= 33058415357600356
+  do sltext
+  report[102] ^= 33058415357600356
+  report[102] ^= 33329938926939237
+  do sltext
+  report[102] ^= 33329938926939237
+  report[102] ^= 100193972416101
+  do sltext
+  report[102] ^= 100193972416101
+  each p < (((c - o) >> 1) * (c > o)) {
+    when (p > 0) {
+      report[102] ^= 8236
+      do sltext
+      report[102] ^= 8236
+    }
+    report[101] ^= 34
+    do slput
+    report[101] ^= 34
+    report[103] ^= ((o + 1) + (p * 2))
+    do slname
+    report[103] ^= ((o + 1) + (p * 2))
+    report[101] ^= 34
+    do slput
+    report[101] ^= 34
+  }
+  report[102] ^= 32407143693560925
+  do sltext
+  report[102] ^= 32407143693560925
+  report[102] ^= 35434057983348
+  do sltext
+  report[102] ^= 35434057983348
+  when (hold[(((12 * nt[0]) + 64) + b)] == 1) {
+    report[102] ^= 9693747284746843
+    do sltext
+    report[102] ^= 9693747284746843
+    report[102] ^= 93
+    do sltext
+    report[102] ^= 93
+  }
+  when (hold[(((12 * nt[0]) + 64) + b)] == 3) {
+    report[102] ^= 12422769403961947
+    do sltext
+    report[102] ^= 12422769403961947
+    report[102] ^= 32
+    do sltext
+    report[102] ^= 32
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((8 * nt[0]) + 64) + b)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((9 * nt[0]) + 64) + b)]
+  do sdprint
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((9 * nt[0]) + 64) + b)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((8 * nt[0]) + 64) + b)]
+  when (hold[(((12 * nt[0]) + 64) + b)] == 3) {
+    report[101] ^= 93
+    do slput
+    report[101] ^= 93
+  }
+  report[102] ^= 27410971448314412
+  do sltext
+  report[102] ^= 27410971448314412
+  report[102] ^= 138414287715
+  do sltext
+  report[102] ^= 138414287715
+  when (hold[(((12 * nt[0]) + 64) + b)] == 1) {
+    report[102] ^= 9693747284746843
+    do sltext
+    report[102] ^= 9693747284746843
+    report[102] ^= 93
+    do sltext
+    report[102] ^= 93
+  }
+  when (hold[(((12 * nt[0]) + 64) + b)] == 3) {
+    report[102] ^= 12422769403961947
+    do sltext
+    report[102] ^= 12422769403961947
+    report[102] ^= 32
+    do sltext
+    report[102] ^= 32
+  }
+  width[(((8 * nt[0]) + 64) + 3)] += hold[(((10 * nt[0]) + 64) + b)]
+  width[(((8 * nt[0]) + 64) + 4)] += hold[(((11 * nt[0]) + 64) + b)]
+  do sdprint
+  width[(((8 * nt[0]) + 64) + 4)] -= hold[(((11 * nt[0]) + 64) + b)]
+  width[(((8 * nt[0]) + 64) + 3)] -= hold[(((10 * nt[0]) + 64) + b)]
+  when (hold[(((12 * nt[0]) + 64) + b)] == 3) {
+    report[101] ^= 93
+    do slput
+    report[101] ^= 93
+  }
+  report[101] ^= 125
+  do slput
+  report[101] ^= 125
+}
+
+-- the journeys of the file: every step in its order.
+part sdjour of native {
+  each r < addreg[21] {
+    let j = shift[(r * 2)]
+    let o = shift[((r * 2) + 1)]
+    let c = save[o]
+    when (j < libhead[20]) {
+      when (nwords[24] != 0) {
+        report[102] ^= 8236
+        do sltext
+        report[102] ^= 8236
+      }
+      report[102] ^= 9681669668610683
+      do sltext
+      report[102] ^= 9681669668610683
+      report[102] ^= 8250
+      do sltext
+      report[102] ^= 8250
+      report[101] ^= 34
+      do slput
+      report[101] ^= 34
+      report[103] ^= j
+      do slname
+      report[103] ^= j
+      report[101] ^= 34
+      do slput
+      report[101] ^= 34
+      report[102] ^= 31636748213821484
+      do sltext
+      report[102] ^= 31636748213821484
+      report[102] ^= 391382704755
+      do sltext
+      report[102] ^= 391382704755
+      each k < (((c - o) - 1) * (c > (o + 1))) {
+        let t = ((o + 1) + k)
+        let q = numpair[((64 + (4 * nt[0])) + t)]
+        let n = (t + (tok[t] == ((2588344219 * 4294967296) + 2854708738)))
+        when ((q != 0) & (vvkind[(t - 1)] != 123)) {
+          report[102] ^= 8236
+          do sltext
+          report[102] ^= 8236
+        }
+        when (q == 2802) {
+          report[102] ^= 9684925253231195
+          do sltext
+          report[102] ^= 9684925253231195
+          report[102] ^= 8236
+          do sltext
+          report[102] ^= 8236
+          report[101] ^= 34
+          do slput
+          report[101] ^= 34
+          report[103] ^= (t + 1)
+          do slname
+          report[103] ^= (t + 1)
+          report[101] ^= 34
+          do slput
+          report[101] ^= 34
+          report[102] ^= 8236
+          do sltext
+          report[102] ^= 8236
+          remark[(((8 * nt[0]) + 64) + 2)] ^= (t + 3)
+          remark[(((8 * nt[0]) + 64) + 3)] ^= numwork[((64 + (10 * nt[0])) + (t + 2))]
+          do sdex
+          remark[(((8 * nt[0]) + 64) + 3)] ^= numwork[((64 + (10 * nt[0])) + (t + 2))]
+          remark[(((8 * nt[0]) + 64) + 2)] ^= (t + 3)
+          report[102] ^= 5972012
+          do sltext
+          report[102] ^= 5972012
+        }
+        when (q == 2784) {
+          report[102] ^= 9684925253231195
+          do sltext
+          report[102] ^= 9684925253231195
+          report[102] ^= 35373923311660
+          do sltext
+          report[102] ^= 35373923311660
+          remark[(((8 * nt[0]) + 64) + 2)] ^= t
+          remark[(((8 * nt[0]) + 64) + 3)] ^= numwork[((64 + (10 * nt[0])) + (t - 1))]
+          do sdex
+          remark[(((8 * nt[0]) + 64) + 3)] ^= numwork[((64 + (10 * nt[0])) + (t - 1))]
+          remark[(((8 * nt[0]) + 64) + 2)] ^= t
+          report[102] ^= 5972012
+          do sltext
+          report[102] ^= 5972012
+        }
+        when (q == 2768) {
+          report[102] ^= 28268948331045467
+          do sltext
+          report[102] ^= 28268948331045467
+          report[102] ^= 1528835106
+          do sltext
+          report[102] ^= 1528835106
+        }
+        when (q == 3038) {
+          report[102] ^= 9055725664281179
+          do sltext
+          report[102] ^= 9055725664281179
+          report[101] ^= 34
+          do slput
+          report[101] ^= 34
+          report[103] ^= n
+          do slname
+          report[103] ^= n
+          report[101] ^= 34
+          do slput
+          report[101] ^= 34
+          report[102] ^= 8236
+          do sltext
+          report[102] ^= 8236
+          when (n != t) {
+            report[102] ^= 1702195828
+            do sltext
+            report[102] ^= 1702195828
+          }
+          when ((n != t) == 0) {
+            report[102] ^= 435728179558
+            do sltext
+            report[102] ^= 435728179558
+          }
+          report[102] ^= 5972012
+          do sltext
+          report[102] ^= 5972012
+          remark[(((8 * nt[0]) + 64) + 2)] ^= (n + 2)
+          remark[(((8 * nt[0]) + 64) + 3)] ^= save[(n + 1)]
+          do sdex
+          remark[(((8 * nt[0]) + 64) + 3)] ^= save[(n + 1)]
+          remark[(((8 * nt[0]) + 64) + 2)] ^= (n + 2)
+          report[102] ^= 23901
+          do sltext
+          report[102] ^= 23901
+        }
+        when (q == 3126) {
+          report[102] ^= 32496544819389019
+          do sltext
+          report[102] ^= 32496544819389019
+          report[102] ^= 2108450
+          do sltext
+          report[102] ^= 2108450
+          report[101] ^= 34
+          do slput
+          report[101] ^= 34
+          report[103] ^= t
+          do slname
+          report[103] ^= t
+          report[101] ^= 34
+          do slput
+          report[101] ^= 34
+          report[101] ^= 93
+          do slput
+          report[101] ^= 93
+        }
+        when (vvkind[t] == 125) {
+          report[102] ^= 23901
+          do sltext
+          report[102] ^= 23901
+        }
+      }
+      report[102] ^= 32093
+      do sltext
+      report[102] ^= 32093
+      nwords[24] += 1
+    }
+  }
+  each s < addreg[21] {
+    nwords[24] -= (shift[(s * 2)] < libhead[20])
+  }
+}
+
+-- the page.
+part sdmain of native {
+  do slpow
+  do slflag
+  do slregt
+  do slown1
+  do slown2
+  do slwt
+  do sllg
+  do sllists
+  do slstr
+  do sllistb
+  do slcalls
+  do slfirst
+  do slold
+  do sdclass
+  do sdnc
+  do sdspans
+  do sdcls
+  do sdneed
+  do sdnodes
+  fail[0] += ((parent[((((8 * nt[0]) + 64) + (5 * (count[26] >> 3))) + 0)] != 0) & (skipn[((8 * nt[0]) + 64)] == 0))
+  fail[0] += ((symbol[(((8 * nt[0]) + 64) + 0)] != 0) & (skipn[((8 * nt[0]) + 64)] == 0))
+  fail[0] += ((equals[(((8 * nt[0]) + 64) + 0)] != 0) & (skipn[((8 * nt[0]) + 64)] == 0))
+  fail[0] += ((jump[(((8 * nt[0]) + 64) + 0)] != 0) & (skipn[((8 * nt[0]) + 64)] == 0))
+  fail[0] += ((gopos[(((8 * nt[0]) + 64) + 0)] != 0) & (skipn[((8 * nt[0]) + 64)] == 0))
+  report[102] ^= 31069335676461691
+  do sltext
+  report[102] ^= 31069335676461691
+  report[102] ^= 13843058124667426
+  do sltext
+  report[102] ^= 13843058124667426
+  report[102] ^= 9018383923162676
+  do sltext
+  report[102] ^= 9018383923162676
+  report[102] ^= 32480039260878626
+  do sltext
+  report[102] ^= 32480039260878626
+  report[102] ^= 1528838690
+  do sltext
+  report[102] ^= 1528838690
+  each w < libhead[20] {
+    let a = ((digits[w] == 2) & (tok[w] == ((1331298142 * 4294967296) + 1930201843)))
+    let b = tok[(w + 2)]
+    let c = ((b == ((2236813136 * 4294967296) + 2431137477)) | (b == ((4022726795 * 4294967296) + 122882570)))
+    when (a & c) {
+      when (nwords[27] != 0) {
+        report[102] ^= 8236
+        do sltext
+        report[102] ^= 8236
+      }
+      numpair[21] ^= w
+      do sdworld
+      numpair[21] ^= w
+      nwords[27] += 1
+    }
+  }
+  each t < libhead[20] {
+    let d = numwork[((64 + (5 * nt[0])) + t)]
+    let k = ((d - 1) * (d != 0))
+    let f = bitreg[((k * 5) + 1)]
+    when (((d != 0) & (numpos[((((8 * nt[0]) + 64) + (count[26] >> 2)) + k)] == t)) & (numwork[((64 + (6 * nt[0])) + k)] == 0)) {
+      each v < (nt[0] - libhead[20]) {
+        let u = (libhead[20] + v)
+        when (((digits[u] == 2) & (tok[u] == ((1331298142 * 4294967296) + 1930201843))) & (tok[(u + 1)] == f)) {
+          report[102] ^= 8236
+          do sltext
+          report[102] ^= 8236
+          numpair[21] ^= u
+          do sdworld
+          numpair[21] ^= u
+        }
+      }
+    }
+  }
+  each x < libhead[20] {
+    let y = ((digits[x] == 2) & (tok[x] == ((1331298142 * 4294967296) + 1930201843)))
+    let z = tok[(x + 2)]
+    nwords[27] -= (y & ((z == ((2236813136 * 4294967296) + 2431137477)) | (z == ((4022726795 * 4294967296) + 122882570))))
+  }
+  report[102] ^= 27421966563159133
+  do sltext
+  report[102] ^= 27421966563159133
+  report[102] ^= 100193972417399
+  do sltext
+  report[102] ^= 100193972417399
+  each g < addreg[19] {
+    when ((bitreg[((g * 5) + 4)] != 0) & (bitreg[((g * 5) + 2)] < libhead[20])) {
+      when (nwords[23] != 0) {
+        report[102] ^= 8236
+        do sltext
+        report[102] ^= 8236
+      }
+      numflag[(nt[0] + 8)] ^= g
+      do sdlaw
+      numflag[(nt[0] + 8)] ^= g
+      nwords[23] += 1
+    }
+  }
+  each s < libhead[20] {
+    let e = numwork[((64 + (5 * nt[0])) + s)]
+    let h = ((e - 1) * (e != 0))
+    when ((e != 0) & (numpos[((((8 * nt[0]) + 64) + (count[26] >> 2)) + h)] == s)) {
+      when (nwords[23] != 0) {
+        report[102] ^= 8236
+        do sltext
+        report[102] ^= 8236
+      }
+      numflag[(nt[0] + 8)] ^= h
+      do sdlaw
+      numflag[(nt[0] + 8)] ^= h
+      nwords[23] += 1
+    }
+  }
+  each i < libhead[20] {
+    let j = numwork[((64 + (5 * nt[0])) + i)]
+    let l = ((j - 1) * (j != 0))
+    nwords[23] -= ((j != 0) & (numpos[((((8 * nt[0]) + 64) + (count[26] >> 2)) + l)] == i))
+  }
+  each m < addreg[19] {
+    nwords[23] -= ((bitreg[((m * 5) + 4)] != 0) & (bitreg[((m * 5) + 2)] < libhead[20]))
+  }
+  report[102] ^= 31360417213852765
+  do sltext
+  report[102] ^= 31360417213852765
+  report[102] ^= 9697114438136437
+  do sltext
+  report[102] ^= 9697114438136437
+  report[102] ^= 5972026
+  do sltext
+  report[102] ^= 5972026
+  do sdjour
+  report[102] ^= 687453
+  do sltext
+  report[102] ^= 687453
+  do sdclear
+  do sdclsb
+  do sdspans
+  do sdncb
+  do sdclass
+  do sloldb
+  do slfirsb
+  do slcalls
+  do sllists
+  do slstrb
+  do sllistb
+  do sllgb
+  do slwt
+  do slown2
+  do slown1
+  do slregtb
+  do slflagb
+  do slpow
+  fail[0] += (parent[(((8 * nt[0]) + 64) + 1)] != 0)
+  fail[0] += (top[(((8 * nt[0]) + 64) + 1)] != 0)
+  fail[0] += (parent[((((8 * nt[0]) + 64) + (count[26] >> 2)) + 1)] != 0)
+  fail[0] += (top[((((8 * nt[0]) + 64) + (count[26] >> 2)) + 1)] != 0)
+  fail[0] += (width[(((8 * nt[0]) + 64) + 5)] != 0)
+  fail[0] += (remark[(((8 * nt[0]) + 64) + 2)] != 0)
+  fail[0] += (remark[(((8 * nt[0]) + 64) + 3)] != 0)
+  fail[0] += (hold[(((16 * nt[0]) + 64) + 12)] != 0)
+  fail[0] += (numdata[(nt[0] + 13)] != 0)
+  fail[0] += (numdata[(nt[0] + 14)] != 0)
+  fail[0] += (remark[(((8 * nt[0]) + 64) + 7)] != 0)
+  fail[0] += (remark[(((8 * nt[0]) + 64) + 8)] != 0)
+  fail[0] += (width[(((8 * nt[0]) + 64) + 6)] != 0)
+  fail[0] += (width[(((8 * nt[0]) + 64) + 7)] != 0)
+  fail[0] += (width[(((8 * nt[0]) + 64) + 8)] != 0)
+  fail[0] += (width[(((8 * nt[0]) + 64) + 9)] != 0)
+  fail[0] += (width[((8 * nt[0]) + 64)] != 0)
+  fail[0] += (width[(((8 * nt[0]) + 64) + 1)] != 0)
+  fail[0] += (width[(((8 * nt[0]) + 64) + 3)] != 0)
+  fail[0] += (width[(((8 * nt[0]) + 64) + 4)] != 0)
+  fail[0] += (skipn[(((8 * nt[0]) + 64) + 1)] != 0)
+  fail[0] += (skipn[(((8 * nt[0]) + 64) + 7)] != 0)
+  fail[0] += (hold[(((16 * nt[0]) + 64) + 0)] != 0)
+  fail[0] += (numpair[((64 + (5 * nt[0])) + 2)] != 0)
+  fail[0] += (numpair[((64 + (6 * nt[0])) + 2)] != 0)
+  fail[0] += (numwork[((64 + (8 * nt[0])) + 2)] != 0)
+  fail[0] += (numwork[((64 + (9 * nt[0])) + 2)] != 0)
+  fail[0] += (numwork[((64 + (10 * nt[0])) + 2)] != 0)
+  fail[0] += (nwords[((64 + (6 * nt[0])) + 2)] != 0)
+  fail[0] += (nwords[20] != 0)
+  fail[0] += (nwords[22] != 0)
+  fail[0] += (nwords[23] != 0)
+  fail[0] += (nwords[24] != 0)
+  fail[0] += (nwords[27] != 0)
+  fail[0] += (numpos[(nt[0] + 10)] != 0)
+  fail[0] += (numpair[21] != 0)
+  fail[0] += (numflag[(nt[0] + 8)] != 0)
+  fail[0] += (numflag[(nt[0] + 9)] != 0)
+  fail[0] += (numpos[(nt[0] + 9)] != 0)
+  fail[0] += (report[100] != 0)
+  fail[0] += (report[103] != 0)
+  fail[0] += (skipn[((8 * nt[0]) + 64)] >= ((3 * (count[26] >> 3)) - ((8 * nt[0]) + 64)))
+}

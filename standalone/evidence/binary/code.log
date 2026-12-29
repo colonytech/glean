@@ -1,0 +1,72 @@
+asks: asked: 7 instructions, seen a0407e60ced3aa03, returned, walked in 0.06 s and as the machine's own code in 0.07 s pass
+asks: the code: 5604 bytes for arm64, 126 addresses, written twice                          pass
+asks: the code is the code that is kept in receipts/code.txt                                pass
+braid: braided: 30 instructions, seen b06a8f628e0d2963, returned, walked in 0.09 s and as the machine's own code in 0.08 s pass
+braid: the code: 31624 bytes for arm64, 504 addresses, written twice                        pass
+braid: the code is the code that is kept in receipts/code.txt                               pass
+bridge: crossed: 3744 instructions, seen 8f1a2cf358bc376f, returned, walked in 0.07 s and as the machine's own code in 0.10 s pass
+bridge: the code: 7240 bytes for arm64, 168 addresses, written twice                        pass
+bridge: the code is the code that is kept in receipts/code.txt                              pass
+cursor: crossed: 3 instructions, seen 01555809869912e3, returned, walked in 0.05 s and as the machine's own code in 0.06 s pass
+cursor: the code: 3096 bytes for arm64, 90 addresses, written twice                         pass
+cursor: the code is the code that is kept in receipts/code.txt                              pass
+exact: read: 2 instructions, seen a95536b90008b3b5, returned, walked in 0.08 s and as the machine's own code in 0.07 s pass
+exact: the code: 15976 bytes for arm64, 424 addresses, written twice                        pass
+exact: the code is the code that is kept in receipts/code.txt                               pass
+fall: fell: 601 instructions, seen ab1af830f07c04fa, returned, walked in 0.91 s and as the machine's own code in 0.52 s pass
+fall: the code: 10880 bytes for arm64, 267 addresses, written twice                         pass
+fall: the code is the code that is kept in receipts/code.txt                                pass
+far: passed: 3 instructions, seen 30afa827cbc65c51, returned, walked in 6.37 s and as the machine's own code in 3.03 s pass
+far: the code: 2448 bytes for arm64, 58 addresses, written twice                            pass
+far: the code is the code that is kept in receipts/code.txt                                 pass
+heap: heaped: 103 instructions, seen f76c18f5653374d7, returned, walked in 0.04 s and as the machine's own code in 0.05 s pass
+heap: the code: 2384 bytes for arm64, 66 addresses, written twice                           pass
+heap: the code is the code that is kept in receipts/code.txt                                pass
+kinds: met: 4 instructions, seen 7b5e15037cb3b3a9, returned, walked in 0.07 s and as the machine's own code in 0.07 s pass
+kinds: the code: 58416 bytes for arm64, 1612 addresses, written twice                       pass
+kinds: the code is the code that is kept in receipts/code.txt                               pass
+lent: read: 6 instructions, seen 1253091aecdb14b4, returned, walked in 0.06 s and as the machine's own code in 0.05 s pass
+lent: the code: 8392 bytes for arm64, 220 addresses, written twice                          pass
+lent: the code is the code that is kept in receipts/code.txt                                pass
+lives: thrown_on: 2001 instructions, seen c1ba46676149d187, returned, walked in 6.93 s and as the machine's own code in 3.85 s pass
+lives: the code: 7808 bytes for arm64, 154 addresses, written twice                         pass
+lives: the code is the code that is kept in receipts/code.txt                               pass
+machine: read: 4 instructions, seen ba7e149d77a60646, returned, walked in 0.16 s and as the machine's own code in 0.15 s pass
+machine: the code: 148584 bytes for arm64, 4498 addresses, written twice                    pass
+machine: the code is the code that is kept in receipts/code.txt                             pass
+nest: heaped: 301003 instructions, seen 546f4d2fde0c3229, returned, walked in 1.03 s and as the machine's own code in 0.98 s pass
+nest: the code: 3536 bytes for arm64, 98 addresses, written twice                           pass
+nest: the code is the code that is kept in receipts/code.txt                                pass
+one: figured: 9 instructions, seen e24a13a6e5d54a75, returned, walked in 0.05 s and as the machine's own code in 0.05 s pass
+one: the code: 7920 bytes for arm64, 240 addresses, written twice                           pass
+one: the code is the code that is kept in receipts/code.txt                                 pass
+quantum: crossed: 42 instructions, seen dca6aa32bd7827b6, returned, walked in 5.75 s and as the machine's own code in 4.63 s pass
+quantum: the code: 1219136 bytes for arm64, 27376 addresses, written twice                  pass
+quantum: the code is the code that is kept in receipts/code.txt                             pass
+ring: walked: 200020 instructions, seen f5bf1d1587894a50, returned, walked in 17.95 s and as the machine's own code in 8.06 s pass
+ring: the code: 5432 bytes for arm64, 84 addresses, written twice                           pass
+ring: the code is the code that is kept in receipts/code.txt                                pass
+shared: shared: 6 instructions, seen 78fd3a6703ee1817, returned, walked in 0.06 s and as the machine's own code in 0.05 s pass
+shared: the code: 10776 bytes for arm64, 320 addresses, written twice                       pass
+shared: the code is the code that is kept in receipts/code.txt                              pass
+stage: played: 240 instructions, seen 85382ffcdd1ae613, returned, walked in 0.07 s and as the machine's own code in 0.06 s pass
+stage: the code: 7816 bytes for arm64, 174 addresses, written twice                         pass
+stage: the code is the code that is kept in receipts/code.txt                               pass
+wave: rang: 20001 instructions, seen 11f9c6f71a90d109, returned, walked in 2.07 s and as the machine's own code in 0.90 s pass
+wave: the code: 2280 bytes for arm64, 54 addresses, written twice                           pass
+wave: the code is the code that is kept in receipts/code.txt                                pass
+a place past what is laid: stopped both ways in the same words                              pass
+a place read past what is laid: stopped both ways in the same words                         pass
+a place past what was borrowed: stopped both ways in the same words                         pass
+a number divided by nothing: stopped both ways in the same words                            pass
+what is left of a number divided by nothing: stopped both ways in the same words            pass
+a law that stops after it has changed places: stopped both ways in the same words           pass
+an each past 2^63 - 1: stopped both ways in the same words                                  pass
+a trade by nothing: stopped both ways in the same words                                     pass
+a fn that asks itself deeper than 2^20: stopped both ways in the same words                 pass
+two fns that ask each other deeper than 2^20: stopped both ways in the same words           pass
+a fn that asks itself 2^20 deep: the same line both ways                                    pass
+two fns that ask each other 2^20 deep: the same line both ways                              pass
+a fn that asks itself twice over, and a fn that asks it: the same line both ways            pass
+code: 19 programs out and back as the machine's own code, the roots seen are the roots walked
+70 passes and 0 failures

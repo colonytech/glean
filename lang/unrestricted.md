@@ -26,12 +26,12 @@ the [preservation theorem](preservation.lean) proves that the original table and
 
 ## replay
 
-from the repository root, run `make unrestricted`. inspect `.build/grammar/productions.txt`, `.build/grammar/preservation.log` and `.build/grammar/native`. the [standalone download](https://git.colony.technology/glean/releases/download/native-a644561/glean-macos-arm64-a644561.zip) includes the generated journey. from its extracted folder, run `bin/unrestricted` or `bin/glean --run checks/unrestricted.glean --walked`.
+from the repository root, run `make unrestricted`. inspect `.build/grammar/productions.txt`, `.build/grammar/preservation.log` and `.build/grammar/native`. the [standalone download](https://git.colony.technology/glean/releases/download/binary-08659d8/glean-macos-arm64-08659d8.zip) includes the generated journey. from its extracted folder, run `bin/unrestricted` or `bin/glean --run checks/unrestricted.glean --walked`.
 
 the [record](unrestricted.log) includes runs with an empty head, a missing rule, an extra entry, a missing symbol, an invalid alphabet, an altered operator and disconnected derivations. each damaged case lost its round. the original returned `7ae6fd68a853b4e3`.
 
 ## derive a program
 
-download the [arm64 mac companion](https://git.colony.technology/glean/releases/download/native-a644561/glean-derivation-arm64-63daa22.zip) and open `checks/derivation.md`. `bin/derive` checks the rule number, terminal id and exact bytes for each compound token. swapping `+=` and `-=` preserves the width but fails the spelling check.
+download the [arm64 mac companion](https://git.colony.technology/glean/releases/download/binary-08659d8/glean-derivation-arm64-08659d8.zip) and open `checks/derivation.md`. `bin/derive` checks the rule number, terminal id and exact bytes for each compound token. swapping `+=` and `-=` preserves the width but fails the spelling check.
 
 the journey starts at variable 1 and uses rule 634 twice. each time it replaces variables 144 and 145 with terminal −7. after 89 rewrites and 61 terminal reads, the pending word is empty. the native program and both execution modes return `4c408d801418430c`. the companion includes the glean source, the lean proof and the results of 32 changes to the rules, the derivation and the input.

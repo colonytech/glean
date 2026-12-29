@@ -1,0 +1,2053 @@
+-- --laws. the first round discovers programs, the second asks the native compiler for the laws,
+-- seals and journeys, and the third compiles the emitted c at three settings. each reply carries
+-- the command status and the byte count. names travel as argument bytes and never as shell text.
+part ayargs of native {
+  each i < (nwords[33] - 1) {
+    when (feed[i] == 0) {
+      secs[matched[0]] ^= (i - origin[matched[0]])
+      origin[(matched[0] + 1)] ^= (i + 1)
+      matched[0] += 1
+    }
+  }
+  zzwork[0] ^= nwords[33]
+  each j < ((count[0] - nwords[33]) / 16) {
+    when (zzwork[j] < count[0]) {
+      let a = zzwork[j]
+      zzline[j] ^= feed[a]
+      zzprev[j] ^= (a + 16)
+      each k < 4 {
+        zzwide[j] += (feed[((a + 8) + k)] << (8 * k))
+      }
+      zzsize[j] ^= (zzprev[j] + zzwide[j])
+      matched[1] += 1
+    }
+    zzwork[(j + 1)] ^= (zzsize[j] + ((zzsize[j] == 0) * count[0]))
+  }
+}
+
+part ayfind of native {
+  report[101] ^= 65
+  do slput
+  report[101] ^= 65
+  report[101] ^= 79
+  do slput
+  report[101] ^= 79
+  each q < secs[0] {
+    report[101] ^= feed[(0 + q)]
+    do slput
+    report[101] ^= feed[(0 + q)]
+  }
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 29662828477773103
+  do sltext
+  report[102] ^= 29662828477773103
+  report[102] ^= 110425377484654
+  do sltext
+  report[102] ^= 110425377484654
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 29485
+  do sltext
+  report[102] ^= 29485
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 46
+  do sltext
+  report[102] ^= 46
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 31636679415131437
+  do sltext
+  report[102] ^= 31636679415131437
+  report[102] ^= 26740
+  do sltext
+  report[102] ^= 26740
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 49
+  do sltext
+  report[102] ^= 49
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 435626798637
+  do sltext
+  report[102] ^= 435626798637
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 10798
+  do sltext
+  report[102] ^= 10798
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 111525091242029
+  do sltext
+  report[102] ^= 111525091242029
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 28461
+  do sltext
+  report[102] ^= 28461
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 435678704685
+  do sltext
+  report[102] ^= 435678704685
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 102
+  do sltext
+  report[102] ^= 102
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 435626798637
+  do sltext
+  report[102] ^= 435626798637
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 31069335676464682
+  do sltext
+  report[102] ^= 31069335676464682
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 13638816446443565
+  do sltext
+  report[102] ^= 13638816446443565
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 79
+  do slput
+  report[101] ^= 79
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 29662828477773103
+  do sltext
+  report[102] ^= 29662828477773103
+  report[102] ^= 30792323154390894
+  do sltext
+  report[102] ^= 30792323154390894
+  report[102] ^= 112
+  do sltext
+  report[102] ^= 112
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 25645
+  do sltext
+  report[102] ^= 25645
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 30512750932096047
+  do sltext
+  report[102] ^= 30512750932096047
+  report[102] ^= 33602639475138917
+  do sltext
+  report[102] ^= 33602639475138917
+  report[102] ^= 24866934413078131
+  do sltext
+  report[102] ^= 24866934413078131
+  report[102] ^= 5789784
+  do sltext
+  report[102] ^= 5789784
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+}
+
+-- index the first path component. all members of one folder stand for a single program.
+part aymatch of native {
+  let a = total[0]
+  let b = labels[a]
+  let c = width[a]
+  prior[a] ^= c
+  when (c >= 6) {
+    prior[a] += (0 - (6 * ((((((feed[(((b + c) - 6) + 0)] == 46) & (feed[(((b + c) - 6) + 1)] == 103)) & (feed[(((b + c) - 6) + 2)] == 108)) & (feed[(((b + c) - 6) + 3)] == 101)) & (feed[(((b + c) - 6) + 4)] == 97)) & (feed[(((b + c) - 6) + 5)] == 110))))
+  }
+  opcode[a] ^= (matched[0] == 1)
+  each k < (matched[0] - 1) {
+    let d = (k + 1)
+    let e = secs[d]
+    vvnext[d] += (e > prior[a])
+    each t < e {
+      vvnext[d] += (feed[(origin[d] + t)] != feed[(b + t)])
+    }
+    when (vvnext[d] == 0) {
+      opcode[a] += 1
+      vvend[d] += 1
+    }
+    each v < e {
+      vvnext[d] -= (feed[(origin[d] + v)] != feed[(b + v)])
+    }
+    vvnext[d] -= (e > prior[a])
+  }
+  when (opcode[a] > 0) {
+    jump[sec[0]] ^= a
+    equals[sec[0]] ^= ((c >= 7) & (((((((feed[(b + 0)] == 114) & (feed[(b + 1)] == 101)) & (feed[(b + 2)] == 102)) & (feed[(b + 3)] == 117)) & (feed[(b + 4)] == 115)) & (feed[(b + 5)] == 101)) & (feed[(b + 6)] == 100)))
+    sec[0] += 1
+  }
+}
+
+part aylist of native {
+  vvlimit[0] ^= (zzprev[0] + 2)
+  each i < zzwide[0] {
+    let a = (zzprev[0] + i)
+    when ((feed[a] == 0) | (feed[a] == 47)) {
+      when ((a > vvlimit[0]) & (vvblock[0] == 0)) {
+        labels[total[0]] ^= vvlimit[0]
+        width[total[0]] ^= (a - vvlimit[0])
+        when (total[0] > 0) {
+          let b = (total[0] - 1)
+          vvkind[total[0]] += (width[total[0]] != width[b])
+          each x < width[total[0]] {
+            vvkind[total[0]] += (feed[(vvlimit[0] + x)] != feed[(labels[b] + x)])
+          }
+        }
+        when ((total[0] == 0) | (vvkind[total[0]] > 0)) {
+          do aymatch
+        }
+        total[0] += 1
+      }
+      when (a > vvlimit[0]) {
+        vvblock[0] += 1
+      }
+    }
+    when (feed[a] == 0) {
+      vvpair[a] ^= vvlimit[0]
+      vvlimit[0] ^= vvpair[a]
+      vvlimit[0] ^= (a + 3)
+      vvbad[a] ^= vvblock[0]
+      vvblock[0] ^= vvbad[a]
+    }
+  }
+}
+
+part aystem of native {
+  let a = jump[entryid[0]]
+  each q < prior[a] {
+    report[101] ^= feed[(labels[a] + q)]
+    do slput
+    report[101] ^= feed[(labels[a] + q)]
+  }
+}
+
+part aydir of native {
+  each q < secs[0] {
+    report[101] ^= feed[(0 + q)]
+    do slput
+    report[101] ^= feed[(0 + q)]
+  }
+  report[101] ^= 47
+  do slput
+  report[101] ^= 47
+}
+
+part aypath of native {
+  do aydir
+  let a = jump[entryid[0]]
+  each q < width[a] {
+    report[101] ^= feed[(labels[a] + q)]
+    do slput
+    report[101] ^= feed[(labels[a] + q)]
+  }
+}
+
+part aytmp of native {
+  each q < (zzwide[1] - 1) {
+    report[101] ^= feed[(zzprev[1] + q)]
+    do slput
+    report[101] ^= feed[(zzprev[1] + q)]
+  }
+}
+
+part ayread of native {
+  report[101] ^= 65
+  do slput
+  report[101] ^= 65
+  each i < sec[0] {
+    entryid[0] ^= i
+    when (equals[i] == 0) {
+      report[101] ^= 79
+      do slput
+      report[101] ^= 79
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[102] ^= 439905252160
+      do sltext
+      report[102] ^= 439905252160
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[102] ^= 512735587629
+      do sltext
+      report[102] ^= 512735587629
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      do aypath
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[101] ^= 79
+      do slput
+      report[101] ^= 79
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[102] ^= 439905252160
+      do sltext
+      report[102] ^= 439905252160
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[102] ^= 28548198397586733
+      do sltext
+      report[102] ^= 28548198397586733
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      do aypath
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[101] ^= 79
+      do slput
+      report[101] ^= 79
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[102] ^= 439905252160
+      do sltext
+      report[102] ^= 439905252160
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[102] ^= 119165569674541
+      do sltext
+      report[102] ^= 119165569674541
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      do aypath
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[101] ^= 79
+      do slput
+      report[101] ^= 79
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[102] ^= 439905252160
+      do sltext
+      report[102] ^= 439905252160
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[102] ^= 474416819501
+      do sltext
+      report[102] ^= 474416819501
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      do aypath
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[101] ^= 79
+      do slput
+      report[101] ^= 79
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[102] ^= 28556719712461359
+      do sltext
+      report[102] ^= 28556719712461359
+      report[102] ^= 29811
+      do sltext
+      report[102] ^= 29811
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[102] ^= 26157
+      do sltext
+      report[102] ^= 26157
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      do aydir
+      do aystem
+      report[102] ^= 25390
+      do sltext
+      report[102] ^= 25390
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+    }
+    when (equals[i] > 0) {
+      report[101] ^= 79
+      do slput
+      report[101] ^= 79
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[102] ^= 27412128107946543
+      do sltext
+      report[102] ^= 27412128107946543
+      report[102] ^= 116
+      do sltext
+      report[102] ^= 116
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      do aypath
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[101] ^= 79
+      do slput
+      report[101] ^= 79
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[102] ^= 439905252160
+      do sltext
+      report[102] ^= 439905252160
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[102] ^= 121424956763437
+      do sltext
+      report[102] ^= 121424956763437
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      do aypath
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+    }
+    entryid[0] ^= i
+  }
+}
+
+part aycc0 of native {
+  report[101] ^= 88
+  do slput
+  report[101] ^= 88
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 29662828477773103
+  do sltext
+  report[102] ^= 29662828477773103
+  report[102] ^= 1667444590
+  do sltext
+  report[102] ^= 1667444590
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 3362605
+  do sltext
+  report[102] ^= 3362605
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 13901389188330285
+  do sltext
+  report[102] ^= 13901389188330285
+  report[102] ^= 49
+  do sltext
+  report[102] ^= 49
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 465674786605
+  do sltext
+  report[102] ^= 465674786605
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 27428917302613805
+  do sltext
+  report[102] ^= 27428917302613805
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 32210684681213741
+  do sltext
+  report[102] ^= 32210684681213741
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 29681511534843693
+  do sltext
+  report[102] ^= 29681511534843693
+  report[102] ^= 31645522564312679
+  do sltext
+  report[102] ^= 31645522564312679
+  report[102] ^= 6648417
+  do sltext
+  report[102] ^= 6648417
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 29044022323202349
+  do sltext
+  report[102] ^= 29044022323202349
+  report[102] ^= 1851876716
+  do sltext
+  report[102] ^= 1851876716
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 30515250364041517
+  do sltext
+  report[102] ^= 30515250364041517
+  report[102] ^= 27985248561409892
+  do sltext
+  report[102] ^= 27985248561409892
+  report[102] ^= 29673823526281576
+  do sltext
+  report[102] ^= 29673823526281576
+  report[102] ^= 31069335676464994
+  do sltext
+  report[102] ^= 31069335676464994
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 29044026769623341
+  do sltext
+  report[102] ^= 29044026769623341
+  report[102] ^= 1851876716
+  do sltext
+  report[102] ^= 1851876716
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do aytmp
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  report[102] ^= 25390
+  do sltext
+  report[102] ^= 25390
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 28461
+  do sltext
+  report[102] ^= 28461
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do aytmp
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  report[102] ^= 12333
+  do sltext
+  report[102] ^= 12333
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 7171117
+  do sltext
+  report[102] ^= 7171117
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 79
+  do slput
+  report[101] ^= 79
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do aytmp
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  report[102] ^= 12333
+  do sltext
+  report[102] ^= 12333
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+}
+
+part aycc1 of native {
+  report[101] ^= 88
+  do slput
+  report[101] ^= 88
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 29662828477773103
+  do sltext
+  report[102] ^= 29662828477773103
+  report[102] ^= 1667444590
+  do sltext
+  report[102] ^= 1667444590
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 3165997
+  do sltext
+  report[102] ^= 3165997
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 13901389188330285
+  do sltext
+  report[102] ^= 13901389188330285
+  report[102] ^= 49
+  do sltext
+  report[102] ^= 49
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 465674786605
+  do sltext
+  report[102] ^= 465674786605
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 27428917302613805
+  do sltext
+  report[102] ^= 27428917302613805
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 32210684681213741
+  do sltext
+  report[102] ^= 32210684681213741
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 29681511534843693
+  do sltext
+  report[102] ^= 29681511534843693
+  report[102] ^= 31645522564312679
+  do sltext
+  report[102] ^= 31645522564312679
+  report[102] ^= 6648417
+  do sltext
+  report[102] ^= 6648417
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 29044022323202349
+  do sltext
+  report[102] ^= 29044022323202349
+  report[102] ^= 1851876716
+  do sltext
+  report[102] ^= 1851876716
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 30515250364041517
+  do sltext
+  report[102] ^= 30515250364041517
+  report[102] ^= 27985248561409892
+  do sltext
+  report[102] ^= 27985248561409892
+  report[102] ^= 29673823526281576
+  do sltext
+  report[102] ^= 29673823526281576
+  report[102] ^= 31069335676464994
+  do sltext
+  report[102] ^= 31069335676464994
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 29044026769623341
+  do sltext
+  report[102] ^= 29044026769623341
+  report[102] ^= 1851876716
+  do sltext
+  report[102] ^= 1851876716
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do aytmp
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  report[102] ^= 25390
+  do sltext
+  report[102] ^= 25390
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 28461
+  do sltext
+  report[102] ^= 28461
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do aytmp
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  report[102] ^= 12589
+  do sltext
+  report[102] ^= 12589
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 7171117
+  do sltext
+  report[102] ^= 7171117
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 79
+  do slput
+  report[101] ^= 79
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do aytmp
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  report[102] ^= 12589
+  do sltext
+  report[102] ^= 12589
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+}
+
+part aycc2 of native {
+  report[101] ^= 88
+  do slput
+  report[101] ^= 88
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 29662828477773103
+  do sltext
+  report[102] ^= 29662828477773103
+  report[102] ^= 1667444590
+  do sltext
+  report[102] ^= 1667444590
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 3297069
+  do sltext
+  report[102] ^= 3297069
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 22026814071718957
+  do sltext
+  report[102] ^= 22026814071718957
+  report[102] ^= 297784202335
+  do sltext
+  report[102] ^= 297784202335
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 13901389188330285
+  do sltext
+  report[102] ^= 13901389188330285
+  report[102] ^= 49
+  do sltext
+  report[102] ^= 49
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 465674786605
+  do sltext
+  report[102] ^= 465674786605
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 27428917302613805
+  do sltext
+  report[102] ^= 27428917302613805
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 32210684681213741
+  do sltext
+  report[102] ^= 32210684681213741
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 29681511534843693
+  do sltext
+  report[102] ^= 29681511534843693
+  report[102] ^= 31645522564312679
+  do sltext
+  report[102] ^= 31645522564312679
+  report[102] ^= 6648417
+  do sltext
+  report[102] ^= 6648417
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 29044022323202349
+  do sltext
+  report[102] ^= 29044022323202349
+  report[102] ^= 1851876716
+  do sltext
+  report[102] ^= 1851876716
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 30515250364041517
+  do sltext
+  report[102] ^= 30515250364041517
+  report[102] ^= 27985248561409892
+  do sltext
+  report[102] ^= 27985248561409892
+  report[102] ^= 29673823526281576
+  do sltext
+  report[102] ^= 29673823526281576
+  report[102] ^= 31069335676464994
+  do sltext
+  report[102] ^= 31069335676464994
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 29044026769623341
+  do sltext
+  report[102] ^= 29044026769623341
+  report[102] ^= 1851876716
+  do sltext
+  report[102] ^= 1851876716
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do aytmp
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  report[102] ^= 25390
+  do sltext
+  report[102] ^= 25390
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 28461
+  do sltext
+  report[102] ^= 28461
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do aytmp
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  report[102] ^= 12845
+  do sltext
+  report[102] ^= 12845
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 7171117
+  do sltext
+  report[102] ^= 7171117
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 79
+  do slput
+  report[101] ^= 79
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do aytmp
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  report[102] ^= 12845
+  do sltext
+  report[102] ^= 12845
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 69
+  do slput
+  report[101] ^= 69
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do aytmp
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  report[102] ^= 12845
+  do sltext
+  report[102] ^= 12845
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+}
+
+part aywrite of native {
+  let a = bitreg[entryid[0]]
+  report[101] ^= 87
+  do slput
+  report[101] ^= 87
+  do aytmp
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  report[102] ^= 25390
+  do sltext
+  report[102] ^= 25390
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  each j < 8 {
+    report[101] ^= ((zzwide[(a + 1)] >> (j * 8)) & 255)
+    do slput
+    report[101] ^= ((zzwide[(a + 1)] >> (j * 8)) & 255)
+  }
+  each q < zzwide[(a + 1)] {
+    report[101] ^= feed[(zzprev[(a + 1)] + q)]
+    do slput
+    report[101] ^= feed[(zzprev[(a + 1)] + q)]
+  }
+  do aycc0
+  do aycc1
+  do aycc2
+  report[101] ^= 79
+  do slput
+  report[101] ^= 79
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 30806320502891055
+  do sltext
+  report[102] ^= 30806320502891055
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 26157
+  do sltext
+  report[102] ^= 26157
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do aytmp
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  report[102] ^= 25390
+  do sltext
+  report[102] ^= 25390
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do aytmp
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  report[102] ^= 12333
+  do sltext
+  report[102] ^= 12333
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do aytmp
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  report[102] ^= 12589
+  do sltext
+  report[102] ^= 12589
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do aytmp
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  report[102] ^= 12845
+  do sltext
+  report[102] ^= 12845
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+}
+
+part aybuild of native {
+  report[101] ^= 65
+  do slput
+  report[101] ^= 65
+  each i < sec[0] {
+    entryid[0] ^= i
+    when store[i] {
+      do aywrite
+    }
+    entryid[0] ^= i
+  }
+  report[101] ^= 79
+  do slput
+  report[101] ^= 79
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[102] ^= 30806320502891055
+  do sltext
+  report[102] ^= 30806320502891055
+  report[102] ^= 7498084
+  do sltext
+  report[102] ^= 7498084
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do aytmp
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+}
+
+-- locate the five compiler answers for each ordinary program and two for each refusal.
+part ayindex of native {
+  bitreg[0] ^= 2
+  each i < sec[0] {
+    addimm[i] ^= (bitreg[i] + (5 - (3 * equals[i])))
+    bitreg[(i + 1)] ^= addimm[i]
+  }
+}
+
+part aytest of native {
+  muladd[0] ^= bitreg[sec[0]]
+  each i < sec[0] {
+    let a = bitreg[i]
+    when (equals[i] == 0) {
+      let b = (a + 1)
+      let c = (zzprev[b] + zzwide[b])
+      when (zzwide[b] >= 31) {
+        cb[i] ^= (1 - (((((((((((((((((((((((((((((((feed[((c - 31) + 0)] == 105) & (feed[((c - 31) + 1)] == 110)) & (feed[((c - 31) + 2)] == 116)) & (feed[((c - 31) + 3)] == 32)) & (feed[((c - 31) + 4)] == 98)) & (feed[((c - 31) + 5)] == 97)) & (feed[((c - 31) + 6)] == 100)) & (feed[((c - 31) + 7)] == 32)) & (feed[((c - 31) + 8)] == 61)) & (feed[((c - 31) + 9)] == 32)) & (feed[((c - 31) + 10)] == 48)) & (feed[((c - 31) + 11)] == 59)) & (feed[((c - 31) + 12)] == 10)) & (feed[((c - 31) + 13)] == 32)) & (feed[((c - 31) + 14)] == 32)) & (feed[((c - 31) + 15)] == 32)) & (feed[((c - 31) + 16)] == 32)) & (feed[((c - 31) + 17)] == 114)) & (feed[((c - 31) + 18)] == 101)) & (feed[((c - 31) + 19)] == 116)) & (feed[((c - 31) + 20)] == 117)) & (feed[((c - 31) + 21)] == 114)) & (feed[((c - 31) + 22)] == 110)) & (feed[((c - 31) + 23)] == 32)) & (feed[((c - 31) + 24)] == 98)) & (feed[((c - 31) + 25)] == 97)) & (feed[((c - 31) + 26)] == 100)) & (feed[((c - 31) + 27)] == 59)) & (feed[((c - 31) + 28)] == 10)) & (feed[((c - 31) + 29)] == 125)) & (feed[((c - 31) + 30)] == 10)))
+      }
+      store[i] ^= ((((((((((zzline[a] | zzline[b]) | zzline[(a + 2)]) | zzline[(a + 3)]) == 0) & (zzwide[a] > 0)) & (zzwide[b] > 0)) & (zzwide[(a + 2)] > 0)) & (zzwide[(a + 3)] > 0)) & (zzline[(a + 4)] == 1)) & cb[i])
+    }
+    memory[i] ^= (muladd[i] + (store[i] * 9))
+    muladd[(i + 1)] ^= memory[i]
+  }
+}
+
+part aypass of native {
+  report[102] ^= 495857004576
+  do sltext
+  report[102] ^= 495857004576
+  report[101] ^= 10
+  do slput
+  report[101] ^= 10
+  rdph[0] += 1
+}
+
+part ayfail of native {
+  report[102] ^= 327646529056
+  do sltext
+  report[102] ^= 327646529056
+  report[101] ^= 10
+  do slput
+  report[101] ^= 10
+  rdbad[0] += 1
+}
+
+part ayproof of native {
+  let a = bitreg[entryid[0]]
+  do aystem
+  report[102] ^= 31362609062682682
+  do sltext
+  report[102] ^= 31362609062682682
+  report[102] ^= 32773616079955315
+  do sltext
+  report[102] ^= 32773616079955315
+  report[102] ^= 27901397780293992
+  do sltext
+  report[102] ^= 27901397780293992
+  report[102] ^= 9117586010891624
+  do sltext
+  report[102] ^= 9117586010891624
+  report[102] ^= 29680698459975265
+  do sltext
+  report[102] ^= 29680698459975265
+  report[102] ^= 1684370542
+  do sltext
+  report[102] ^= 1684370542
+  when ((zzline[a] == 0) & (zzwide[a] > 0)) {
+    do aypass
+  }
+  when (((zzline[a] == 0) & (zzwide[a] > 0)) == 0) {
+    do ayfail
+  }
+  do aystem
+  report[102] ^= 31358210932613178
+  do sltext
+  report[102] ^= 31358210932613178
+  report[102] ^= 27901681276580979
+  do sltext
+  report[102] ^= 27901681276580979
+  report[102] ^= 30997863158849580
+  do sltext
+  report[102] ^= 30997863158849580
+  report[102] ^= 27620253415972975
+  do sltext
+  report[102] ^= 27620253415972975
+  report[102] ^= 29680728525202273
+  do sltext
+  report[102] ^= 29680728525202273
+  report[102] ^= 34166363612607604
+  do sltext
+  report[102] ^= 34166363612607604
+  report[102] ^= 431348607008
+  do sltext
+  report[102] ^= 431348607008
+  when (zzline[(a + 4)] == 1) {
+    do aypass
+  }
+  when ((zzline[(a + 4)] == 1) == 0) {
+    do ayfail
+  }
+}
+
+-- read native seals, checking local laws and registers, closure and the absence of foreign entries.
+-- a cursor holds only its directly laid registers. read the extent and type of each;
+-- a register with no extent belongs to the nest and contributes no cursor bytes.
+part aynest of native {
+  let a = entryid[0]
+  let b = (bitreg[a] + 2)
+  edge[a] ^= movimm[0]
+  each i < zzwide[b] {
+    let c = (zzprev[b] + i)
+    when (feed[c] == 34) {
+      when ((((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 119)) & (feed[(c + 2)] == 111)) & (feed[(c + 3)] == 114)) & (feed[(c + 4)] == 108)) & (feed[(c + 5)] == 100)) & (feed[(c + 6)] == 34)) & (feed[(c + 7)] == 58)) & (feed[(c + 8)] == 32)) & (feed[(c + 9)] == 34)) {
+        movimm[0] += 1
+      }
+      when (((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 116)) & (feed[(c + 2)] == 121)) & (feed[(c + 3)] == 112)) & (feed[(c + 4)] == 101)) & (feed[(c + 5)] == 34)) & (feed[(c + 6)] == 58)) & (feed[(c + 7)] == 32)) & (feed[(c + 8)] == 34)) {
+        movimm[1] += 1
+        let d = (c + 10)
+        load[movimm[1]] ^= ((((1 * ((feed[(d + 0)] == 56) & (feed[(d + 1)] == 34))) + (2 * (((feed[(d + 0)] == 49) & (feed[(d + 1)] == 54)) & (feed[(d + 2)] == 34)))) + (4 * (((feed[(d + 0)] == 51) & (feed[(d + 1)] == 50)) & (feed[(d + 2)] == 34)))) + (8 * (((feed[(d + 0)] == 54) & (feed[(d + 1)] == 52)) & (feed[(d + 2)] == 34))))
+      }
+      let e = movimm[0]
+      when ((((((((((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 99)) & (feed[(c + 2)] == 117)) & (feed[(c + 3)] == 114)) & (feed[(c + 4)] == 115)) & (feed[(c + 5)] == 111)) & (feed[(c + 6)] == 114)) & (feed[(c + 7)] == 95)) & (feed[(c + 8)] == 98)) & (feed[(c + 9)] == 121)) & (feed[(c + 10)] == 116)) & (feed[(c + 11)] == 101)) & (feed[(c + 12)] == 115)) & (feed[(c + 13)] == 34)) & (feed[(c + 14)] == 58)) & (feed[(c + 15)] == 32)) {
+        each j < 5 {
+          let f = feed[((c + 16) + j)]
+          let g = ((f >= 48) & (f <= 57))
+          when ((address[e] == 0) & g) {
+            detach[(j + (5 * e))] ^= shift[e]
+            shift[e] += ((9 * detach[(j + (5 * e))]) + (f - 48))
+          }
+          address[e] += (g == 0)
+        }
+      }
+      when ((((((((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 110)) & (feed[(c + 2)] == 101)) & (feed[(c + 3)] == 115)) & (feed[(c + 4)] == 116)) & (feed[(c + 5)] == 101)) & (feed[(c + 6)] == 100)) & (feed[(c + 7)] == 34)) & (feed[(c + 8)] == 58)) & (feed[(c + 9)] == 32)) & (feed[(c + 10)] == 116)) & (feed[(c + 11)] == 114)) & (feed[(c + 12)] == 117)) & (feed[(c + 13)] == 101)) {
+        math[e] += 1
+      }
+      when (((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 108)) & (feed[(c + 2)] == 97)) & (feed[(c + 3)] == 105)) & (feed[(c + 4)] == 100)) & (feed[(c + 5)] == 34)) & (feed[(c + 6)] == 58)) & (feed[(c + 7)] == 32)) & (feed[(c + 8)] == 91)) {
+        let h = feed[(c + 9)]
+        let k = load[movimm[1]]
+        let l = (((h == 49) | (h == 50)) & (feed[(c + 10)] == 93))
+        tb[e] += (h == 93)
+        bitimm[e] += ((k * (h - 48)) * l)
+        choose[e] += ((k == 0) | ((h != 93) & (l == 0)))
+      }
+    }
+  }
+  each m < (movimm[0] - edge[a]) {
+    let n = ((edge[a] + m) + 1)
+    when math[n] {
+      do aystem
+      report[102] ^= 28557011619553338
+      do sltext
+      report[102] ^= 28557011619553338
+      report[102] ^= 31370657847779428
+      do sltext
+      report[102] ^= 31370657847779428
+      report[102] ^= 2108530
+      do sltext
+      report[102] ^= 2108530
+      report[100] ^= bitimm[n]
+      do slnum
+      report[100] ^= bitimm[n]
+      report[102] ^= 126879583003168
+      do sltext
+      report[102] ^= 126879583003168
+      when (tb[n] > 0) {
+        report[102] ^= 35615720677420
+        do sltext
+        report[102] ^= 35615720677420
+        report[100] ^= tb[n]
+        do slnum
+        report[100] ^= tb[n]
+        report[102] ^= 32777993841898016
+        do sltext
+        report[102] ^= 32777993841898016
+        report[102] ^= 9119826726580837
+        do sltext
+        report[102] ^= 9119826726580837
+        report[102] ^= 32481145986050164
+        do sltext
+        report[102] ^= 32481145986050164
+        report[102] ^= 9135160967831668
+        do sltext
+        report[102] ^= 9135160967831668
+        report[102] ^= 27973111028675689
+        do sltext
+        report[102] ^= 27973111028675689
+        report[102] ^= 7562600
+        do sltext
+        report[102] ^= 7562600
+      }
+      when ((((((bitimm[n] == shift[n]) & (choose[n] == 0)) & (shift[n] > 0)) & (shift[n] <= 4096)) & (tr[a] == traux[a])) & (tr[a] == trnode[a])) {
+        do aypass
+      }
+      when (((((((bitimm[n] == shift[n]) & (choose[n] == 0)) & (shift[n] > 0)) & (shift[n] <= 4096)) & (tr[a] == traux[a])) & (tr[a] == trnode[a])) == 0) {
+        do ayfail
+      }
+    }
+  }
+}
+
+part ayseal of native {
+  let a = entryid[0]
+  let b = (bitreg[a] + 2)
+  each i < zzwide[b] {
+    let c = (zzprev[b] + i)
+    when (feed[c] == 34) {
+      tr[a] += ((((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 119)) & (feed[(c + 2)] == 111)) & (feed[(c + 3)] == 114)) & (feed[(c + 4)] == 108)) & (feed[(c + 5)] == 100)) & (feed[(c + 6)] == 34)) & (feed[(c + 7)] == 58)) & (feed[(c + 8)] == 32)) & (feed[(c + 9)] == 34))
+    }
+    when (feed[c] == 34) {
+      traux[a] += ((((((((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 99)) & (feed[(c + 2)] == 108)) & (feed[(c + 3)] == 111)) & (feed[(c + 4)] == 115)) & (feed[(c + 5)] == 101)) & (feed[(c + 6)] == 100)) & (feed[(c + 7)] == 34)) & (feed[(c + 8)] == 58)) & (feed[(c + 9)] == 32)) & (feed[(c + 10)] == 116)) & (feed[(c + 11)] == 114)) & (feed[(c + 12)] == 117)) & (feed[(c + 13)] == 101))
+    }
+    when (feed[c] == 34) {
+      trnode[a] += (((((((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 102)) & (feed[(c + 2)] == 111)) & (feed[(c + 3)] == 114)) & (feed[(c + 4)] == 101)) & (feed[(c + 5)] == 105)) & (feed[(c + 6)] == 103)) & (feed[(c + 7)] == 110)) & (feed[(c + 8)] == 34)) & (feed[(c + 9)] == 58)) & (feed[(c + 10)] == 32)) & (feed[(c + 11)] == 91)) & (feed[(c + 12)] == 93))
+    }
+    when (feed[c] == 34) {
+      trstore[a] += (((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 116)) & (feed[(c + 2)] == 121)) & (feed[(c + 3)] == 112)) & (feed[(c + 4)] == 101)) & (feed[(c + 5)] == 34)) & (feed[(c + 6)] == 58)) & (feed[(c + 7)] == 32)) & (feed[(c + 8)] == 34))
+    }
+    when (feed[c] == 34) {
+      joined[a] += (((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 110)) & (feed[(c + 2)] == 97)) & (feed[(c + 3)] == 109)) & (feed[(c + 4)] == 101)) & (feed[(c + 5)] == 100)) & (feed[(c + 6)] == 34)) & (feed[(c + 7)] == 58)) & (feed[(c + 8)] == 32))
+    }
+    when (feed[c] == 34) {
+      remark[a] += ((((((((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 110)) & (feed[(c + 2)] == 101)) & (feed[(c + 3)] == 115)) & (feed[(c + 4)] == 116)) & (feed[(c + 5)] == 101)) & (feed[(c + 6)] == 100)) & (feed[(c + 7)] == 34)) & (feed[(c + 8)] == 58)) & (feed[(c + 9)] == 32)) & (feed[(c + 10)] == 116)) & (feed[(c + 11)] == 114)) & (feed[(c + 12)] == 117)) & (feed[(c + 13)] == 101))
+    }
+    when (feed[c] == 34) {
+      libend[a] += ((((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 103)) & (feed[(c + 2)] == 108)) & (feed[(c + 3)] == 101)) & (feed[(c + 4)] == 97)) & (feed[(c + 5)] == 110)) & (feed[(c + 6)] == 34)) & (feed[(c + 7)] == 58)) & (feed[(c + 8)] == 32)) & (feed[(c + 9)] == 34))
+    }
+    when (feed[c] == 34) {
+      liblen[a] += (((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 98)) & (feed[(c + 2)] == 121)) & (feed[(c + 3)] == 116)) & (feed[(c + 4)] == 101)) & (feed[(c + 5)] == 115)) & (feed[(c + 6)] == 34)) & (feed[(c + 7)] == 58)) & (feed[(c + 8)] == 32))
+    }
+    when (feed[c] == 34) {
+      libpos[a] += ((((((((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 114)) & (feed[(c + 2)] == 101)) & (feed[(c + 3)] == 103)) & (feed[(c + 4)] == 105)) & (feed[(c + 5)] == 115)) & (feed[(c + 6)] == 116)) & (feed[(c + 7)] == 101)) & (feed[(c + 8)] == 114)) & (feed[(c + 9)] == 115)) & (feed[(c + 10)] == 34)) & (feed[(c + 11)] == 58)) & (feed[(c + 12)] == 32)) & (feed[(c + 13)] == 91))
+    }
+    when (feed[c] == 34) {
+      libkey[a] += (((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 108)) & (feed[(c + 2)] == 101)) & (feed[(c + 3)] == 110)) & (feed[(c + 4)] == 116)) & (feed[(c + 5)] == 34)) & (feed[(c + 6)] == 58)) & (feed[(c + 7)] == 32)) & (feed[(c + 8)] == 91))
+    }
+    when (feed[c] == 34) {
+      libsz[a] += ((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 102)) & (feed[(c + 2)] == 110)) & (feed[(c + 3)] == 115)) & (feed[(c + 4)] == 34)) & (feed[(c + 5)] == 58)) & (feed[(c + 6)] == 32)) & (feed[(c + 7)] == 91))
+    }
+    when (feed[c] == 34) {
+      libtag[a] += ((((((((((feed[(c + 0)] == 34) & (feed[(c + 1)] == 108)) & (feed[(c + 2)] == 97)) & (feed[(c + 3)] == 119)) & (feed[(c + 4)] == 115)) & (feed[(c + 5)] == 34)) & (feed[(c + 6)] == 58)) & (feed[(c + 7)] == 32)) & (feed[(c + 8)] == 91)) & (feed[(c + 9)] == 123))
+    }
+  }
+  when (remark[a] > 0) {
+    do aynest
+  }
+  let v = ((((((((((((zzline[b] == 0) & (tr[a] > 0)) & (tr[a] == traux[a])) & (tr[a] == trnode[a])) & (trstore[a] > 0)) & (joined[a] > 0)) & (libend[a] == tr[a])) & (liblen[a] == tr[a])) & (libpos[a] == tr[a])) & (libkey[a] == tr[a])) & (libsz[a] == tr[a])) & (libtag[a] == tr[a]))
+  do aystem
+  when v {
+    report[102] ^= 28555895044775994
+    do sltext
+    report[102] ^= 28555895044775994
+    report[102] ^= 2108516
+    do sltext
+    report[102] ^= 2108516
+    report[100] ^= trstore[a]
+    do slnum
+    report[100] ^= trstore[a]
+    report[102] ^= 32777993841898016
+    do sltext
+    report[102] ^= 32777993841898016
+    report[102] ^= 138184716901
+    do sltext
+    report[102] ^= 138184716901
+    report[100] ^= joined[a]
+    do slnum
+    report[100] ^= joined[a]
+    report[102] ^= 9056073690475552
+    do sltext
+    report[102] ^= 9056073690475552
+    report[102] ^= 29113321604280174
+    do sltext
+    report[102] ^= 29113321604280174
+    report[102] ^= 9135194119235872
+    do sltext
+    report[102] ^= 9135194119235872
+    report[102] ^= 30512686573906036
+    do sltext
+    report[102] ^= 30512686573906036
+    report[102] ^= 28263376432816485
+    do sltext
+    report[102] ^= 28263376432816485
+    report[102] ^= 32211432039738912
+    do sltext
+    report[102] ^= 32211432039738912
+    report[102] ^= 7630441
+    do sltext
+    report[102] ^= 7630441
+    do aypass
+  }
+  when (v == 0) {
+    report[102] ^= 30803245306290234
+    do sltext
+    report[102] ^= 30803245306290234
+    report[102] ^= 32405242438315120
+    do sltext
+    report[102] ^= 32405242438315120
+    report[102] ^= 9133020865651045
+    do sltext
+    report[102] ^= 9133020865651045
+    report[102] ^= 31374703589683311
+    do sltext
+    report[102] ^= 31374703589683311
+    report[102] ^= 6581362
+    do sltext
+    report[102] ^= 6581362
+    do ayfail
+  }
+}
+
+-- the last line of the native run is the machine account. all earlier lines must be returned journeys.
+part aytrace of native {
+  let a = entryid[0]
+  let b = (bitreg[a] + 3)
+  let c = zzprev[b]
+  each i < zzwide[b] {
+    let d = (c + i)
+    when (feed[d] == 10) {
+      when ((i + 1) < zzwide[b]) {
+        rdcur[a] += 1
+        rdptr[a] += ((((((((((feed[((d - 10) + 0)] == 44) & (feed[((d - 10) + 1)] == 32)) & (feed[((d - 10) + 2)] == 114)) & (feed[((d - 10) + 3)] == 101)) & (feed[((d - 10) + 4)] == 116)) & (feed[((d - 10) + 5)] == 117)) & (feed[((d - 10) + 6)] == 114)) & (feed[((d - 10) + 7)] == 110)) & (feed[((d - 10) + 8)] == 101)) & (feed[((d - 10) + 9)] == 100))
+        when (rdcur[a] == 1) {
+          rdlen[a] ^= i
+        }
+        rdmark[rdc[0]] ^= rdsiz[a]
+        rdsiz[a] += ((i + 1) - rdmark[rdc[0]])
+        rdc[0] += 1
+      }
+    }
+  }
+  do aystem
+  report[102] ^= 8250
+  do sltext
+  report[102] ^= 8250
+  report[100] ^= rdcur[a]
+  do slnum
+  report[100] ^= rdcur[a]
+  report[102] ^= 28550410523339296
+  do sltext
+  report[102] ^= 28550410523339296
+  report[102] ^= 121
+  do sltext
+  report[102] ^= 121
+  when (rdcur[a] != 1) {
+    report[102] ^= 115
+    do sltext
+    report[102] ^= 115
+  }
+  report[102] ^= 31069039458873120
+  do sltext
+  report[102] ^= 31069039458873120
+  report[102] ^= 9125273834496100
+  do sltext
+  report[102] ^= 9125273834496100
+  report[102] ^= 9118698554027631
+  do sltext
+  report[102] ^= 9118698554027631
+  report[102] ^= 31069039206293872
+  do sltext
+  report[102] ^= 31069039206293872
+  report[102] ^= 27620167633870948
+  do sltext
+  report[102] ^= 27620167633870948
+  report[102] ^= 7040609
+  do sltext
+  report[102] ^= 7040609
+  rdpos[a] ^= ((((zzline[b] == 0) & (rdcur[a] > 0)) & (rdcur[a] == rdptr[a])) & (((((((((((((feed[((c + rdsiz[a]) + 0)] == 116) & (feed[((c + rdsiz[a]) + 1)] == 104)) & (feed[((c + rdsiz[a]) + 2)] == 101)) & (feed[((c + rdsiz[a]) + 3)] == 32)) & (feed[((c + rdsiz[a]) + 4)] == 109)) & (feed[((c + rdsiz[a]) + 5)] == 97)) & (feed[((c + rdsiz[a]) + 6)] == 99)) & (feed[((c + rdsiz[a]) + 7)] == 104)) & (feed[((c + rdsiz[a]) + 8)] == 105)) & (feed[((c + rdsiz[a]) + 9)] == 110)) & (feed[((c + rdsiz[a]) + 10)] == 101)) & (feed[((c + rdsiz[a]) + 11)] == 58)) & (feed[((c + rdsiz[a]) + 12)] == 32)))
+  when rdpos[a] {
+    do aypass
+  }
+  when (rdpos[a] == 0) {
+    do ayfail
+  }
+}
+
+part aycmp of native {
+  let a = entryid[0]
+  let b = (bitreg[a] + 3)
+  let c = muladd[a]
+  rddp[a] += zzline[c]
+  each i < 3 {
+    let d = ((c + 2) + (i * 2))
+    rddp[a] += (zzline[(d - 1)] | zzline[d])
+    when (zzline[(d - 1)] != 0) {
+      do aystem
+      report[102] ^= 30507468089270330
+      do sltext
+      report[102] ^= 30507468089270330
+      report[102] ^= 31352713374867557
+      do sltext
+      report[102] ^= 31352713374867557
+      report[102] ^= 31560817374228589
+      do sltext
+      report[102] ^= 31560817374228589
+      report[102] ^= 9117586162608498
+      do sltext
+      report[102] ^= 9117586162608498
+      report[102] ^= 99
+      do sltext
+      report[102] ^= 99
+      report[101] ^= 10
+      do slput
+      report[101] ^= 10
+      each y < zzwide[(d - 1)] {
+        report[101] ^= feed[(zzprev[(d - 1)] + y)]
+        do slput
+        report[101] ^= feed[(zzprev[(d - 1)] + y)]
+      }
+    }
+    rddp[a] += (zzwide[d] != rdsiz[a])
+    each j < rdsiz[a] {
+      rddp[a] += (feed[(zzprev[b] + j)] != feed[(zzprev[d] + j)])
+    }
+  }
+  do aystem
+  report[102] ^= 8250
+  do sltext
+  report[102] ^= 8250
+  each q < rdlen[a] {
+    report[101] ^= feed[(zzprev[b] + q)]
+    do slput
+    report[101] ^= feed[(zzprev[b] + q)]
+  }
+  when (rdcur[a] > 1) {
+    report[102] ^= 139123908896
+    do sltext
+    report[102] ^= 139123908896
+    report[100] ^= (rdcur[a] - 1)
+    do slnum
+    report[100] ^= (rdcur[a] - 1)
+    report[102] ^= 435711601952
+    do sltext
+    report[102] ^= 435711601952
+  }
+  report[102] ^= 30716392377688108
+  do sltext
+  report[102] ^= 30716392377688108
+  report[102] ^= 9118724143997793
+  do sltext
+  report[102] ^= 9118724143997793
+  report[102] ^= 28543820616724065
+  do sltext
+  report[102] ^= 28543820616724065
+  report[102] ^= 28556990212108320
+  do sltext
+  report[102] ^= 28556990212108320
+  report[102] ^= 9128622818533476
+  do sltext
+  report[102] ^= 9128622818533476
+  report[102] ^= 27620167583426676
+  do sltext
+  report[102] ^= 27620167583426676
+  report[102] ^= 495606065525
+  do sltext
+  report[102] ^= 495606065525
+  when ((rddp[a] == 0) & rdpos[a]) {
+    do aypass
+  }
+  when (((rddp[a] == 0) & rdpos[a]) == 0) {
+    do ayfail
+  }
+  let e = (c + 7)
+  let f = zzwide[e]
+  let g = zzprev[e]
+  let h = (zzprev[b] + zzwide[b])
+  when ((f > 49) & (f <= zzwide[b])) {
+    each k < f {
+      rdutf[a] += (feed[((h - f) + k)] != feed[(g + k)])
+    }
+    rderr[a] ^= (((((((((((((((((((((((((((((((((((((((((((((((((feed[(((g + f) - 49) + 0)] == 32) & (feed[(((g + f) - 49) + 1)] == 110)) & (feed[(((g + f) - 49) + 2)] == 117)) & (feed[(((g + f) - 49) + 3)] == 109)) & (feed[(((g + f) - 49) + 4)] == 98)) & (feed[(((g + f) - 49) + 5)] == 101)) & (feed[(((g + f) - 49) + 6)] == 114)) & (feed[(((g + f) - 49) + 7)] == 115)) & (feed[(((g + f) - 49) + 8)] == 32)) & (feed[(((g + f) - 49) + 9)] == 119)) & (feed[(((g + f) - 49) + 10)] == 101)) & (feed[(((g + f) - 49) + 11)] == 114)) & (feed[(((g + f) - 49) + 12)] == 101)) & (feed[(((g + f) - 49) + 13)] == 32)) & (feed[(((g + f) - 49) + 14)] == 97)) & (feed[(((g + f) - 49) + 15)] == 115)) & (feed[(((g + f) - 49) + 16)] == 107)) & (feed[(((g + f) - 49) + 17)] == 101)) & (feed[(((g + f) - 49) + 18)] == 100)) & (feed[(((g + f) - 49) + 19)] == 32)) & (feed[(((g + f) - 49) + 20)] == 102)) & (feed[(((g + f) - 49) + 21)] == 111)) & (feed[(((g + f) - 49) + 22)] == 114)) & (feed[(((g + f) - 49) + 23)] == 32)) & (feed[(((g + f) - 49) + 24)] == 97)) & (feed[(((g + f) - 49) + 25)] == 110)) & (feed[(((g + f) - 49) + 26)] == 100)) & (feed[(((g + f) - 49) + 27)] == 32)) & (feed[(((g + f) - 49) + 28)] == 48)) & (feed[(((g + f) - 49) + 29)] == 32)) & (feed[(((g + f) - 49) + 30)] == 111)) & (feed[(((g + f) - 49) + 31)] == 102)) & (feed[(((g + f) - 49) + 32)] == 32)) & (feed[(((g + f) - 49) + 33)] == 116)) & (feed[(((g + f) - 49) + 34)] == 104)) & (feed[(((g + f) - 49) + 35)] == 101)) & (feed[(((g + f) - 49) + 36)] == 109)) & (feed[(((g + f) - 49) + 37)] == 32)) & (feed[(((g + f) - 49) + 38)] == 119)) & (feed[(((g + f) - 49) + 39)] == 101)) & (feed[(((g + f) - 49) + 40)] == 114)) & (feed[(((g + f) - 49) + 41)] == 101)) & (feed[(((g + f) - 49) + 42)] == 32)) & (feed[(((g + f) - 49) + 43)] == 119)) & (feed[(((g + f) - 49) + 44)] == 114)) & (feed[(((g + f) - 49) + 45)] == 111)) & (feed[(((g + f) - 49) + 46)] == 110)) & (feed[(((g + f) - 49) + 47)] == 103)) & (feed[(((g + f) - 49) + 48)] == 10))
+    each l < (f - 49) {
+      rdutf[a] += ((feed[(g + l)] < 48) | (feed[(g + l)] > 57))
+    }
+  }
+  do aystem
+  report[102] ^= 8250
+  do sltext
+  report[102] ^= 8250
+  when rderr[a] {
+    each m < (f - 49) {
+      report[101] ^= feed[(g + m)]
+      do slput
+      report[101] ^= feed[(g + m)]
+    }
+  }
+  report[102] ^= 32199620762627616
+  do sltext
+  report[102] ^= 32199620762627616
+  report[102] ^= 9118741257724019
+  do sltext
+  report[102] ^= 9118741257724019
+  report[102] ^= 28746063194846049
+  do sltext
+  report[102] ^= 28746063194846049
+  report[102] ^= 9117624493437551
+  do sltext
+  report[102] ^= 9117624493437551
+  report[102] ^= 29401080084242480
+  do sltext
+  report[102] ^= 29401080084242480
+  report[102] ^= 28554752763653477
+  do sltext
+  report[102] ^= 28554752763653477
+  report[102] ^= 12498622989104928
+  do sltext
+  report[102] ^= 12498622989104928
+  report[102] ^= 28543820618097184
+  do sltext
+  report[102] ^= 28543820618097184
+  report[102] ^= 31078144503016736
+  do sltext
+  report[102] ^= 31078144503016736
+  report[102] ^= 27620163438321765
+  do sltext
+  report[102] ^= 27620163438321765
+  report[102] ^= 31560817307820153
+  do sltext
+  report[102] ^= 31560817307820153
+  report[102] ^= 9117586162608498
+  do sltext
+  report[102] ^= 9117586162608498
+  report[102] ^= 99
+  do sltext
+  report[102] ^= 99
+  when ((((rdutf[a] == 0) & (zzline[e] == 0)) & rderr[a]) & rdpos[a]) {
+    do aypass
+  }
+  when (((((rdutf[a] == 0) & (zzline[e] == 0)) & rderr[a]) & rdpos[a]) == 0) {
+    do ayfail
+  }
+}
+
+part ayrun of native {
+  let a = entryid[0]
+  do ayproof
+  when cb[a] {
+    rdhold[0] += 1
+    do aytrace
+    when store[a] {
+      do aycmp
+    }
+    when (store[a] == 0) {
+      do aystem
+      report[102] ^= 30507468089270330
+      do sltext
+      report[102] ^= 30507468089270330
+      report[102] ^= 31352713374867557
+      do sltext
+      report[102] ^= 31352713374867557
+      report[102] ^= 30997867520946285
+      do sltext
+      report[102] ^= 30997867520946285
+      report[102] ^= 29871967681737825
+      do sltext
+      report[102] ^= 29871967681737825
+      report[102] ^= 133476551652719
+      do sltext
+      report[102] ^= 133476551652719
+      do ayfail
+    }
+  }
+  when ((zzline[(bitreg[a] + 1)] != 0) | (zzwide[(bitreg[a] + 1)] == 0)) {
+    do aystem
+    report[102] ^= 27434054016639034
+    do sltext
+    report[102] ^= 27434054016639034
+    report[102] ^= 32405306779508851
+    do sltext
+    report[102] ^= 32405306779508851
+    report[102] ^= 31358583268731233
+    do sltext
+    report[102] ^= 31358583268731233
+    report[102] ^= 27901681276577132
+    do sltext
+    report[102] ^= 27901681276577132
+    do ayfail
+  }
+  do ayseal
+}
+
+-- align every expected refusal with its error row by declaration line and diagnostic text.
+part ayrows of native {
+  let a = entryid[0]
+  let b = bitreg[a]
+  let c = zzprev[b]
+  let d = zzprev[(b + 1)]
+  each i < zzwide[b] {
+    let e = (c + i)
+    when ((i == 0) | (feed[(e - 1)] == 10)) {
+      hold[(c + skipn[a])] ^= e
+      skipn[a] += 1
+    }
+  }
+  each j < zzwide[(b + 1)] {
+    let f = (d + j)
+    when (feed[f] == 34) {
+      let g = (d + names[a])
+      when ((((((((((((((((((feed[(f + 0)] == 34) & (feed[(f + 1)] == 115)) & (feed[(f + 2)] == 101)) & (feed[(f + 3)] == 118)) & (feed[(f + 4)] == 101)) & (feed[(f + 5)] == 114)) & (feed[(f + 6)] == 105)) & (feed[(f + 7)] == 116)) & (feed[(f + 8)] == 121)) & (feed[(f + 9)] == 34)) & (feed[(f + 10)] == 58)) & (feed[(f + 11)] == 34)) & (feed[(f + 12)] == 101)) & (feed[(f + 13)] == 114)) & (feed[(f + 14)] == 114)) & (feed[(f + 15)] == 111)) & (feed[(f + 16)] == 114)) & (feed[(f + 17)] == 34)) {
+        tmopen[g] += 1
+        gopos[a] += 1
+      }
+      when ((((((feed[(f + 0)] == 34) & (feed[(f + 1)] == 112)) & (feed[(f + 2)] == 111)) & (feed[(f + 3)] == 115)) & (feed[(f + 4)] == 34)) & (feed[(f + 5)] == 58)) {
+        tmcarry[g] ^= f
+      }
+      when ((((((((feed[(f + 0)] == 34) & (feed[(f + 1)] == 100)) & (feed[(f + 2)] == 97)) & (feed[(f + 3)] == 116)) & (feed[(f + 4)] == 97)) & (feed[(f + 5)] == 34)) & (feed[(f + 6)] == 58)) & (feed[(f + 7)] == 34)) {
+        tmword[g] ^= (f + 8)
+      }
+      when ((((((((feed[(f + 0)] == 34) & (feed[(f + 1)] == 108)) & (feed[(f + 2)] == 105)) & (feed[(f + 3)] == 110)) & (feed[(f + 4)] == 101)) & (feed[(f + 5)] == 34)) & (feed[(f + 6)] == 58)) & (tmcarry[g] > 0)) {
+        let h = (f + 7)
+        each k < 8 {
+          let l = feed[(h + k)]
+          let m = ((l >= 48) & (l <= 57))
+          when (m & (cmp[g] == 0)) {
+            parent[(h + k)] ^= top[g]
+            top[g] += ((l - 48) + (9 * parent[(h + k)]))
+          }
+          cmp[g] += (m == 0)
+        }
+      }
+    }
+    when (feed[f] == 10) {
+      vvroot[(d + names[a])] ^= f
+      names[a] += 1
+    }
+  }
+  when ((zzwide[(b + 1)] > 0) & (feed[((d + zzwide[(b + 1)]) - 1)] != 10)) {
+    vvroot[(d + names[a])] ^= (d + zzwide[(b + 1)])
+    names[a] += 1
+  }
+}
+
+part ayref of native {
+  do ayrows
+  let a = entryid[0]
+  let b = bitreg[a]
+  let c = zzprev[b]
+  let d = zzprev[(b + 1)]
+  each i < ((skipn[a] - 1) * (skipn[a] > 0)) {
+    let e = hold[(c + i)]
+    let f = hold[((c + i) + 1)]
+    let g = ((((6 * ((((((feed[(f + 0)] == 119) & (feed[(f + 1)] == 111)) & (feed[(f + 2)] == 114)) & (feed[(f + 3)] == 108)) & (feed[(f + 4)] == 100)) & (feed[(f + 5)] == 32))) + (5 * (((((feed[(f + 0)] == 112) & (feed[(f + 1)] == 97)) & (feed[(f + 2)] == 114)) & (feed[(f + 3)] == 116)) & (feed[(f + 4)] == 32)))) + (4 * ((((feed[(f + 0)] == 108) & (feed[(f + 1)] == 97)) & (feed[(f + 2)] == 119)) & (feed[(f + 3)] == 32)))) + (8 * ((((((((feed[(f + 0)] == 106) & (feed[(f + 1)] == 111)) & (feed[(f + 2)] == 117)) & (feed[(f + 3)] == 114)) & (feed[(f + 4)] == 110)) & (feed[(f + 5)] == 101)) & (feed[(f + 6)] == 121)) & (feed[(f + 7)] == 32))))
+    when ((g > 0) & (((feed[(e + 0)] == 45) & (feed[(e + 1)] == 45)) & (feed[(e + 2)] == 32))) {
+      let h = (e + 3)
+      let k = ((f - h) - 1)
+      symbol[a] += 1
+      each j < names[a] {
+        let l = (d + j)
+        when ((((top[l] == (i + 2)) & (tmopen[l] == 1)) & (tmword[l] > 0)) & (vvroot[l] > tmword[l])) {
+          each m < (vvroot[l] - tmword[l]) {
+            let n = (tmword[l] + m)
+            when ((feed[n] == feed[h]) & ((n + k) <= vvroot[l])) {
+              each p < k {
+                pair[e] += (feed[(n + p)] != feed[(h + p)])
+              }
+              named[e] += (pair[e] == 0)
+              each r < k {
+                pair[e] -= (feed[(n + r)] != feed[(h + r)])
+              }
+            }
+          }
+        }
+      }
+      do aystem
+      report[101] ^= 32
+      do slput
+      report[101] ^= 32
+      each v < 64 {
+        let w = feed[((f + g) + v)]
+        real[e] += ((((w == 32) | (w == 40)) | (w == 10)) | (w == 123))
+        when (real[e] == 0) {
+          report[101] ^= w
+          do slput
+          report[101] ^= w
+        }
+      }
+      report[102] ^= 8250
+      do sltext
+      report[102] ^= 8250
+      each q < k {
+        report[101] ^= feed[(h + q)]
+        do slput
+        report[101] ^= feed[(h + q)]
+      }
+      when ((((named[e] > 0) & (zzline[(b + 1)] != 0)) & (zzline[b] == 0)) & (k > 0)) {
+        do aypass
+      }
+      when (((((named[e] > 0) & (zzline[(b + 1)] != 0)) & (zzline[b] == 0)) & (k > 0)) == 0) {
+        do ayfail
+      }
+    }
+  }
+  report[102] ^= 32773616078974561
+  do sltext
+  report[102] ^= 32773616078974561
+  report[102] ^= 30510487333398888
+  do sltext
+  report[102] ^= 30510487333398888
+  report[102] ^= 32405302378784115
+  do sltext
+  report[102] ^= 32405302378784115
+  report[102] ^= 6580577
+  do sltext
+  report[102] ^= 6580577
+  when ((((symbol[a] > 0) & (symbol[a] == gopos[a])) & (zzline[(b + 1)] != 0)) & (zzline[b] == 0)) {
+    do aypass
+  }
+  when (((((symbol[a] > 0) & (symbol[a] == gopos[a])) & (zzline[(b + 1)] != 0)) & (zzline[b] == 0)) == 0) {
+    do ayfail
+  }
+}
+
+part aydone of native {
+  report[101] ^= 80
+  do slput
+  report[101] ^= 80
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  do slpow
+  each i < sec[0] {
+    entryid[0] ^= i
+    when equals[i] {
+      do ayref
+    }
+    when (equals[i] == 0) {
+      do ayrun
+    }
+    entryid[0] ^= i
+  }
+  each j < (matched[0] - 1) {
+    when (vvend[(j + 1)] == 0) {
+      report[102] ^= 9138459564339054
+      do sltext
+      report[102] ^= 9138459564339054
+      report[102] ^= 31078144504258925
+      do sltext
+      report[102] ^= 31078144504258925
+      report[102] ^= 28556981621366887
+      do sltext
+      report[102] ^= 28556981621366887
+      report[102] ^= 8306
+      do sltext
+      report[102] ^= 8306
+      each q < secs[(j + 1)] {
+        report[101] ^= feed[(origin[(j + 1)] + q)]
+        do slput
+        report[101] ^= feed[(origin[(j + 1)] + q)]
+      }
+      do ayfail
+    }
+  }
+  when (sec[0] == 0) {
+    report[102] ^= 9138459564339054
+    do sltext
+    report[102] ^= 9138459564339054
+    report[102] ^= 9134104321026147
+    do sltext
+    report[102] ^= 9134104321026147
+    report[102] ^= 28557020175366245
+    do sltext
+    report[102] ^= 28557020175366245
+    report[102] ^= 139291336804
+    do sltext
+    report[102] ^= 139291336804
+    each k < secs[0] {
+      report[101] ^= feed[(0 + k)]
+      do slput
+      report[101] ^= feed[(0 + k)]
+    }
+    do ayfail
+  }
+  when (zzline[(matched[1] - 1)] != 0) {
+    report[102] ^= 31654314332482659
+    do sltext
+    report[102] ^= 31654314332482659
+    do ayfail
+  }
+  when ((rdhold[0] > 0) & (rdbad[0] == 0)) {
+    report[102] ^= 28550371649741165
+    do sltext
+    report[102] ^= 28550371649741165
+    report[102] ^= 8250
+    do sltext
+    report[102] ^= 8250
+    report[100] ^= rdhold[0]
+    do slnum
+    report[100] ^= rdhold[0]
+    report[102] ^= 27428861317902368
+    do sltext
+    report[102] ^= 27428861317902368
+    report[102] ^= 109
+    do sltext
+    report[102] ^= 109
+    when (rdhold[0] != 1) {
+      report[102] ^= 115
+      do sltext
+      report[102] ^= 115
+    }
+    report[102] ^= 31069039458873120
+    do sltext
+    report[102] ^= 31069039458873120
+    report[102] ^= 9125273834496100
+    do sltext
+    report[102] ^= 9125273834496100
+    report[102] ^= 9118724239945327
+    do sltext
+    report[102] ^= 9118724239945327
+    report[102] ^= 28832632555397488
+    do sltext
+    report[102] ^= 28832632555397488
+    report[102] ^= 27619964977427488
+    do sltext
+    report[102] ^= 27619964977427488
+    report[102] ^= 31069039441048697
+    do sltext
+    report[102] ^= 31069039441048697
+    report[102] ^= 27620167734206564
+    do sltext
+    report[102] ^= 27620167734206564
+    report[102] ^= 27414261599530593
+    do sltext
+    report[102] ^= 27414261599530593
+    report[102] ^= 33060551330392163
+    do sltext
+    report[102] ^= 33060551330392163
+    report[102] ^= 1684369010
+    do sltext
+    report[102] ^= 1684369010
+    report[101] ^= 10
+    do slput
+    report[101] ^= 10
+  }
+  report[100] ^= rdph[0]
+  do slnum
+  report[100] ^= rdph[0]
+  report[102] ^= 32481168853135392
+  do sltext
+  report[102] ^= 32481168853135392
+  report[102] ^= 139123908896
+  do sltext
+  report[102] ^= 139123908896
+  report[100] ^= rdbad[0]
+  do slnum
+  report[100] ^= rdbad[0]
+  report[102] ^= 32217255829923360
+  do sltext
+  report[102] ^= 32217255829923360
+  report[102] ^= 29541
+  do sltext
+  report[102] ^= 29541
+  report[101] ^= 10
+  do slput
+  report[101] ^= 10
+  code[0] ^= ((rdbad[0] > 0) << 8)
+  do slpow
+}
+
+part aystep of native {
+  do aylist
+  do ayindex
+  let a = bitreg[sec[0]]
+  when (matched[1] < a) {
+    do ayread
+  }
+  when (matched[1] >= a) {
+    do aytest
+    when (matched[1] == a) {
+      do slpow
+      do aybuild
+      do slpow
+    }
+    when (matched[1] > a) {
+      do aydone
+    }
+  }
+}
+
+part aklaws of native {
+  do ayargs
+  when (matched[1] == 0) {
+    do ayfind
+  }
+  when (matched[1] > 0) {
+    let a = ((((zzline[0] == 0) & (zzline[1] == 0)) & (zzwide[1] == 25)) & ((((((((((((((((feed[(zzprev[1] + 0)] == 47) & (feed[(zzprev[1] + 1)] == 116)) & (feed[(zzprev[1] + 2)] == 109)) & (feed[(zzprev[1] + 3)] == 112)) & (feed[(zzprev[1] + 4)] == 47)) & (feed[(zzprev[1] + 5)] == 103)) & (feed[(zzprev[1] + 6)] == 108)) & (feed[(zzprev[1] + 7)] == 101)) & (feed[(zzprev[1] + 8)] == 97)) & (feed[(zzprev[1] + 9)] == 110)) & (feed[(zzprev[1] + 10)] == 45)) & (feed[(zzprev[1] + 11)] == 108)) & (feed[(zzprev[1] + 12)] == 97)) & (feed[(zzprev[1] + 13)] == 119)) & (feed[(zzprev[1] + 14)] == 115)) & (feed[(zzprev[1] + 15)] == 46)))
+    when a {
+      do aystep
+    }
+    when (a == 0) {
+      report[101] ^= 80
+      do slput
+      report[101] ^= 80
+      report[101] ^= 1
+      do slput
+      report[101] ^= 1
+      report[102] ^= 9118715436166773
+      do sltext
+      report[102] ^= 9118715436166773
+      report[102] ^= 30809889464938356
+      do sltext
+      report[102] ^= 30809889464938356
+      report[102] ^= 31560817507922533
+      do sltext
+      report[102] ^= 31560817507922533
+      report[102] ^= 32489887620362098
+      do sltext
+      report[102] ^= 32489887620362098
+      report[102] ^= 28554742719475488
+      do sltext
+      report[102] ^= 28554742719475488
+      report[102] ^= 29680698460042337
+      do sltext
+      report[102] ^= 29680698460042337
+      report[102] ^= 33040463555748214
+      do sltext
+      report[102] ^= 33040463555748214
+      report[102] ^= 32204026106113129
+      do sltext
+      report[102] ^= 32204026106113129
+      report[102] ^= 133532403131237
+      do sltext
+      report[102] ^= 133532403131237
+      report[101] ^= 10
+      do slput
+      report[101] ^= 10
+    }
+  }
+}

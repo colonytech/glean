@@ -84,11 +84,11 @@ part libdata of native {
   code[(pc[0] + 15)] ^= 1852403568
   code[(pc[0] + 16)] ^= 116
   pc[0] += 17
-  origin[29] ^= 256
+  origin[29] ^= 69888
   origin[30] ^= pc[0]
   do far
   origin[30] ^= pc[0]
-  origin[29] ^= 256
+  origin[29] ^= 69888
 }
 
 part libcode of native {

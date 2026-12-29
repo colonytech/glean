@@ -1,0 +1,448 @@
+/-!
+Equational derivations over arbitrary matrices, amplitudes and vectors.
+The norm is fixed throughout each sequent. identity is the identity
+scaled by that norm. normalize(scale(x)) = x uses a nonzero norm.
+scale(normalize(x)) = x requires exact division at each coordinate.
+The given equations are the hypotheses and the particular instances of
+earlier lemmas used by the derivation. The sums use a head and a tail.
+-/
+
+journey matrix_scaled_left {
+  -- given apply(adjoint(m),apply(m,v)) = apply(multiply(adjoint(m),m),v)
+  -- given multiply(adjoint(m),m) = scaled_identity
+  -- given apply(scaled_identity,v) = scale(v)
+  -- show  apply(adjoint(m),apply(m,v)) = scale(v)
+  node(1,7,0,0)  -- m
+  node(2,8,1,0)  -- adjoint(m)
+  node(3,9,0,0)  -- v
+  node(4,10,1,3)  -- apply(m,v)
+  node(5,10,2,4)  -- apply(adjoint(m),apply(m,v))
+  node(6,11,2,1)  -- multiply(adjoint(m),m)
+  node(7,10,6,3)  -- apply(multiply(adjoint(m),m),v)
+  node(8,12,0,0)  -- scaled_identity
+  node(9,10,8,3)  -- apply(scaled_identity,v)
+  node(10,13,3,0)  -- scale(v)
+  equation(1,1,5,7,0,0)
+  equation(2,1,6,8,0,0)
+  equation(3,1,9,10,0,0)
+  equation(4,2,3,3,0,0)
+  equation(5,5,7,9,2,4)
+  equation(6,4,5,9,1,5)
+  equation(7,4,5,10,6,3)
+  round { conclude(10,3,7,5,10) }
+}
+
+journey matrix_exact_left {
+  -- given apply(adjoint(m),apply(m,v)) = apply(multiply(adjoint(m),m),v)
+  -- given multiply(adjoint(m),m) = scaled_identity
+  -- given apply(scaled_identity,v) = scale(v)
+  -- given normalize(scale(v)) = v
+  -- show  normalize(apply(adjoint(m),apply(m,v))) = v
+  node(1,7,0,0)  -- m
+  node(2,8,1,0)  -- adjoint(m)
+  node(3,9,0,0)  -- v
+  node(4,10,1,3)  -- apply(m,v)
+  node(5,10,2,4)  -- apply(adjoint(m),apply(m,v))
+  node(6,11,2,1)  -- multiply(adjoint(m),m)
+  node(7,10,6,3)  -- apply(multiply(adjoint(m),m),v)
+  node(8,12,0,0)  -- scaled_identity
+  node(9,10,8,3)  -- apply(scaled_identity,v)
+  node(10,13,3,0)  -- scale(v)
+  node(11,14,10,0)  -- normalize(scale(v))
+  node(12,14,5,0)  -- normalize(apply(adjoint(m),apply(m,v)))
+  node(13,14,7,0)  -- normalize(apply(multiply(adjoint(m),m),v))
+  node(14,14,9,0)  -- normalize(apply(scaled_identity,v))
+  equation(1,1,5,7,0,0)
+  equation(2,1,6,8,0,0)
+  equation(3,1,9,10,0,0)
+  equation(4,1,11,3,0,0)
+  equation(5,5,12,13,1,0)
+  equation(6,2,3,3,0,0)
+  equation(7,5,7,9,2,6)
+  equation(8,5,13,14,7,0)
+  equation(9,4,12,14,5,8)
+  equation(10,5,14,11,3,0)
+  equation(11,4,12,11,9,10)
+  equation(12,4,12,3,11,4)
+  round { conclude(14,4,12,12,3) }
+}
+
+journey matrix_scaled_right {
+  -- given apply(m,apply(adjoint(m),v)) = apply(multiply(m,adjoint(m)),v)
+  -- given multiply(m,adjoint(m)) = scaled_identity
+  -- given apply(scaled_identity,v) = scale(v)
+  -- show  apply(m,apply(adjoint(m),v)) = scale(v)
+  node(1,7,0,0)  -- m
+  node(2,8,1,0)  -- adjoint(m)
+  node(3,9,0,0)  -- v
+  node(4,10,2,3)  -- apply(adjoint(m),v)
+  node(5,10,1,4)  -- apply(m,apply(adjoint(m),v))
+  node(6,11,1,2)  -- multiply(m,adjoint(m))
+  node(7,10,6,3)  -- apply(multiply(m,adjoint(m)),v)
+  node(8,12,0,0)  -- scaled_identity
+  node(9,10,8,3)  -- apply(scaled_identity,v)
+  node(10,13,3,0)  -- scale(v)
+  equation(1,1,5,7,0,0)
+  equation(2,1,6,8,0,0)
+  equation(3,1,9,10,0,0)
+  equation(4,2,3,3,0,0)
+  equation(5,5,7,9,2,4)
+  equation(6,4,5,9,1,5)
+  equation(7,4,5,10,6,3)
+  round { conclude(10,3,7,5,10) }
+}
+
+journey matrix_exact_right {
+  -- given apply(m,apply(adjoint(m),v)) = apply(multiply(m,adjoint(m)),v)
+  -- given multiply(m,adjoint(m)) = scaled_identity
+  -- given apply(scaled_identity,v) = scale(v)
+  -- given normalize(scale(v)) = v
+  -- show  normalize(apply(m,apply(adjoint(m),v))) = v
+  node(1,7,0,0)  -- m
+  node(2,8,1,0)  -- adjoint(m)
+  node(3,9,0,0)  -- v
+  node(4,10,2,3)  -- apply(adjoint(m),v)
+  node(5,10,1,4)  -- apply(m,apply(adjoint(m),v))
+  node(6,11,1,2)  -- multiply(m,adjoint(m))
+  node(7,10,6,3)  -- apply(multiply(m,adjoint(m)),v)
+  node(8,12,0,0)  -- scaled_identity
+  node(9,10,8,3)  -- apply(scaled_identity,v)
+  node(10,13,3,0)  -- scale(v)
+  node(11,14,10,0)  -- normalize(scale(v))
+  node(12,14,5,0)  -- normalize(apply(m,apply(adjoint(m),v)))
+  node(13,14,7,0)  -- normalize(apply(multiply(m,adjoint(m)),v))
+  node(14,14,9,0)  -- normalize(apply(scaled_identity,v))
+  equation(1,1,5,7,0,0)
+  equation(2,1,6,8,0,0)
+  equation(3,1,9,10,0,0)
+  equation(4,1,11,3,0,0)
+  equation(5,5,12,13,1,0)
+  equation(6,2,3,3,0,0)
+  equation(7,5,7,9,2,6)
+  equation(8,5,13,14,7,0)
+  equation(9,4,12,14,5,8)
+  equation(10,5,14,11,3,0)
+  equation(11,4,12,11,9,10)
+  equation(12,4,12,3,11,4)
+  round { conclude(14,4,12,12,3) }
+}
+
+journey matrix_exact_division {
+  -- given apply(m,normalize(apply(adjoint(m),v))) = normalize(scale(apply(m,normalize(apply(adjoint(m),v)))))
+  -- given scale(apply(m,normalize(apply(adjoint(m),v)))) = apply(m,scale(normalize(apply(adjoint(m),v))))
+  -- given scale(normalize(apply(adjoint(m),v))) = apply(adjoint(m),v)
+  -- given apply(m,apply(adjoint(m),v)) = apply(multiply(m,adjoint(m)),v)
+  -- given multiply(m,adjoint(m)) = scaled_identity
+  -- given apply(scaled_identity,v) = scale(v)
+  -- given normalize(scale(v)) = v
+  -- show  apply(m,normalize(apply(adjoint(m),v))) = v
+  node(1,7,0,0)  -- m
+  node(2,8,1,0)  -- adjoint(m)
+  node(3,9,0,0)  -- v
+  node(4,10,2,3)  -- apply(adjoint(m),v)
+  node(5,11,4,0)  -- normalize(apply(adjoint(m),v))
+  node(6,10,1,5)  -- apply(m,normalize(apply(adjoint(m),v)))
+  node(7,12,6,0)  -- scale(apply(m,normalize(apply(adjoint(m),v))))
+  node(8,11,7,0)  -- normalize(scale(apply(m,normalize(apply(adjoint(m),v)))))
+  node(9,12,5,0)  -- scale(normalize(apply(adjoint(m),v)))
+  node(10,10,1,9)  -- apply(m,scale(normalize(apply(adjoint(m),v))))
+  node(11,10,1,4)  -- apply(m,apply(adjoint(m),v))
+  node(12,13,1,2)  -- multiply(m,adjoint(m))
+  node(13,10,12,3)  -- apply(multiply(m,adjoint(m)),v)
+  node(14,14,0,0)  -- scaled_identity
+  node(15,10,14,3)  -- apply(scaled_identity,v)
+  node(16,12,3,0)  -- scale(v)
+  node(17,11,16,0)  -- normalize(scale(v))
+  node(18,11,10,0)  -- normalize(apply(m,scale(normalize(apply(adjoint(m),v)))))
+  node(19,11,11,0)  -- normalize(apply(m,apply(adjoint(m),v)))
+  node(20,11,13,0)  -- normalize(apply(multiply(m,adjoint(m)),v))
+  node(21,11,15,0)  -- normalize(apply(scaled_identity,v))
+  equation(1,1,6,8,0,0)
+  equation(2,1,7,10,0,0)
+  equation(3,1,9,4,0,0)
+  equation(4,1,11,13,0,0)
+  equation(5,1,12,14,0,0)
+  equation(6,1,15,16,0,0)
+  equation(7,1,17,3,0,0)
+  equation(8,5,8,18,2,0)
+  equation(9,4,6,18,1,8)
+  equation(10,2,1,1,0,0)
+  equation(11,5,10,11,10,3)
+  equation(12,5,18,19,11,0)
+  equation(13,4,6,19,9,12)
+  equation(14,5,19,20,4,0)
+  equation(15,4,6,20,13,14)
+  equation(16,2,3,3,0,0)
+  equation(17,5,13,15,5,16)
+  equation(18,5,20,21,17,0)
+  equation(19,4,6,21,15,18)
+  equation(20,5,21,17,6,0)
+  equation(21,4,6,17,19,20)
+  equation(22,4,6,3,21,7)
+  round { conclude(21,7,22,6,3) }
+}
+
+journey matrix_preserves_inner {
+  -- given inner(apply(m,x),apply(m,y)) = inner(x,apply(adjoint(m),apply(m,y)))
+  -- given apply(adjoint(m),apply(m,y)) = apply(multiply(adjoint(m),m),y)
+  -- given multiply(adjoint(m),m) = scaled_identity
+  -- given apply(scaled_identity,y) = scale(y)
+  -- given inner(x,scale(y)) = scale(inner(x,y))
+  -- show  inner(apply(m,x),apply(m,y)) = scale(inner(x,y))
+  node(1,7,0,0)  -- m
+  node(2,8,0,0)  -- x
+  node(3,9,1,2)  -- apply(m,x)
+  node(4,10,0,0)  -- y
+  node(5,9,1,4)  -- apply(m,y)
+  node(6,11,3,5)  -- inner(apply(m,x),apply(m,y))
+  node(7,12,1,0)  -- adjoint(m)
+  node(8,9,7,5)  -- apply(adjoint(m),apply(m,y))
+  node(9,11,2,8)  -- inner(x,apply(adjoint(m),apply(m,y)))
+  node(10,13,7,1)  -- multiply(adjoint(m),m)
+  node(11,9,10,4)  -- apply(multiply(adjoint(m),m),y)
+  node(12,14,0,0)  -- scaled_identity
+  node(13,9,12,4)  -- apply(scaled_identity,y)
+  node(14,15,4,0)  -- scale(y)
+  node(15,11,2,14)  -- inner(x,scale(y))
+  node(16,11,2,4)  -- inner(x,y)
+  node(17,15,16,0)  -- scale(inner(x,y))
+  node(18,11,2,11)  -- inner(x,apply(multiply(adjoint(m),m),y))
+  node(19,11,2,13)  -- inner(x,apply(scaled_identity,y))
+  equation(1,1,6,9,0,0)
+  equation(2,1,8,11,0,0)
+  equation(3,1,10,12,0,0)
+  equation(4,1,13,14,0,0)
+  equation(5,1,15,17,0,0)
+  equation(6,2,2,2,0,0)
+  equation(7,5,9,18,6,2)
+  equation(8,4,6,18,1,7)
+  equation(9,2,4,4,0,0)
+  equation(10,5,11,13,3,9)
+  equation(11,5,18,19,6,10)
+  equation(12,4,6,19,8,11)
+  equation(13,5,19,15,6,4)
+  equation(14,4,6,15,12,13)
+  equation(15,4,6,17,14,5)
+  round { conclude(19,5,15,6,17) }
+}
+
+journey matrix_scalar {
+  -- given mul(a,mul(b,c)) = mul(mul(a,b),c)
+  -- given mul(a,b) = mul(b,a)
+  -- given mul(mul(b,a),c) = mul(b,mul(a,c))
+  -- show  mul(a,mul(b,c)) = mul(b,mul(a,c))
+  node(1,7,0,0)  -- a
+  node(2,8,0,0)  -- b
+  node(3,9,0,0)  -- c
+  node(4,10,2,3)  -- mul(b,c)
+  node(5,10,1,4)  -- mul(a,mul(b,c))
+  node(6,10,1,2)  -- mul(a,b)
+  node(7,10,6,3)  -- mul(mul(a,b),c)
+  node(8,10,2,1)  -- mul(b,a)
+  node(9,10,8,3)  -- mul(mul(b,a),c)
+  node(10,10,1,3)  -- mul(a,c)
+  node(11,10,2,10)  -- mul(b,mul(a,c))
+  equation(1,1,5,7,0,0)
+  equation(2,1,6,8,0,0)
+  equation(3,1,9,11,0,0)
+  equation(4,2,3,3,0,0)
+  equation(5,5,7,9,2,4)
+  equation(6,4,5,9,1,5)
+  equation(7,4,5,11,6,3)
+  round { conclude(11,3,7,5,11) }
+}
+
+journey matrix_sum_left {
+  -- given mul(a,add(b,c)) = add(mul(a,b),mul(a,c))
+  -- given mul(a,c) = tail_result
+  -- show  mul(a,add(b,c)) = add(mul(a,b),tail_result)
+  node(1,7,0,0)  -- a
+  node(2,8,0,0)  -- b
+  node(3,9,0,0)  -- c
+  node(4,10,2,3)  -- add(b,c)
+  node(5,11,1,4)  -- mul(a,add(b,c))
+  node(6,11,1,2)  -- mul(a,b)
+  node(7,11,1,3)  -- mul(a,c)
+  node(8,10,6,7)  -- add(mul(a,b),mul(a,c))
+  node(9,12,0,0)  -- tail_result
+  node(10,10,6,9)  -- add(mul(a,b),tail_result)
+  equation(1,1,5,8,0,0)
+  equation(2,1,7,9,0,0)
+  equation(3,2,6,6,0,0)
+  equation(4,5,8,10,3,2)
+  equation(5,4,5,10,1,4)
+  round { conclude(10,2,5,5,10) }
+}
+
+journey matrix_sum_right {
+  -- given mul(add(b,c),a) = add(mul(b,a),mul(c,a))
+  -- given mul(c,a) = tail_result
+  -- show  mul(add(b,c),a) = add(mul(b,a),tail_result)
+  node(1,7,0,0)  -- b
+  node(2,8,0,0)  -- c
+  node(3,9,1,2)  -- add(b,c)
+  node(4,10,0,0)  -- a
+  node(5,11,3,4)  -- mul(add(b,c),a)
+  node(6,11,1,4)  -- mul(b,a)
+  node(7,11,2,4)  -- mul(c,a)
+  node(8,9,6,7)  -- add(mul(b,a),mul(c,a))
+  node(9,12,0,0)  -- tail_result
+  node(10,9,6,9)  -- add(mul(b,a),tail_result)
+  equation(1,1,5,8,0,0)
+  equation(2,1,7,9,0,0)
+  equation(3,2,6,6,0,0)
+  equation(4,5,8,10,3,2)
+  equation(5,4,5,10,1,4)
+  round { conclude(10,2,5,5,10) }
+}
+
+journey matrix_sum_conjugate {
+  -- given conj(add(b,c)) = add(conj(b),conj(c))
+  -- given conj(c) = tail_result
+  -- show  conj(add(b,c)) = add(conj(b),tail_result)
+  node(1,7,0,0)  -- b
+  node(2,8,0,0)  -- c
+  node(3,9,1,2)  -- add(b,c)
+  node(4,10,3,0)  -- conj(add(b,c))
+  node(5,10,1,0)  -- conj(b)
+  node(6,10,2,0)  -- conj(c)
+  node(7,9,5,6)  -- add(conj(b),conj(c))
+  node(8,11,0,0)  -- tail_result
+  node(9,9,5,8)  -- add(conj(b),tail_result)
+  equation(1,1,4,7,0,0)
+  equation(2,1,6,8,0,0)
+  equation(3,2,5,5,0,0)
+  equation(4,5,7,9,3,2)
+  equation(5,4,4,9,1,4)
+  round { conclude(9,2,5,4,9) }
+}
+
+journey matrix_sum_add {
+  -- given add(u,v) = add(a,b)
+  -- given add(add(x,y),add(a,b)) = add(add(x,a),add(y,b))
+  -- show  add(add(x,y),add(u,v)) = add(add(x,a),add(y,b))
+  node(1,7,0,0)  -- u
+  node(2,8,0,0)  -- v
+  node(3,9,1,2)  -- add(u,v)
+  node(4,10,0,0)  -- a
+  node(5,11,0,0)  -- b
+  node(6,9,4,5)  -- add(a,b)
+  node(7,12,0,0)  -- x
+  node(8,13,0,0)  -- y
+  node(9,9,7,8)  -- add(x,y)
+  node(10,9,9,6)  -- add(add(x,y),add(a,b))
+  node(11,9,7,4)  -- add(x,a)
+  node(12,9,8,5)  -- add(y,b)
+  node(13,9,11,12)  -- add(add(x,a),add(y,b))
+  node(14,9,9,3)  -- add(add(x,y),add(u,v))
+  equation(1,1,3,6,0,0)
+  equation(2,1,10,13,0,0)
+  equation(3,2,9,9,0,0)
+  equation(4,5,14,10,3,1)
+  equation(5,4,14,13,4,2)
+  round { conclude(14,2,5,14,13) }
+}
+
+journey matrix_sum_zero {
+  -- given sum(tail) = zero
+  -- given add(zero,zero) = zero
+  -- show  add(zero,sum(tail)) = zero
+  node(1,7,0,0)  -- tail
+  node(2,8,1,0)  -- sum(tail)
+  node(3,9,0,0)  -- zero
+  node(4,10,3,3)  -- add(zero,zero)
+  node(5,10,3,2)  -- add(zero,sum(tail))
+  equation(1,1,2,3,0,0)
+  equation(2,1,4,3,0,0)
+  equation(3,2,3,3,0,0)
+  equation(4,5,5,4,3,1)
+  equation(5,4,5,3,4,2)
+  round { conclude(5,2,5,5,3) }
+}
+
+journey matrix_double_sum {
+  -- given sum(row_totals) = sum(col_totals)
+  -- given add(sum(head),sum(col_totals)) = sum(joined_columns)
+  -- show  add(sum(head),sum(row_totals)) = sum(joined_columns)
+  node(1,7,0,0)  -- row_totals
+  node(2,8,1,0)  -- sum(row_totals)
+  node(3,9,0,0)  -- col_totals
+  node(4,8,3,0)  -- sum(col_totals)
+  node(5,10,0,0)  -- head
+  node(6,8,5,0)  -- sum(head)
+  node(7,11,6,4)  -- add(sum(head),sum(col_totals))
+  node(8,12,0,0)  -- joined_columns
+  node(9,8,8,0)  -- sum(joined_columns)
+  node(10,11,6,2)  -- add(sum(head),sum(row_totals))
+  equation(1,1,2,4,0,0)
+  equation(2,1,7,9,0,0)
+  equation(3,2,6,6,0,0)
+  equation(4,5,10,7,3,1)
+  equation(5,4,10,9,4,2)
+  round { conclude(10,2,5,10,9) }
+}
+
+journey matrix_point_head {
+  -- given sum(empty_support) = zero
+  -- given add(v,zero) = v
+  -- show  add(v,sum(empty_support)) = v
+  node(1,7,0,0)  -- empty_support
+  node(2,8,1,0)  -- sum(empty_support)
+  node(3,9,0,0)  -- zero
+  node(4,10,0,0)  -- v
+  node(5,11,4,3)  -- add(v,zero)
+  node(6,11,4,2)  -- add(v,sum(empty_support))
+  equation(1,1,2,3,0,0)
+  equation(2,1,5,4,0,0)
+  equation(3,2,4,4,0,0)
+  equation(4,5,6,5,3,1)
+  equation(5,4,6,4,4,2)
+  round { conclude(6,2,5,6,4) }
+}
+
+journey matrix_point_tail {
+  -- given sum(point_tail) = v
+  -- given add(zero,v) = v
+  -- show  add(zero,sum(point_tail)) = v
+  node(1,7,0,0)  -- point_tail
+  node(2,8,1,0)  -- sum(point_tail)
+  node(3,9,0,0)  -- v
+  node(4,10,0,0)  -- zero
+  node(5,11,4,3)  -- add(zero,v)
+  node(6,11,4,2)  -- add(zero,sum(point_tail))
+  equation(1,1,2,3,0,0)
+  equation(2,1,5,3,0,0)
+  equation(3,2,4,4,0,0)
+  equation(4,5,6,5,3,1)
+  equation(5,4,6,3,4,2)
+  round { conclude(6,2,5,6,3) }
+}
+
+journey matrix_ease_born {
+  -- given weight(x) = twice(weight(eased))
+  -- given mul(twice(weight(eased)),half) = mul(weight(eased),twice(half))
+  -- given twice(half) = whole
+  -- show  mul(weight(x),half) = mul(weight(eased),whole)
+  node(1,7,0,0)  -- x
+  node(2,8,1,0)  -- weight(x)
+  node(3,9,0,0)  -- eased
+  node(4,8,3,0)  -- weight(eased)
+  node(5,10,4,0)  -- twice(weight(eased))
+  node(6,11,0,0)  -- half
+  node(7,12,5,6)  -- mul(twice(weight(eased)),half)
+  node(8,10,6,0)  -- twice(half)
+  node(9,12,4,8)  -- mul(weight(eased),twice(half))
+  node(10,13,0,0)  -- whole
+  node(11,12,2,6)  -- mul(weight(x),half)
+  node(12,12,4,10)  -- mul(weight(eased),whole)
+  equation(1,1,2,5,0,0)
+  equation(2,1,7,9,0,0)
+  equation(3,1,8,10,0,0)
+  equation(4,2,6,6,0,0)
+  equation(5,5,11,7,1,4)
+  equation(6,4,11,9,5,2)
+  equation(7,2,4,4,0,0)
+  equation(8,5,9,12,7,3)
+  equation(9,4,11,12,6,8)
+  round { conclude(12,3,9,11,12) }
+}

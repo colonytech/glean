@@ -1,0 +1,108 @@
+/-!
+Polynomial equalities over arbitrary mathematical integers. Rows form a
+directed acyclic graph. The operators are constant, variable, addition,
+subtraction and multiplication, numbered 0 to 4. The emitted terms are
+witnesses. A round subtracts each witness from the expansion of its
+definition and compares the two final polynomials in a separate lane.
+
+A key holds thirteen four-bit exponents. Each witness exponent is at
+most seven. Products reach fourteen, so one exponent cannot carry into
+another. Rows have at most 32 terms of magnitude at most 2^24. Each
+product contributes at most 2^48 to a coefficient and at most 1024
+products contribute. The row number starts at bit 52. Lane zero checks
+the conclusion. Every active residual must vanish independently.
+-/
+world polynomials nested where
+  registers
+    declared[i < 1] : i64
+    present[i] : i64
+    operator[i] : i64
+    lhs[i] : i64
+    rhs[i] : i64
+    length[i] : i64
+    power[i] : i64
+    coefficient[i] : i64
+    malformed[i < 1] : i64
+    invalid[i < 1] : i64
+    residual[key] : i64
+  fns
+    validrow(i) = i > 0 && i < 128
+    boundedterm(x) = -16777216 <= x && x <= 16777216
+    offset(i,j) = 32*i+j
+    lane(i,m) = shll(i,52) + m
+
+law formula(i,op,x,y) of polynomials {
+  declared[0] += 1
+  malformed[0] += !validrow(i) || op < 0 || op > 4
+  malformed[0] += (op == 0 && (!boundedterm(x) || y != 0))
+  malformed[0] += (op == 1 && (x < 0 || x >= 13 || y != 0))
+  malformed[0] += (op >= 2 && (x <= 0 || y <= 0 || x >= i || y >= i))
+  when validrow(i) {
+    present[i] += 1
+    operator[i] ^= op
+    lhs[i] ^= x
+    rhs[i] ^= y
+  }
+}
+
+law witness(i,m,c) of polynomials {
+  malformed[0] += !validrow(i) || !boundedterm(c) || m < 0 || m >= 4503599627370496 || (m & 2401919801264264) != 0
+  when validrow(i) {
+    malformed[0] += present[i] != 1 || length[i] >= 32
+    when length[i] < 32 {
+      power[offset(i,length[i])] ^= m
+      coefficient[offset(i,length[i])] ^= c
+    }
+    length[i] += 1
+  }
+}
+
+part expandrow of polynomials {
+  let op = operator[i]
+  let x = lhs[i]
+  let y = rhs[i]
+  invalid[0] += present[i] != 1 || length[i] > 32
+  when op == 0 { residual[lane(i,0)] += x }
+  when op == 1 { residual[lane(i,shll(1,4*x))] += 1 }
+  when op >= 2 && op <= 4 && x > 0 && x < i && y > 0 && y < i {
+    when length[x] <= 32 && length[y] <= 32 {
+      when op == 4 {
+        each u < length[x] {
+          let p = offset(x,u)
+          each v < length[y] {
+            let q = offset(y,v)
+            residual[lane(i,power[p]+power[q])] += coefficient[p]*coefficient[q]
+          }
+        }
+      }
+      when op != 4 {
+        each u < length[x] {
+          let p = offset(x,u)
+          residual[lane(i,power[p])] += coefficient[p]
+        }
+        each v < length[y] {
+          let q = offset(y,v)
+          residual[lane(i,power[q])] += (op == 2 ? 1 : -1)*coefficient[q]
+        }
+      }
+    }
+  }
+  when length[i] <= 32 {
+    each j < length[i] {
+      let p = offset(i,j)
+      residual[lane(i,power[p])] -= coefficient[p]
+      residual[power[p]] += ((i == left)-(i == right))*coefficient[p]
+    }
+  }
+}
+
+law polynomial(n,left,right) of polynomials {
+  let ok = validrow(n) && validrow(left) && validrow(right) && left <= n && right <= n
+  invalid[0] += !ok || declared[0] != n || malformed[0] != 0
+  when ok && malformed[0] == 0 {
+    each k < n {
+      let i = k+1
+      do expandrow
+    }
+  }
+}

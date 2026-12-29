@@ -1,0 +1,318 @@
+/-!
+Every width, digit, position and radix remains a symbolic integer.
+The scan uses four tiles of stride S, with radix B = 4 S. A quotient
+and remainder decomposition is unique when 0 <= offset < S. A slot
+inside a tile belongs to both its stride and the declared extent.
+-/
+journey coeff_unpack_prefix {
+  -- columns P, B, L, d, q, total, out
+  -- one more digit leaves the higher quotient q
+  row(1,2,0,0,0,-1,0)  -- total=L+P*d+P*q
+  more(1,0,1,0)
+  term(1,1,4,-1)
+  term(1,1,5,-1)
+  row(2,2,0,0,0,-1,0)  -- out=L+P*d
+  more(2,0,0,1)
+  term(2,1,4,-1)
+  row(3,2,0,0,0,0,0)  -- total=out+P*q
+  more(3,0,1,-1)
+  term(3,1,5,-1)
+  infer(3,1,1,1,2,-1)
+  round { discharge(2,3) }
+}
+
+journey coeff_prefix_tail {
+  -- columns P, B, L, d, q, total, high
+  -- decompose the higher quotient before extending the low prefix
+  row(1,2,0,0,0,-1,0)  -- total=L+P*high
+  more(1,0,1,0)
+  term(1,1,7,-1)
+  row(2,2,0,0,0,0,-1)  -- high=d+q
+  more(2,-1,0,1)
+  row(3,2,0,0,0,0,0)  -- P*high=P*d+P*q
+  term(3,1,4,-1)
+  term(3,1,5,-1)
+  term(3,1,7,1)
+  combine(3,3,2,1)
+  row(4,2,0,0,0,-1,0)  -- total=L+P*d+P*q
+  more(4,0,1,0)
+  term(4,1,4,-1)
+  term(4,1,5,-1)
+  infer(4,1,1,1,3,1)
+  round { discharge(2,4) }
+}
+
+journey coeff_top_bound {
+  -- columns n, top
+  -- a missing top keeps the earlier bound
+  row(1,1,0,1,-1,0,0)  -- top<=n
+  row(2,1,1,1,-1,0,0)  -- top<=n+1
+  infer(2,1,1,1,0,0)
+  round { discharge(1,2) }
+}
+
+journey coeff_top_nonempty {
+  -- columns n, new
+  -- a present top points to the last word
+  row(1,1,0,1,0,0,0)  -- n>=0
+  row(2,2,-1,-1,1,0,0)  -- new=n+1
+  row(3,1,-1,0,1,0,0)  -- new>0
+  infer(3,1,1,1,2,1)
+  row(4,2,-1,-1,1,0,0)  -- new-1=n
+  infer(4,1,2,1,0,0)
+  round { discharge(2,4) }
+}
+
+journey coeff_word_length {
+  -- columns n, previous, current
+  -- append one digit to the word list
+  row(1,2,0,-1,1,0,0)  -- previous=n
+  row(2,2,-1,0,-1,1,0)  -- current=previous+1
+  row(3,2,-1,-1,0,1,0)  -- current=n+1
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey coeff_scan_inside {
+  -- columns start, n, offset, S
+  -- a position below both lengths lies inside the tile
+  row(1,1,-1,0,0,-1,1)  -- offset<S
+  row(2,1,-1,-1,1,-1,0)  -- offset<n-start
+  row(3,1,-1,-1,1,-1,0)  -- start+offset<n
+  infer(3,1,2,1,0,0)
+  row(4,1,-1,0,0,-1,1)  -- start+offset<start+S
+  infer(4,1,1,1,0,0)
+  round { discharge(2,4) }
+}
+
+journey coeff_scan_outside {
+  -- columns start, n, offset
+  -- an empty tile accepts no nonnegative offset
+  row(1,1,0,1,-1,0,0)  -- n<=start
+  row(2,1,0,0,0,1,0)  -- offset>=0
+  row(3,1,-1,-1,1,-1,0)  -- start+offset<n
+  row(4,1,-1,0,0,0,0)  -- 0>0
+  infer(4,1,1,1,2,1)
+  also(4,3,1)
+  round { discharge(3,4) }
+}
+
+journey coeff_scan_short {
+  -- columns remaining, S, n, start, offset
+  -- the remaining length determines the last partial tile
+  row(1,2,0,1,0,-1,1)  -- remaining=n-start
+  row(2,1,-1,-1,1,0,0)  -- remaining<S
+  row(3,1,-1,1,0,0,0)  -- offset<remaining
+  more(3,-1,0,0)
+  row(4,1,-1,0,1,0,0)  -- offset<S
+  more(4,-1,0,0)
+  infer(4,1,2,1,3,1)
+  row(5,1,-1,0,0,1,-1)  -- start+offset<n
+  more(5,-1,0,0)
+  infer(5,1,3,1,1,-1)
+  round { discharge(3,5) }
+}
+
+journey coeff_scan_full {
+  -- columns remaining, S, n, start, offset
+  -- a full stride fits inside the remaining length
+  row(1,2,0,1,0,-1,1)  -- remaining=n-start
+  row(2,1,0,1,-1,0,0)  -- remaining>=S
+  row(3,1,-1,0,1,0,0)  -- offset<S
+  more(3,-1,0,0)
+  row(4,1,-1,0,0,1,-1)  -- start+offset<n
+  more(4,-1,0,0)
+  infer(4,1,2,1,3,1)
+  also(4,1,-1)
+  round { discharge(3,4) }
+}
+
+journey coeff_tile_quotient {
+  -- columns tile, S, B, offset, p
+  -- an offset in the fourth or earlier tile fits the word
+  row(1,1,3,-1,0,0,0)  -- tile<4
+  row(2,1,0,0,1,0,0)  -- S>=0
+  row(3,2,0,0,-4,1,0)  -- B=4*S
+  row(4,1,-1,0,1,0,-1)  -- offset<S
+  row(5,2,0,0,0,0,-1)  -- p=tile*S+offset
+  more(5,1,0,0)
+  term(5,1,2,-1)
+  row(6,1,0,0,3,0,0)  -- tile*S<=3*S
+  term(6,1,2,-1)
+  combine(6,1,1,2)
+  row(7,1,-1,0,4,0,0)  -- p<4*S
+  more(7,-1,0,0)
+  infer(7,1,6,1,4,1)
+  also(7,5,-1)
+  row(8,1,-1,0,0,1,0)  -- p<B
+  more(8,-1,0,0)
+  infer(8,1,7,1,3,1)
+  round { discharge(5,8) }
+}
+
+journey coeff_tile_index {
+  -- columns p, S, B, tile, offset
+  -- a represented position cannot require a fifth tile
+  row(1,1,-1,-1,0,1,0)  -- p<B
+  row(2,2,0,0,-4,1,0)  -- B=4*S
+  row(3,2,0,1,0,0,0)  -- p=tile*S+offset
+  more(3,-1,0,0)
+  term(3,2,4,-1)
+  row(4,1,0,0,0,0,0)  -- offset>=0
+  more(4,1,0,0)
+  row(5,1,0,0,1,0,0)  -- S>=0
+  row(6,1,-4,0,0,0,1)  -- tile>=4
+  row(7,1,0,0,-4,0,0)  -- tile*S>=4*S
+  term(7,2,4,1)
+  combine(7,1,5,6)
+  row(8,1,0,1,-4,0,0)  -- p>=4*S
+  infer(8,1,3,1,4,1)
+  also(8,7,1)
+  row(9,1,-1,0,0,0,0)  -- 0>0
+  infer(9,1,8,1,1,1)
+  also(9,2,-1)
+  round { discharge(6,9) }
+}
+
+journey coeff_tile_unique {
+  -- columns x, y, S, p, i, j
+  -- distinct tile numbers have disjoint half-open intervals
+  row(1,1,-1,-1,1,0,0)  -- x<y
+  row(2,1,0,0,0,1,0)  -- S>=0
+  row(3,2,0,0,0,0,1)  -- p=x*S+i
+  more(3,-1,0,0)
+  term(3,1,3,-1)
+  row(4,2,0,0,0,0,1)  -- p=y*S+j
+  more(4,0,-1,0)
+  term(4,2,3,-1)
+  row(5,1,-1,0,0,1,0)  -- i<S
+  more(5,-1,0,0)
+  row(6,1,0,0,0,0,0)  -- j>=0
+  more(6,0,1,0)
+  row(7,1,0,0,0,-1,0)  -- x*S+S<=y*S
+  term(7,1,3,-1)
+  term(7,2,3,1)
+  combine(7,1,1,2)
+  row(8,1,-1,0,0,0,-1)  -- p<y*S
+  term(8,2,3,1)
+  infer(8,1,3,-1,5,1)
+  also(8,7,1)
+  row(9,1,-1,0,0,0,0)  -- 0>0
+  infer(9,1,4,1,6,1)
+  also(9,8,1)
+  round { discharge(6,9) }
+}
+
+journey coeff_tile_remainder {
+  -- columns t, S, p, i, j
+  -- at the same tile the remainder is unique
+  row(1,2,0,0,0,1,-1)  -- p=t*S+i
+  term(1,1,2,-1)
+  row(2,2,0,0,0,1,0)  -- p=t*S+j
+  more(2,-1,0,0)
+  term(2,1,2,-1)
+  row(3,2,0,0,0,0,1)  -- i=j
+  more(3,-1,0,0)
+  infer(3,1,2,1,1,-1)
+  round { discharge(2,3) }
+}
+
+journey coeff_larger_extent {
+  -- columns x, y, p
+  -- above the larger extent both digit reads are zero
+  row(1,1,0,-1,1,0,0)  -- x<=y
+  row(2,1,0,0,-1,1,0)  -- y<=p
+  row(3,1,0,-1,0,1,0)  -- x<=p
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey coeff_subtract_then_add {
+  -- columns x, y, t, u
+  -- signed composition in the subtract-first order
+  row(1,2,0,-1,1,1,0)  -- t=x-y
+  row(2,2,0,0,-1,-1,1)  -- u=t+y
+  row(3,2,0,-1,0,0,1)  -- u=x
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey coeff_add_then_subtract {
+  -- columns x, y, t, u
+  -- signed composition in the add-first order
+  row(1,2,0,-1,-1,1,0)  -- t=x+y
+  row(2,2,0,0,1,-1,1)  -- u=t-y
+  row(3,2,0,-1,0,0,1)  -- u=x
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey coeff_encode_subtract {
+  -- columns x, y, z, r
+  -- addition of the negation
+  row(1,2,0,0,1,1,0)  -- z=-y
+  row(2,2,0,-1,0,-1,1)  -- r=x+z
+  row(3,2,0,-1,1,0,1)  -- r=x-y
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey coeff_fraction_divided {
+  -- columns whole, factor, quotient, remainder
+  -- an exact quotient recovers the signed numerator or denominator
+  row(1,2,0,1,0,0,-1)  -- whole=factor*quotient+remainder
+  term(1,2,3,-1)
+  row(2,2,0,0,0,0,1)  -- remainder=0
+  row(3,2,0,-1,0,0,0)  -- quotient*factor=whole
+  term(3,2,3,1)
+  infer(3,1,1,-1,2,-1)
+  round { discharge(2,3) }
+}
+
+journey coeff_wide_gcd {
+  -- columns P, F, n, d
+  -- P is B squared, F is the common factor. 2 times 3 minus 5 is 1.
+  row(1,2,0,-2,1,0,0)  -- F=2*P
+  row(2,2,0,-6,0,1,0)  -- n=6*P
+  row(3,2,0,-10,0,0,1)  -- d=10*P
+  row(4,2,0,0,-3,1,0)  -- n=3*F
+  infer(4,1,2,1,1,-3)
+  row(5,2,0,0,-5,0,1)  -- d=5*F
+  infer(5,1,3,1,1,-5)
+  row(6,2,0,0,-1,2,-1)  -- 2*n-d=F
+  infer(6,1,4,2,5,-1)
+  round { discharge(3,6) }
+}
+
+journey coeff_wide_low_words {
+  -- columns B, P, F, n, d
+  -- the third word holds the entire nonzero part
+  row(1,2,0,0,1,0,0)  -- P=B*B
+  term(1,1,1,-1)
+  row(2,2,0,0,-2,1,0)  -- F=2*P
+  row(3,2,0,0,-6,0,1)  -- n=6*P
+  row(4,2,0,0,-10,0,0)  -- d=10*P
+  more(4,1,0,0)
+  row(5,2,0,0,0,1,0)  -- F=2*B*B
+  term(5,1,1,-2)
+  infer(5,1,2,1,1,2)
+  row(6,2,0,0,0,0,1)  -- n=6*B*B
+  term(6,1,1,-6)
+  infer(6,1,3,1,1,6)
+  row(7,2,0,0,0,0,0)  -- d=10*B*B
+  more(7,1,0,0)
+  term(7,1,1,-10)
+  infer(7,1,4,1,1,10)
+  round { discharge(4,7) }
+}
+
+journey coeff_pack_lower_words {
+  -- columns x, y, B, z
+  -- reconstruct a word from its low and high halves at radix 2^32
+  row(1,2,0,-1,0,0,1)  -- z=x+B*y
+  term(1,2,3,-1)
+  row(2,2,0,-1,0,0,1)  -- z-B*y=x
+  term(2,2,3,-1)
+  infer(2,1,1,1,0,0)
+  round { discharge(1,2) }
+}

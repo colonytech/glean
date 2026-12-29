@@ -1,0 +1,24 @@
+/- append to law/quantum/product.glean. one expected digit differs by one. -/
+
+journey held1_1 {
+  places(0, 9223372036854775807, 0 - 3)
+  places(1, 0, 0 - 2444280417295523786)
+  places(3, 0, 0 - 1)
+  sizes(1, 4, 1, 1)
+  multiplies()
+  round { reads_shape(1, 4, 1, 1, 5, 0, 1) }
+  round { reads_word(0, 9223372036854775807, 0 - 3, 0 - 9223372036854775804) }
+  round { reads_word(1, 0, 0 - 2444280417295523786, 0 - 6779091619559252025) }
+  round { reads_word(2, 0, 0, 8001231828207013914) }
+  round { reads_word(3, 0, 0 - 1, 0 - 9223372036854775807) }
+  round { reads_word(4, 0, 0, 9223372036854775806) }
+  round { reads_word(5, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(1, 4, 1, 1, 0, 0, 0) }
+  round { reads_word(0, 9223372036854775807, 0 - 3, 0) }
+  round { reads_word(1, 0, 0 - 2444280417295523786, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  round { reads_word(3, 0, 0 - 1, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+}

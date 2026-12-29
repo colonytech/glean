@@ -1,0 +1,235 @@
+/-!
+Production audit. Each predicate bit is the truth value at an arbitrary
+vertex. The search checks use the two constructors of a path, a root
+and extension by one edge. A prefix may be empty and the two vertices
+may coincide. No bound on the length of a path enters the cases.
+The arithmetic journeys use the integer sequent checker. Each difference
+appears as a linear expression with its natural-number bounds.
+-/
+world audit_cases closed where
+  registers
+    errors[i < 1] : i64
+  fns
+    field(v,i) = (v >> i) & 1
+    entails(x,y) = !x || y
+    follows(p,e) = p && e
+    discovered(file,name,count,fromroot,effect) = file && name && count && fromroot && effect
+
+-- In the block state inner n is encoded by n + 4. Text has tag 0.
+-- Variables n, b, c, d. Given n >= 0 and b = n + 4, b is hidden, pushing
+-- keeps a block tag and popping that successor yields b again.
+journey audit_block_tag {
+  row(1,1, 0,1,0,0,0)
+  row(2,2,-4,-1,1,0,0)
+  row(3,2,-1,0,-1,1,0)
+  row(4,2, 1,0,0,-1,1)
+  row(5,1,-4,0,1,0,0) infer(5,1,1,1,2,1)
+  row(6,2,-5,-1,0,1,0) infer(6,1,2,1,3,1)
+  row(7,1,-5,0,0,1,0) infer(7,1,6,1,1,1)
+  row(8,2, 0,0,-1,0,1) infer(8,1,3,1,4,1)
+  round { discharge(4,8) }
+}
+
+-- Closing no delimiters leaves the starting block. Variables n, k,
+-- b are the original depth, number closed and current tag.
+journey audit_nesting_zero {
+  row(1,1, 0,1,0,0,0)
+  row(2,2, 0,0,1,0,0)
+  row(3,2,-4,-1,0,1,0)
+  row(4,2,-4,-1,1,1,0) infer(4,1,3,1,2,1)
+  row(5,1,-4,0,0,1,0) infer(5,1,3,1,1,1)
+  round { discharge(3,5) }
+}
+
+-- k + 1 <= n. The hypothesis at k gives tag b = n - k + 4.
+-- b >= 5 selects the inner-pop branch. Its result c = b - 1
+-- equals n - (k + 1) + 4 and is still a block.
+journey audit_nesting_successor {
+  row(1,1, 0,0,1,0,0)
+  row(2,1,-1,1,-1,0,0)
+  row(3,2,-4,-1,1,1,0)
+  row(4,2, 1,0,0,-1,1)
+  row(5,1, 0,1,-1,0,0) infer(5,1,2,1,0,0)
+  row(6,1,-5,0,0,1,0) infer(6,1,2,1,3,1)
+  row(7,2,-3,-1,1,0,1) infer(7,1,3,1,4,1)
+  row(8,1,-4,0,0,0,1) infer(8,1,6,1,4,1)
+  round { discharge(4,8) }
+}
+
+-- At k = n the tag is 4. The outermost pop is step(4,6) in audit_ignored.
+journey audit_nesting_last {
+  row(1,2, 0,1,-1,0,0)
+  row(2,2,-4,-1,1,1,0)
+  row(3,2,-4,0,0,1,0) infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+-- For every possible root and visited set, a seed enters reached.
+-- The follow case uses closure at a single edge and the induction
+-- hypothesis at its source. Soundness gives the reverse implication.
+law audit_search_cases() of audit_cases {
+  each v < 64 {
+    let root = field(v,0)
+    let reached = field(v,1)
+    let path = field(v,2)
+    let next = field(v,3)
+    let edge = field(v,4)
+    let nextpath = field(v,5)
+    let seeds = entails(root,reached)
+    let closed = entails(reached && edge,next)
+    let ih = entails(path,reached)
+    let sound = entails(next,nextpath)
+    let start = root
+    let follow = follows(path,edge)
+    errors[0] += seeds && start && !reached
+    errors[0] += ih && closed && follow && !next
+    errors[0] += sound && entails(nextpath,next) && (next != nextpath)
+  }
+}
+
+-- k is arbitrary. An existing member uses soundness at k. A new
+-- member has k = j and inherits the path obtained by following i -> j.
+law audit_expansion_cases() of audit_cases {
+  each v < 128 {
+    let seen = field(v,0)
+    let pathi = field(v,1)
+    let arc = field(v,2)
+    let old = field(v,3)
+    let equal = field(v,4)
+    let pathj = field(v,5)
+    let pathk = field(v,6)
+    let sound = entails(seen,pathi) && entails(old,pathk)
+    let follow = entails(follows(pathi,arc),pathj)
+    let transport = entails(equal,pathj == pathk)
+    let admitted = seen && arc && (old || equal)
+    errors[0] += sound && follow && transport && admitted && !pathk
+  }
+}
+
+-- For a vertex on the path, prove membership of the complement of
+-- the component. A reverse-closed component would include a predecessor.
+law audit_detached_cases() of audit_cases {
+  each v < 32 {
+    let root = field(v,0)
+    let inside = field(v,1)
+    let next = field(v,2)
+    let path = field(v,3)
+    let edge = field(v,4)
+    let noseed = entails(root,!inside)
+    let noin = entails(edge && next,inside)
+    let ih = entails(path,!inside)
+    errors[0] += noseed && root && inside
+    errors[0] += ih && noin && follows(path,edge) && next
+  }
+}
+
+journey audit_closed_search { round { audit_search_cases() } }
+journey audit_expand { round { audit_expansion_cases() } }
+journey audit_detached { round { audit_detached_cases() } }
+
+-- The empty prefix has zero failures and every member passes. Extending
+-- a prefix preserves that equivalence. The three integer cases below
+-- justify the update of the predicate "the count is zero".
+law audit_prefix_cases() of audit_cases {
+  each v < 128 {
+    let file = field(v,0)
+    let name = field(v,1)
+    let unique = field(v,2)
+    let entry = field(v,3)
+    let effect = field(v,4)
+    let allbefore = field(v,5)
+    let zerobefore = field(v,6)
+    let pass = discovered(file,name,unique,entry,effect)
+    let ih = allbefore == zerobefore
+    let zeroafter = zerobefore && pass
+    let allafter = allbefore && pass
+    let stripped = !unique || !entry || !effect
+    errors[0] += ih && (zeroafter != allafter)
+    errors[0] += stripped && (pass || allafter || zeroafter)
+    errors[0] += !zerobefore && zeroafter
+  }
+}
+
+journey audit_prefix { round { audit_prefix_cases() } }
+
+-- x failures in the prefix, y after appending one check.
+-- A pass adds zero. If x = 0 then y = 0.
+journey audit_pass_after_zero {
+  row(1,2,0,1,0,0,0)
+  row(2,2,0,-1,1,0,0)
+  row(3,2,0,0,1,0,0) infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+-- A pass cannot hide an earlier failure.
+journey audit_pass_after_fault {
+  row(1,1,-1,1,0,0,0)
+  row(2,2,0,-1,1,0,0)
+  row(3,1,-1,0,1,0,0) infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+-- A failed check gives y = x + 1, hence y >= 1 for any prefix.
+journey audit_count_fault {
+  row(1,1,0,1,0,0,0)
+  row(2,2,-1,-1,1,0,0)
+  row(3,1,-1,0,1,0,0) infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+-- Variables i, k. The only new index with k <= i < k+1 is k.
+journey audit_last_index {
+  row(1,1,0,1,-1,0,0)
+  row(2,1,0,-1,1,0,0)
+  row(3,2,0,1,-1,0,0) combine(3,2,1,2)
+  round { discharge(2,3) }
+}
+
+-- Variables p, f, q, r. Forward gives q = p + f and reverse
+-- subtracts the same count f. A zero count leaves p unchanged.
+journey audit_phase_zero {
+  row(1,2,0,-1,-1,1,0)
+  row(2,2,0,0,1,0,0)
+  row(3,2,0,-1,0,1,0) infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey audit_phase_reflect {
+  row(1,2,0,-1,-1,1,0)
+  row(2,2,0,-1,0,1,0)
+  row(3,2,0,0,1,0,0) infer(3,1,2,1,1,-1)
+  round { discharge(2,3) }
+}
+
+journey audit_phase_inverse {
+  row(1,2,0,-1,-1,1,0)
+  row(2,2,0,0,1,-1,1)
+  row(3,2,0,-1,0,0,1) infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+-- Inspect has zero particle, shell, light and generation deltas.
+-- XOR with zero and addition of zero preserve each bit, with no carry.
+law audit_stationary_case() of audit_cases {
+  each bit < 2 {
+    errors[0] += (bit ^ 0) != bit
+    errors[0] += ((bit + 0) & 1) != bit || ((bit + 0) >> 1) != 0
+  }
+  each v < 8 {
+    let cavity = field(v,0)
+    let shell = field(v,1)
+    let light = field(v,2)
+    let confined = shell == cavity && light == cavity
+    errors[0] += confined && (shell + 0 != cavity + 0 || light + 0 != cavity + 0)
+  }
+}
+
+journey audit_stationary { round { audit_stationary_case() } }
+
+-- At least one fault forces q - p >= 1.
+journey audit_phase_stripped {
+  row(1,2,0,-1,-1,1,0)
+  row(2,1,-1,0,1,0,0)
+  row(3,1,-1,-1,0,1,0) infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}

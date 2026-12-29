@@ -1,0 +1,131 @@
+/-!
+Structural induction for dates and statement lists.
+
+Each node of the goal has four instances. The base and step give
+the two conclusions to prove. The third instantiates the induction
+hypothesis at the predecessor. For a list fold this instance starts
+after the head statement. The fourth covers an empty list at a
+positive date for take and drop. The checker verifies substitution
+on every edge. Rows 65..127 hold the four images of nodes 1..63.
+Proof lines occupy rows 1..63. The induction hypothesis is available
+only after the complete base derivation.
+
+0 iteration and addition, 1 projection, 2 projection and reading,
+3 execution, 4 execution with soundness, 5 take and drop.
+The primitive equations are the definitions below. Projection modes
+also assume pi(F(x))=Fq(pi(x)). Mode 2 assumes D(x)=Dq(pi(x)).
+-/
+law instance_of(i,b,s,h,e) of equations {
+  let ok = i > 0 && i < 64 && b > 0 && b < 64 && s > 0 && s < 64 && h > 0 && h < 64 && e > 0 && e < 64
+  errors[0] += !ok
+  when ok {
+    lines[64+i] += 1
+    lhs[64+i] ^= b
+    rhs[64+i] ^= s
+    firstline[64+i] ^= h
+    nextline[64+i] ^= e
+    totallines[0] += 1
+  }
+}
+
+part substitute_induction of equations {
+  let f = sym[t]
+  let fold = mode == 3 || mode == 4
+  let j = 64+t
+  let z = c == 0 ? lhs[j] : (c == 1 ? rhs[j] : (c == 2 ? firstline[j] : nextline[j]))
+  let a = 64+arg[t]
+  let b = 64+second[t]
+  let x = c == 0 ? lhs[a] : (c == 1 ? rhs[a] : (c == 2 ? firstline[a] : nextline[a]))
+  let y = c == 0 ? lhs[b] : (c == 1 ? rhs[b] : (c == 2 ? firstline[b] : nextline[b]))
+  let date = !fold && f == 7
+  let list = fold && f == 23
+  let state = fold && f == 11 && c == 2
+  let split = mode == 5 && f == 23 && c != 0
+  fails[0] += z <= 0 || z > count
+  when date {
+    fails[0] += (c == 0 && sym[z] != 8) || (c == 2 && z != t)
+    fails[0] += (c == 1 || c == 3) && (sym[z] != 9 || arg[z] != t)
+  }
+  when list {
+    fails[0] += (c == 0 && sym[z] != 22) || (c == 2 && z != t)
+    fails[0] += c == 1 && (sym[z] != 21 || sym[arg[z]] != 20 || second[z] != t)
+  }
+  when state {
+    fails[0] += sym[z] != 29 || sym[arg[z]] != 20 || second[z] != t
+  }
+  when split {
+    fails[0] += c == 1 && (sym[z] != 21 || sym[arg[z]] != 20 || sym[second[z]] != 34)
+    fails[0] += (c == 2 && sym[z] != 34) || (c == 3 && sym[z] != 22)
+  }
+  when !date && !list && !state && !split {
+    fails[0] += sym[z] != f || arg[z] != x || second[z] != y
+  }
+}
+
+part induction_definition of equations {
+  let x = lhs[i]
+  let y = rhs[i]
+  let op = sym[x]
+  let a = arg[x]
+  let b = second[x]
+  let u = arg[y]
+  let v = second[y]
+  let p = arg[a]
+  let q = second[a]
+  let z = sym[a] == 8
+  let s = sym[a] == 9
+  let nil = sym[a] == 22
+  let cons = sym[a] == 21
+  let ih = i > base && x == firstline[64+l] && y == firstline[64+r]
+  -- add(0,m) = m and add(S(k),m) = S(add(k,m))
+  let plus = op == 12 && ((z && y == b) || (s && sym[y] == 9 && sym[u] == 12 && arg[u] == p && second[u] == b))
+  -- iterate each map at zero and at the successor
+  let times = (op == 13 || op == 15) && ((z && y == b) || (s && sym[y] == op+1 && sym[u] == op && arg[u] == p && second[u] == b))
+  let project = (mode == 1 || mode == 2) && op == 17 && sym[a] == 14 && sym[y] == 16 && sym[u] == 17 && arg[u] == p
+  let observe = mode == 2 && op == 18 && sym[y] == 19 && sym[u] == 17 && arg[u] == a
+  -- append, take and drop
+  let append = op == 27 && ((nil && y == b) || (cons && sym[y] == 21 && u == p && sym[v] == 27 && arg[v] == q && second[v] == b))
+  let take = op == 25 && (((z || sym[b] == 22) && sym[y] == 22) || (s && sym[b] == 21 && sym[y] == 21 && u == arg[b] && sym[v] == 25 && arg[v] == p && second[v] == second[b]))
+  let drop = op == 26 && ((z && y == b) || (sym[b] == 22 && sym[y] == 22) || (s && sym[b] == 21 && sym[y] == 26 && u == p && v == second[b]))
+  -- run one statement and continue with its result
+  let runs = op == 28 && ((nil && y == b) || (cons && sym[y] == 28 && u == q && sym[v] == 29 && arg[v] == p && second[v] == b))
+  let sound = op == 30 && ((nil && sym[y] == 33) || (cons && sym[y] == 32 && sym[u] == 31 && arg[u] == p && second[u] == b && sym[v] == 30 && arg[v] == q && sym[second[v]] == 29 && arg[second[v]] == p && second[second[v]] == b))
+  let unit = op == 32 && sym[a] == 33 && y == b
+  let assoc = op == 32 && sym[a] == 32 && sym[y] == 32 && u == p && sym[v] == 32 && arg[v] == q && second[v] == b
+  fails[0] += !(ih || plus || times || project || observe || append || take || drop || runs || sound || unit || assoc)
+}
+
+law induct(mode,count,limit,l,r,base,step) of equations {
+  let safe = mode >= 0 && mode <= 5 && count > 0 && count < 64 && limit > 0 && limit <= count && l > 0 && l <= limit && r > 0 && r <= limit && base > 0 && base < step && step < 64
+  fails[0] += !safe || errors[0] != 0 || totalnodes[0] != count || totallines[0] != limit+step
+  when safe && errors[0] == 0 {
+    each ix < count {
+      let t = ix+1
+      let f = sym[t]
+      let atom = f == 7 || f == 8 || f == 10 || f == 11 || f == 20 || f == 22 || f == 23 || f == 24 || f == 33 || f == 34
+      let unary = f == 2 || f == 3 || f == 9 || f == 14 || (f >= 16 && f <= 19)
+      fails[0] += nodes[t] != 1 || f < 1 || (f > 3 && f < 7) || f > 34
+      fails[0] += (arg[t] == 0) != atom || (second[t] == 0) != (atom || unary)
+      when t <= limit {
+        fails[0] += lines[64+t] != 1 || f == 20 || f == 34
+        each c < (mode == 5 ? 4 : 3) { do substitute_induction }
+      }
+    }
+    let h = 0
+    each ix < step {
+      let i = ix+1
+      let given = rule[i] == 1
+      fails[0] += lines[i] != 1 || lhs[i] <= 0 || lhs[i] > count || rhs[i] <= 0 || rhs[i] > count
+      when given {
+        fails[0] += firstline[i] != 0 || nextline[i] != 0
+        do induction_definition
+      }
+      when !given { do check_equation }
+    }
+    fails[0] += lhs[base] != lhs[64+l] || rhs[base] != lhs[64+r]
+    fails[0] += lhs[step] != rhs[64+l] || rhs[step] != rhs[64+r]
+    when mode == 5 {
+      fails[0] += step-1 <= base || lhs[step-1] != nextline[64+l] || rhs[step-1] != nextline[64+r]
+    }
+  }
+}

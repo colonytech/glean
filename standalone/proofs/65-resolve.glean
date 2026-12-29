@@ -1,0 +1,111 @@
+/-!
+Lookup guards use equality predicates at arbitrary keys. Names and
+values are variables of the equality checker. Symbols 10 and above
+have no built-in interpretation. The arithmetic cases carry the
+induction bounds separately from the equalities.
+-/
+world lookup_cases closed where
+  registers
+    errors[i < 1] : i64
+  fns
+    prop(v,i) = (v >> i) & 1
+    byte_at(x,k) = shrl(x,8*k) & 255
+    read3(x) = byte_at(x,0) | shll(byte_at(x,1),8) | shll(byte_at(x,2),16)
+    read8(x) = read3(x) | shll(byte_at(x,3),24) | shll(byte_at(x,4),32) | shll(byte_at(x,5),40) | shll(byte_at(x,6),48) | shll(byte_at(x,7),56)
+
+law lookup_guards() of lookup_cases {
+  each v < 8 {
+    let same = prop(v,0)
+    let vacant = prop(v,1)
+    let present = prop(v,2)
+    let agrees = !same || (present != vacant)
+    errors[0] += agrees && present && (same && vacant)
+    let address = vacant
+    errors[0] += (!same || !address) && (same && address)
+    let path = same
+    let seen = vacant
+    let edge = present
+    errors[0] += (path == seen) && ((path && edge) != (seen && edge))
+  }
+}
+
+journey lookup_conditions { round { lookup_guards() } }
+
+-- With the update guard false, select the previous value.
+journey lookup_keep {
+  node(1,10,0,0) node(2,11,0,0) node(3,6,0,0)
+  node(4,1,1,2) node(5,4,3,4)
+  equation(1,9,5,2,0,0)
+  round { conclude(5,0,1,5,2) }
+}
+
+-- For an index below used, or a separator byte, select the old term.
+journey lookup_old {
+  node(1,10,0,0) node(2,11,0,0) node(3,5,0,0)
+  node(4,1,1,2) node(5,4,3,4)
+  equation(1,8,5,1,0,0)
+  round { conclude(5,0,1,5,1) }
+}
+
+-- The induction hypothesis identifies the previous number and its
+-- starting value. The true branch for the next separator keeps it.
+journey lookup_skip {
+  node(1,10,0,0) node(2,11,0,0) node(3,12,0,0) node(4,5,0,0)
+  node(5,1,1,3) node(6,4,4,5)
+  equation(1,1,1,2,0,0) equation(2,8,6,1,0,0) equation(3,4,6,2,2,1)
+  round { conclude(6,1,3,6,2) }
+}
+
+-- Both delimiter phases select the accumulator. The spelling
+-- function accepts the unchanged initial value between them.
+journey lookup_spelling {
+  node(1,10,0,0) node(2,11,0,0) node(3,12,0,0) node(4,5,0,0)
+  node(5,1,1,2) node(6,4,4,5)
+  node(7,13,6,0) node(8,13,1,0)
+  node(9,1,7,3) node(10,4,4,9)
+  equation(1,8,6,1,0,0) equation(2,5,7,8,1,0)
+  equation(3,8,10,7,0,0) equation(4,4,10,8,3,2)
+  round { conclude(10,0,4,10,8) }
+}
+
+-- parent(0)=0 and rename(0,r)=r. Apply the n-step resolver to
+-- both pairs. By the induction hypothesis its result at (0,r) is r.
+journey lookup_empty {
+  node(1,10,0,0) node(2,11,0,0)
+  node(3,12,1,0) node(4,13,1,2)
+  node(5,14,3,4) node(6,14,1,2)
+  equation(1,1,3,1,0,0) equation(2,1,4,2,0,0) equation(3,1,6,2,0,0)
+  equation(4,5,5,6,1,2) equation(5,4,5,2,4,3)
+  round { conclude(6,3,5,5,2) }
+}
+
+-- i <= n+1 and parent < i imply parent <= n. This is the bound
+-- at the renamed argument in both n and n+m recursive calls.
+journey lookup_parent {
+  row(1,1,1,-1,1,0,0)
+  row(2,1,-1,1,0,-1,0)
+  row(3,1,0,0,1,-1,0) infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+-- Apply the confinement predicate to the inverse law rev(fwd s)=s.
+journey lookup_retry {
+  node(1,10,0,0) node(2,11,1,0) node(3,12,2,0)
+  node(4,13,3,0) node(5,13,1,0)
+  equation(1,1,3,1,0,0) equation(2,5,4,5,1,0)
+  round { conclude(5,1,2,4,5) }
+}
+
+-- Each of the 64 input bits passes the byte split and little-endian
+-- join. A three-byte frame loses bit 24. An eight-byte one keeps it.
+law lookup_payload() of lookup_cases {
+  each i < 64 {
+    let x = shll(1,i)
+    errors[0] += read8(x) != x
+    errors[0] += read3(x) != (i < 24 ? x : 0)
+  }
+  errors[0] += read3(16777216) != read3(0)
+  errors[0] += read8(16777216) == read8(0)
+}
+
+journey lookup_width { round { lookup_payload() } }

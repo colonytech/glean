@@ -1,0 +1,416 @@
+/-!
+The light, sound and input interfaces. Each data law checks a complete
+finite alphabet or a fixed hardware layout. Each integer proof records
+the variables and the restrictions on its inputs in its initial rows.
+The equations below take a reversible confined transition as a premise.
+-/
+world platform_cases closed where
+  registers
+    errors[i < 1] : i64
+  fns
+    rgb(r,g,b) = (r << 2) | (g << 12) | (b << 22)
+    display(s) = (((s >> 2) & 255) << 16) | (((s >> 12) & 255) << 8) | ((s >> 22) & 255)
+    point(a,n) = (a * (n * 256)) / 32768
+    scaled(lane,x) = lane == 0 ? (x - 128) * 96 : (x - 131) * 80
+    sampleleft(x,frame) = scaled(0,((frame * 97 + x) % 257))
+    reportword(slot,x,y) = slot == 0 ? x : (slot == 1 ? y : (slot == 2 || slot == 3))
+
+-- The scanout formula uses only shifts, masks and OR. At one bit a
+-- fixed mask distributes over OR. Shifts move the chosen bit or fill
+-- with zero. Check every value of each of the three independent lanes.
+law platform_scanout() of platform_cases {
+  each m < 2 {
+    each x < 2 {
+      each y < 2 {
+        errors[0] += ((x | y) & m) != ((x & m) | (y & m))
+      }
+    }
+  }
+  each x < 256 {
+    errors[0] += display(rgb(x,0,0)) != (x << 16)
+    errors[0] += display(rgb(0,x,0)) != (x << 8)
+    errors[0] += display(rgb(0,0,x)) != x
+  }
+}
+
+law platform_ink() of platform_cases {
+  let first = rgb(232,96,40)
+  let second = rgb(28,152,224)
+  errors[0] += first != 168166304 || second != 940146800
+  errors[0] += display(first) != 0x00e86028 || display(second) != 0x001c98e0
+  each parity < 2 {
+    let ink = parity == 0 ? first : second
+    let painted = 0 ^ ink
+    errors[0] += display(0) != 0 || display(painted) != display(ink)
+    errors[0] += display(painted ^ ink) != 0
+  }
+}
+
+-- A word is the product of its bits. For arithmetic, the carry of
+-- addition equals the borrow of its inverse at every position. The
+-- converse direction starts from subtraction with an arbitrary borrow.
+law platform_bits() of platform_cases {
+  each x < 2 {
+    each y < 2 {
+      errors[0] += (x ^ (x ^ y)) != y || ((x ^ y) ^ y) != x
+      errors[0] += ((0 ^ y) ^ y) != 0
+      each k < 2 {
+        let sum = x + y + k
+        let carry = sum >> 1
+        let diff = (sum & 1) - y - k
+        errors[0] += (diff < 0) != carry || (diff + 2 * carry) != x
+        let raw = x - y - k
+        let borrow = raw < 0
+        let digit = raw + 2 * borrow
+        let restored = digit + y + k
+        errors[0] += digit < 0 || digit > 1
+        errors[0] += (restored & 1) != x || (restored >> 1) != borrow
+      }
+    }
+  }
+}
+
+law platform_pcm() of platform_cases {
+  each sample < 65536 {
+    let low = sample & 255
+    let high = (sample >> 8) & 255
+    errors[0] += ((high << 8) | low) != sample
+    let raised = (0 + sample) & 65535
+    errors[0] += raised != sample || ((raised - sample) & 65535) != 0
+  }
+  each lane < 2 {
+    each x < (257 + 6 * lane) {
+      let pulse = scaled(lane,x)
+      errors[0] += pulse < -32768 || pulse >= 32768
+    }
+  }
+}
+
+law platform_glass() of platform_cases {
+  let x = point(10000,64)
+  let y = point(20000,48)
+  let u = point(24000,64)
+  let v = point(6000,48)
+  errors[0] += x != 5000 || y != 7500 || u != 12000 || v != 2250
+  errors[0] += x / 256 != 19 || y / 256 != 29 || u / 256 != 46 || v / 256 != 8
+  errors[0] += sampleleft(x,0) != -1056 || sampleleft(u,0) != 4800
+  each slot < 64 {
+    let word = reportword(slot,x,y)
+    errors[0] += slot < 2 && word != (slot == 0 ? x : y)
+    errors[0] += (slot == 2 || slot == 3) && word != 1
+    errors[0] += (slot * 4 >= 48) && word != 0
+  }
+  let bridge = point(20000,36)
+  errors[0] += bridge != 5625 || bridge / 256 != 21 || 20 + bridge / 256 != 41
+  let w = point(10000,128)
+  let h = point(20000,72)
+  errors[0] += w != 10000 || h != 11250 || w / 256 != 39 || h / 256 != 43
+}
+
+-- The crossing count is zero or positive. After advancing, it is
+-- positive. The predicate at each bit of a contact is arbitrary.
+law platform_hold() of platform_cases {
+  each positive < 2 {
+    each contact < 2 {
+      let prior = positive ? contact : 0
+      let after = positive ? prior : contact
+      let restored = positive ? after : 0
+      errors[0] += after != contact || restored != prior
+    }
+  }
+  -- The requested plane is negative, zero, or strictly positive.
+  -- A negative index selects no plane. All other indices select zero.
+  each k < 3 {
+    let desired = k - 1
+    let index = desired < 0 ? -1 : (desired > 0 ? 0 : desired)
+    errors[0] += (index == -1) != (k == 0) || (k > 0 && index != 0)
+  }
+  each r < 16 {
+    errors[0] += ((r + 16) % 16) != r
+  }
+}
+
+law platform_layout() of platform_cases {
+  errors[0] += 64 * 4 != 256 || 4 * 4 > 48 || 256 != 5 * 48 + 16
+  errors[0] += 16 * (4 * 4) != 256 || 2 * 4 != 8 || 8 * 16 != 128
+  errors[0] += 48 * 256 != 12288 || 8 + 5 * 4 != 28 || 4 * 12288 != 49152
+  errors[0] += 800 * 2 * 2 != 3200 || 4 * 3200 != 12800 || 12800 % 3200 != 0 || 5 * 4 + 4 != 24
+  errors[0] += 2 * (64 * 48 * 4) != 24576 || 2 * (800 * 2 * 2) != 6400 || (3 + 3) * 8 != 48
+  errors[0] += 2 * 32 != 64 || 64 - 1 != 63 || 63 * 4 != 252 || 252 + 16 >= 65536 || 64 >= 65536
+  errors[0] += 64 * 36 * 4 * 64 != 589824 || 400 * 2 * 64 != 51200
+  errors[0] += 2 * 48 != 96 || 96 - 1 != 95 || 95 * 4 != 380 || 380 + 16 >= 65536 || 96 >= 65536
+  errors[0] += 128 * 72 * 4 * 96 != 3538944 || 800 * 2 * 2 * 96 != 307200
+  errors[0] += 48 * 5 + 1 != 241 || (241 + 48 * 2) * 2 * 8 != 5392
+  let unit = 1024 * 1024
+  errors[0] += 0x40080000 + (2 + 96 + 2) * unit >= 0x48000000
+  errors[0] += 0x40080000 + (2 + 16 + 16) * unit >= 0x48000000
+  errors[0] += 0x40080000 + (16 + 768 + 16) * unit >= 0x80000000
+}
+
+journey platform_pixel_lanes { round { platform_scanout() } }
+journey platform_light_crossings { round { platform_ink() } }
+journey platform_word_inverses { round { platform_bits() } }
+journey platform_sample_words { round { platform_pcm() } }
+journey platform_touch_fixtures { round { platform_glass() } }
+journey platform_contact_crossings { round { platform_hold() } }
+journey platform_storage { round { platform_layout() } }
+
+-- Variables h, r, s, w, c, m. A height h and stride s fit in m
+-- bytes. Then the last byte of the pixel at row r, column c fits.
+-- For distinct rows use h = next and m = next*s + 4*right.
+-- Tight scanout uses s = 4*w and m = 4*h*w.
+journey platform_display_bounds {
+  row(1,1,-1,1,-1,0,0)
+  row(2,1,0,0,0,1,0)
+  row(3,1,0,0,0,1,-4)
+  row(4,1,-1,0,0,0,1) more(4,-1,0,0)
+  row(5,1,0,0,0,0,0) more(5,0,1,0) term(5,1,3,-1)
+  row(6,1,0,0,0,-1,0) term(6,1,3,1) term(6,2,3,-1) combine(6,1,1,2)
+  row(7,1,-4,0,0,1,0) more(7,-4,0,0) infer(7,1,3,1,4,4)
+  row(8,1,-4,0,0,0,0) more(8,-4,1,0) term(8,2,3,-1)
+  infer(8,1,5,1,6,1) also(8,7,1)
+  round { discharge(5,8) }
+}
+
+-- Variables count, frame, channel. Two bytes per lane, four per frame.
+journey platform_stereo_bounds {
+  row(1,1,-1,1,-1,0,0)
+  row(2,1,1,0,0,-1,0)
+  row(3,1,-2,4,-4,-2,0) infer(3,1,1,4,2,2)
+  round { discharge(2,3) }
+}
+
+-- Variables total, sent, frames, next. The remainder permits the
+-- submitted prefix and the byte count distributes over the two parts.
+journey platform_submission {
+  row(1,1,0,1,-1,0,0)
+  row(2,1,0,1,-1,-1,0)
+  row(3,2,0,0,-1,-1,1)
+  row(4,1,0,1,0,0,-1) infer(4,1,2,1,3,-1)
+  row(5,2,0,0,-4,-4,4) infer(5,1,3,4,0,0)
+  round { discharge(3,5) }
+}
+
+-- Variables axis, extent, fixed, pixel. The two floor operations
+-- imply 32768*fixed <= 256*axis*extent and 256*pixel <= fixed.
+-- A positive extent gives fixed < 256*extent and pixel < extent.
+journey platform_axis {
+  row(1,1,32767,-1,0,0,0)
+  row(2,1,-1,0,1,0,0)
+  row(3,1,0,0,0,-32768,0) term(3,1,2,256)
+  row(4,1,0,0,0,1,-256)
+  row(5,1,0,0,1,0,0) infer(5,1,2,1,0,0)
+  row(6,1,0,0,32767,0,0) term(6,1,2,-1) combine(6,1,1,5)
+  row(7,1,-1,0,8388608,-32768,0) infer(7,1,6,256,3,1) also(7,2,256)
+  row(8,1,-1,0,256,-1,0) infer(8,32768,7,1,0,0)
+  row(9,1,-1,0,1,0,-1) infer(9,256,8,1,4,1)
+  round { discharge(4,9) }
+}
+
+-- Variables axis, extent, fixed. The extra extent bound places the
+-- product below 2^46 and the fixed-point word below 2^31.
+journey platform_axis_words {
+  row(1,1,8388608,0,-1,0,0)
+  row(2,1,-1,0,256,-1,0)
+  row(3,1,0,0,32767,0,0) term(3,1,2,-1)
+  row(4,1,2147483647,0,0,-1,0) infer(4,1,1,256,2,1)
+  row(5,1,70368744177663,0,0,0,0) term(5,1,2,-256) infer(5,1,1,8388352,3,256)
+  round { discharge(3,5) }
+}
+
+-- Variables x, y, cell x, cell y. The cell uses four pixels per side.
+journey platform_bridge_indices {
+  row(1,1,63,-1,0,0,0)
+  row(2,1,35,0,-1,0,0)
+  row(3,1,0,1,0,-4,0)
+  row(4,1,0,0,1,0,-4)
+  row(5,1,9212,-4,-256,0,0) infer(5,1,1,4,2,256)
+  row(6,1,15,0,0,-1,0) infer(6,4,1,1,3,1)
+  row(7,1,8,0,0,0,-1) infer(7,4,2,1,4,1)
+  row(8,1,143,0,0,-1,-16) infer(8,1,6,1,7,16)
+  round { discharge(4,8) }
+}
+
+-- Variables frequency, quotient. floor(frequency/12) = quotient.
+journey platform_drain {
+  row(1,1,11,-1,12,0,0)
+  row(2,1,0,0,1,0,0)
+  row(3,1,48000,-800,48000,0,0) infer(3,1,1,800,2,38400)
+  round { discharge(2,3) }
+}
+
+-- Variables bottom, top, used. The stack has a 65536-byte reserve.
+journey platform_stack {
+  row(1,1,-65536,-1,1,-1,0)
+  row(2,1,0,0,0,1,0)
+  row(3,1,-1,-1,1,-1,0) infer(3,1,1,1,0,0)
+  row(4,1,0,-1,1,-1,0) infer(4,1,1,1,0,0)
+  row(5,1,-65536,-1,1,0,0) infer(5,1,1,1,2,1)
+  round { discharge(2,5) }
+}
+
+-- Variables used, quotient, begin, remainder, size, limit.
+-- quotient = floor((used + 15) / 16), begin = 16*quotient.
+journey platform_lease {
+  row(1,1,15,1,-16,0,0)
+  row(2,1,0,-1,16,0,0)
+  row(3,2,0,0,-16,1,0)
+  row(4,1,-16,0,0,-1,0) more(4,-1,1,0)
+  row(5,1,0,0,0,0,1)
+  row(6,1,15,0,0,0,-1)
+  row(7,2,0,0,0,1,-1) more(7,0,0,-16)
+  row(8,1,0,-1,0,1,0) infer(8,1,2,1,3,1)
+  row(9,1,15,1,0,-1,0) infer(9,1,1,1,3,-1)
+  row(10,1,0,0,1,0,0) more(10,0,0,-1) infer(10,16,5,1,7,1) also(10,3,-1)
+  row(11,1,0,0,-1,0,0) more(11,0,0,1) infer(11,16,6,1,7,-1) also(11,3,1)
+  row(12,2,0,0,1,0,0) more(12,0,0,-1) combine(12,2,10,11)
+  row(13,2,0,0,0,0,1) infer(13,1,3,1,7,-1) also(13,12,16)
+  row(14,1,-16,-1,0,0,0) more(14,-1,1,0) infer(14,1,8,1,4,1)
+  round { discharge(7,14) }
+}
+
+-- A permitted transition returns its input. Pair that equality with
+-- the observation retained by the caller, for arbitrary readout and width.
+journey platform_observation {
+  node(1,7,0,0)  -- entry
+  node(2,8,1,0)  -- forward(entry)
+  node(3,9,2,0)  -- reverse(forward(entry))
+  node(4,10,0,0) -- held
+  node(5,11,2,0) -- read(forward(entry))
+  node(6,12,4,5) -- held xor read(forward(entry))
+  node(7,1,3,6)
+  node(8,1,1,6)
+  equation(1,1,3,1,0,0)
+  equation(2,2,6,6,0,0)
+  equation(3,5,7,8,1,2)
+  round { conclude(8,1,3,7,8) }
+}
+
+-- For the two ports use their previously established pointwise inverses.
+-- The intermediate pair is read at both crossings. Its projections give
+-- the exact inputs of the reverse operations.
+journey platform_pair_return {
+  node(1,7,0,0)  -- light
+  node(2,8,0,0)  -- sound
+  node(3,9,1,0)  -- dab(light)
+  node(4,10,2,0) -- add(sound)
+  node(5,1,3,4)
+  node(6,2,5,0)
+  node(7,3,5,0)
+  node(8,9,3,0)
+  node(9,11,4,0)
+  node(10,9,6,0)
+  node(11,11,7,0)
+  node(12,1,10,11)
+  node(13,1,1,2)
+  equation(1,1,8,1,0,0)
+  equation(2,1,9,2,0,0)
+  equation(3,6,6,3,0,0)
+  equation(4,7,7,4,0,0)
+  equation(5,5,10,8,3,0)
+  equation(6,5,11,9,4,0)
+  equation(7,4,10,1,5,1)
+  equation(8,4,11,2,6,2)
+  equation(9,5,12,13,7,8)
+  round { conclude(13,2,9,12,13) }
+}
+
+-- Variables count and remainder. Zero begins inside a nonempty queue.
+-- For r < count the successor r+1 is at most count. In the wrap case
+-- it is exactly count and the new remainder is zero again.
+journey platform_queue_slot {
+  row(1,1,-1,1,0,0,0)
+  row(2,1,-1,1,-1,0,0)
+  row(3,1,1,-1,1,0,0)
+  row(4,2,-1,1,-1,0,0) combine(4,2,2,3)
+  row(5,1,0,0,1,0,0) infer(5,1,3,1,1,1)
+  row(6,1,0,1,0,0,0) infer(6,1,1,1,0,0)
+  round { discharge(3,6) }
+}
+
+-- Variables divisor, remainder, bit, moved, extent. Shifting in a
+-- bit needs at most one subtraction. With a carry, moved - extent
+-- is itself in range and (moved - extent) + extent - divisor is reduced.
+journey platform_shift_bounds {
+  row(1,1,-1,1,-1,0,0)
+  row(2,1,1,0,0,-1,0)
+  row(3,2,0,0,-2,-1,1)
+  row(4,1,-1,-1,0,0,0) more(4,1,0,0)
+  row(5,1,-1,2,0,0,-1) infer(5,1,1,2,2,1) also(5,3,-1)
+  row(6,1,-1,0,0,0,-1) more(6,2,0,0) infer(6,1,5,1,4,2)
+  row(7,1,-1,1,0,0,-1) more(7,1,0,0) infer(7,1,5,1,4,1)
+  round { discharge(4,7) }
+}
+
+-- Variables divisor, moved, extent, word. A carry makes subtraction
+-- necessary even when the low word compares below the divisor.
+journey platform_shift_carry {
+  row(1,1,-1,-1,0,1,0)
+  row(2,1,0,0,1,-1,0)
+  row(3,1,-1,2,-1,0,0)
+  row(4,2,0,0,-1,1,1)
+  row(5,1,0,-1,1,0,0) infer(5,1,1,1,2,1)
+  row(6,1,0,0,0,0,1) infer(6,1,2,1,4,1)
+  row(7,1,-1,0,0,1,-1) infer(7,1,3,1,1,2) also(7,4,-1)
+  row(8,1,0,-1,0,1,1) infer(8,1,5,1,4,1)
+  row(9,1,-1,2,0,-1,-1) infer(9,1,3,1,4,-1)
+  round { discharge(4,9) }
+}
+
+-- Variables divisor, moved, extent, reduced. When the divisor fits
+-- and no carry was set, moved+extent-divisor has reduced as its residue.
+journey platform_shift_subtract {
+  row(1,1,-1,-1,0,1,0)
+  row(2,1,0,-1,1,0,0)
+  row(3,1,-1,2,-1,0,0)
+  row(4,2,0,1,-1,0,1)
+  row(5,1,0,0,0,0,1) infer(5,1,2,1,4,1)
+  row(6,1,-1,1,0,0,-1) infer(6,1,3,1,4,-1)
+  row(7,1,-1,0,0,1,-1) infer(7,1,6,1,1,1)
+  round { discharge(4,7) }
+}
+
+-- With moved < divisor the low word is unchanged and already reduced.
+journey platform_shift_keep {
+  row(1,1,-1,-1,0,1,0)
+  row(2,1,-1,1,-1,0,0)
+  row(3,1,-1,0,-1,1,0) infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+-- Variables value, quotient, divisor, remainder, bit, taken, reduced.
+-- value = quotient*divisor + remainder implies the same identity
+-- for the next prefix, with quotient 2*quotient + taken.
+journey platform_division_prefix {
+  row(1,2,0,1,0,0,-1) term(1,2,3,-1)
+  row(2,2,0,0,0,0,-2) more(2,-1,0,1) term(2,3,6,1)
+  row(3,2,0,2,0,0,0) more(3,1,0,-1) term(3,2,3,-2) term(3,3,6,-1)
+  infer(3,1,1,2,2,-1)
+  round { discharge(2,3) }
+}
+
+-- Variables value, quotient, divisor, remainder, limit. For a
+-- positive divisor the quotient fits the same width as the dividend.
+journey platform_division_width {
+  row(1,2,0,1,0,0,-1) term(1,2,3,-1)
+  row(2,1,0,0,1,0,0)
+  row(3,1,-1,0,0,1,0)
+  row(4,1,0,0,0,0,1)
+  row(5,1,-1,-1,0,0,0) more(5,1,0,0)
+  row(6,1,0,0,-1,0,0) term(6,2,3,1) combine(6,1,2,3)
+  row(7,1,0,1,-1,0,0) infer(7,1,1,1,4,1) also(7,6,1)
+  row(8,1,-1,0,-1,0,0) more(8,1,0,0) infer(8,1,5,1,7,1)
+  round { discharge(5,8) }
+}
+
+-- For a queue of size count > 0, zero fits. If the next candidate
+-- r+1 is still below count, it is the next nonnegative remainder.
+journey platform_queue_advance {
+  row(1,1,-1,1,0,0,0)
+  row(2,1,0,0,1,0,0)
+  row(3,1,-2,1,-1,0,0)
+  row(4,2,-1,0,-1,1,0)
+  row(5,1,-1,1,0,-1,0) infer(5,1,3,1,4,-1)
+  row(6,1,0,0,0,1,0) infer(6,1,2,1,4,1)
+  round { discharge(4,6) }
+}

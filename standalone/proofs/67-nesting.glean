@@ -1,0 +1,115 @@
+/-!
+Collision induction. For k+1 available states, if the first state a
+does not recur, the successor sequence can omit a. Its two branches
+are x and x-1. The next three sequents justify the reduced range
+and disjoint images. The fourth cancels the common translation.
+-/
+-- Variables k,a,x. From x<a<=k the unchanged x is below k.
+journey nesting_lower {
+  row(1,1,0,1,-1,0,0)
+  row(2,1,-1,0,1,-1,0)
+  row(3,1,-1,1,0,-1,0) infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+-- Variables k,a,x,t. From 0<=a<x<=k, t=x-1 lies in [0,k).
+journey nesting_upper {
+  row(1,1,0,0,1,0,0)
+  row(2,1,-1,0,-1,1,0)
+  row(3,1,0,1,0,-1,0)
+  row(4,2,1,0,0,-1,1)
+  row(5,1,0,0,0,0,1) infer(5,1,1,1,2,1) also(5,4,1)
+  row(6,1,-1,1,0,0,-1) infer(6,1,3,1,4,-1)
+  round { discharge(4,6) }
+}
+
+-- x<a<y implies x<y-1. Symmetry covers the opposite ordering.
+journey nesting_separate {
+  row(1,1,-1,-1,1,0,0)
+  row(2,1,-1,0,-1,1,0)
+  row(3,1,-2,-1,0,1,0) infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+-- Equal images x-d = y-d, d the common shift, imply x=y.
+journey nesting_cancel {
+  row(1,2,0,-1,0,1,1)
+  row(2,2,0,0,-1,1,1)
+  row(3,2,0,1,-1,0,0) infer(3,1,2,1,1,-1)
+  round { discharge(2,3) }
+}
+
+-- A collision i<j<=k in the shorter sequence has witnesses
+-- 0<i+1<j+1<=k+1. A recurrence at i+1 uses the first inequality.
+journey nesting_indices {
+  row(1,1,0,1,0,0,0)
+  row(2,1,-1,-1,1,0,0)
+  row(3,1,0,0,-1,1,0)
+  row(4,1,0,-1,0,1,0) infer(4,1,2,1,3,1)
+  row(5,1,0,0,1,0,0) infer(5,1,1,1,2,1)
+  round { discharge(3,5) }
+}
+
+-- Any deterministic suffix test receives the same result for
+-- equal prefix states and a shared suffix of i closing brackets.
+journey nesting_suffix {
+  node(1,10,0,0) node(2,11,0,0) node(3,12,0,0)
+  node(4,13,1,3) node(5,13,2,3)
+  equation(1,1,1,2,0,0) equation(2,2,3,3,0,0)
+  equation(3,5,4,5,1,2)
+  round { conclude(5,1,3,4,5) }
+}
+
+-- Variables i,j,phase,result. j>i gives a strictly positive
+-- phase change for j opens and i closes, distinguishing the states.
+journey nesting_distinguish {
+  row(1,1,-1,-1,1,0,0)
+  row(2,2,0,1,-1,-1,1)
+  row(3,1,-1,0,0,-1,1) infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+-- Link opcode 37 and payload. d is the 26-bit unsigned
+-- displacement. The arithmetic form of the opcode is 37*2^26+d.
+-- q,r are the quotient and remainder of the emitted word.
+journey record_link {
+  row(1,1,0,1,0,0,0)
+  row(2,1,67108863,-1,0,0,0)
+  row(3,2,-2483027968,-1,1,0,0)
+  row(4,1,0,0,1,-67108864,0)
+  row(5,1,67108863,0,-1,67108864,0)
+  row(6,2,0,0,-1,67108864,1)
+  row(7,1,37,0,0,-1,0) infer(7,67108864,2,1,3,-1) also(7,4,1)
+  row(8,1,-37,0,0,1,0) infer(8,67108864,1,1,3,1) also(8,5,1)
+  row(9,2,-37,0,0,1,0) combine(9,2,8,7)
+  row(10,2,0,-1,0,0,1) infer(10,1,6,1,3,1) also(10,9,-67108864)
+  round { discharge(6,10) }
+}
+
+-- Variables t,lo,hi,decoded. Each token below 2^32 has a high
+-- lane below 2^16. Recombination of both recovered lanes yields t.
+journey record_token {
+  row(1,1,4294967295,-1,0,0,0)
+  row(2,1,0,0,1,0,0)
+  row(3,1,65535,0,-1,0,0)
+  row(4,2,0,1,-1,-65536,0)
+  row(5,1,0,1,0,0,0)
+  row(6,2,0,0,-1,-65536,1)
+  row(7,1,65535,0,0,-1,0) infer(7,65536,1,1,2,1) also(7,4,1)
+  row(8,1,0,0,0,1,0) infer(8,65536,5,1,3,1) also(8,4,-1)
+  row(9,2,0,-1,0,0,1) infer(9,1,6,1,4,-1)
+  round { discharge(6,9) }
+}
+
+-- pc,helper,end. Any full five-word call within the image and
+-- helper in [0,2^25) satisfy the signed branch bounds at pc+4.
+journey record_paired {
+  row(1,1,0,1,0,0,0)
+  row(2,1,-5,-1,0,1,0)
+  row(3,1,33554432,0,0,-1,0)
+  row(4,1,0,0,1,0,0)
+  row(5,1,33554431,0,-1,0,0)
+  row(6,1,33554428,-1,1,0,0) infer(6,1,2,1,3,1) also(6,4,1)
+  row(7,1,33554435,1,-1,0,0) infer(7,1,1,1,5,1)
+  round { discharge(5,7) }
+}

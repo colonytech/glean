@@ -1,0 +1,1042 @@
+-- batch checks preserve input order. paths are arguments to glean, never shell commands.
+part nkbatch of native {
+  do ayargs
+  when (matched[1] == 0) {
+    report[101] ^= 65
+    do slput
+    report[101] ^= 65
+    each i < matched[0] {
+      report[101] ^= 79
+      do slput
+      report[101] ^= 79
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      -- '@self'
+      report[102] ^= 439905252160
+      do sltext
+      report[102] ^= 439905252160
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      -- '--check'
+      report[102] ^= 30227109702217005
+      do sltext
+      report[102] ^= 30227109702217005
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      each q < secs[i] {
+        report[101] ^= feed[(origin[i] + q)]
+        do slput
+        report[101] ^= feed[(origin[i] + q)]
+      }
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+    }
+  }
+  when (matched[1] > 0) {
+    do slpow
+    each j < matched[0] {
+      rdbad[0] += (zzline[j] != 0)
+    }
+    report[101] ^= 80
+    do slput
+    report[101] ^= 80
+    report[101] ^= (rdbad[0] != 0)
+    do slput
+    report[101] ^= (rdbad[0] != 0)
+    each k < matched[0] {
+      when (count[21] == 7) {
+        each u < secs[k] {
+          report[101] ^= feed[(origin[k] + u)]
+          do slput
+          report[101] ^= feed[(origin[k] + u)]
+        }
+        -- ' '
+        report[102] ^= 32
+        do sltext
+        report[102] ^= 32
+        report[100] ^= zzline[k]
+        do slnum
+        report[100] ^= zzline[k]
+        report[101] ^= 10
+        do slput
+        report[101] ^= 10
+      }
+      when (count[21] == 8) {
+        -- '{"index":'
+        report[102] ^= 33888479228797563
+        do sltext
+        report[102] ^= 33888479228797563
+        report[102] ^= 14882
+        do sltext
+        report[102] ^= 14882
+        report[100] ^= k
+        do slnum
+        report[100] ^= k
+        -- ',"status":'
+        report[102] ^= 33060534189498924
+        do sltext
+        report[102] ^= 33060534189498924
+        report[102] ^= 3809907
+        do sltext
+        report[102] ^= 3809907
+        report[100] ^= zzline[k]
+        do slnum
+        report[100] ^= zzline[k]
+        -- ',"fileName":"'
+        report[102] ^= 22066564482605612
+        do sltext
+        report[102] ^= 22066564482605612
+        report[102] ^= 37633080520033
+        do sltext
+        report[102] ^= 37633080520033
+        -- paths arrive as bytes. preserve a UTF-8 name, quote " and \,
+        -- and encode control characters as four-digit JSON escapes.
+        each v < secs[k] {
+          let a = feed[(origin[k] + v)]
+          when ((a == 34) | (a == 92)) {
+            report[101] ^= 92
+            do slput
+            report[101] ^= 92
+          }
+          when (a < 32) {
+            -- '\\u00'
+            report[102] ^= 808482140
+            do sltext
+            report[102] ^= 808482140
+            each d < 2 {
+              let e = ((a >> ((1 - d) * 4)) & 15)
+              let f = ((48 + e) + (39 * (e > 9)))
+              report[101] ^= f
+              do slput
+              report[101] ^= f
+            }
+          }
+          when (a >= 32) {
+            report[101] ^= a
+            do slput
+            report[101] ^= a
+          }
+        }
+        when (zzline[k] == 0) {
+          -- '","accepted":true'
+          report[102] ^= 28538251130317858
+          do sltext
+          report[102] ^= 28538251130317858
+          report[102] ^= 32715016686105712
+          do sltext
+          report[102] ^= 32715016686105712
+          report[102] ^= 6649202
+          do sltext
+          report[102] ^= 6649202
+        }
+        when (zzline[k] != 0) {
+          -- '","accepted":false,"severity":"error","message":"'
+          report[102] ^= 28538251130317858
+          do sltext
+          report[102] ^= 28538251130317858
+          report[102] ^= 28774367012156528
+          do sltext
+          report[102] ^= 28774367012156528
+          report[102] ^= 32407196397694049
+          do sltext
+          report[102] ^= 32407196397694049
+          report[102] ^= 34186468421629541
+          do sltext
+          report[102] ^= 34186468421629541
+          report[102] ^= 31369558063462946
+          do sltext
+          report[102] ^= 31369558063462946
+          report[102] ^= 32481141720883826
+          do sltext
+          report[102] ^= 32481141720883826
+          report[102] ^= 9634068612735347
+          do sltext
+          report[102] ^= 9634068612735347
+        }
+        when (zzline[k] == 15) {
+          -- 'static check failed","data":"check declarations, names and reversible register updates"'
+          report[102] ^= 9116503830000755
+          do sltext
+          report[102] ^= 9116503830000755
+          report[102] ^= 28746093225666659
+          do sltext
+          report[102] ^= 28746093225666659
+          report[102] ^= 12422713568946529
+          do sltext
+          report[102] ^= 12422713568946529
+          report[102] ^= 16363350608929826
+          do sltext
+          report[102] ^= 16363350608929826
+          report[102] ^= 9125273902015266
+          do sltext
+          report[102] ^= 9125273902015266
+          report[102] ^= 27428835496781156
+          do sltext
+          report[102] ^= 27428835496781156
+          report[102] ^= 9056073540397428
+          do sltext
+          report[102] ^= 9056073540397428
+          report[102] ^= 27338752735928686
+          do sltext
+          report[102] ^= 27338752735928686
+          report[102] ^= 28559150726276206
+          do sltext
+          report[102] ^= 28559150726276206
+          report[102] ^= 9118715436692338
+          do sltext
+          report[102] ^= 9118715436692338
+          report[102] ^= 28557011686221170
+          do sltext
+          report[102] ^= 28557011686221170
+          report[102] ^= 32758181309784178
+          do sltext
+          report[102] ^= 32758181309784178
+          report[102] ^= 2257765
+          do sltext
+          report[102] ^= 2257765
+        }
+        when (zzline[k] == 11) {
+          -- 'cannot read source","data":"use a readable .glean file or a directory with source members"'
+          report[102] ^= 9135221197660515
+          do sltext
+          report[102] ^= 9135221197660515
+          report[102] ^= 31370305375135090
+          do sltext
+          report[102] ^= 31370305375135090
+          report[102] ^= 9618675449688693
+          do sltext
+          report[102] ^= 9618675449688693
+          report[102] ^= 9634068546478436
+          do sltext
+          report[102] ^= 9634068546478436
+          report[102] ^= 32123748872450933
+          do sltext
+          report[102] ^= 32123748872450933
+          report[102] ^= 28548142444339557
+          do sltext
+          report[102] ^= 28548142444339557
+          report[102] ^= 31069335676464672
+          do sltext
+          report[102] ^= 31069335676464672
+          report[102] ^= 31279342397515296
+          do sltext
+          report[102] ^= 31279342397515296
+          report[102] ^= 32204026105897074
+          do sltext
+          report[102] ^= 32204026105897074
+          report[102] ^= 9140731657872229
+          do sltext
+          report[102] ^= 9140731657872229
+          report[102] ^= 31370305443490167
+          do sltext
+          report[102] ^= 31370305443490167
+          report[102] ^= 28548958555173493
+          do sltext
+          report[102] ^= 28548958555173493
+          report[102] ^= 37879235830381
+          do sltext
+          report[102] ^= 37879235830381
+        }
+        when (zzline[k] == 2) {
+          -- 'invalid argument","data":"supply a source path for each check"'
+          report[102] ^= 28263411883601513
+          do sltext
+          report[102] ^= 28263411883601513
+          report[102] ^= 28549323661926688
+          do sltext
+          report[102] ^= 28549323661926688
+          report[102] ^= 27413170673054830
+          do sltext
+          report[102] ^= 27413170673054830
+          report[102] ^= 33059163116560756
+          do sltext
+          report[102] ^= 33059163116560756
+          report[102] ^= 9113991358738544
+          do sltext
+          report[102] ^= 9113991358738544
+          report[102] ^= 9118677051207539
+          do sltext
+          report[102] ^= 9118677051207539
+          report[102] ^= 31356011792327024
+          do sltext
+          report[102] ^= 31356011792327024
+          report[102] ^= 9121975299809394
+          do sltext
+          report[102] ^= 9121975299809394
+          report[102] ^= 37844624435299
+          do sltext
+          report[102] ^= 37844624435299
+        }
+        when (zzline[k] == 16) {
+          -- 'cannot deliver output","data":"check the destination and its available space"'
+          report[102] ^= 9135221197660515
+          do sltext
+          report[102] ^= 9135221197660515
+          report[102] ^= 32199706594272612
+          do sltext
+          report[102] ^= 32199706594272612
+          report[102] ^= 32780223149076256
+          do sltext
+          report[102] ^= 32780223149076256
+          report[102] ^= 27431034381544482
+          do sltext
+          report[102] ^= 27431034381544482
+          report[102] ^= 27977521708546594
+          do sltext
+          report[102] ^= 27977521708546594
+          report[102] ^= 28183117587292267
+          do sltext
+          report[102] ^= 28183117587292267
+          report[102] ^= 32758224141972325
+          do sltext
+          report[102] ^= 32758224141972325
+          report[102] ^= 28268861106057065
+          do sltext
+          report[102] ^= 28268861106057065
+          report[102] ^= 33320839255714080
+          do sltext
+          report[102] ^= 33320839255714080
+          report[102] ^= 28548142444865889
+          do sltext
+          report[102] ^= 28548142444865889
+          report[102] ^= 9681626719089440
+          do sltext
+          report[102] ^= 9681626719089440
+        }
+        when (zzline[k] == 19) {
+          -- 'cannot reserve memory","data":"check the source size and available memory"'
+          report[102] ^= 9135221197660515
+          do sltext
+          report[102] ^= 9135221197660515
+          report[102] ^= 28559206348186994
+          do sltext
+          report[102] ^= 28559206348186994
+          report[102] ^= 34184295084289312
+          do sltext
+          report[102] ^= 34184295084289312
+          report[102] ^= 27431034381544482
+          do sltext
+          report[102] ^= 27431034381544482
+          report[102] ^= 27977521708546594
+          do sltext
+          report[102] ^= 27977521708546594
+          report[102] ^= 32405242237952107
+          do sltext
+          report[102] ^= 32405242237952107
+          report[102] ^= 32405242153956719
+          do sltext
+          report[102] ^= 32405242153956719
+          report[102] ^= 28268861105470057
+          do sltext
+          report[102] ^= 28268861105470057
+          report[102] ^= 27422272603447584
+          do sltext
+          report[102] ^= 27422272603447584
+          report[102] ^= 30792291830819938
+          do sltext
+          report[102] ^= 30792291830819938
+          report[102] ^= 578384495
+          do sltext
+          report[102] ^= 578384495
+        }
+        when ((((zzline[k] != 0) & (zzline[k] != 15)) & (zzline[k] != 11)) & (((zzline[k] != 2) & (zzline[k] != 16)) & (zzline[k] != 19))) {
+          -- 'cannot check input","data":"the checker returned an unexpected status"'
+          report[102] ^= 9135221197660515
+          do sltext
+          report[102] ^= 9135221197660515
+          report[102] ^= 29590518155798627
+          do sltext
+          report[102] ^= 29590518155798627
+          report[102] ^= 9618675702526062
+          do sltext
+          report[102] ^= 9618675702526062
+          report[102] ^= 9634068546478436
+          do sltext
+          report[102] ^= 9634068546478436
+          report[102] ^= 28543747602344052
+          do sltext
+          report[102] ^= 28543747602344052
+          report[102] ^= 28554456331545443
+          do sltext
+          report[102] ^= 28554456331545443
+          report[102] ^= 9117586062210420
+          do sltext
+          report[102] ^= 9117586062210420
+          report[102] ^= 33888522291146337
+          do sltext
+          report[102] ^= 33888522291146337
+          report[102] ^= 9117586161886576
+          do sltext
+          report[102] ^= 9117586161886576
+          report[102] ^= 9697097509074035
+          do sltext
+          report[102] ^= 9697097509074035
+        }
+        -- '}'
+        report[102] ^= 125
+        do sltext
+        report[102] ^= 125
+        report[101] ^= 10
+        do slput
+        report[101] ^= 10
+      }
+    }
+    do slpow
+  }
+}
+
+-- read the little endian pointer at image word 368 to the product directory.
+-- each linked block begins with its statement count in a movz/movk pair.
+-- a direct call takes one word. its far veneer takes five. the same
+-- distinction determines where the forward and reverse paths begin.
+part nkblock of native {
+  let a = prior[1]
+  let b = sec[a]
+  let c = labels[b]
+  let d = (zzprev[0] + line[a])
+  let e = ((((((feed[d] | (feed[(d + 1)] << 8)) | (feed[(d + 2)] << 16)) | (feed[(d + 3)] << 24)) >> 5) & 65535) | ((((((feed[(d + 4)] | (feed[((d + 4) + 1)] << 8)) | (feed[((d + 4) + 2)] << 16)) | (feed[((d + 4) + 3)] << 24)) >> 5) & 65535) << 16))
+  let f = (((((feed[(d + 8)] | (feed[((d + 8) + 1)] << 8)) | (feed[((d + 8) + 2)] << 16)) | (feed[((d + 8) + 3)] << 24)) >> 26) != 37)
+  let g = (line[a] + (20 + (f * 32)))
+  let h = (line[a] + ((24 + (f * 48)) + (e * (20 + (f * 16)))))
+  let k = line[(a + 1)]
+  fail[0] += (((g > h) | (h >= k)) | (k > zzwide[0]))
+  when (names[b] == 1) {
+    report[102] ^= 139392606576
+    do sltext
+    report[102] ^= 139392606576
+  }
+  when (names[b] == 2) {
+    report[102] ^= 544694636
+    do sltext
+    report[102] ^= 544694636
+  }
+  when (names[b] == 3) {
+    report[102] ^= 34169997223096170
+    do sltext
+    report[102] ^= 34169997223096170
+    report[102] ^= 32
+    do sltext
+    report[102] ^= 32
+  }
+  when (names[b] == 0) {
+    report[102] ^= 461229747298
+    do sltext
+    report[102] ^= 461229747298
+  }
+  when (c > 0) {
+    report[103] ^= c
+    do slname
+    report[103] ^= c
+  }
+  -- token b  entry line[a]  out g  back h  stop k
+  report[102] ^= 31073759543959584
+  do sltext
+  report[102] ^= 31073759543959584
+  report[102] ^= 32
+  do sltext
+  report[102] ^= 32
+  report[100] ^= b
+  do slnum
+  report[100] ^= b
+  report[102] ^= 34184316575883296
+  do sltext
+  report[102] ^= 34184316575883296
+  report[102] ^= 32
+  do sltext
+  report[102] ^= 32
+  report[100] ^= line[a]
+  do slnum
+  report[100] ^= line[a]
+  report[102] ^= 35684558512160
+  do sltext
+  report[102] ^= 35684558512160
+  report[100] ^= g
+  do slnum
+  report[100] ^= g
+  report[102] ^= 9125273834496032
+  do sltext
+  report[102] ^= 9125273834496032
+  report[100] ^= h
+  do slnum
+  report[100] ^= h
+  report[102] ^= 9130823252123680
+  do sltext
+  report[102] ^= 9130823252123680
+  report[100] ^= k
+  do slnum
+  report[100] ^= k
+  report[102] ^= 10
+  do sltext
+  report[102] ^= 10
+  when (h < k) {
+    each i < e {
+      let j = (g + (i * (20 + (f * 16))))
+      let l = (zzprev[0] + j)
+      let m = ((((((feed[l] | (feed[(l + 1)] << 8)) | (feed[(l + 2)] << 16)) | (feed[(l + 3)] << 24)) >> 5) & 65535) | ((((((feed[(l + 4)] | (feed[((l + 4) + 1)] << 8)) | (feed[((l + 4) + 2)] << 16)) | (feed[((l + 4) + 3)] << 24)) >> 5) & 65535) << 16))
+      fail[0] += ((m < 1) | (m > libhead[3]))
+      when ((m >= 1) & (m <= libhead[3])) {
+        let p = (libhead[0] + (((m - 1) * 40) + 24))
+        let q = (((feed[p] | (feed[(p + 1)] << 8)) | (feed[(p + 2)] << 16)) | (feed[(p + 3)] << 24))
+        let r = (((feed[(p + 4)] | (feed[((p + 4) + 1)] << 8)) | (feed[((p + 4) + 2)] << 16)) | (feed[((p + 4) + 3)] << 24))
+        -- at j  token m
+        report[102] ^= 139391475744
+        do sltext
+        report[102] ^= 139391475744
+        report[100] ^= j
+        do slnum
+        report[100] ^= j
+        report[102] ^= 31073759543959584
+        do sltext
+        report[102] ^= 31073759543959584
+        report[102] ^= 32
+        do sltext
+        report[102] ^= 32
+        report[100] ^= m
+        do slnum
+        report[100] ^= m
+        report[102] ^= 8224
+        do sltext
+        report[102] ^= 8224
+        when (r < 1073741824) {
+          -- member r
+          report[102] ^= 9132979023340909
+          do sltext
+          report[102] ^= 9132979023340909
+          report[100] ^= r
+          do slnum
+          report[100] ^= r
+        }
+        when (r == 1073741824) {
+          report[102] ^= 7370048
+          do sltext
+          report[102] ^= 7370048
+        }
+        when (r == 1073741825) {
+          report[102] ^= 1919508800
+          do sltext
+          report[102] ^= 1919508800
+        }
+        when (r == 1073741826) {
+          report[102] ^= 125780069807936
+          do sltext
+          report[102] ^= 125780069807936
+        }
+        when (r == 1073741827) {
+          report[102] ^= 499984265536
+          do sltext
+          report[102] ^= 499984265536
+        }
+        when (r == 1073741828) {
+          report[102] ^= 499984265280
+          do sltext
+          report[102] ^= 499984265280
+        }
+        when (r == 1073741829) {
+          report[102] ^= 28263450805890112
+          do sltext
+          report[102] ^= 28263450805890112
+          report[102] ^= 499967813996
+          do sltext
+          report[102] ^= 499967813996
+        }
+        when (r == 1073741830) {
+          report[102] ^= 31367367651980096
+          do sltext
+          report[102] ^= 31367367651980096
+          report[102] ^= 7630441
+          do sltext
+          report[102] ^= 7630441
+        }
+        -- byte q
+        report[102] ^= 9118750181826592
+        do sltext
+        report[102] ^= 9118750181826592
+        report[100] ^= q
+        do slnum
+        report[100] ^= q
+        report[102] ^= 10
+        do sltext
+        report[102] ^= 10
+      }
+    }
+  }
+}
+
+-- read the rows and links in the product. a block has a nonzero link
+-- relative to vmstart at word 375. the next link gives the exclusive end.
+part nkmap of native {
+  let a = libhead[0]
+  let n = libhead[3]
+  let b = (a + (n * 40))
+  let c = (b + (n * 8))
+  let d = (((feed[c] | (feed[(c + 1)] << 8)) | (feed[(c + 2)] << 16)) | (feed[(c + 3)] << 24))
+  let e = (((feed[(c + 8)] | (feed[((c + 8) + 1)] << 8)) | (feed[((c + 8) + 2)] << 16)) | (feed[((c + 8) + 3)] << 24))
+  let f = (((feed[(c + 16)] | (feed[((c + 16) + 1)] << 8)) | (feed[((c + 16) + 2)] << 16)) | (feed[((c + 16) + 3)] << 24))
+  let g = (((feed[(c + 24)] | (feed[((c + 24) + 1)] << 8)) | (feed[((c + 24) + 2)] << 16)) | (feed[((c + 24) + 3)] << 24))
+  let h = ((c + 88) + ((d * 128) + (e * 24)))
+  let k = (h + (f * 40))
+  let l = libhead[1]
+  fail[0] += ((k + (g * 16)) > l)
+  when ((k + (g * 16)) <= l) {
+    each i < f {
+      let m = (h + (i * 40))
+      let o = (((feed[(m + 16)] | (feed[((m + 16) + 1)] << 8)) | (feed[((m + 16) + 2)] << 16)) | (feed[((m + 16) + 3)] << 24))
+      let p = (((feed[(m + 24)] | (feed[((m + 24) + 1)] << 8)) | (feed[((m + 24) + 2)] << 16)) | (feed[((m + 24) + 3)] << 24))
+      labels[p] ^= o
+      names[p] ^= (1 + (feed[(m + 32)] != 0))
+    }
+    each j < g {
+      let q = (k + (j * 16))
+      let r = (((feed[q] | (feed[(q + 1)] << 8)) | (feed[(q + 2)] << 16)) | (feed[(q + 3)] << 24))
+      let s = (((feed[(q + 8)] | (feed[((q + 8) + 1)] << 8)) | (feed[((q + 8) + 2)] << 16)) | (feed[((q + 8) + 3)] << 24))
+      labels[s] ^= r
+      names[s] ^= 3
+    }
+    each t < n {
+      let u = (((feed[(b + (t * 8))] | (feed[((b + (t * 8)) + 1)] << 8)) | (feed[((b + (t * 8)) + 2)] << 16)) | (feed[((b + (t * 8)) + 3)] << 24))
+      when (u != 0) {
+        let v = labels[(t + 1)]
+        when (v > 0) {
+          let w = (a + ((v - 1) * 40))
+          old[v] ^= (l + (((feed[(w + 24)] | (feed[((w + 24) + 1)] << 8)) | (feed[((w + 24) + 2)] << 16)) | (feed[((w + 24) + 3)] << 24)))
+          wide[v] ^= (((feed[(w + 32)] | (feed[((w + 32) + 1)] << 8)) | (feed[((w + 32) + 2)] << 16)) | (feed[((w + 32) + 3)] << 24))
+          fail[0] += ((old[v] + wide[v]) > libhead[2])
+        }
+        line[libnum[0]] ^= (1500 + (u * 4))
+        sec[libnum[0]] ^= (t + 1)
+        libnum[0] += 1
+      }
+    }
+    line[libnum[0]] ^= ((a - 16) - zzprev[0])
+    -- blocks libnum[0]  addresses in image bytes  stop exclusive members and tokens start at one  source bytes start at zero
+    report[102] ^= 9134104321682530
+    do sltext
+    report[102] ^= 9134104321682530
+    report[100] ^= libnum[0]
+    do slnum
+    report[100] ^= libnum[0]
+    report[102] ^= 28554748154159136
+    do sltext
+    report[102] ^= 28554748154159136
+    report[102] ^= 31077835534070643
+    do sltext
+    report[102] ^= 31077835534070643
+    report[102] ^= 9118693945338144
+    do sltext
+    report[102] ^= 9118693945338144
+    report[102] ^= 9042879250200930
+    do sltext
+    report[102] ^= 9042879250200930
+    report[102] ^= 33888187204990067
+    do sltext
+    report[102] ^= 33888187204990067
+    report[102] ^= 28559167928495203
+    do sltext
+    report[102] ^= 28559167928495203
+    report[102] ^= 32199620761578762
+    do sltext
+    report[102] ^= 32199620761578762
+    report[102] ^= 32686713019113587
+    do sltext
+    report[102] ^= 32686713019113587
+    report[102] ^= 32405302467193711
+    do sltext
+    report[102] ^= 32405302467193711
+    report[102] ^= 32757889318936948
+    do sltext
+    report[102] ^= 32757889318936948
+    report[102] ^= 32404945834503968
+    do sltext
+    report[102] ^= 32404945834503968
+    report[102] ^= 27620167549875567
+    do sltext
+    report[102] ^= 27620167549875567
+    report[102] ^= 32777680510612601
+    do sltext
+    report[102] ^= 32777680510612601
+    report[102] ^= 9135159759893089
+    do sltext
+    report[102] ^= 9135159759893089
+    report[102] ^= 44819441018
+    do sltext
+    report[102] ^= 44819441018
+    each x < libnum[0] {
+      prior[1] ^= x
+      do nkblock
+      prior[1] ^= x
+    }
+  }
+}
+
+part nkcode of native {
+  let a = zzprev[0]
+  let b = (a + 1472)
+  let c = (b + (((((feed[(b + 0)] << 0) | (feed[(b + 1)] << 8)) | (feed[(b + 2)] << 16)) | (feed[(b + 3)] << 24)) * 4))
+  do slpow
+  -- 'arm64 image '
+  report[102] ^= 29590281178149473
+  do sltext
+  report[102] ^= 29590281178149473
+  report[102] ^= 139140227437
+  do sltext
+  report[102] ^= 139140227437
+  report[100] ^= zzwide[0]
+  do slnum
+  report[100] ^= zzwide[0]
+  -- ' bytes'
+  report[102] ^= 126879583003168
+  do sltext
+  report[102] ^= 126879583003168
+  report[101] ^= 10
+  do slput
+  report[101] ^= 10
+  when ((c + 16) <= (a + zzwide[0])) {
+    -- 'table offset '
+    report[102] ^= 31279342397055348
+    do sltext
+    report[102] ^= 31279342397055348
+    report[102] ^= 35684290356838
+    do sltext
+    report[102] ^= 35684290356838
+    report[100] ^= (c - a)
+    do slnum
+    report[100] ^= (c - a)
+    -- ' bytes, '
+    report[102] ^= 12511778558272032
+    do sltext
+    report[102] ^= 12511778558272032
+    report[102] ^= 32
+    do sltext
+    report[102] ^= 32
+    report[100] ^= ((((feed[(c + 0)] << 0) | (feed[(c + 1)] << 8)) | (feed[(c + 2)] << 16)) | (feed[(c + 3)] << 24))
+    do slnum
+    report[100] ^= ((((feed[(c + 0)] << 0) | (feed[(c + 1)] << 8)) | (feed[(c + 2)] << 16)) | (feed[(c + 3)] << 24))
+    -- ' records'
+    report[102] ^= 28273320405594656
+    do sltext
+    report[102] ^= 28273320405594656
+    report[102] ^= 115
+    do sltext
+    report[102] ^= 115
+    report[101] ^= 10
+    do slput
+    report[101] ^= 10
+    libhead[0] ^= (c + 16)
+    libhead[3] ^= (((feed[c] | (feed[(c + 1)] << 8)) | (feed[(c + 2)] << 16)) | (feed[(c + 3)] << 24))
+    libhead[1] ^= ((libhead[0] + (libhead[3] * 48)) + ((((feed[(c + 12)] | (feed[((c + 12) + 1)] << 8)) | (feed[((c + 12) + 2)] << 16)) | (feed[((c + 12) + 3)] << 24)) * 8))
+    libhead[2] ^= (libhead[1] + (((feed[(c + 8)] | (feed[((c + 8) + 1)] << 8)) | (feed[((c + 8) + 2)] << 16)) | (feed[((c + 8) + 3)] << 24)))
+    fail[0] += (libhead[2] > (a + zzwide[0]))
+    when (libhead[2] <= (a + zzwide[0])) {
+      do nkmap
+    }
+  }
+  fail[0] += ((c + 16) > (a + zzwide[0]))
+  do slpow
+}
+
+part nkfile of native {
+  each q < secs[0] {
+    report[101] ^= feed[(origin[0] + q)]
+    do slput
+    report[101] ^= feed[(origin[0] + q)]
+  }
+  -- '/'
+  report[102] ^= 47
+  do sltext
+  report[102] ^= 47
+  report[100] ^= entryid[0]
+  do slnum
+  report[100] ^= entryid[0]
+  -- '.image'
+  report[102] ^= 111494690597166
+  do sltext
+  report[102] ^= 111494690597166
+}
+
+part nkput of native {
+  let a = entryid[0]
+  report[101] ^= 87
+  do slput
+  report[101] ^= 87
+  when (count[21] == 9) {
+    do nkfile
+  }
+  when (count[21] == 10) {
+    each q < secs[1] {
+      report[101] ^= feed[(origin[1] + q)]
+      do slput
+      report[101] ^= feed[(origin[1] + q)]
+    }
+  }
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  each j < 8 {
+    report[101] ^= ((zzwide[a] >> (j * 8)) & 255)
+    do slput
+    report[101] ^= ((zzwide[a] >> (j * 8)) & 255)
+  }
+  each u < zzwide[a] {
+    report[101] ^= feed[(zzprev[a] + u)]
+    do slput
+    report[101] ^= feed[(zzprev[a] + u)]
+  }
+}
+
+part nksave of native {
+  let n = (matched[0] - 1)
+  let d = (count[21] == 9)
+  let m = ((d * n) + (1 - d))
+  each i < m {
+    rdbad[0] += ((zzline[i] != 0) | (zzwide[i] < 1480))
+  }
+  when (rdbad[0] > 0) {
+    report[101] ^= 80
+    do slput
+    report[101] ^= 80
+    report[101] ^= 1
+    do slput
+    report[101] ^= 1
+    -- 'compilation failed'
+    report[102] ^= 27422272854519651
+    do sltext
+    report[102] ^= 27422272854519651
+    report[102] ^= 27415362218715508
+    do sltext
+    report[102] ^= 27415362218715508
+    report[102] ^= 1684368489
+    do sltext
+    report[102] ^= 1684368489
+    report[101] ^= 10
+    do slput
+    report[101] ^= 10
+  }
+  when (rdbad[0] == 0) {
+    let v = (m + d)
+    when (matched[1] < v) {
+      report[101] ^= 65
+      do slput
+      report[101] ^= 65
+      report[101] ^= 68
+      do slput
+      report[101] ^= 68
+      each r < secs[0] {
+        report[101] ^= feed[(origin[0] + r)]
+        do slput
+        report[101] ^= feed[(origin[0] + r)]
+      }
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+    }
+    when (matched[1] >= v) {
+      let w = (d & (zzline[m] != 0))
+      when w {
+        report[101] ^= 80
+        do slput
+        report[101] ^= 80
+        report[101] ^= 1
+        do slput
+        report[101] ^= 1
+        -- 'output directory must be new'
+        report[102] ^= 9135247001417071
+        do sltext
+        report[102] ^= 9135247001417071
+        report[102] ^= 31371692667464036
+        do sltext
+        report[102] ^= 31371692667464036
+        report[102] ^= 32778045477648754
+        do sltext
+        report[102] ^= 32778045477648754
+        report[102] ^= 33607045892891168
+        do sltext
+        report[102] ^= 33607045892891168
+        report[101] ^= 10
+        do slput
+        report[101] ^= 10
+      }
+      when (w == 0) {
+        let x = (d | (n == 1))
+        when (x & (matched[1] == v)) {
+          report[101] ^= 65
+          do slput
+          report[101] ^= 65
+          do slpow
+          each j < m {
+            entryid[0] ^= j
+            do nkput
+            entryid[0] ^= j
+          }
+          do slpow
+        }
+        when ((x == 0) | (matched[1] > v)) {
+          each k < m {
+            rdph[1] += (x & (zzline[(v + k)] != 0))
+          }
+          report[101] ^= 80
+          do slput
+          report[101] ^= 80
+          report[101] ^= (rdph[1] != 0)
+          do slput
+          report[101] ^= (rdph[1] != 0)
+          when (rdph[1] > 0) {
+            -- 'output write failed'
+            report[102] ^= 9135247001417071
+            do sltext
+            report[102] ^= 9135247001417071
+            report[102] ^= 28746067741340279
+            do sltext
+            report[102] ^= 28746067741340279
+            report[102] ^= 431198333281
+            do sltext
+            report[102] ^= 431198333281
+            report[101] ^= 10
+            do slput
+            report[101] ^= 10
+          }
+          when (rdph[1] == 0) {
+            when (d == 0) {
+              do nkcode
+            }
+            when d {
+              do slpow
+              each l < m {
+                entryid[0] ^= l
+                do nkfile
+                report[101] ^= 10
+                do slput
+                report[101] ^= 10
+                entryid[0] ^= l
+              }
+              do slpow
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+part nkbuild of native {
+  do ayargs
+  let a = (count[21] == 9)
+  let b = ((a & ((matched[0] < 2) | (feed[0] == 45))) | ((a == 0) & (matched[0] > 2)))
+  when b {
+    report[101] ^= 80
+    do slput
+    report[101] ^= 80
+    report[101] ^= 2
+    do slput
+    report[101] ^= 2
+    -- 'invalid output or input count'
+    report[102] ^= 28263411883601513
+    do sltext
+    report[102] ^= 28263411883601513
+    report[102] ^= 32780223149076256
+    do sltext
+    report[102] ^= 32780223149076256
+    report[102] ^= 31646595186585376
+    do sltext
+    report[102] ^= 31646595186585376
+    report[102] ^= 31091368703063157
+    do sltext
+    report[102] ^= 31091368703063157
+    report[102] ^= 116
+    do sltext
+    report[102] ^= 116
+    report[101] ^= 10
+    do slput
+    report[101] ^= 10
+  }
+  when (b == 0) {
+    when (matched[1] == 0) {
+      report[101] ^= 65
+      do slput
+      report[101] ^= 65
+      when a {
+        each i < (matched[0] - 1) {
+          report[101] ^= 79
+          do slput
+          report[101] ^= 79
+          report[101] ^= 0
+          do slput
+          report[101] ^= 0
+          -- '@self'
+          report[102] ^= 439905252160
+          do sltext
+          report[102] ^= 439905252160
+          report[101] ^= 0
+          do slput
+          report[101] ^= 0
+          -- '--compile'
+          report[102] ^= 29678487877135661
+          do sltext
+          report[102] ^= 29678487877135661
+          report[102] ^= 25964
+          do sltext
+          report[102] ^= 25964
+          report[101] ^= 0
+          do slput
+          report[101] ^= 0
+          each q < secs[(i + 1)] {
+            report[101] ^= feed[(origin[(i + 1)] + q)]
+            do slput
+            report[101] ^= feed[(origin[(i + 1)] + q)]
+          }
+          report[101] ^= 0
+          do slput
+          report[101] ^= 0
+          report[101] ^= 0
+          do slput
+          report[101] ^= 0
+        }
+      }
+      when (a == 0) {
+        report[101] ^= 79
+        do slput
+        report[101] ^= 79
+        report[101] ^= 0
+        do slput
+        report[101] ^= 0
+        -- '@self'
+        report[102] ^= 439905252160
+        do sltext
+        report[102] ^= 439905252160
+        report[101] ^= 0
+        do slput
+        report[101] ^= 0
+        -- '--compile'
+        report[102] ^= 29678487877135661
+        do sltext
+        report[102] ^= 29678487877135661
+        report[102] ^= 25964
+        do sltext
+        report[102] ^= 25964
+        report[101] ^= 0
+        do slput
+        report[101] ^= 0
+        each r < secs[0] {
+          report[101] ^= feed[(origin[0] + r)]
+          do slput
+          report[101] ^= feed[(origin[0] + r)]
+        }
+        report[101] ^= 0
+        do slput
+        report[101] ^= 0
+        report[101] ^= 0
+        do slput
+        report[101] ^= 0
+      }
+    }
+    when (matched[1] > 0) {
+      do nksave
+    }
+  }
+}

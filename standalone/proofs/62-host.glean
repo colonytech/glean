@@ -1,0 +1,211 @@
+/-!
+The host model. The first group checks each guard branch and the
+frame interval under its admission hypotheses. The second checks a
+four-lane argument transfer, dispatch and the record selected at a
+crossing. Tags stand for whole values. The host never examines a
+response to decide whether to present it.
+-/
+world host_cases closed where
+  registers
+    errors[i < 1] : i64
+  fns
+    lane(v,i) = (v >> i) & 1
+    tuple(a,b,c,d) = a | (b << 1) | (c << 2) | (d << 3)
+    microsoft(rcx,rdx,r8,r9) = tuple(rcx,rdx,r8,r9)
+    sysv(rdi,rsi,rdx,rcx) = tuple(rdi,rsi,rdx,rcx)
+    writing(phase) = phase == 1
+    running(phase) = phase == 2 || phase == 3
+    dispatched(phase) = phase == 3
+    publish(allocated,executable,flushed) = allocated ? (executable ? (flushed ? 3 : 0) : 0) : 0
+    presents(logged,reverse) = logged ? 0 : (reverse ? 0 : 1)
+    response(logged,reverse,same,prior,arrival) = logged ? (same ? prior : 0) : (reverse ? 0 : arrival)
+    at_key(equal,old,fresh) = equal ? fresh : old
+
+-- Variables room, guard. In the first branch the reserve is one MiB.
+journey host_guard_large {
+  row(1,1,-4194304,1,0,0,0)
+  row(2,2,-1048576,0,1,0,0)
+  row(3,1,0,1,-1,0,0) infer(3,1,1,1,2,-1)
+  row(4,1,0,0,1,0,0) infer(4,1,2,1,0,0)
+  round { discharge(2,4) }
+}
+
+-- For a smaller stack, guard = floor(room/4).
+journey host_guard_small {
+  row(1,1,0,1,0,0,0)
+  row(2,1,0,1,-4,0,0)
+  row(3,1,3,-1,4,0,0)
+  row(4,1,0,0,1,0,0) infer(4,4,3,1,1,1)
+  row(5,1,0,1,-1,0,0) infer(5,1,2,1,4,3)
+  round { discharge(3,5) }
+}
+
+-- Variables lower, upper, reserve, floor, limit. Limit is the first
+-- unrepresentable pointer. Its value may exceed a machine word.
+journey host_candidate {
+  row(1,1,0,0,0,1,0)
+  row(2,1,0,-1,1,-1,0)
+  row(3,2,0,-1,0,-1,1)
+  row(4,1,-1,0,-1,0,0) more(4,1,0,0)
+  row(5,1,0,-1,0,0,1) infer(5,1,1,1,3,1)
+  row(6,1,0,0,1,0,-1) infer(6,1,2,1,3,-1)
+  row(7,1,-1,0,0,0,-1) more(7,1,0,0) infer(7,1,4,1,6,1)
+  round { discharge(4,7) }
+}
+
+-- Variables lower, upper, current, floor, frame. Admission places
+-- the floor under current. A frame between them belongs to the stack.
+journey host_frame {
+  row(1,1,0,-1,0,0,1)
+  row(2,1,0,0,0,1,-1)
+  row(3,1,-1,0,1,-1,0)
+  row(4,1,0,0,0,0,-1) more(4,1,0,0)
+  row(5,1,0,0,0,1,0) more(5,-1,0,0)
+  row(6,1,0,-1,0,0,0) more(6,1,0,0) infer(6,1,1,1,4,1)
+  row(7,1,-1,0,1,0,0) more(7,-1,0,0) infer(7,1,3,1,5,1)
+  row(8,1,-1,-1,1,0,0) infer(8,1,1,1,2,1) also(8,3,1)
+  round { discharge(5,8) }
+}
+
+-- Variables stack, quotient, slots, remaining. The incoming stack
+-- is 16*quotient+8. Subtracting 40+16*slots leaves a nonnegative
+-- multiple of 16, namely 16*(quotient-2-slots).
+journey host_alignment {
+  row(1,2,-8,1,-16,0,0)
+  row(2,1,-40,1,0,-16,0)
+  row(3,2,40,-1,0,16,1)
+  row(4,2,32,0,-16,16,1) infer(4,1,1,1,3,1)
+  row(5,1,0,0,0,0,1) infer(5,1,2,1,3,1)
+  row(6,1,-2,0,1,-1,0) infer(6,16,5,1,4,-1)
+  round { discharge(3,6) }
+}
+
+-- At each bit position every assignment of the four lanes occurs.
+-- A change of ABI transfers positions, preserving argument order.
+law host_bridge() of host_cases {
+  each v < 16 {
+    let rcx = lane(v,0)
+    let rdx = lane(v,1)
+    let r8 = lane(v,2)
+    let r9 = lane(v,3)
+    let incoming = microsoft(rcx,rdx,r8,r9)
+    let entry = sysv(lane(incoming,0),lane(incoming,1),lane(incoming,2),lane(incoming,3))
+    errors[0] += entry != v
+    let outgoing = sysv(lane(v,0),lane(v,1),lane(v,2),lane(v,3))
+    let callback = microsoft(lane(outgoing,0),lane(outgoing,1),lane(outgoing,2),lane(outgoing,3))
+    errors[0] += callback != v
+  }
+}
+
+-- All four protection phases. Phase 2 still awaits publication.
+law host_dispatch() of host_cases {
+  each phase < 4 {
+    errors[0] += writing(phase) && running(phase)
+    errors[0] += dispatched(phase) && (!running(phase) || writing(phase))
+    errors[0] += phase == 0 && dispatched(phase)
+    errors[0] += phase == 3 && !dispatched(phase)
+  }
+  each v < 8 {
+    let allocated = lane(v,0)
+    let execute = lane(v,1)
+    let flushed = lane(v,2)
+    let result = publish(allocated,execute,flushed)
+    errors[0] += dispatched(result) != (v == 7)
+    let lower = lane(v,0)
+    let upper = lane(v,1)
+    let fits = lane(v,2)
+    let admitted = lower && upper && fits
+    let frame = admitted ? 1 : 0
+    let mapped = frame == 0 ? 0 : 2
+    errors[0] += (mapped == 2) != (v == 7)
+  }
+}
+
+journey host_lanes { round { host_bridge() } }
+journey host_phases { round { host_dispatch() } }
+
+-- For any helper, equality of the four-lane arguments is sufficient.
+journey host_callback {
+  node(1,7,0,0)  -- arguments
+  node(2,8,1,0)  -- transferred arguments
+  node(3,9,2,0)  -- helper(transferred)
+  node(4,9,1,0)  -- helper(arguments)
+  equation(1,1,2,1,0,0)
+  equation(2,5,3,4,1,0)
+  round { conclude(4,1,2,3,4) }
+}
+
+-- Tags 0, 1, 2 and 3 denote absence, a saved record, the current
+-- delivery and a later delivery. "same" means equality of both
+-- request fields. Every bit of the truth table has a separate role.
+law host_delivery() of host_cases {
+  each v < 16 {
+    let logged = lane(v,0)
+    let reverse = lane(v,1)
+    let offset_equal = lane(v,2)
+    let length_equal = lane(v,3)
+    let same = offset_equal && length_equal
+    let shown = presents(logged,reverse)
+    let reply = response(logged,reverse,same,1,2)
+    let updated = shown ? at_key(1,logged,2) : logged
+    errors[0] += reverse && shown
+    errors[0] += logged && (shown || updated != 1)
+    errors[0] += logged && same && reply != 1
+    errors[0] += logged && !same && reply != 0
+    errors[0] += !logged && !reverse && (!shown || updated != 2 || reply != 2)
+    errors[0] += !logged && reverse && (reply != 0 || updated != 0)
+    each other < 2 {
+      let untouched = shown ? at_key(0,other,2) : other
+      errors[0] += untouched != other
+    }
+  }
+}
+
+law host_repeat() of host_cases {
+  let first = presents(0,0)
+  let saved = first ? at_key(1,0,2) : 0
+  each way < 2 {
+    let again = presents(saved != 0,way)
+    let replay = response(saved != 0,way,1,saved,3)
+    errors[0] += !first || again || replay != 2
+  }
+}
+
+journey host_delivery_cases { round { host_delivery() } }
+journey host_single_presentation { round { host_repeat() } }
+
+-- A newly saved pair contains the exact request and response tokens.
+journey host_record {
+  node(1,7,0,0)  -- request
+  node(2,8,0,0)  -- response
+  node(3,1,1,2)
+  node(4,2,3,0)
+  node(5,3,3,0)
+  node(6,1,4,5)
+  equation(1,6,4,1,0,0)
+  equation(2,7,5,2,0,0)
+  equation(3,5,6,3,1,2)
+  round { conclude(6,0,3,6,3) }
+}
+
+-- Variables word, radix, high. For a word below radix squared,
+-- high = floor(word/radix) cannot be as large as radix. This proof
+-- uses a positive symbolic radix, including 2^32.
+journey host_high_half {
+  row(1,1,-1,-1,0,0,0) term(1,2,2,1)
+  row(2,1,0,1,0,0,0) term(2,2,3,-1)
+  row(3,1,0,0,-1,1,0)
+  row(4,1,0,0,1,0,0)
+  row(5,1,0,0,0,0,0) term(5,2,2,-1) term(5,2,3,1) combine(5,1,3,4)
+  row(6,1,-1,0,0,0,0) infer(6,1,1,1,2,1) also(6,5,1)
+  round { discharge(4,6) }
+}
+
+-- Variables word, radix, high, low, joined. A transfer keeps both
+-- halves. The quotient bound above permits zero extension of high.
+journey host_join_halves {
+  row(1,2,0,1,0,0,-1) term(1,2,3,-1)
+  row(2,2,0,0,0,0,-1) more(2,1,0,0) term(2,2,3,-1)
+  row(3,2,0,-1,0,0,0) more(3,1,0,0) infer(3,1,2,1,1,-1)
+  round { discharge(2,3) }
+}

@@ -1,4 +1,5 @@
-glean uses the Lean 4.35.0 library and builds the editor worker from the
+The native compiler and its programs use the glean sources in this package.
+The reference toolchain uses Lean 4.35.0 and builds the editor worker from the
 corresponding source in the installed toolchain. Lean is distributed under
 the Apache License 2.0. The original headers remain in the generated source.
 The changes connect the file worker and its reporter to Glean.Editor.

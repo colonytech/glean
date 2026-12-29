@@ -8,23 +8,34 @@
 
 write a law once in glean. the compiler checks the way back and builds both directions. glean compiles its own source. one program can use up, air, water, pbit, qbit, liquidlight and softpoint in the same world.
 
-[download glean for macos arm64](https://git.colony.technology/glean/releases/download/binary-08659d8/glean-macos-arm64-08659d8.zip) · [compile a program](standalone/readme.md) · [read the unrestricted grammar](lang/unrestricted.md)
+## build glean in glean
 
-in the extracted folder, run `bin/glean --run checks/joined.glean --coded`. the [program](standalone/checks/joined.glean) uses all seven libraries and returns `095a01b193b6a6ef`. run `bin/certify` to check the reader and `bin/unrestricted` to check the type 0 grammar.
+on a `macOS arm64` machine, clone the [canonical repository](https://git.colony.technology/glean) and run the following commands. the [native build](standalone/readme.md) includes a compressed bootstrap image and all 52 source files. it runs offline.
 
-to check glean with glean, run `env -i bin/glean --check source` in the extracted folder. exit status 0 means the check passed. [rebuild the compiler](standalone/readme.md#rebuild-the-compiler) and repeat the check with the new binary.
+```sh
+git clone -b native/glean https://git.colony.technology/glean.git
+cd glean
+make reproduce
+g="$PWD/.build/native/glean"
+env -i "$g" --run standalone/checks/joined.glean --coded
+env -i "$g" --run examples/quantum.glean phase --coded
+```
 
-[derive a program in glean](https://git.colony.technology/glean/releases/download/binary-08659d8/glean-derivation-arm64-08659d8.zip) on an arm64 mac. the companion checks all 13 operator spellings and follows 89 rewrites from the start variable to the 61 tokens of `basic.glean`. open `checks/derivation.md` in the extracted folder to run the check and try a changed program.
+`make reproduce` compares successive builds and the original bootstrap image. [the joined journey](standalone/checks/joined.glean) calls all seven libraries and returns `095a01b193b6a6ef`. [compile a program](standalone/readme.md#compile-an-application) to run it on its own.
 
-clone [glean](https://git.colony.technology/glean) with `git clone https://git.colony.technology/glean.git`. [codeberg](https://codeberg.org/colonytech/glean) mirrors the source.
+`make verify` runs the [native graph](standalone/native.json), the seven libraries, [quantum circuits](standalone/checks/vectors), [proof replay](standalone/proofs.md) and single-file and directory builds. [the checkpoint](standalone/checkpoint.md) gives the signed and unsigned image sizes and shows how the reversible ports produced the compiler.
 
-to build the seed from source, use lean 4.35.0, make and a c compiler. on macos arm64, `make self` uses that seed to build `.build/native/glean` and checks two successive self-builds against the original image. `make unrestricted` also builds the grammar certificate. for the seed alone, run `make build`, then `.build/toolchain/bin/glean --run law/library/joined.glean`. the [program](law/library/joined.glean) reads two inputs, keeps an answer, advances one date and turns an amplitude. it checks both results and returns each register to its starting value.
+[internal git](https://git.colony.technology/glean/src/branch/native/glean) · [GitHub](https://github.com/colonytech/glean/tree/native/glean) · [codeberg](https://codeberg.org/colonytech/glean/src/branch/native/glean)
 
-to replay [the release gates](docs/graph.md), extract the [three runners and their observations](https://git.colony.technology/glean/releases/download/binary-08659d8/glean-hosted-08659d8.zip) into `.build` at the root of this checkout. run `make hosted` to compare all 19 programs and the display, pointer and sound records from macos arm64, windows x86-64 and linux arm64. the windows run used virtual stereo output. for the full graph on an arm64 mac, run `make verify` and read `.build/graph.txt`.
+## carry the native compiler
 
-in the seed, `glean --library` lists the five built-in names. `glean --library up` prints the source of up. `glean --run @up` runs its journeys. write `use up` on a line in your program to call its laws. the [library guide](docs/law.md#the-stack) shows how the five work together.
+`make kit` writes `.build/native/glean-native.tar.gz`. extract it and enter `glean-native`. run `./glean --library` to list the seven libraries. `make reproduce` rebuilds the compiler offline. `make verify` runs the native suite. the archive includes the signed command, bootstrap image, glean sources, proof inventory and test inputs.
 
-`make alone` puts the compiler and the checked libraries in `.build/glean`. move the directory as a unit and run `bin/glean` from it. the source tree and the build tools can stay on the build machine.
+## reference toolchain
+
+the [prior release](https://github.com/colonytech/glean/releases/tag/binary-08659d8) supplies the earlier command, translation kit and hosted runners. the original proofs, `C` tools and `Lean` editor remain available for reference. for those targets set `GLEAN_REFERENCE=1` in the environment and use the original commands below. `make reference` invokes that verification suite on the arm64 mac. the native compiler, self-build and program execution use glean throughout.
+
+the table records the reference toolchain and the [original graph](docs/graph.md). [native proof coverage](standalone/obligations.json) tracks the transfer of each formal statement from the pinned revision.
 
 | surface / law | specification / code | measured verification |
 | --- | --- | --- |

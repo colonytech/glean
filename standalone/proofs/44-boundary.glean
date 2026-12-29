@@ -1,0 +1,67 @@
+/-!
+At B = 2^64, add one to (B-1,B-1), then take it back. A further pair
+of three-word magnitudes represents 3F and 5F for F = 2^129. Their low
+two words vanish. The positive common divisor of the high words is two.
+The identity 2*3-5=1 witnesses coprimality of the reduced factors.
+-/
+world word_boundaries closed where
+  registers
+    lost[i < 1] : i64
+  fns
+    nonzero(v) = v != 0
+    direction(z,d) = z ? 0 : d
+    limb(i,n) = i == 2 ? n : 0
+
+law two_word_rollover() of word_boundaries {
+  let high = subl(0,1)
+  let first = addl(high,1)
+  let carry = first == 0
+  let second = addl(high,carry)
+  let next = carry && second == 0
+  let third = addl(0,next)
+  lost[0] += first != 0 || second != 0 || third != 1
+  let low_back = subl(first,1)
+  let borrow = first == 0
+  let mid_back = subl(second,borrow)
+  let high_back = subl(third,borrow && second == 0)
+  lost[0] += low_back != high || mid_back != high || high_back != 0
+  let low_diff = subl(first,first)
+  let mid_diff = subl(second,second)
+  let high_diff = subl(third,third)
+  let empty = !nonzero(low_diff | mid_diff | high_diff)
+  lost[0] += !empty || direction(empty,1) != 0
+}
+
+law retained_wide_factor() of word_boundaries {
+  let numerator = 6
+  let denominator = 10
+  let remainder = denominator % numerator
+  let factor = numerator % remainder
+  lost[0] += remainder % factor != 0 || factor != 2
+  let top = 0-(numerator / factor)
+  let bottom = denominator / factor
+  lost[0] += top != -3 || bottom != 5
+  lost[0] += 2*(0-top)-bottom != 1
+  each i < 3 {
+    let f = limb(i,factor)
+    lost[0] += (0-top)*f != limb(i,numerator)
+    lost[0] += bottom*f != limb(i,denominator)
+    lost[0] += f != (i == 2 ? 2 : 0)
+  }
+}
+
+law read_halves() of word_boundaries {
+  -- every basis bit is projected and recombined by shifts, masks and OR
+  each i < 64 {
+    let x = shll(1,i)
+    let lo = x & 4294967295
+    let hi = shrl(x,32)
+    lost[0] += (lo | shll(hi,32)) != x
+    lost[0] += (i < 32 && hi != 0) || (i >= 32 && lo != 0)
+    lost[0] += x == 0
+  }
+}
+
+journey coeff_two_word_rollover { round { two_word_rollover() } }
+journey coeff_retained_wide_factor { round { retained_wide_factor() } }
+journey coeff_read_halves { round { read_halves() } }

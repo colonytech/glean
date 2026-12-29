@@ -58,6 +58,55 @@ part tables of native {
   }
 }
 
+part nkframes of native {
+  -- each frame starts with an eight-byte name length, the name and an
+  -- eight-byte payload length. ve_lex has checked both extents already.
+  when (count[3] == 0) {
+    nwords[8] ^= 4
+    each i < (count[0] >> 4) {
+      let j = (8 + (i * 2))
+      libn[(i + 1)] ^= nwords[j]
+      let a = libn[(i + 1)]
+      when ((a > 0) & ((a + 16) <= count[0])) {
+        let b = (a + (8 + (feed[a] | (feed[(a + 1)] << 8))))
+        let c = (((feed[b] | (feed[(b + 1)] << 8)) | (feed[(b + 2)] << 16)) | (feed[(b + 3)] << 24))
+        nwords[(j + 1)] ^= (b + 8)
+        nwords[(j + 2)] ^= ((b + 8) + c)
+        nwords[7] += 1
+      }
+    }
+  }
+}
+
+part nksources of native {
+  each x < origin[3] {
+    let y = total[x]
+    let z = old[y]
+    when (y < libhead[20]) {
+      when (count[3] == 0) {
+        each m < nwords[7] {
+          let p = (9 + (m * 2))
+          let q = nwords[p]
+          when ((z >= q) & (z < nwords[(p + 1)])) {
+            libpos[y] ^= (((m + 1) << 32) | (z - q))
+          }
+        }
+      }
+      when (count[3] != 0) {
+        libpos[y] ^= ((1 << 32) | z)
+      }
+    }
+    when (y >= libhead[20]) {
+      each r < 7 {
+        let s = count[(4 + r)]
+        when ((z >= s) & (z < (s + count[(11 + r)]))) {
+          libpos[y] ^= (((1073741824 + r) << 32) | (z - s))
+        }
+      }
+    }
+  }
+}
+
 part capture of native {
   each i < addreg[21] {
     let a = shift[(i * 2)]
@@ -66,6 +115,20 @@ part capture of native {
       libkey[(libn[0] + j)] ^= feed[(old[a] + j)]
     }
     libn[0] += wide[a]
+  }
+  -- names follow the journeys in the same pool. token rows for declarations
+  -- name their strings, and the rows for statements carry input byte offsets.
+  when (((count[1] == 6) | (count[1] == 7)) | (count[21] == 4)) {
+    each u < addreg[19] {
+      let v = bitreg[((u * 5) + 2)]
+      libpos[v] ^= libn[0]
+      each w < wide[v] {
+        libkey[(libn[0] + w)] ^= feed[(old[v] + w)]
+      }
+      libn[0] += wide[v]
+    }
+    do nkframes
+    do nksources
   }
   each k < nt[0] {
     alter[k] ^= system[k]
@@ -148,6 +211,10 @@ part product of native {
   let n = (nt[0] - 1)
   let s = ((libn[0] + 3) >> 2)
   do runtime
+  when (count[1] == 6) {
+    -- the mapped image reports the executable section before its data.
+    code[313] ^= ((pc[0] - 256) * 4)
+  }
   code[368] ^= (pc[0] - 368)
   code[pc[0]] ^= n
   code[(pc[0] + 1)] ^= libhead[20]
@@ -185,7 +252,7 @@ part output of native {
       size[0] ^= (pc[0] * 4)
     }
   }
-  when (count[1] == 7) {
+  when (((count[1] == 7) | (count[1] == 6)) | (count[21] == 4)) {
     detach[3] ^= (((5279 + libhead[17]) + origin[4]) + ((libn[0] + 3) >> 2))
     detach[3] += (nwords[0] * 2)
     -- every compact site and target is inside this word interval.
@@ -225,20 +292,16 @@ part program of native {
     when ((count[1] < 8) | ((count[21] > 0) & (count[21] <= 4))) {
       do brproof
     }
-    when ((count[1] == 7) | (count[1] == 8)) {
+    -- --whole emits the same executable image as --compile.
+    when (((count[1] >= 6) & (count[1] <= 8)) | (count[21] == 4)) {
       do output
     }
     when (count[21] == 1) {
       do sealed
     }
-    when (count[21] == 2) {
+    -- --law keeps the checked steps and inverses. --said includes the journeys.
+    when ((count[21] == 2) | (count[21] == 3)) {
       do sdmain
-    }
-    when (count[21] == 3) {
-      do lwmain
-    }
-    when (count[21] == 4) {
-      do whmain
     }
   }
 }

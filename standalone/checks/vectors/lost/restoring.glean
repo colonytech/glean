@@ -1,0 +1,17 @@
+/- append to law/quantum/restoring.glean. one expected digit differs by one. -/
+
+journey held1_1 {
+  places_words(0, 9223372036854775807, 0 - 9223372036854775807 - 1)
+  places_words(1, 0 - 876697230632817870, 0 - 876697230632817870)
+  shapes_step(2, 0)
+  restores_bit()
+  round { read_state(2, 0, 1, 2, 1) }
+  round { read_digit(0, 9223372036854775807, 0 - 9223372036854775807 - 1, 9223372036854775807) }
+  round { read_digit(1, 0 - 876697230632817870, 0 - 876697230632817870, 0 - 876697230632817870) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 0, 0, 0, 0) }
+  round { read_digit(0, 9223372036854775807, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(1, 0 - 876697230632817870, 0 - 876697230632817870, 0) }
+  round { read_digit(2, 0, 0, 0) }
+}

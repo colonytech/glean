@@ -1,0 +1,12 @@
+proofs 818 journeys, walked, coded and standalone
+compiler pass
+proofs pass
+replay pass
+3 of 3 pass
+source revision 9c99ad2d77593d6f011d175c9bd9a5d337f6cb0c
+71 files, 912 declarations, 694 dependency reports, all names and line numbers match
+828 distinct journey names referenced, all present
+arithmetic 116
+finite-native 23
+induction 6
+partial 767

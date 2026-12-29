@@ -1,0 +1,115 @@
+/-!
+First-order equality on finite acyclic terms. A positive symbol is a
+function, with zero children for variables. Symbols 1,2,3 are pair,
+left and right. Symbols 4,5,6 are choice, yes and no. For a choice
+the right argument is a pair of alternatives. All other constructors
+are arbitrary functions of their arguments.
+
+Rules: 1 premise, 2 reflexivity, 3 symmetry, 4 transitivity,
+5 congruence, 6 left projection, 7 right projection,
+8 choose yes, 9 choose no. Only earlier equations may be used.
+An absent child has index zero. Each judgment states its premises
+and the exact final equality, independently of its derivation.
+-/
+world equations closed where
+  registers
+    sym[i < 128] : i64
+    arg[i < 128] : i64
+    second[i < 128] : i64
+    nodes[i < 128] : i64
+    lhs[i < 128] : i64
+    rhs[i < 128] : i64
+    rule[i < 128] : i64
+    firstline[i < 128] : i64
+    nextline[i < 128] : i64
+    lines[i < 128] : i64
+    totalnodes[i < 1] : i64
+    totallines[i < 1] : i64
+    errors[i < 1] : i64
+    fails[i < 1] : i64
+  fns
+    goodid(i) = i > 0 && i < 128
+
+law node(i,f,x,y) of equations {
+  totalnodes[0] += 1
+  errors[0] += !goodid(i) || f < 1 || x < 0 || x >= i || y < 0 || y >= i || (y > 0 && x == 0)
+  when goodid(i) {
+    nodes[i] += 1
+    sym[i] ^= f
+    arg[i] ^= x
+    second[i] ^= y
+  }
+}
+
+law equation(i,r,x,y,j,k) of equations {
+  totallines[0] += 1
+  errors[0] += !goodid(i) || !goodid(x) || !goodid(y) || r <= 0 || r > 9
+  errors[0] += j < 0 || j >= i || k < 0 || k >= i
+  when goodid(i) {
+    lines[i] += 1
+    lhs[i] ^= x
+    rhs[i] ^= y
+    rule[i] ^= r
+    firstline[i] ^= j
+    nextline[i] ^= k
+  }
+}
+
+part check_equation of equations {
+  let x = lhs[i]
+  let y = rhs[i]
+  let j = firstline[i]
+  let k = nextline[i]
+  let r = rule[i]
+  let safe = x > 0 && x <= count && y > 0 && y <= count && j >= 0 && j < i && k >= 0 && k < i
+  fails[0] += !safe || lines[i] != 1 || (r == 1) != (i <= h)
+  fails[0] += r < 1 || r > 9
+  when safe {
+    fails[0] += (r == 1 || r == 2 || r >= 6) && (j != 0 || k != 0)
+    when r == 2 { fails[0] += x != y }
+    when r == 3 { fails[0] += j == 0 || k != 0 || lhs[j] != y || rhs[j] != x }
+    when r == 4 { fails[0] += j == 0 || k == 0 || lhs[j] != x || rhs[j] != lhs[k] || rhs[k] != y }
+    when r == 5 {
+      fails[0] += sym[x] != sym[y]
+      fails[0] += lhs[j] != arg[x] || rhs[j] != arg[y]
+      fails[0] += lhs[k] != second[x] || rhs[k] != second[y]
+    }
+    when r == 6 || r == 7 {
+      let p = arg[x]
+      fails[0] += sym[x] != r-4 || second[x] != 0 || !goodid(p)
+      when goodid(p) {
+        fails[0] += sym[p] != 1 || y != (r == 6 ? arg[p] : second[p])
+      }
+    }
+    when r == 8 || r == 9 {
+      let test = arg[x]
+      let p = second[x]
+      fails[0] += sym[x] != 4 || !goodid(test) || !goodid(p)
+      when goodid(test) && goodid(p) {
+        fails[0] += sym[test] != r-3 || sym[p] != 1
+        fails[0] += y != (r == 8 ? arg[p] : second[p])
+      }
+    }
+  }
+}
+
+law conclude(count,h,n,left,right) of equations {
+  let safe = goodid(count) && goodid(n) && h >= 0 && h < n
+  fails[0] += !safe || errors[0] != 0
+  when safe {
+    fails[0] += totalnodes[0] != count || totallines[0] != n
+    each ix < count {
+      let i = ix+1
+      let f = sym[i]
+      fails[0] += nodes[i] != 1 || f < 1
+      fails[0] += (f == 1 || f == 4) && (arg[i] == 0 || second[i] == 0)
+      fails[0] += (f == 2 || f == 3) && (arg[i] == 0 || second[i] != 0)
+      fails[0] += (f == 5 || f == 6) && (arg[i] != 0 || second[i] != 0)
+    }
+    each ix < n {
+      let i = ix+1
+      do check_equation
+    }
+    fails[0] += lhs[n] != left || rhs[n] != right
+  }
+}

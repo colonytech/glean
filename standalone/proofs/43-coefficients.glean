@@ -1,0 +1,350 @@
+/-!
+The pair in each extensionality step represents all data fields.
+Normalization, positivity and coprimality are required by the signed
+record and fraction definitions. The equations below use their
+stated hypotheses for decode, normalization and exact division.
+-/
+journey coeff_pair_ext {
+  -- equal fields give the same pair of fields
+  -- given x=u
+  -- given y=v
+  -- show  pair(x,y)=pair(u,v)
+  node(1,7,0,0)  -- x
+  node(2,8,0,0)  -- u
+  node(3,9,0,0)  -- y
+  node(4,10,0,0)  -- v
+  node(5,1,1,3)  -- pair(x,y)
+  node(6,1,2,4)  -- pair(u,v)
+  equation(1,1,1,2,0,0)
+  equation(2,1,3,4,0,0)
+  equation(3,5,5,6,1,2)
+  round { conclude(6,2,3,5,6) }
+}
+
+journey coeff_pack_value {
+  -- normalization supplies a left inverse on the magnitude, and preserves the sign
+  -- given encode(decode(limbs))=limbs
+  -- given canonical(sign,limbs)=sign
+  -- show  pair(canonical(sign,limbs),encode(decode(limbs)))=pair(sign,limbs)
+  node(1,7,0,0)  -- limbs
+  node(2,8,1,0)  -- decode(limbs)
+  node(3,9,2,0)  -- encode(decode(limbs))
+  node(4,10,0,0)  -- sign
+  node(5,11,4,1)  -- canonical(sign,limbs)
+  node(6,1,5,3)  -- pair(canonical(sign,limbs),encode(decode(limbs)))
+  node(7,1,4,1)  -- pair(sign,limbs)
+  equation(1,1,3,1,0,0)
+  equation(2,1,5,4,0,0)
+  equation(3,5,6,7,2,1)
+  round { conclude(7,2,3,6,7) }
+}
+
+journey coeff_value_injective {
+  -- the pack operation is a left inverse on signed values
+  -- given value(x)=value(y)
+  -- given pack(value(x))=x
+  -- given pack(value(y))=y
+  -- show  x=y
+  node(1,7,0,0)  -- x
+  node(2,8,1,0)  -- value(x)
+  node(3,9,0,0)  -- y
+  node(4,8,3,0)  -- value(y)
+  node(5,10,2,0)  -- pack(value(x))
+  node(6,10,4,0)  -- pack(value(y))
+  equation(1,1,2,4,0,0)
+  equation(2,1,5,1,0,0)
+  equation(3,1,6,3,0,0)
+  equation(4,3,1,5,2,0)
+  equation(5,5,5,6,1,0)
+  equation(6,4,5,3,5,3)
+  equation(7,4,1,3,4,6)
+  round { conclude(6,3,7,1,3) }
+}
+
+journey coeff_zero_empty {
+  -- the normalized representative of zero has an empty word list
+  -- given value(x)=zero
+  -- given pack(value(x))=x
+  -- given pack(zero)=pair(clear,empty)
+  -- show  x=pair(clear,empty)
+  node(1,7,0,0)  -- x
+  node(2,8,1,0)  -- value(x)
+  node(3,9,0,0)  -- zero
+  node(4,10,2,0)  -- pack(value(x))
+  node(5,10,3,0)  -- pack(zero)
+  node(6,11,0,0)  -- clear
+  node(7,12,0,0)  -- empty
+  node(8,1,6,7)  -- pair(clear,empty)
+  equation(1,1,2,3,0,0)
+  equation(2,1,4,1,0,0)
+  equation(3,1,5,8,0,0)
+  equation(4,3,1,4,2,0)
+  equation(5,5,4,5,1,0)
+  equation(6,4,4,8,5,3)
+  equation(7,4,1,8,4,6)
+  round { conclude(8,3,7,1,8) }
+}
+
+journey coeff_append_high {
+  -- extend the digit list at the power matching its current length
+  -- given decode(words(n))=prefix(n)
+  -- given length(words(n))=n
+  -- given decode(append(words(n),digit))=sum(decode(words(n)),mul(power(length(words(n))),digit))
+  -- show  decode(append(words(n),digit))=sum(prefix(n),mul(power(n),digit))
+  node(1,7,0,0)  -- n
+  node(2,8,1,0)  -- words(n)
+  node(3,9,2,0)  -- decode(words(n))
+  node(4,10,1,0)  -- prefix(n)
+  node(5,11,2,0)  -- length(words(n))
+  node(6,12,0,0)  -- digit
+  node(7,13,2,6)  -- append(words(n),digit)
+  node(8,9,7,0)  -- decode(append(words(n),digit))
+  node(9,14,5,0)  -- power(length(words(n)))
+  node(10,15,9,6)  -- mul(power(length(words(n))),digit)
+  node(11,16,3,10)  -- sum(decode(words(n)),mul(power(length(words(n))),digit))
+  node(12,14,1,0)  -- power(n)
+  node(13,15,12,6)  -- mul(power(n),digit)
+  node(14,16,4,13)  -- sum(prefix(n),mul(power(n),digit))
+  equation(1,1,3,4,0,0)
+  equation(2,1,5,1,0,0)
+  equation(3,1,8,11,0,0)
+  equation(4,5,9,12,2,0)
+  equation(5,2,6,6,0,0)
+  equation(6,5,10,13,4,5)
+  equation(7,5,11,14,1,6)
+  equation(8,4,8,14,3,7)
+  round { conclude(14,3,8,8,14) }
+}
+
+journey coeff_retained_digits {
+  -- the trimmed list is normalized and still decodes to the full prefix
+  -- given encode(decode(trimmed))=trimmed
+  -- given decode(trimmed)=prefix(top)
+  -- given prefix(top)=prefix(width)
+  -- given prefix(width)=magnitude
+  -- show  trimmed=encode(magnitude)
+  node(1,7,0,0)  -- trimmed
+  node(2,8,1,0)  -- decode(trimmed)
+  node(3,9,2,0)  -- encode(decode(trimmed))
+  node(4,10,0,0)  -- top
+  node(5,11,4,0)  -- prefix(top)
+  node(6,12,0,0)  -- width
+  node(7,11,6,0)  -- prefix(width)
+  node(8,13,0,0)  -- magnitude
+  node(9,9,8,0)  -- encode(magnitude)
+  equation(1,1,3,1,0,0)
+  equation(2,1,2,5,0,0)
+  equation(3,1,5,7,0,0)
+  equation(4,1,7,8,0,0)
+  equation(5,3,1,3,1,0)
+  equation(6,4,5,8,3,4)
+  equation(7,4,2,8,2,6)
+  equation(8,5,3,9,7,0)
+  equation(9,4,1,9,5,8)
+  round { conclude(9,4,9,1,9) }
+}
+
+journey coeff_plan_agrees {
+  -- comparison and zero complement are computed at the full padded width
+  -- given scan_less=less
+  -- given none_seen=equal
+  -- show  selection(scan_less,none_seen)=selection(less,equal)
+  node(1,7,0,0)  -- scan_less
+  node(2,8,0,0)  -- less
+  node(3,9,0,0)  -- none_seen
+  node(4,10,0,0)  -- equal
+  node(5,11,1,3)  -- selection(scan_less,none_seen)
+  node(6,11,2,4)  -- selection(less,equal)
+  equation(1,1,1,2,0,0)
+  equation(2,1,3,4,0,0)
+  equation(3,5,5,6,1,2)
+  round { conclude(6,2,3,5,6) }
+}
+
+journey coeff_sum_parts {
+  -- the selected route supplies both the words and the canonical sign
+  -- given words=encode(selected)
+  -- given encode(selected)=limbs(add(x,y))
+  -- given flag=negative(add(x,y))
+  -- show  pair(words,flag)=pair(limbs(add(x,y)),negative(add(x,y)))
+  node(1,7,0,0)  -- words
+  node(2,8,0,0)  -- selected
+  node(3,9,2,0)  -- encode(selected)
+  node(4,10,0,0)  -- x
+  node(5,11,0,0)  -- y
+  node(6,12,4,5)  -- add(x,y)
+  node(7,13,6,0)  -- limbs(add(x,y))
+  node(8,14,0,0)  -- flag
+  node(9,15,6,0)  -- negative(add(x,y))
+  node(10,1,1,8)  -- pair(words,flag)
+  node(11,1,7,9)  -- pair(limbs(add(x,y)),negative(add(x,y)))
+  equation(1,1,1,3,0,0)
+  equation(2,1,3,7,0,0)
+  equation(3,1,8,9,0,0)
+  equation(4,4,1,7,1,2)
+  equation(5,5,10,11,4,3)
+  round { conclude(11,3,5,10,11) }
+}
+
+journey coeff_sum_compose {
+  -- a signed sum at the port has the same fields as the packed outgoing accumulator
+  -- given pack(entry)=lhs
+  -- given pack(forward(entry))=add(pack(entry),rhs)
+  -- given fields(add(lhs,rhs))=composed(lhs,rhs)
+  -- show  fields(pack(forward(entry)))=composed(lhs,rhs)
+  node(1,7,0,0)  -- entry
+  node(2,8,1,0)  -- pack(entry)
+  node(3,9,0,0)  -- lhs
+  node(4,10,1,0)  -- forward(entry)
+  node(5,8,4,0)  -- pack(forward(entry))
+  node(6,11,0,0)  -- rhs
+  node(7,12,2,6)  -- add(pack(entry),rhs)
+  node(8,12,3,6)  -- add(lhs,rhs)
+  node(9,13,8,0)  -- fields(add(lhs,rhs))
+  node(10,14,3,6)  -- composed(lhs,rhs)
+  node(11,13,5,0)  -- fields(pack(forward(entry)))
+  equation(1,1,2,3,0,0)
+  equation(2,1,5,7,0,0)
+  equation(3,1,9,10,0,0)
+  equation(4,2,6,6,0,0)
+  equation(5,5,7,8,1,4)
+  equation(6,4,5,8,2,5)
+  equation(7,5,11,9,6,0)
+  equation(8,4,11,10,7,3)
+  round { conclude(11,3,8,11,10) }
+}
+
+journey coeff_route_return {
+  -- the execution of the generated reverse has the semantics of the reverse of the block
+  -- given generated(route)=back(block(route))
+  -- given run(back(block(route)),run(block(route),w))=w
+  -- show  run(generated(route),run(block(route),w))=w
+  node(1,7,0,0)  -- route
+  node(2,8,1,0)  -- generated(route)
+  node(3,9,1,0)  -- block(route)
+  node(4,10,3,0)  -- back(block(route))
+  node(5,11,0,0)  -- w
+  node(6,12,3,5)  -- run(block(route),w)
+  node(7,12,4,6)  -- run(back(block(route)),run(block(route),w))
+  node(8,12,2,6)  -- run(generated(route),run(block(route),w))
+  equation(1,1,2,4,0,0)
+  equation(2,1,7,5,0,0)
+  equation(3,2,6,6,0,0)
+  equation(4,5,8,7,1,3)
+  equation(5,4,8,5,4,2)
+  round { conclude(8,2,5,8,5) }
+}
+
+journey coeff_cross_product {
+  -- the retained factor multiplies both fields of the fraction
+  -- given n=mul(a,f)
+  -- given d=mul(b,f)
+  -- given mul(mul(a,f),b)=mul(a,mul(f,b))
+  -- given mul(f,b)=mul(b,f)
+  -- show  mul(n,b)=mul(a,d)
+  node(1,7,0,0)  -- n
+  node(2,8,0,0)  -- a
+  node(3,9,0,0)  -- f
+  node(4,10,2,3)  -- mul(a,f)
+  node(5,11,0,0)  -- d
+  node(6,12,0,0)  -- b
+  node(7,10,6,3)  -- mul(b,f)
+  node(8,10,4,6)  -- mul(mul(a,f),b)
+  node(9,10,3,6)  -- mul(f,b)
+  node(10,10,2,9)  -- mul(a,mul(f,b))
+  node(11,10,1,6)  -- mul(n,b)
+  node(12,10,2,5)  -- mul(a,d)
+  equation(1,1,1,4,0,0)
+  equation(2,1,5,7,0,0)
+  equation(3,1,8,10,0,0)
+  equation(4,1,9,7,0,0)
+  equation(5,2,6,6,0,0)
+  equation(6,5,11,8,1,5)
+  equation(7,2,2,2,0,0)
+  equation(8,3,7,5,2,0)
+  equation(9,4,9,5,4,8)
+  equation(10,5,10,12,7,9)
+  equation(11,4,8,12,3,10)
+  equation(12,4,11,12,6,11)
+  round { conclude(12,4,12,11,12) }
+}
+
+journey coeff_restore_fraction {
+  -- exact division reconstructs the original pair
+  -- given mul(quot(n,f),f)=n
+  -- given mul(quot(d,f),f)=d
+  -- show  pair(mul(quot(n,f),f),mul(quot(d,f),f))=pair(n,d)
+  node(1,7,0,0)  -- n
+  node(2,8,0,0)  -- f
+  node(3,9,1,2)  -- quot(n,f)
+  node(4,10,3,2)  -- mul(quot(n,f),f)
+  node(5,11,0,0)  -- d
+  node(6,9,5,2)  -- quot(d,f)
+  node(7,10,6,2)  -- mul(quot(d,f),f)
+  node(8,1,4,7)  -- pair(mul(quot(n,f),f),mul(quot(d,f),f))
+  node(9,1,1,5)  -- pair(n,d)
+  equation(1,1,4,1,0,0)
+  equation(2,1,7,5,0,0)
+  equation(3,5,8,9,1,2)
+  round { conclude(9,2,3,8,9) }
+}
+
+journey coeff_restore_factor {
+  -- the reduced numerator and denominator are coprime and the retained factor is positive
+  -- given gcd(mul(a,f),mul(b,f))=mul(gcd(a,b),f)
+  -- given gcd(a,b)=one
+  -- given mul(one,f)=f
+  -- show  gcd(mul(a,f),mul(b,f))=f
+  node(1,7,0,0)  -- a
+  node(2,8,0,0)  -- f
+  node(3,9,1,2)  -- mul(a,f)
+  node(4,10,0,0)  -- b
+  node(5,9,4,2)  -- mul(b,f)
+  node(6,11,3,5)  -- gcd(mul(a,f),mul(b,f))
+  node(7,11,1,4)  -- gcd(a,b)
+  node(8,9,7,2)  -- mul(gcd(a,b),f)
+  node(9,12,0,0)  -- one
+  node(10,9,9,2)  -- mul(one,f)
+  equation(1,1,6,8,0,0)
+  equation(2,1,7,9,0,0)
+  equation(3,1,10,2,0,0)
+  equation(4,2,2,2,0,0)
+  equation(5,5,8,10,2,4)
+  equation(6,4,8,2,5,3)
+  equation(7,4,6,2,1,6)
+  round { conclude(10,3,7,6,2) }
+}
+
+journey coeff_reduced_again {
+  -- the recovered positive factor cancels from both fields
+  -- given factor=f
+  -- given quot(mul(a,f),f)=a
+  -- given quot(mul(b,f),f)=b
+  -- show  pair(pair(quot(mul(a,f),factor),quot(mul(b,f),factor)),factor)=pair(pair(a,b),f)
+  node(1,7,0,0)  -- factor
+  node(2,8,0,0)  -- f
+  node(3,9,0,0)  -- a
+  node(4,10,3,2)  -- mul(a,f)
+  node(5,11,4,2)  -- quot(mul(a,f),f)
+  node(6,12,0,0)  -- b
+  node(7,10,6,2)  -- mul(b,f)
+  node(8,11,7,2)  -- quot(mul(b,f),f)
+  node(9,11,4,1)  -- quot(mul(a,f),factor)
+  node(10,11,7,1)  -- quot(mul(b,f),factor)
+  node(11,1,9,10)  -- pair(quot(mul(a,f),factor),quot(mul(b,f),factor))
+  node(12,1,11,1)  -- pair(pair(quot(mul(a,f),factor),quot(mul(b,f),factor)),factor)
+  node(13,1,3,6)  -- pair(a,b)
+  node(14,1,13,2)  -- pair(pair(a,b),f)
+  equation(1,1,1,2,0,0)
+  equation(2,1,5,3,0,0)
+  equation(3,1,8,6,0,0)
+  equation(4,2,4,4,0,0)
+  equation(5,5,9,5,4,1)
+  equation(6,4,9,3,5,2)
+  equation(7,2,7,7,0,0)
+  equation(8,5,10,8,7,1)
+  equation(9,4,10,6,8,3)
+  equation(10,5,11,13,6,9)
+  equation(11,5,12,14,10,1)
+  round { conclude(14,3,11,12,14) }
+}

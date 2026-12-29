@@ -1,0 +1,174 @@
+/-!
+For nonzero n use D = |n| and replace both quotients by their
+negatives when n < 0. Euclidean division then has
+D*Y = D*Q + R, 0 <= R < D. An arbitrary coordinate may be negative.
+The first two proofs eliminate both strict orderings of Y and Q.
+The third proves a zero remainder in the remaining case. For n = 0,
+divisibility of the input forces the input to be zero.
+-/
+-- columns D,Y,Q,R
+journey scale_quotient_above {
+  row(1,1,-1,1,0,0,0)
+  row(2,1,0,0,0,0,1)
+  row(3,2,0,0,0,0,-1) term(3,1,2,1) term(3,1,3,-1)
+  row(4,1,-1,0,-1,1,0)
+  row(5,1,0,1,0,0,0)
+  infer(5,1,1,1,0,0)
+  row(6,1,0,-1,0,0,0) term(6,1,2,-1) term(6,1,3,1)
+  combine(6,1,4,5)
+  row(7,1,0,-1,0,0,0)
+  infer(7,1,6,1,3,1) also(7,2,1)
+  row(8,1,-1,0,0,0,0)
+  infer(8,1,7,1,1,1)
+  round { discharge(4,8) }
+}
+
+journey scale_quotient_below {
+  row(1,1,0,1,0,0,0)
+  row(2,1,-1,1,0,0,-1)
+  row(3,2,0,0,0,0,-1) term(3,1,2,1) term(3,1,3,-1)
+  row(4,1,-1,0,1,-1,0)
+  row(5,1,0,-1,0,0,0) term(5,1,2,1) term(5,1,3,-1)
+  combine(5,1,4,1)
+  row(6,1,-1,0,0,0,0)
+  infer(6,1,5,1,2,1) also(6,3,-1)
+  round { discharge(4,6) }
+}
+
+journey scale_quotient_exact {
+  row(1,2,0,0,1,-1,0)
+  row(2,2,0,0,0,0,-1) term(2,1,2,1) term(2,1,3,-1)
+  row(3,2,0,0,0,0,0) term(3,1,2,1) term(3,1,3,-1)
+  combine(3,3,1,1)
+  row(4,2,0,0,0,0,1)
+  infer(4,1,3,1,2,-1)
+  round { discharge(2,4) }
+}
+
+journey scale_zero_divisor {
+  -- columns n, witness, divided, input. both products vanish.
+  row(1,2,0,1,0,0,0)
+  row(2,2,0,0,0,0,1) term(2,1,2,-1)
+  row(3,2,0,0,0,0,0) term(3,1,2,1)
+  combine(3,3,1,2)
+  row(4,2,0,0,0,0,0) term(4,1,3,1)
+  combine(4,3,1,3)
+  row(5,2,0,0,0,0,1) term(5,1,3,-1)
+  infer(5,1,2,1,3,1) also(5,4,-1)
+  round { discharge(2,5) }
+}
+
+/- The head and tail values below are independent formal coefficients.
+   A first hit hides the entire tail, including duplicate keys. Conjugation
+   fixes lane zero and negates and reverses the other three lanes. -/
+world grid_cases closed where
+  registers
+    wrong[i < 1] : i64
+  fns
+    lane_of(i,x,y,z,w) = i == 0 ? x : (i == 1 ? y : (i == 2 ? z : w))
+    reflected(j) = (4-j) & 3
+    factor(j) = j == 0 ? 1 : -1
+    truth(m,p) = (m >> p) & 1
+
+law grid_lookup() of grid_cases {
+  each bits < 8 {
+    let same_row = truth(bits,0)
+    let same_col = truth(bits,1)
+    let tail = truth(bits,2)
+    let ordinary = same_row && same_col
+    let transposed = same_col && same_row
+    wrong[0] += (ordinary || tail) != (transposed || tail)
+    each source < 2 {
+      each k < 4 {
+        each j < 4 {
+          let head_coeff = (source == 0) * (k == reflected(j))
+          let tail_coeff = (source == 1) * tail * (k == reflected(j))
+          let after = factor(j) * (ordinary ? head_coeff : tail_coeff)
+          let before = transposed ? factor(j) * head_coeff : factor(j) * tail_coeff
+          wrong[0] += before != after
+          wrong[0] += !ordinary && !tail && before != 0
+        }
+      }
+    }
+  }
+}
+
+law grid_lane_scale() of grid_cases {
+  -- coefficient of each formal product factor * x[k]
+  each j < 4 {
+    each k < 4 {
+      let projected = lane_of(j,k == 0,k == 1,k == 2,k == 3)
+      wrong[0] += projected != (j == k)
+    }
+  }
+}
+
+law grid_signed_quotient() of grid_cases {
+  each bits < 8 {
+    let negative = truth(bits,0)
+    let zero = truth(bits,1)
+    let exact = truth(bits,2)
+    let accepted = exact
+    let result_sign = accepted && negative && !zero
+    wrong[0] += zero && result_sign
+    wrong[0] += !accepted && result_sign
+    wrong[0] += accepted && !zero && result_sign != negative
+  }
+}
+
+journey grid_transpose_lookup { round { grid_lookup() } }
+journey grid_scale_coordinate { round { grid_lane_scale() } }
+journey grid_quotient_sign { round { grid_signed_quotient() } }
+
+-- the driver returns the exact magnitude quotient and remainder. map
+-- them through the zero test, branch selection and signed constructor.
+-- the sign belongs to the input and is fixed in the constructor.
+journey grid_quotient_read {
+  node(1,7,0,0) node(2,8,0,0)
+  node(3,9,0,0) node(4,10,0,0)
+  node(5,11,1,0) node(6,11,2,0)
+  node(7,12,3,0) node(8,12,4,0)
+  node(9,13,0,0)
+  node(10,1,5,9) node(11,1,6,9)
+  node(12,4,7,10) node(13,4,8,11)
+  equation(1,1,1,2,0,0)
+  equation(2,1,3,4,0,0)
+  equation(3,5,5,6,1,0)
+  equation(4,5,7,8,2,0)
+  equation(5,2,9,9,0,0)
+  equation(6,5,10,11,3,5)
+  equation(7,5,12,13,4,6)
+  round { conclude(13,2,7,12,13) }
+}
+
+-- for either order of the checked adjoint, V' = scaled(V).
+-- project the chosen coordinate, apply scale cancellation and pack.
+journey grid_scaled_adjoint {
+  node(1,7,0,0) node(2,8,0,0)
+  node(3,9,1,0) node(4,9,2,0)
+  node(5,10,0,0) node(6,11,5,0)
+  node(7,12,3,0) node(8,12,6,0)
+  node(9,13,7,0) node(10,13,8,0)
+  node(11,12,5,0) node(12,14,11,0)
+  equation(1,1,1,2,0,0)
+  equation(2,1,4,6,0,0)
+  equation(3,1,10,12,0,0)
+  equation(4,5,3,4,1,0)
+  equation(5,4,3,6,4,2)
+  equation(6,5,7,8,5,0)
+  equation(7,5,9,10,6,0)
+  equation(8,4,9,12,7,3)
+  round { conclude(12,3,8,9,12) }
+}
+
+-- Both signs share a strictly positive nonzero magnitude. A positive
+-- divisor D preserves it since (D-1)(m-1)+(D-1)+(m-1)=D*m-1.
+journey grid_preserve_nonzero {
+  row(1,1,-1,1,0,0,0)
+  row(2,1,-1,0,1,0,0)
+  row(3,1,1,-1,-1,0,0) term(3,1,2,1)
+  combine(3,1,1,2)
+  row(4,1,-1,0,0,0,0) term(4,1,2,1)
+  infer(4,1,3,1,2,1) also(4,1,1)
+  round { discharge(2,4) }
+}

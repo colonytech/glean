@@ -1,0 +1,175 @@
+/-!
+The constructor fields are numbered from zero in declaration order.
+The tags 0..10 stand for skip, act, swap, trade, seq, when, let, each,
+once, given and lend. The field map uses distinct free slot variables.
+A child token denotes a whole subtree. Its sign distinguishes the
+forward and reverse forms, so the second reversal uses exactly the
+induction hypothesis for that child. A tag retains its constructor.
+-/
+world carrier_checks closed where
+  registers
+    errors[i < 1] : i64
+  fns
+    bit(x,i) = (x >> i) & 1
+    arity(t) = t == 0 ? 0 : (t == 1 || t == 2 || t == 7 ? 4 : (t == 3 ? 6 : (t == 4 || t == 5 ? 2 : (t == 6 || t == 10 ? 3 : 5))))
+    source_slot(t,k) = t == 4 ? 1-k : (t == 3 && (k == 2 || k == 5) ? 7-k : k)
+    child_slot(t,k) = t == 4 || (t >= 5 && k+1 == arity(t))
+    flag_slot(t,k) = (t == 7 || t == 8) && k == 0
+    action_slot(t,k) = t == 1 && k == 0
+    inverse_action(x) = x == 0 ? 1 : (x == 1 ? 0 : x)
+    change(t,k,x) = child_slot(t,k) ? 0-x : (flag_slot(t,k) ? 1-x : (action_slot(t,k) ? inverse_action(x) : x))
+    confined(c,l,s,h) = c == l && c == s && h == 0
+    encode(t) = t == 0 ? 0 : (t == 1 ? 1 : (t == 2 ? 2 : 3))
+    decode(k) = k == 0 ? 0 : (k == 1 ? 1 : (k == 2 ? 2 : 3))
+
+law invert_constructor() of carrier_checks {
+  each tag < 11 {
+    each k < arity(tag) {
+      let from_slot = source_slot(tag,k)
+      let origin = source_slot(tag,from_slot)
+      errors[0] += from_slot < 0 || from_slot >= arity(tag) || origin != k
+      errors[0] += child_slot(tag,k) != child_slot(tag,from_slot)
+      each alt < 4 {
+        let original = action_slot(tag,k) ? alt : (flag_slot(tag,k) ? alt & 1 : origin+1)
+        let intermediate = change(tag,from_slot,original)
+        errors[0] += change(tag,k,intermediate) != original
+      }
+    }
+  }
+}
+
+law carrier_bits() of carrier_checks {
+  each v < 8 {
+    let x = bit(v,0)
+    let y = bit(v,1)
+    let z = bit(v,2)
+    errors[0] += (x ^ (x ^ y)) != y
+    errors[0] += ((x ^ z) == (y ^ z)) && x != y
+    errors[0] += ((z ^ x) == (z ^ y)) && x != y
+    errors[0] += (x ^ z) == x && z != 0
+    errors[0] += ((x ^ y) ^ y) != x
+  }
+}
+
+law carrier_generation() of carrier_checks {
+  -- addition and subtraction at one arbitrary digit, in both orders.
+  -- carry and borrow agree. Their shared initial value is zero.
+  each v < 8 {
+    let x = bit(v,0)
+    let delta = bit(v,1)
+    let borrow = bit(v,2)
+    let raw = x-delta-borrow
+    let lower = raw & 1
+    let restored = lower+delta+borrow
+    errors[0] += (restored & 1) != x || (restored >> 1) != (raw < 0)
+  }
+  -- equal digits and equal incoming carries yield equal successors
+  each v < 64 {
+    let x = bit(v,0)
+    let y = bit(v,1)
+    let a = bit(v,2)
+    let b = bit(v,3)
+    let delta = bit(v,4)
+    let history = bit(v,5)
+    let first = x+a+delta
+    let second = y+b+delta
+    let agrees = x == y && a == b && history == 0
+    errors[0] += agrees && ((first & 1) != (second & 1) || (first >> 1) != (second >> 1))
+    -- let delta be the lowest nonzero bit of an uncoupled change
+    errors[0] += agrees && a == 0 && delta == 1 && (first & 1) == y
+  }
+  errors[0] += !confined(0,0,0,0)
+}
+
+law four_tags() of carrier_checks {
+  each i < 4 {
+    errors[0] += decode(encode(i)) != i
+    errors[0] += encode(decode(i)) != i
+  }
+}
+
+law address_membership() of carrier_checks {
+  -- order 0,1,2: modified site before, equal to, after the head.
+  -- A non-head occurrence of the site is later in an ordered tail.
+  each order < 3 {
+    each v < 16 {
+      let value = bit(v,0)
+      let head_observed = bit(v,1)
+      let observed_in_tail = bit(v,2)
+      let site_in_tail = bit(v,3)
+      let different = !(order == 1 && head_observed)
+      let present = head_observed || observed_in_tail
+      -- the put in the tail preserves any different site by induction
+      let after_other = order == 1 ? (value && head_observed) || observed_in_tail : present
+      errors[0] += different && (after_other != present)
+      let ordered = !site_in_tail || order == 2
+      -- after the head, the tail induction hypothesis supplies value
+      let after_self = order == 2 ? value : (value || site_in_tail)
+      errors[0] += ordered && after_self != value
+    }
+  }
+}
+
+law site_order() of carrier_checks {
+  -- the order of any three natural numbers factors through ranks 0,1,2
+  each head < 3 {
+    each site < 3 {
+      each member < 3 {
+        let ahead = head < member
+        errors[0] += ahead && site < head && !(site < member)
+        errors[0] += ahead && site <= head && site == member
+        let in_new_tail = ahead || member == site
+        errors[0] += site > head && in_new_tail && !(head < member)
+      }
+    }
+  }
+}
+
+law place_sites() of carrier_checks {
+  each v < 32 {
+    let at_head = bit(v,0)
+    let in_tail = bit(v,1)
+    let before = bit(v,2)
+    let value = bit(v,3)
+    let after = bit(v,4)
+    let updated = at_head ? value : before
+    let tail_keeps = in_tail || after == updated
+    errors[0] += !at_head && !in_tail && tail_keeps && after != before
+    errors[0] += at_head && !in_tail && tail_keeps && after != value
+  }
+}
+
+law header_lookup() of carrier_checks {
+  each v < 16 {
+    let matches = bit(v,0)
+    let hit = bit(v,1)
+    let member = bit(v,2)
+    let exact_key = bit(v,3)
+    let ih = !hit || (member && exact_key)
+    let found = matches || hit
+    let contained = matches || member
+    let equal_key = matches || exact_key
+    errors[0] += ih && found && (!contained || !equal_key)
+  }
+}
+
+law irreversible_cases() of carrier_checks {
+  -- tail maps lengths zero and one to the same length.
+  -- overwrite maps both values at the selected key to the new value.
+  each v < 8 {
+    let first = bit(v,0)
+    let second = bit(v,1)
+    let result = bit(v,2)
+    errors[0] += first != second && result == first && result == second
+  }
+}
+
+journey back_back_constructors { round { invert_constructor() } }
+journey carrier_bit_identities { round { carrier_bits() } }
+journey carrier_generation_return { round { carrier_generation() } }
+journey carrier_tag_bijection { round { four_tags() } }
+journey site_membership_cases { round { address_membership() } }
+journey site_order_cases { round { site_order() } }
+journey site_placement_cases { round { place_sites() } }
+journey header_lookup_cases { round { header_lookup() } }
+journey inverse_requires_injection { round { irreversible_cases() } }

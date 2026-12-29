@@ -1,6 +1,6 @@
 # the unrestricted grammar of glean
 
-`make unrestricted` builds glean from its own source on macos arm64. the [production reader](production.lean) reads the [syntax declarations](../src/glean/speak.lean). glean walks the checking laws, runs the coded laws and compiles the check into a standalone program. each journey returns the same trace.
+`make GLEAN_REFERENCE=1 unrestricted` builds glean from its own source on macos arm64. the [production reader](production.lean) reads the [syntax declarations](../src/glean/speak.lean). glean walks the checking laws, runs the coded laws and compiles the check into a standalone program. each journey returns the same trace.
 
 ## the rule
 

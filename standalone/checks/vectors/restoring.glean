@@ -1,0 +1,1168 @@
+/- append to law/quantum/restoring.glean. the expected digits use exact integer arithmetic. -/
+
+journey held1_1 {
+  places_words(0, 9223372036854775807, 0 - 9223372036854775807 - 1)
+  places_words(1, 0 - 876697230632817870, 0 - 876697230632817870)
+  shapes_step(2, 1)
+  restores_bit()
+  round { read_state(2, 1, 1, 2, 1) }
+  round { read_digit(0, 9223372036854775807, 0 - 9223372036854775807 - 1, 9223372036854775807) }
+  round { read_digit(1, 0 - 876697230632817870, 0 - 876697230632817870, 0 - 876697230632817870) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 1, 0, 0, 0) }
+  round { read_digit(0, 9223372036854775807, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(1, 0 - 876697230632817870, 0 - 876697230632817870, 0) }
+  round { read_digit(2, 0, 0, 0) }
+}
+
+journey held1_2 {
+  places_words(0, 0 - 9223372036854767617, 0 - 9223372036854767616)
+  shapes_step(1, 0)
+  restores_bit()
+  round { read_state(1, 0, 1, 1, 1) }
+  round { read_digit(0, 0 - 9223372036854767617, 0 - 9223372036854767616, 0 - 9223372036854767618) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 9223372036854767617, 0 - 9223372036854767616, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held1_3 {
+  places_words(0, 2902396700385985070, 2902396700385985071)
+  shapes_step(1, 1)
+  restores_bit()
+  round { read_state(1, 1, 1, 1, 1) }
+  round { read_digit(0, 2902396700385985070, 2902396700385985071, 2902396700385985070) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 1, 0, 0, 0) }
+  round { read_digit(0, 2902396700385985070, 2902396700385985071, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held1_4 {
+  places_words(0, 2121810191654106540, 0 - 7429655360033196718)
+  places_words(1, 0 - 2, 0 - 9223372036854775807 - 1)
+  places_words(2, 1, 0 - 1)
+  places_words(3, 0 - 1, 0 - 9223372036854775807 - 1)
+  places_words(4, 0 - 2, 0 - 1)
+  shapes_step(5, 0)
+  restores_bit()
+  round { read_state(5, 0, 1, 5, 1) }
+  round { read_digit(0, 2121810191654106540, 0 - 7429655360033196718, 0 - 6773468330368141818) }
+  round { read_digit(1, 0 - 2, 0 - 9223372036854775807 - 1, 9223372036854775803) }
+  round { read_digit(2, 1, 0 - 1, 4) }
+  round { read_digit(3, 0 - 1, 0 - 9223372036854775807 - 1, 9223372036854775805) }
+  round { read_digit(4, 0 - 2, 0 - 1, 0 - 2) }
+  round { read_digit(5, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(5, 0, 0, 0, 0) }
+  round { read_digit(0, 2121810191654106540, 0 - 7429655360033196718, 0) }
+  round { read_digit(1, 0 - 2, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(2, 1, 0 - 1, 0) }
+  round { read_digit(3, 0 - 1, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(4, 0 - 2, 0 - 1, 0) }
+  round { read_digit(5, 0, 0, 0) }
+}
+
+journey held2_1 {
+  places_words(0, 0, 1)
+  shapes_step(1, 1)
+  restores_bit()
+  round { read_state(1, 1, 1, 0, 1) }
+  round { read_digit(0, 0, 1, 0) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 1, 0, 0, 0) }
+  round { read_digit(0, 0, 1, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held2_2 {
+  places_words(0, 0 - 3, 0 - 8203718922296703736)
+  places_words(1, 2881700775850072670, 9223372036854775807)
+  shapes_step(2, 4)
+  restores_bit()
+  round { read_state(2, 4, 0, 0, 0) }
+  round { read_digit(0, 0 - 3, 0 - 8203718922296703736, 0) }
+  round { read_digit(1, 2881700775850072670, 9223372036854775807, 0) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 4, 0, 0, 0) }
+  round { read_digit(0, 0 - 3, 0 - 8203718922296703736, 0) }
+  round { read_digit(1, 2881700775850072670, 9223372036854775807, 0) }
+  round { read_digit(2, 0, 0, 0) }
+}
+
+journey held2_3 {
+  places_words(0, 969130585392300148, 0 - 3)
+  shapes_step(1, 2)
+  restores_bit()
+  round { read_state(1, 2, 0, 0, 0) }
+  round { read_digit(0, 969130585392300148, 0 - 3, 0) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 2, 0, 0, 0) }
+  round { read_digit(0, 969130585392300148, 0 - 3, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held2_4 {
+  places_words(0, 0 - 2, 0 - 1)
+  places_words(1, 0 - 9223372036854775807 - 1, 0 - 4455527977921999250)
+  places_words(2, 0, 33554432)
+  shapes_step(3, 1)
+  restores_bit()
+  round { read_state(3, 1, 0, 3, 1) }
+  round { read_digit(0, 0 - 2, 0 - 1, 0 - 3) }
+  round { read_digit(1, 0 - 9223372036854775807 - 1, 0 - 4455527977921999250, 1) }
+  round { read_digit(2, 0, 33554432, 1) }
+  round { read_digit(3, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(3, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 2, 0 - 1, 0) }
+  round { read_digit(1, 0 - 9223372036854775807 - 1, 0 - 4455527977921999250, 0) }
+  round { read_digit(2, 0, 33554432, 0) }
+  round { read_digit(3, 0, 0, 0) }
+}
+
+journey held3_1 {
+  places_words(0, 1, 0 - 9223372036854775807 - 1)
+  places_words(1, 0 - 9223372036854775807 - 1, 9223372036854775807)
+  places_words(2, 0, 4294967297)
+  shapes_step(3, 1)
+  restores_bit()
+  round { read_state(3, 1, 0, 3, 1) }
+  round { read_digit(0, 1, 0 - 9223372036854775807 - 1, 3) }
+  round { read_digit(1, 0 - 9223372036854775807 - 1, 9223372036854775807, 0) }
+  round { read_digit(2, 0, 4294967297, 1) }
+  round { read_digit(3, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(3, 1, 0, 0, 0) }
+  round { read_digit(0, 1, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(1, 0 - 9223372036854775807 - 1, 9223372036854775807, 0) }
+  round { read_digit(2, 0, 4294967297, 0) }
+  round { read_digit(3, 0, 0, 0) }
+}
+
+journey held3_2 {
+  places_words(0, 0 - 3, 0 - 1)
+  places_words(1, 4372551712164709946, 0 - 3)
+  places_words(2, 1, 512)
+  shapes_step(3, 1)
+  restores_bit()
+  round { read_state(3, 1, 0, 3, 1) }
+  round { read_digit(0, 0 - 3, 0 - 1, 0 - 5) }
+  round { read_digit(1, 4372551712164709946, 0 - 3, 8745103424329419893) }
+  round { read_digit(2, 1, 512, 2) }
+  round { read_digit(3, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(3, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 3, 0 - 1, 0) }
+  round { read_digit(1, 4372551712164709946, 0 - 3, 0) }
+  round { read_digit(2, 1, 512, 0) }
+  round { read_digit(3, 0, 0, 0) }
+}
+
+journey held3_3 {
+  places_words(0, 8388608, 8388609)
+  shapes_step(1, 0)
+  restores_bit()
+  round { read_state(1, 0, 1, 1, 1) }
+  round { read_digit(0, 8388608, 8388609, 8388607) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 0, 0, 0, 0) }
+  round { read_digit(0, 8388608, 8388609, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held3_4 {
+  places_words(0, 9223372036854775807, 0 - 1)
+  places_words(1, 0 - 2406408654092494679, 0 - 3104259194092631197)
+  places_words(2, 9223372036854775807, 9223372036854775807)
+  places_words(3, 0 - 3, 0)
+  places_words(4, 1, 3397634881170685179)
+  shapes_step(5, 1)
+  restores_bit()
+  round { read_state(5, 1, 0, 5, 1) }
+  round { read_digit(0, 9223372036854775807, 0 - 1, 0 - 1) }
+  round { read_digit(1, 0 - 2406408654092494679, 0 - 3104259194092631197, 0 - 4812817308184989358) }
+  round { read_digit(2, 9223372036854775807, 9223372036854775807, 0 - 1) }
+  round { read_digit(3, 0 - 3, 0, 0 - 6) }
+  round { read_digit(4, 1, 3397634881170685179, 3) }
+  round { read_digit(5, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(5, 1, 0, 0, 0) }
+  round { read_digit(0, 9223372036854775807, 0 - 1, 0) }
+  round { read_digit(1, 0 - 2406408654092494679, 0 - 3104259194092631197, 0) }
+  round { read_digit(2, 9223372036854775807, 9223372036854775807, 0) }
+  round { read_digit(3, 0 - 3, 0, 0) }
+  round { read_digit(4, 1, 3397634881170685179, 0) }
+  round { read_digit(5, 0, 0, 0) }
+}
+
+journey held4_1 {
+  places_words(0, 0 - 3, 1)
+  places_words(1, 9223372036854775807, 0 - 1)
+  places_words(2, 0, 576460752303423489)
+  shapes_step(3, 0)
+  restores_bit()
+  round { read_state(3, 0, 0, 2, 1) }
+  round { read_digit(0, 0 - 3, 1, 0 - 6) }
+  round { read_digit(1, 9223372036854775807, 0 - 1, 0 - 1) }
+  round { read_digit(2, 0, 576460752303423489, 0) }
+  round { read_digit(3, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(3, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 3, 1, 0) }
+  round { read_digit(1, 9223372036854775807, 0 - 1, 0) }
+  round { read_digit(2, 0, 576460752303423489, 0) }
+  round { read_digit(3, 0, 0, 0) }
+}
+
+journey held4_2 {
+  places_words(0, 0 - 1, 1)
+  places_words(1, 9223372036854775807, 0 - 4584016709081687599)
+  places_words(2, 0 - 9223372036854775807 - 1, 0 - 2)
+  places_words(3, 0 - 9223372036854775807 - 1, 0 - 2470518201743197289)
+  places_words(4, 0 - 1, 0 - 1)
+  shapes_step(5, 4)
+  restores_bit()
+  round { read_state(5, 4, 0, 0, 0) }
+  round { read_digit(0, 0 - 1, 1, 0) }
+  round { read_digit(1, 9223372036854775807, 0 - 4584016709081687599, 0) }
+  round { read_digit(2, 0 - 9223372036854775807 - 1, 0 - 2, 0) }
+  round { read_digit(3, 0 - 9223372036854775807 - 1, 0 - 2470518201743197289, 0) }
+  round { read_digit(4, 0 - 1, 0 - 1, 0) }
+  round { read_digit(5, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(5, 4, 0, 0, 0) }
+  round { read_digit(0, 0 - 1, 1, 0) }
+  round { read_digit(1, 9223372036854775807, 0 - 4584016709081687599, 0) }
+  round { read_digit(2, 0 - 9223372036854775807 - 1, 0 - 2, 0) }
+  round { read_digit(3, 0 - 9223372036854775807 - 1, 0 - 2470518201743197289, 0) }
+  round { read_digit(4, 0 - 1, 0 - 1, 0) }
+  round { read_digit(5, 0, 0, 0) }
+}
+
+journey held4_3 {
+  places_words(0, 0 - 2, 0)
+  places_words(1, 9223372036854775807, 0 - 9223372036854513664)
+  shapes_step(2, 0)
+  restores_bit()
+  round { read_state(2, 0, 1, 2, 1) }
+  round { read_digit(0, 0 - 2, 0, 0 - 4) }
+  round { read_digit(1, 9223372036854775807, 0 - 9223372036854513664, 9223372036854513663) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 2, 0, 0) }
+  round { read_digit(1, 9223372036854775807, 0 - 9223372036854513664, 0) }
+  round { read_digit(2, 0, 0, 0) }
+}
+
+journey held4_4 {
+  places_words(0, 2199023255552, 2199023255553)
+  shapes_step(1, 0)
+  restores_bit()
+  round { read_state(1, 0, 1, 1, 1) }
+  round { read_digit(0, 2199023255552, 2199023255553, 2199023255551) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 0, 0, 0, 0) }
+  round { read_digit(0, 2199023255552, 2199023255553, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held5_1 {
+  places_words(0, 1, 17179869184)
+  shapes_step(1, 0)
+  restores_bit()
+  round { read_state(1, 0, 0, 1, 1) }
+  round { read_digit(0, 1, 17179869184, 2) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 0, 0, 0, 0) }
+  round { read_digit(0, 1, 17179869184, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held5_2 {
+  places_words(0, 0, 6691159562458450019)
+  places_words(1, 0 - 3, 734904103666355383)
+  places_words(2, 0, 1)
+  shapes_step(3, 0)
+  restores_bit()
+  round { read_state(3, 0, 1, 2, 1) }
+  round { read_digit(0, 0, 6691159562458450019, 0 - 6691159562458450019) }
+  round { read_digit(1, 0 - 3, 734904103666355383, 0 - 734904103666355390) }
+  round { read_digit(2, 0, 1, 0) }
+  round { read_digit(3, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(3, 0, 0, 0, 0) }
+  round { read_digit(0, 0, 6691159562458450019, 0) }
+  round { read_digit(1, 0 - 3, 734904103666355383, 0) }
+  round { read_digit(2, 0, 1, 0) }
+  round { read_digit(3, 0, 0, 0) }
+}
+
+journey held5_3 {
+  places_words(0, 9223372036854775807, 9223372036854775807)
+  places_words(1, 0 - 824316137910903440, 0 - 2)
+  places_words(2, 8565851182553560399, 8565851182553560399)
+  shapes_step(3, 0)
+  restores_bit()
+  round { read_state(3, 0, 1, 3, 1) }
+  round { read_digit(0, 9223372036854775807, 9223372036854775807, 9223372036854775807) }
+  round { read_digit(1, 0 - 824316137910903440, 0 - 2, 0 - 1648632275821806878) }
+  round { read_digit(2, 8565851182553560399, 8565851182553560399, 8565851182553560399) }
+  round { read_digit(3, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(3, 0, 0, 0, 0) }
+  round { read_digit(0, 9223372036854775807, 9223372036854775807, 0) }
+  round { read_digit(1, 0 - 824316137910903440, 0 - 2, 0) }
+  round { read_digit(2, 8565851182553560399, 8565851182553560399, 0) }
+  round { read_digit(3, 0, 0, 0) }
+}
+
+journey held5_4 {
+  places_words(0, 9223372036854775807, 0 - 9223372036854775807 - 1)
+  places_words(1, 2120757729130385129, 9223372036854775807)
+  places_words(3, 2147483649, 2147483649)
+  shapes_step(4, 1)
+  restores_bit()
+  round { read_state(4, 1, 1, 4, 1) }
+  round { read_digit(0, 9223372036854775807, 0 - 9223372036854775807 - 1, 9223372036854775807) }
+  round { read_digit(1, 2120757729130385129, 9223372036854775807, 0 - 4981856578594005549) }
+  round { read_digit(2, 0, 0, 0 - 1) }
+  round { read_digit(3, 2147483649, 2147483649, 2147483648) }
+  round { read_digit(4, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(4, 1, 0, 0, 0) }
+  round { read_digit(0, 9223372036854775807, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(1, 2120757729130385129, 9223372036854775807, 0) }
+  round { read_digit(2, 0, 0, 0) }
+  round { read_digit(3, 2147483649, 2147483649, 0) }
+  round { read_digit(4, 0, 0, 0) }
+}
+
+journey held6_1 {
+  places_words(0, 0 - 1, 0 - 1)
+  places_words(1, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1)
+  places_words(2, 8602726228261005327, 0 - 1898442219091827832)
+  places_words(3, 16384, 16384)
+  shapes_step(4, 1)
+  restores_bit()
+  round { read_state(4, 1, 1, 4, 1) }
+  round { read_digit(0, 0 - 1, 0 - 1, 0) }
+  round { read_digit(1, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807) }
+  round { read_digit(2, 8602726228261005327, 0 - 1898442219091827832, 657150601904286870) }
+  round { read_digit(3, 16384, 16384, 16384) }
+  round { read_digit(4, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(4, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 1, 0 - 1, 0) }
+  round { read_digit(1, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(2, 8602726228261005327, 0 - 1898442219091827832, 0) }
+  round { read_digit(3, 16384, 16384, 0) }
+  round { read_digit(4, 0, 0, 0) }
+}
+
+journey held6_2 {
+  places_words(0, 0 - 6601862980381201785, 0)
+  places_words(1, 0 - 4843220673054250037, 0 - 3)
+  places_words(2, 1, 0 - 1)
+  shapes_step(3, 1)
+  restores_bit()
+  round { read_state(3, 1, 0, 3, 1) }
+  round { read_digit(0, 0 - 6601862980381201785, 0, 5243018112947148047) }
+  round { read_digit(1, 0 - 4843220673054250037, 0 - 3, 8760302727601051543) }
+  round { read_digit(2, 1, 0 - 1, 3) }
+  round { read_digit(3, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(3, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 6601862980381201785, 0, 0) }
+  round { read_digit(1, 0 - 4843220673054250037, 0 - 3, 0) }
+  round { read_digit(2, 1, 0 - 1, 0) }
+  round { read_digit(3, 0, 0, 0) }
+}
+
+journey held6_3 {
+  places_words(0, 0 - 1, 0 - 1)
+  places_words(1, 1, 1)
+  places_words(2, 9223372036854775807, 9223372036854775807)
+  places_words(3, 0 - 1, 0 - 1)
+  places_words(4, 0 - 1, 0 - 1)
+  shapes_step(5, 0)
+  restores_bit()
+  round { read_state(5, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 1, 0 - 1, 0) }
+  round { read_digit(1, 1, 1, 0) }
+  round { read_digit(2, 9223372036854775807, 9223372036854775807, 0) }
+  round { read_digit(3, 0 - 1, 0 - 1, 0) }
+  round { read_digit(4, 0 - 1, 0 - 1, 0) }
+  round { read_digit(5, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(5, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 1, 0 - 1, 0) }
+  round { read_digit(1, 1, 1, 0) }
+  round { read_digit(2, 9223372036854775807, 9223372036854775807, 0) }
+  round { read_digit(3, 0 - 1, 0 - 1, 0) }
+  round { read_digit(4, 0 - 1, 0 - 1, 0) }
+  round { read_digit(5, 0, 0, 0) }
+}
+
+journey held6_4 {
+  places_words(0, 6771535026348629109, 0 - 9223372036854775807 - 1)
+  places_words(1, 0 - 7989812110386890832, 0 - 7989812110386890832)
+  places_words(2, 9042259990399574576, 0 - 2)
+  places_words(3, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1)
+  places_words(4, 9223372036854775807, 9223372036854775807)
+  shapes_step(5, 1)
+  restores_bit()
+  round { read_state(5, 1, 1, 5, 1) }
+  round { read_digit(0, 6771535026348629109, 0 - 9223372036854775807 - 1, 4319698015842482411) }
+  round { read_digit(1, 0 - 7989812110386890832, 0 - 7989812110386890832, 0 - 7989812110386890832) }
+  round { read_digit(2, 9042259990399574576, 0 - 2, 0 - 362224092910402462) }
+  round { read_digit(3, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 9223372036854775807) }
+  round { read_digit(4, 9223372036854775807, 9223372036854775807, 9223372036854775807) }
+  round { read_digit(5, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(5, 1, 0, 0, 0) }
+  round { read_digit(0, 6771535026348629109, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(1, 0 - 7989812110386890832, 0 - 7989812110386890832, 0) }
+  round { read_digit(2, 9042259990399574576, 0 - 2, 0) }
+  round { read_digit(3, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(4, 9223372036854775807, 9223372036854775807, 0) }
+  round { read_digit(5, 0, 0, 0) }
+}
+
+journey held7_1 {
+  places_words(0, 2598026631721873654, 0 - 3237158753260853438)
+  places_words(1, 1, 1)
+  shapes_step(2, 0)
+  restores_bit()
+  round { read_state(2, 0, 1, 1, 1) }
+  round { read_digit(0, 2598026631721873654, 0 - 3237158753260853438, 8433212016704600746) }
+  round { read_digit(1, 1, 1, 0) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 0, 0, 0, 0) }
+  round { read_digit(0, 2598026631721873654, 0 - 3237158753260853438, 0) }
+  round { read_digit(1, 1, 1, 0) }
+  round { read_digit(2, 0, 0, 0) }
+}
+
+journey held7_2 {
+  places_words(0, 0 - 9223372036854775807 - 1, 0 - 2)
+  places_words(1, 0 - 2, 0)
+  places_words(2, 0 - 2, 9223372036854775807)
+  shapes_step(3, 0)
+  restores_bit()
+  round { read_state(3, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 9223372036854775807 - 1, 0 - 2, 0) }
+  round { read_digit(1, 0 - 2, 0, 0) }
+  round { read_digit(2, 0 - 2, 9223372036854775807, 0) }
+  round { read_digit(3, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(3, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 9223372036854775807 - 1, 0 - 2, 0) }
+  round { read_digit(1, 0 - 2, 0, 0) }
+  round { read_digit(2, 0 - 2, 9223372036854775807, 0) }
+  round { read_digit(3, 0, 0, 0) }
+}
+
+journey held7_3 {
+  places_words(0, 0 - 7806630840489660438, 0 - 7806630840489660437)
+  shapes_step(1, 0)
+  restores_bit()
+  round { read_state(1, 0, 1, 1, 1) }
+  round { read_digit(0, 0 - 7806630840489660438, 0 - 7806630840489660437, 0 - 7806630840489660439) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 7806630840489660438, 0 - 7806630840489660437, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held7_4 {
+  places_words(0, 1, 0 - 2)
+  places_words(1, 9223372036854775807, 0 - 4802219940394072729)
+  places_words(2, 0, 0 - 2)
+  places_words(3, 1, 9223372036854775807)
+  places_words(4, 1, 0 - 8395052091013659624)
+  shapes_step(5, 0)
+  restores_bit()
+  round { read_state(5, 0, 0, 5, 1) }
+  round { read_digit(0, 1, 0 - 2, 2) }
+  round { read_digit(1, 9223372036854775807, 0 - 4802219940394072729, 0 - 2) }
+  round { read_digit(2, 0, 0 - 2, 0) }
+  round { read_digit(3, 1, 9223372036854775807, 2) }
+  round { read_digit(4, 1, 0 - 8395052091013659624, 2) }
+  round { read_digit(5, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(5, 0, 0, 0, 0) }
+  round { read_digit(0, 1, 0 - 2, 0) }
+  round { read_digit(1, 9223372036854775807, 0 - 4802219940394072729, 0) }
+  round { read_digit(2, 0, 0 - 2, 0) }
+  round { read_digit(3, 1, 9223372036854775807, 0) }
+  round { read_digit(4, 1, 0 - 8395052091013659624, 0) }
+  round { read_digit(5, 0, 0, 0) }
+}
+
+journey held8_1 {
+  places_words(0, 0 - 9223372036854775793, 0 - 9223372036854775792)
+  shapes_step(1, 0)
+  restores_bit()
+  round { read_state(1, 0, 1, 1, 1) }
+  round { read_digit(0, 0 - 9223372036854775793, 0 - 9223372036854775792, 0 - 9223372036854775794) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 9223372036854775793, 0 - 9223372036854775792, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held8_2 {
+  places_words(0, 0 - 9223372036854775807 - 1, 0 - 295415016943417672)
+  places_words(1, 1, 0 - 2)
+  shapes_step(2, 1)
+  restores_bit()
+  round { read_state(2, 1, 0, 2, 1) }
+  round { read_digit(0, 0 - 9223372036854775807 - 1, 0 - 295415016943417672, 1) }
+  round { read_digit(1, 1, 0 - 2, 3) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 9223372036854775807 - 1, 0 - 295415016943417672, 0) }
+  round { read_digit(1, 1, 0 - 2, 0) }
+  round { read_digit(2, 0, 0, 0) }
+}
+
+journey held8_3 {
+  places_words(0, 9223372036854775807, 9223372036854775807)
+  places_words(1, 0, 8033792535324294062)
+  places_words(2, 0 - 3, 0 - 3)
+  places_words(4, 3, 3)
+  shapes_step(5, 0)
+  restores_bit()
+  round { read_state(5, 0, 1, 5, 1) }
+  round { read_digit(0, 9223372036854775807, 9223372036854775807, 9223372036854775807) }
+  round { read_digit(1, 0, 8033792535324294062, 0 - 8033792535324294062) }
+  round { read_digit(2, 0 - 3, 0 - 3, 0 - 4) }
+  round { read_digit(3, 0, 0, 0) }
+  round { read_digit(4, 3, 3, 3) }
+  round { read_digit(5, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(5, 0, 0, 0, 0) }
+  round { read_digit(0, 9223372036854775807, 9223372036854775807, 0) }
+  round { read_digit(1, 0, 8033792535324294062, 0) }
+  round { read_digit(2, 0 - 3, 0 - 3, 0) }
+  round { read_digit(3, 0, 0, 0) }
+  round { read_digit(4, 3, 3, 0) }
+  round { read_digit(5, 0, 0, 0) }
+}
+
+journey held8_4 {
+  places_words(0, 0 - 2, 0 - 2)
+  places_words(1, 1759312931251833956, 0 - 9223372036854775807 - 1)
+  places_words(2, 1, 0 - 7893191184668728842)
+  places_words(3, 9223372036854775807, 9223372036854775807)
+  shapes_step(4, 1)
+  restores_bit()
+  round { read_state(4, 1, 1, 4, 1) }
+  round { read_digit(0, 0 - 2, 0 - 2, 0 - 1) }
+  round { read_digit(1, 1759312931251833956, 0 - 9223372036854775807 - 1, 0 - 5704746174351107896) }
+  round { read_digit(2, 1, 0 - 7893191184668728842, 7893191184668728843) }
+  round { read_digit(3, 9223372036854775807, 9223372036854775807, 9223372036854775806) }
+  round { read_digit(4, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(4, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 2, 0 - 2, 0) }
+  round { read_digit(1, 1759312931251833956, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(2, 1, 0 - 7893191184668728842, 0) }
+  round { read_digit(3, 9223372036854775807, 9223372036854775807, 0) }
+  round { read_digit(4, 0, 0, 0) }
+}
+
+journey held9_1 {
+  places_words(0, 0 - 4198630293375212370, 0 - 1)
+  shapes_step(1, 1)
+  restores_bit()
+  round { read_state(1, 1, 1, 1, 1) }
+  round { read_digit(0, 0 - 4198630293375212370, 0 - 1, 0 - 8397260586750424738) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 4198630293375212370, 0 - 1, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held9_2 {
+  places_words(0, 0 - 9223372036854775807 - 1, 5168752325573194749)
+  shapes_step(1, 1)
+  restores_bit()
+  round { read_state(1, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 9223372036854775807 - 1, 5168752325573194749, 0) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 9223372036854775807 - 1, 5168752325573194749, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held9_3 {
+  places_words(0, 0 - 1480180937906186395, 1)
+  places_words(1, 7325098753158686404, 0 - 1)
+  shapes_step(2, 1)
+  restores_bit()
+  round { read_state(2, 1, 0, 2, 1) }
+  round { read_digit(0, 0 - 1480180937906186395, 1, 0 - 2960361875812372789) }
+  round { read_digit(1, 7325098753158686404, 0 - 1, 0 - 3796546567392178807) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 1480180937906186395, 1, 0) }
+  round { read_digit(1, 7325098753158686404, 0 - 1, 0) }
+  round { read_digit(2, 0, 0, 0) }
+}
+
+journey held9_4 {
+  places_words(0, 6221057891447875379, 6221057891447875380)
+  shapes_step(1, 0)
+  restores_bit()
+  round { read_state(1, 0, 1, 1, 1) }
+  round { read_digit(0, 6221057891447875379, 6221057891447875380, 6221057891447875378) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 0, 0, 0, 0) }
+  round { read_digit(0, 6221057891447875379, 6221057891447875380, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held10_1 {
+  places_words(0, 0 - 1, 0 - 1)
+  places_words(1, 0, 8300922574412867846)
+  places_words(2, 1, 1)
+  shapes_step(3, 0)
+  restores_bit()
+  round { read_state(3, 0, 1, 2, 1) }
+  round { read_digit(0, 0 - 1, 0 - 1, 0 - 1) }
+  round { read_digit(1, 0, 8300922574412867846, 0 - 8300922574412867846) }
+  round { read_digit(2, 1, 1, 0) }
+  round { read_digit(3, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(3, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 1, 0 - 1, 0) }
+  round { read_digit(1, 0, 8300922574412867846, 0) }
+  round { read_digit(2, 1, 1, 0) }
+  round { read_digit(3, 0, 0, 0) }
+}
+
+journey held10_2 {
+  places_words(0, 2822861148168054102, 0 - 1)
+  places_words(1, 0 - 9223372036854775807 - 1, 1)
+  places_words(2, 9223372036854775807, 5230200802985816719)
+  places_words(3, 0 - 3330557314831295515, 0 - 1)
+  shapes_step(4, 0)
+  restores_bit()
+  round { read_state(4, 0, 1, 4, 1) }
+  round { read_digit(0, 2822861148168054102, 0 - 1, 5645722296336108205) }
+  round { read_digit(1, 0 - 9223372036854775807 - 1, 1, 0 - 2) }
+  round { read_digit(2, 9223372036854775807, 5230200802985816719, 0 - 5230200802985816721) }
+  round { read_digit(3, 0 - 3330557314831295515, 0 - 1, 0 - 6661114629662591029) }
+  round { read_digit(4, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(4, 0, 0, 0, 0) }
+  round { read_digit(0, 2822861148168054102, 0 - 1, 0) }
+  round { read_digit(1, 0 - 9223372036854775807 - 1, 1, 0) }
+  round { read_digit(2, 9223372036854775807, 5230200802985816719, 0) }
+  round { read_digit(3, 0 - 3330557314831295515, 0 - 1, 0) }
+  round { read_digit(4, 0, 0, 0) }
+}
+
+journey held10_3 {
+  places_words(0, 1, 0 - 3)
+  shapes_step(1, 1)
+  restores_bit()
+  round { read_state(1, 1, 0, 1, 1) }
+  round { read_digit(0, 1, 0 - 3, 3) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 1, 0, 0, 0) }
+  round { read_digit(0, 1, 0 - 3, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held10_4 {
+  places_words(0, 9223372036854775806, 9223372036854775807)
+  places_words(1, 0 - 3, 0 - 3)
+  shapes_step(2, 0)
+  restores_bit()
+  round { read_state(2, 0, 1, 2, 1) }
+  round { read_digit(0, 9223372036854775806, 9223372036854775807, 9223372036854775805) }
+  round { read_digit(1, 0 - 3, 0 - 3, 0 - 3) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 0, 0, 0, 0) }
+  round { read_digit(0, 9223372036854775806, 9223372036854775807, 0) }
+  round { read_digit(1, 0 - 3, 0 - 3, 0) }
+  round { read_digit(2, 0, 0, 0) }
+}
+
+journey held11_1 {
+  places_words(0, 0 - 3730168579575420506, 0 - 3730168579575420506)
+  places_words(1, 0, 3253153584326209159)
+  places_words(2, 9223372036854775807, 9223372036854775807)
+  shapes_step(3, 0)
+  restores_bit()
+  round { read_state(3, 0, 1, 3, 1) }
+  round { read_digit(0, 0 - 3730168579575420506, 0 - 3730168579575420506, 0 - 3730168579575420506) }
+  round { read_digit(1, 0, 3253153584326209159, 0 - 3253153584326209159) }
+  round { read_digit(2, 9223372036854775807, 9223372036854775807, 9223372036854775806) }
+  round { read_digit(3, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(3, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 3730168579575420506, 0 - 3730168579575420506, 0) }
+  round { read_digit(1, 0, 3253153584326209159, 0) }
+  round { read_digit(2, 9223372036854775807, 9223372036854775807, 0) }
+  round { read_digit(3, 0, 0, 0) }
+}
+
+journey held11_2 {
+  places_words(0, 8618555395573773499, 1)
+  places_words(1, 0, 0 - 9223372036854775807 - 1)
+  places_words(2, 1, 4984170438603530744)
+  places_words(3, 0 - 3, 9223372036854775807)
+  places_words(4, 0, 0 - 2)
+  shapes_step(5, 0)
+  restores_bit()
+  round { read_state(5, 0, 0, 5, 1) }
+  round { read_digit(0, 8618555395573773499, 1, 0 - 1209633282562004618) }
+  round { read_digit(1, 0, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(2, 1, 4984170438603530744, 2) }
+  round { read_digit(3, 0 - 3, 9223372036854775807, 0 - 6) }
+  round { read_digit(4, 0, 0 - 2, 1) }
+  round { read_digit(5, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(5, 0, 0, 0, 0) }
+  round { read_digit(0, 8618555395573773499, 1, 0) }
+  round { read_digit(1, 0, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(2, 1, 4984170438603530744, 0) }
+  round { read_digit(3, 0 - 3, 9223372036854775807, 0) }
+  round { read_digit(4, 0, 0 - 2, 0) }
+  round { read_digit(5, 0, 0, 0) }
+}
+
+journey held11_3 {
+  places_words(0, 9223372036854775807, 0 - 9214364837600034816)
+  shapes_step(1, 2)
+  restores_bit()
+  round { read_state(1, 2, 0, 0, 0) }
+  round { read_digit(0, 9223372036854775807, 0 - 9214364837600034816, 0) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 2, 0, 0, 0) }
+  round { read_digit(0, 9223372036854775807, 0 - 9214364837600034816, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held11_4 {
+  places_words(0, 0 - 1, 9223372036854775807)
+  places_words(1, 9223372036854775807, 0)
+  places_words(2, 9223372036854775807, 0 - 2794208605769143770)
+  shapes_step(3, 0)
+  restores_bit()
+  round { read_state(3, 0, 1, 3, 1) }
+  round { read_digit(0, 0 - 1, 9223372036854775807, 9223372036854775807) }
+  round { read_digit(1, 9223372036854775807, 0, 0 - 1) }
+  round { read_digit(2, 9223372036854775807, 0 - 2794208605769143770, 2794208605769143768) }
+  round { read_digit(3, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(3, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 1, 9223372036854775807, 0) }
+  round { read_digit(1, 9223372036854775807, 0, 0) }
+  round { read_digit(2, 9223372036854775807, 0 - 2794208605769143770, 0) }
+  round { read_digit(3, 0, 0, 0) }
+}
+
+journey held12_1 {
+  places_words(0, 59157658556810790, 59157658556810790)
+  places_words(1, 0 - 2280593246315407140, 0 - 1)
+  places_words(2, 0, 0 - 3)
+  places_words(3, 402741408565629807, 0 - 9223372036854775807 - 1)
+  places_words(4, 7532449771615365310, 7532449771615365310)
+  shapes_step(5, 1)
+  restores_bit()
+  round { read_state(5, 1, 1, 5, 1) }
+  round { read_digit(0, 59157658556810790, 59157658556810790, 59157658556810791) }
+  round { read_digit(1, 0 - 2280593246315407140, 0 - 1, 0 - 4561186492630814279) }
+  round { read_digit(2, 0, 0 - 3, 3) }
+  round { read_digit(3, 402741408565629807, 0 - 9223372036854775807 - 1, 0 - 8417889219723516195) }
+  round { read_digit(4, 7532449771615365310, 7532449771615365310, 7532449771615365309) }
+  round { read_digit(5, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(5, 1, 0, 0, 0) }
+  round { read_digit(0, 59157658556810790, 59157658556810790, 0) }
+  round { read_digit(1, 0 - 2280593246315407140, 0 - 1, 0) }
+  round { read_digit(2, 0, 0 - 3, 0) }
+  round { read_digit(3, 402741408565629807, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(4, 7532449771615365310, 7532449771615365310, 0) }
+  round { read_digit(5, 0, 0, 0) }
+}
+
+journey held12_2 {
+  places_words(0, 0 - 1, 1)
+  shapes_step(1, 0)
+  restores_bit()
+  round { read_state(1, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 1, 1, 0) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 1, 1, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held12_3 {
+  places_words(0, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1)
+  places_words(1, 7363061117649206939, 7363061117649206939)
+  shapes_step(2, 1)
+  restores_bit()
+  round { read_state(2, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(1, 7363061117649206939, 7363061117649206939, 0) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(1, 7363061117649206939, 7363061117649206939, 0) }
+  round { read_digit(2, 0, 0, 0) }
+}
+
+journey held12_4 {
+  places_words(0, 1, 0 - 9223372036854775807 - 1)
+  places_words(1, 562949953421313, 562949953421313)
+  shapes_step(2, 2)
+  restores_bit()
+  round { read_state(2, 2, 0, 0, 0) }
+  round { read_digit(0, 1, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(1, 562949953421313, 562949953421313, 0) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 2, 0, 0, 0) }
+  round { read_digit(0, 1, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(1, 562949953421313, 562949953421313, 0) }
+  round { read_digit(2, 0, 0, 0) }
+}
+
+journey held13_1 {
+  places_words(0, 0 - 3, 1)
+  places_words(1, 0, 0 - 1)
+  shapes_step(2, 0)
+  restores_bit()
+  round { read_state(2, 0, 0, 2, 1) }
+  round { read_digit(0, 0 - 3, 1, 0 - 6) }
+  round { read_digit(1, 0, 0 - 1, 1) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 3, 1, 0) }
+  round { read_digit(1, 0, 0 - 1, 0) }
+  round { read_digit(2, 0, 0, 0) }
+}
+
+journey held13_2 {
+  places_words(0, 3120978444978508345, 3120978444978508346)
+  places_words(2, 0 - 5985163457544345725, 0 - 5985163457544345725)
+  shapes_step(3, 0)
+  restores_bit()
+  round { read_state(3, 0, 1, 3, 1) }
+  round { read_digit(0, 3120978444978508345, 3120978444978508346, 3120978444978508344) }
+  round { read_digit(1, 0, 0, 0) }
+  round { read_digit(2, 0 - 5985163457544345725, 0 - 5985163457544345725, 0 - 5985163457544345725) }
+  round { read_digit(3, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(3, 0, 0, 0, 0) }
+  round { read_digit(0, 3120978444978508345, 3120978444978508346, 0) }
+  round { read_digit(1, 0, 0, 0) }
+  round { read_digit(2, 0 - 5985163457544345725, 0 - 5985163457544345725, 0) }
+  round { read_digit(3, 0, 0, 0) }
+}
+
+journey held13_3 {
+  places_words(0, 1, 7062865284919815013)
+  places_words(1, 0 - 1, 1)
+  places_words(2, 0 - 9223372036854775807 - 1, 7849814059354355245)
+  places_words(3, 0, 0 - 3)
+  shapes_step(4, 1)
+  restores_bit()
+  round { read_state(4, 1, 0, 4, 1) }
+  round { read_digit(0, 1, 7062865284919815013, 3) }
+  round { read_digit(1, 0 - 1, 1, 0 - 2) }
+  round { read_digit(2, 0 - 9223372036854775807 - 1, 7849814059354355245, 1) }
+  round { read_digit(3, 0, 0 - 3, 1) }
+  round { read_digit(4, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(4, 1, 0, 0, 0) }
+  round { read_digit(0, 1, 7062865284919815013, 0) }
+  round { read_digit(1, 0 - 1, 1, 0) }
+  round { read_digit(2, 0 - 9223372036854775807 - 1, 7849814059354355245, 0) }
+  round { read_digit(3, 0, 0 - 3, 0) }
+  round { read_digit(4, 0, 0, 0) }
+}
+
+journey held13_4 {
+  places_words(0, 1, 0 - 1)
+  places_words(1, 1056855843783786554, 0 - 3)
+  shapes_step(2, 1)
+  restores_bit()
+  round { read_state(2, 1, 0, 2, 1) }
+  round { read_digit(0, 1, 0 - 1, 3) }
+  round { read_digit(1, 1056855843783786554, 0 - 3, 2113711687567573108) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 1, 0, 0, 0) }
+  round { read_digit(0, 1, 0 - 1, 0) }
+  round { read_digit(1, 1056855843783786554, 0 - 3, 0) }
+  round { read_digit(2, 0, 0, 0) }
+}
+
+journey held14_1 {
+  places_words(0, 2140218520093660956, 0 - 1)
+  places_words(1, 0 - 2, 0 - 1)
+  shapes_step(2, 2)
+  restores_bit()
+  round { read_state(2, 2, 0, 0, 0) }
+  round { read_digit(0, 2140218520093660956, 0 - 1, 0) }
+  round { read_digit(1, 0 - 2, 0 - 1, 0) }
+  round { read_digit(2, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(2, 2, 0, 0, 0) }
+  round { read_digit(0, 2140218520093660956, 0 - 1, 0) }
+  round { read_digit(1, 0 - 2, 0 - 1, 0) }
+  round { read_digit(2, 0, 0, 0) }
+}
+
+journey held14_2 {
+  places_words(0, 1, 0 - 2)
+  shapes_step(1, 0)
+  restores_bit()
+  round { read_state(1, 0, 0, 1, 1) }
+  round { read_digit(0, 1, 0 - 2, 2) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 0, 0, 0, 0) }
+  round { read_digit(0, 1, 0 - 2, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held14_3 {
+  places_words(0, 1, 9223372036854775807)
+  places_words(2, 0, 0 - 1)
+  places_words(4, 2880684140513722380, 2880684140513722380)
+  shapes_step(5, 1)
+  restores_bit()
+  round { read_state(5, 1, 1, 5, 1) }
+  round { read_digit(0, 1, 9223372036854775807, 0 - 9223372036854775804) }
+  round { read_digit(1, 0, 0, 0 - 1) }
+  round { read_digit(2, 0, 0 - 1, 0) }
+  round { read_digit(3, 0, 0, 0 - 1) }
+  round { read_digit(4, 2880684140513722380, 2880684140513722380, 2880684140513722379) }
+  round { read_digit(5, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(5, 1, 0, 0, 0) }
+  round { read_digit(0, 1, 9223372036854775807, 0) }
+  round { read_digit(1, 0, 0, 0) }
+  round { read_digit(2, 0, 0 - 1, 0) }
+  round { read_digit(3, 0, 0, 0) }
+  round { read_digit(4, 2880684140513722380, 2880684140513722380, 0) }
+  round { read_digit(5, 0, 0, 0) }
+}
+
+journey held14_4 {
+  places_words(0, 0 - 3549479287927498985, 0 - 3549479287927498985)
+  places_words(1, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1)
+  places_words(4, 0 - 7341729139399946825, 0 - 7341729139399946825)
+  shapes_step(5, 0)
+  restores_bit()
+  round { read_state(5, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 3549479287927498985, 0 - 3549479287927498985, 0) }
+  round { read_digit(1, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(2, 0, 0, 0) }
+  round { read_digit(3, 0, 0, 0) }
+  round { read_digit(4, 0 - 7341729139399946825, 0 - 7341729139399946825, 0) }
+  round { read_digit(5, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(5, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 3549479287927498985, 0 - 3549479287927498985, 0) }
+  round { read_digit(1, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(2, 0, 0, 0) }
+  round { read_digit(3, 0, 0, 0) }
+  round { read_digit(4, 0 - 7341729139399946825, 0 - 7341729139399946825, 0) }
+  round { read_digit(5, 0, 0, 0) }
+}
+
+journey held15_1 {
+  places_words(0, 0 - 3, 0 - 3)
+  shapes_step(1, 1)
+  restores_bit()
+  round { read_state(1, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 3, 0 - 3, 0) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 3, 0 - 3, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held15_2 {
+  places_words(0, 9223372036854775807, 1)
+  places_words(1, 0 - 7385765807339182090, 2945901376561215432)
+  places_words(2, 4888744983274845928, 0 - 6563975784452904485)
+  places_words(3, 1, 0 - 1)
+  shapes_step(4, 0)
+  restores_bit()
+  round { read_state(4, 0, 0, 4, 1) }
+  round { read_digit(0, 9223372036854775807, 1, 0 - 2) }
+  round { read_digit(1, 0 - 7385765807339182090, 2945901376561215432, 3675212459031187436) }
+  round { read_digit(2, 4888744983274845928, 0 - 6563975784452904485, 0 - 8669254107159859759) }
+  round { read_digit(3, 1, 0 - 1, 2) }
+  round { read_digit(4, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(4, 0, 0, 0, 0) }
+  round { read_digit(0, 9223372036854775807, 1, 0) }
+  round { read_digit(1, 0 - 7385765807339182090, 2945901376561215432, 0) }
+  round { read_digit(2, 4888744983274845928, 0 - 6563975784452904485, 0) }
+  round { read_digit(3, 1, 0 - 1, 0) }
+  round { read_digit(4, 0, 0, 0) }
+}
+
+journey held15_3 {
+  places_words(0, 0, 0 - 1)
+  places_words(1, 0, 0 - 1)
+  places_words(2, 0 - 9223372036854775807 - 1, 0 - 4973753177436702597)
+  places_words(3, 1, 0 - 9223372036317904896)
+  shapes_step(4, 1)
+  restores_bit()
+  round { read_state(4, 1, 0, 4, 1) }
+  round { read_digit(0, 0, 0 - 1, 1) }
+  round { read_digit(1, 0, 0 - 1, 0) }
+  round { read_digit(2, 0 - 9223372036854775807 - 1, 0 - 4973753177436702597, 0) }
+  round { read_digit(3, 1, 0 - 9223372036317904896, 3) }
+  round { read_digit(4, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(4, 1, 0, 0, 0) }
+  round { read_digit(0, 0, 0 - 1, 0) }
+  round { read_digit(1, 0, 0 - 1, 0) }
+  round { read_digit(2, 0 - 9223372036854775807 - 1, 0 - 4973753177436702597, 0) }
+  round { read_digit(3, 1, 0 - 9223372036317904896, 0) }
+  round { read_digit(4, 0, 0, 0) }
+}
+
+journey held15_4 {
+  places_words(0, 0, 1)
+  shapes_step(1, 0)
+  restores_bit()
+  round { read_state(1, 0, 0, 0, 1) }
+  round { read_digit(0, 0, 1, 0) }
+  round { read_digit(1, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(1, 0, 0, 0, 0) }
+  round { read_digit(0, 0, 1, 0) }
+  round { read_digit(1, 0, 0, 0) }
+}
+
+journey held16_1 {
+  places_words(0, 0 - 1, 0 - 1)
+  places_words(1, 0 - 1, 0 - 1)
+  places_words(2, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1)
+  places_words(3, 0 - 2, 0 - 2)
+  places_words(4, 0 - 1, 0 - 1)
+  shapes_step(5, 1)
+  restores_bit()
+  round { read_state(5, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 1, 0 - 1, 0) }
+  round { read_digit(1, 0 - 1, 0 - 1, 0) }
+  round { read_digit(2, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(3, 0 - 2, 0 - 2, 0) }
+  round { read_digit(4, 0 - 1, 0 - 1, 0) }
+  round { read_digit(5, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(5, 1, 0, 0, 0) }
+  round { read_digit(0, 0 - 1, 0 - 1, 0) }
+  round { read_digit(1, 0 - 1, 0 - 1, 0) }
+  round { read_digit(2, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(3, 0 - 2, 0 - 2, 0) }
+  round { read_digit(4, 0 - 1, 0 - 1, 0) }
+  round { read_digit(5, 0, 0, 0) }
+}
+
+journey held16_2 {
+  places_words(0, 0 - 6981113561641648687, 0)
+  places_words(1, 843443966437041966, 9223372036854775807)
+  places_words(2, 0, 0 - 3)
+  places_words(3, 0 - 1, 0 - 3891174610292669056)
+  shapes_step(4, 0)
+  restores_bit()
+  round { read_state(4, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 6981113561641648687, 0, 0) }
+  round { read_digit(1, 843443966437041966, 9223372036854775807, 0) }
+  round { read_digit(2, 0, 0 - 3, 0) }
+  round { read_digit(3, 0 - 1, 0 - 3891174610292669056, 0) }
+  round { read_digit(4, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(4, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 6981113561641648687, 0, 0) }
+  round { read_digit(1, 843443966437041966, 9223372036854775807, 0) }
+  round { read_digit(2, 0, 0 - 3, 0) }
+  round { read_digit(3, 0 - 1, 0 - 3891174610292669056, 0) }
+  round { read_digit(4, 0, 0, 0) }
+}
+
+journey held16_3 {
+  places_words(0, 0 - 1, 0 - 1560333578880845173)
+  places_words(1, 0 - 3, 0)
+  places_words(2, 0 - 3, 9223372036854775807)
+  places_words(3, 0 - 9223372036854775807 - 1, 0 - 1)
+  shapes_step(4, 0)
+  restores_bit()
+  round { read_state(4, 0, 1, 4, 1) }
+  round { read_digit(0, 0 - 1, 0 - 1560333578880845173, 1560333578880845171) }
+  round { read_digit(1, 0 - 3, 0, 0 - 5) }
+  round { read_digit(2, 0 - 3, 9223372036854775807, 9223372036854775804) }
+  round { read_digit(3, 0 - 9223372036854775807 - 1, 0 - 1, 2) }
+  round { read_digit(4, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(4, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 1, 0 - 1560333578880845173, 0) }
+  round { read_digit(1, 0 - 3, 0, 0) }
+  round { read_digit(2, 0 - 3, 9223372036854775807, 0) }
+  round { read_digit(3, 0 - 9223372036854775807 - 1, 0 - 1, 0) }
+  round { read_digit(4, 0, 0, 0) }
+}
+
+journey held16_4 {
+  places_words(0, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1)
+  places_words(1, 1, 1)
+  places_words(2, 0, 1096914270248477594)
+  places_words(3, 8796093022208, 8796093022208)
+  shapes_step(4, 0)
+  restores_bit()
+  round { read_state(4, 0, 1, 4, 1) }
+  round { read_digit(0, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1) }
+  round { read_digit(1, 1, 1, 1) }
+  round { read_digit(2, 0, 1096914270248477594, 0 - 1096914270248477594) }
+  round { read_digit(3, 8796093022208, 8796093022208, 8796093022207) }
+  round { read_digit(4, 0, 0, 0) }
+  back restores_bit()
+  round { read_state(4, 0, 0, 0, 0) }
+  round { read_digit(0, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0) }
+  round { read_digit(1, 1, 1, 0) }
+  round { read_digit(2, 0, 1096914270248477594, 0) }
+  round { read_digit(3, 8796093022208, 8796093022208, 0) }
+  round { read_digit(4, 0, 0, 0) }
+}

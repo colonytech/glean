@@ -1,5 +1,13 @@
 # glean
 
+## native compiler
+
+start at [the entry law](standalone/source/entry/main.glean) and [the driver](standalone/source/core/19-driver.glean). keep the 52 compiler inputs in glean. follow the [source contract](standalone/architecture-lock.json) and [native graph](standalone/native.json). use `make self` to build a source change and `make verify` to exercise the changed compiler. compare the result on both machines. check proposed bootstrap replacements with `make reproduce` and replay [the port adapter](standalone/bootstrap/emit.glean). retain proof assumptions and declaration status in the [inventory](standalone/obligations.json). the native command accepts glean source.
+
+## reference toolchain
+
+the following directions apply to the reference build. select it with `GLEAN_REFERENCE=1`. publication checks apply to both builds.
+
 start with the laws of return and nesting in `src/glean/step.lean` and `src/glean/protocol.lean`. a nested program declares its cursor with `world name nested where`. a register with one address and no extent is of the nest: the cursor reaches it through `src/glean/nest.h` and does not hold it. keep `glean.cursor_bound`, the compiler and the emitted c assertion in agreement. check the accepted and refused worlds with `make laws`. report the size of the cursor separately from the state it selects. follow [qbit](stack/qbit/nested/circuit.glean) for a complete execution.
 
 read the model in `proofs/lean/model.lean` and the contract in `architecture-lock.json`. change the model first. compile the functions in that model into the executable. keep the cursor and the proof snapshots in the same process. preserve the original toolchain's kernel checks, error messages, command line and file formats.

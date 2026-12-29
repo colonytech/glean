@@ -1,0 +1,265 @@
+/-!
+Each times term applies the same arbitrary function repeatedly.
+In the binary schedule p is the weight of the current rung, q is the
+remaining number of dates after division by two. The numeric premises
+for the two cases come from rings_half_even and rings_half_odd.
+-/
+journey times_add_zero {
+  -- unfold zero steps and zero plus n
+  -- given add(zero,n)=n
+  -- given times(zero,times(n,w))=times(n,w)
+  -- show  times(add(zero,n),w)=times(zero,times(n,w))
+  node(1,7,0,0)  -- zero
+  node(2,8,0,0)  -- n
+  node(3,9,1,2)  -- add(zero,n)
+  node(4,10,0,0)  -- w
+  node(5,11,2,4)  -- times(n,w)
+  node(6,11,1,5)  -- times(zero,times(n,w))
+  node(7,11,3,4)  -- times(add(zero,n),w)
+  equation(1,1,3,2,0,0)
+  equation(2,1,6,5,0,0)
+  equation(3,2,4,4,0,0)
+  equation(4,5,7,5,1,3)
+  equation(5,3,5,6,2,0)
+  equation(6,4,7,6,4,5)
+  round { conclude(7,2,6,7,6) }
+}
+
+journey times_add_step {
+  -- unfold both successors before and after the induction hypothesis
+  -- given add(succ(m),n)=succ(add(m,n))
+  -- given times(succ(add(m,n)),w)=f(times(add(m,n),w))
+  -- given times(add(m,n),w)=times(m,times(n,w))
+  -- given times(succ(m),times(n,w))=f(times(m,times(n,w)))
+  -- show  times(add(succ(m),n),w)=times(succ(m),times(n,w))
+  node(1,7,0,0)  -- m
+  node(2,8,1,0)  -- succ(m)
+  node(3,9,0,0)  -- n
+  node(4,10,2,3)  -- add(succ(m),n)
+  node(5,10,1,3)  -- add(m,n)
+  node(6,8,5,0)  -- succ(add(m,n))
+  node(7,11,0,0)  -- w
+  node(8,12,6,7)  -- times(succ(add(m,n)),w)
+  node(9,12,5,7)  -- times(add(m,n),w)
+  node(10,13,9,0)  -- f(times(add(m,n),w))
+  node(11,12,3,7)  -- times(n,w)
+  node(12,12,1,11)  -- times(m,times(n,w))
+  node(13,12,2,11)  -- times(succ(m),times(n,w))
+  node(14,13,12,0)  -- f(times(m,times(n,w)))
+  node(15,12,4,7)  -- times(add(succ(m),n),w)
+  equation(1,1,4,6,0,0)
+  equation(2,1,8,10,0,0)
+  equation(3,1,9,12,0,0)
+  equation(4,1,13,14,0,0)
+  equation(5,2,7,7,0,0)
+  equation(6,5,15,8,1,5)
+  equation(7,5,10,14,3,0)
+  equation(8,3,14,13,4,0)
+  equation(9,4,10,13,7,8)
+  equation(10,4,8,13,2,9)
+  equation(11,4,15,13,6,10)
+  round { conclude(15,4,11,15,13) }
+}
+
+journey schedule_zero {
+  -- the empty schedule applies the identity
+  -- given product(p,zero)=zero
+  -- given times(zero,w)=w
+  -- show  times(product(p,zero),w)=w
+  node(1,7,0,0)  -- p
+  node(2,8,0,0)  -- zero
+  node(3,9,1,2)  -- product(p,zero)
+  node(4,10,0,0)  -- w
+  node(5,11,2,4)  -- times(zero,w)
+  node(6,11,3,4)  -- times(product(p,zero),w)
+  equation(1,1,3,2,0,0)
+  equation(2,1,5,4,0,0)
+  equation(3,2,4,4,0,0)
+  equation(4,5,6,5,1,3)
+  equation(5,4,6,4,4,2)
+  round { conclude(6,2,5,6,4) }
+}
+
+journey schedule_even {
+  -- even dates skip the current rung
+  -- given fold(remaining,w)=times(product(twice(p),q),w)
+  -- given product(twice(p),q)=product(p,n)
+  -- show  fold(remaining,w)=times(product(p,n),w)
+  node(1,7,0,0)  -- remaining
+  node(2,8,0,0)  -- w
+  node(3,9,1,2)  -- fold(remaining,w)
+  node(4,10,0,0)  -- p
+  node(5,11,4,0)  -- twice(p)
+  node(6,12,0,0)  -- q
+  node(7,13,5,6)  -- product(twice(p),q)
+  node(8,14,7,2)  -- times(product(twice(p),q),w)
+  node(9,15,0,0)  -- n
+  node(10,13,4,9)  -- product(p,n)
+  node(11,14,10,2)  -- times(product(p,n),w)
+  equation(1,1,3,8,0,0)
+  equation(2,1,7,10,0,0)
+  equation(3,2,2,2,0,0)
+  equation(4,5,8,11,2,3)
+  equation(5,4,3,11,1,4)
+  round { conclude(11,2,5,3,11) }
+}
+
+journey schedule_odd {
+  -- odd dates apply the current rung before the remaining list
+  -- given fold(remaining,rung(w))=times(product(twice(p),q),rung(w))
+  -- given rung(w)=times(p,w)
+  -- given times(product(twice(p),q),times(p,w))=times(add(product(twice(p),q),p),w)
+  -- given add(product(twice(p),q),p)=product(p,n)
+  -- show  fold(remaining,rung(w))=times(product(p,n),w)
+  node(1,7,0,0)  -- remaining
+  node(2,8,0,0)  -- w
+  node(3,9,2,0)  -- rung(w)
+  node(4,10,1,3)  -- fold(remaining,rung(w))
+  node(5,11,0,0)  -- p
+  node(6,12,5,0)  -- twice(p)
+  node(7,13,0,0)  -- q
+  node(8,14,6,7)  -- product(twice(p),q)
+  node(9,15,8,3)  -- times(product(twice(p),q),rung(w))
+  node(10,15,5,2)  -- times(p,w)
+  node(11,15,8,10)  -- times(product(twice(p),q),times(p,w))
+  node(12,16,8,5)  -- add(product(twice(p),q),p)
+  node(13,15,12,2)  -- times(add(product(twice(p),q),p),w)
+  node(14,17,0,0)  -- n
+  node(15,14,5,14)  -- product(p,n)
+  node(16,15,15,2)  -- times(product(p,n),w)
+  equation(1,1,4,9,0,0)
+  equation(2,1,3,10,0,0)
+  equation(3,1,11,13,0,0)
+  equation(4,1,12,15,0,0)
+  equation(5,2,8,8,0,0)
+  equation(6,5,9,11,5,2)
+  equation(7,2,2,2,0,0)
+  equation(8,5,13,16,4,7)
+  equation(9,4,11,16,3,8)
+  equation(10,4,9,16,6,9)
+  equation(11,4,4,16,1,10)
+  round { conclude(16,4,11,4,16) }
+}
+
+journey ladder_start {
+  -- start at the first rung of weight one
+  -- given cross(n,w)=times(product(one,n),w)
+  -- given product(one,n)=n
+  -- show  cross(n,w)=times(n,w)
+  node(1,7,0,0)  -- n
+  node(2,8,0,0)  -- w
+  node(3,9,1,2)  -- cross(n,w)
+  node(4,10,0,0)  -- one
+  node(5,11,4,1)  -- product(one,n)
+  node(6,12,5,2)  -- times(product(one,n),w)
+  node(7,12,1,2)  -- times(n,w)
+  equation(1,1,3,6,0,0)
+  equation(2,1,5,1,0,0)
+  equation(3,2,2,2,0,0)
+  equation(4,5,6,7,2,3)
+  equation(5,4,3,7,1,4)
+  round { conclude(7,2,5,3,7) }
+}
+
+journey schedule_ones_step {
+  -- the appended head contains exactly the low bit number of rungs
+  -- given length(remaining)=ones(q)
+  -- given length(head)=bit
+  -- given length(append(head,remaining))=add(length(head),length(remaining))
+  -- given ones(n)=add(bit,ones(q))
+  -- show  length(append(head,remaining))=ones(n)
+  node(1,7,0,0)  -- remaining
+  node(2,8,1,0)  -- length(remaining)
+  node(3,9,0,0)  -- q
+  node(4,10,3,0)  -- ones(q)
+  node(5,11,0,0)  -- head
+  node(6,8,5,0)  -- length(head)
+  node(7,12,0,0)  -- bit
+  node(8,13,5,1)  -- append(head,remaining)
+  node(9,8,8,0)  -- length(append(head,remaining))
+  node(10,14,6,2)  -- add(length(head),length(remaining))
+  node(11,15,0,0)  -- n
+  node(12,10,11,0)  -- ones(n)
+  node(13,14,7,4)  -- add(bit,ones(q))
+  equation(1,1,2,4,0,0)
+  equation(2,1,6,7,0,0)
+  equation(3,1,9,10,0,0)
+  equation(4,1,12,13,0,0)
+  equation(5,5,10,13,2,1)
+  equation(6,3,13,12,4,0)
+  equation(7,4,10,12,5,6)
+  equation(8,4,9,12,3,7)
+  round { conclude(13,4,8,9,12) }
+}
+
+journey fib_rung_step {
+  -- the next weight is the sum of both preceding weights
+  -- given next(w)=later(earlier(w))
+  -- given earlier(w)=times(p,w)
+  -- given later(earlier(w))=times(q,earlier(w))
+  -- given times(q,times(p,w))=times(add(q,p),w)
+  -- given weight=add(q,p)
+  -- show  next(w)=times(weight,w)
+  node(1,7,0,0)  -- w
+  node(2,8,1,0)  -- next(w)
+  node(3,9,1,0)  -- earlier(w)
+  node(4,10,3,0)  -- later(earlier(w))
+  node(5,11,0,0)  -- p
+  node(6,12,5,1)  -- times(p,w)
+  node(7,13,0,0)  -- q
+  node(8,12,7,3)  -- times(q,earlier(w))
+  node(9,12,7,6)  -- times(q,times(p,w))
+  node(10,14,7,5)  -- add(q,p)
+  node(11,12,10,1)  -- times(add(q,p),w)
+  node(12,15,0,0)  -- weight
+  node(13,12,12,1)  -- times(weight,w)
+  equation(1,1,2,4,0,0)
+  equation(2,1,3,6,0,0)
+  equation(3,1,4,8,0,0)
+  equation(4,1,9,11,0,0)
+  equation(5,1,12,10,0,0)
+  equation(6,4,2,8,1,3)
+  equation(7,2,7,7,0,0)
+  equation(8,5,8,9,7,2)
+  equation(9,3,10,12,5,0)
+  equation(10,2,1,1,0,0)
+  equation(11,5,11,13,9,10)
+  equation(12,4,9,13,4,11)
+  equation(13,4,8,13,8,12)
+  equation(14,4,2,13,6,13)
+  round { conclude(13,5,14,2,13) }
+}
+
+journey fib_cross_cons {
+  -- crossing a list uses the left fold in the original order
+  -- given fold(t,rung(w))=times(sum(t),rung(w))
+  -- given rung(w)=times(p,w)
+  -- given times(sum(t),times(p,w))=times(add(sum(t),p),w)
+  -- given add(sum(t),p)=add(p,sum(t))
+  -- show  fold(t,rung(w))=times(add(p,sum(t)),w)
+  node(1,7,0,0)  -- t
+  node(2,8,0,0)  -- w
+  node(3,9,2,0)  -- rung(w)
+  node(4,10,1,3)  -- fold(t,rung(w))
+  node(5,11,1,0)  -- sum(t)
+  node(6,12,5,3)  -- times(sum(t),rung(w))
+  node(7,13,0,0)  -- p
+  node(8,12,7,2)  -- times(p,w)
+  node(9,12,5,8)  -- times(sum(t),times(p,w))
+  node(10,14,5,7)  -- add(sum(t),p)
+  node(11,12,10,2)  -- times(add(sum(t),p),w)
+  node(12,14,7,5)  -- add(p,sum(t))
+  node(13,12,12,2)  -- times(add(p,sum(t)),w)
+  equation(1,1,4,6,0,0)
+  equation(2,1,3,8,0,0)
+  equation(3,1,9,11,0,0)
+  equation(4,1,10,12,0,0)
+  equation(5,2,5,5,0,0)
+  equation(6,5,6,9,5,2)
+  equation(7,2,2,2,0,0)
+  equation(8,5,11,13,4,7)
+  equation(9,4,9,13,3,8)
+  equation(10,4,6,13,6,9)
+  equation(11,4,4,13,1,10)
+  round { conclude(13,4,11,4,13) }
+}

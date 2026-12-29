@@ -4369,16 +4369,18 @@ part sdmain of native {
   each m < addreg[19] {
     nwords[23] -= ((bitreg[((m * 5) + 4)] != 0) & (bitreg[((m * 5) + 2)] < libhead[20]))
   }
-  report[102] ^= 31360417213852765
-  do sltext
-  report[102] ^= 31360417213852765
-  report[102] ^= 9697114438136437
-  do sltext
-  report[102] ^= 9697114438136437
-  report[102] ^= 5972026
-  do sltext
-  report[102] ^= 5972026
-  do sdjour
+  when (count[21] == 2) {
+    report[102] ^= 31360417213852765
+    do sltext
+    report[102] ^= 31360417213852765
+    report[102] ^= 9697114438136437
+    do sltext
+    report[102] ^= 9697114438136437
+    report[102] ^= 5972026
+    do sltext
+    report[102] ^= 5972026
+    do sdjour
+  }
   report[102] ^= 687453
   do sltext
   report[102] ^= 687453

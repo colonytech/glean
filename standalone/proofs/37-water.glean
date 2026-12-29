@@ -1,0 +1,66 @@
+/-! Truth tables for the three projections of a joint answer, the flip
+of a carry label and the decision on the glean-v2 said section. -/
+world water_claims closed where
+  registers
+    invalid[i < 1] : i64
+  fns
+    triple(a,b) = 4*a+2*b+(a^b)
+    code(i) = i == 0 ? 0 : (i == 1 ? 3 : (i == 2 ? 5 : 6))
+    legal(prefix,terminal,empty,zero) = !(prefix == 0 || terminal == 0 || empty || zero)
+    flag(x,k) = (x >> k) & 1
+    header(i) = i == 0 ? 103 : (i == 1 ? 108 : (i == 2 ? 101 : (i == 3 ? 97 : (i == 4 ? 110 : (i == 5 ? 45 : (i == 6 ? 118 : 50))))))
+
+law projections() of water_claims {
+  each a < 2 {
+    each b < 2 {
+      let d = a^b
+      let xy = triple(a,b)
+      let xz = triple(a,d)
+      let yz = triple(d,a)
+      invalid[0] += xy != code(2*a+b)
+      invalid[0] += (xy >> 2) != a || flag(xy,1) != b
+      invalid[0] += (xz >> 2) != a || flag(xz,0) != b
+      invalid[0] += flag(yz,1) != a || flag(yz,0) != b
+      let flip = a^1
+      invalid[0] += flip+b != 1-a+b || (flip^1) != a
+    }
+  }
+}
+
+law envelope() of water_claims {
+  -- the first eight bytes are the little-endian spelling of glean-v2.
+  each i < 8 {
+    invalid[0] += header(i) != (shrl(3636143701251943527,8*i) & 255)
+  }
+  each mask < 16 {
+    let prefix = flag(mask,0)
+    let terminal = flag(mask,1)
+    let empty = flag(mask,2)
+    let zero = flag(mask,3)
+    invalid[0] += legal(prefix,terminal,empty,zero) != (mask == 3)
+  }
+  -- the entry byte travels on the low axis of a reversible move.
+  each bit < 2 {
+    each value < 2 {
+      let delta = bit^value
+      invalid[0] += (bit^delta) != value || ((bit^delta)^delta) != bit
+    }
+  }
+}
+
+law separation() of water_claims {
+  each i < 2 {
+    each j < 2 {
+      -- i means the first index lies below the cut, j the second.
+      when j <= i {
+        invalid[0] += j+(i && !j)+(!i) != 1
+      }
+    }
+  }
+  invalid[0] += 3+8 != 4+7 || 3+0 == 4+0
+  invalid[0] += 1+1 != 2 || 1 != 0+1
+}
+
+journey water_joint_labels { round { projections() } }
+journey said_frame_decision { round { envelope() } }
+journey algebra_partition_and_observation { round { separation() } }

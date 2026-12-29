@@ -1,0 +1,645 @@
+journey run_keeps_skip {
+  -- show  read(w)=read(w)
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  read(w)
+  equation(1,2,2,2,0,0)
+  round { conclude(2,0,1,2,2) }
+}
+
+journey run_keeps_act {
+  -- the observed register is outside the write set
+  -- show  choose(no,pair(action,read(w)))=read(w)
+  node(1,6,0,0)  -- 1  no
+  node(2,7,0,0)  -- 2  action
+  node(3,8,0,0)  -- 3  w
+  node(4,9,3,0)  -- 4  read(w)
+  node(5,1,2,4)  -- 5  pair(action,read(w))
+  node(6,4,1,5)  -- 6  choose(no,pair(action,read(w)))
+  equation(1,9,6,4,0,0)
+  round { conclude(6,0,1,6,4) }
+}
+
+journey run_keeps_exchange {
+  -- swap and trade share the same two-store shape
+  -- show  choose(no,pair(second,choose(no,pair(first,read(w)))))=read(w)
+  node(1,6,0,0)  -- 1  no
+  node(2,7,0,0)  -- 2  second
+  node(3,8,0,0)  -- 3  first
+  node(4,9,0,0)  -- 4  w
+  node(5,10,4,0)  -- 5  read(w)
+  node(6,1,3,5)  -- 6  pair(first,read(w))
+  node(7,4,1,6)  -- 7  choose(no,pair(first,read(w)))
+  node(8,1,2,7)  -- 8  pair(second,choose(no,pair(first,read(w))))
+  node(9,4,1,8)  -- 9  choose(no,pair(second,choose(no,pair(first,read(w)))))
+  node(10,1,2,5)  -- 10  pair(second,read(w))
+  node(11,4,1,10)  -- 11  choose(no,pair(second,read(w)))
+  equation(1,9,7,5,0,0)
+  equation(2,2,2,2,0,0)
+  equation(3,5,8,10,2,1)
+  equation(4,2,1,1,0,0)
+  equation(5,5,9,11,4,3)
+  equation(6,9,11,5,0,0)
+  equation(7,4,9,5,5,6)
+  round { conclude(11,0,7,9,5) }
+}
+
+journey run_keeps_seq {
+  -- disjointness from a union excludes each constituent
+  -- given read(right_law(left_law(w)))=read(left_law(w))
+  -- given read(left_law(w))=read(w)
+  -- show  read(right_law(left_law(w)))=read(w)
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  left_law(w)
+  node(3,9,2,0)  -- 3  right_law(left_law(w))
+  node(4,10,3,0)  -- 4  read(right_law(left_law(w)))
+  node(5,10,2,0)  -- 5  read(left_law(w))
+  node(6,10,1,0)  -- 6  read(w)
+  equation(1,1,4,5,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,4,4,6,1,2)
+  round { conclude(6,2,3,4,6) }
+}
+
+journey run_keeps_when_hit {
+  -- given read(body(w))=read(w)
+  -- show  read(choose(yes,pair(body(w),w)))=read(w)
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  body(w)
+  node(3,9,2,0)  -- 3  read(body(w))
+  node(4,9,1,0)  -- 4  read(w)
+  node(5,5,0,0)  -- 5  yes
+  node(6,1,2,1)  -- 6  pair(body(w),w)
+  node(7,4,5,6)  -- 7  choose(yes,pair(body(w),w))
+  node(8,9,7,0)  -- 8  read(choose(yes,pair(body(w),w)))
+  equation(1,1,3,4,0,0)
+  equation(2,8,7,2,0,0)
+  equation(3,5,8,3,2,0)
+  equation(4,4,8,4,3,1)
+  round { conclude(8,1,4,8,4) }
+}
+
+journey run_keeps_when_miss {
+  -- show  read(choose(no,pair(body(w),w)))=read(w)
+  node(1,6,0,0)  -- 1  no
+  node(2,7,0,0)  -- 2  w
+  node(3,8,2,0)  -- 3  body(w)
+  node(4,1,3,2)  -- 4  pair(body(w),w)
+  node(5,4,1,4)  -- 5  choose(no,pair(body(w),w))
+  node(6,9,5,0)  -- 6  read(choose(no,pair(body(w),w)))
+  node(7,9,2,0)  -- 7  read(w)
+  equation(1,9,5,2,0,0)
+  equation(2,5,6,7,1,0)
+  round { conclude(7,0,2,6,7) }
+}
+
+journey run_keeps_let {
+  -- given read(body(bind(value(w)),w))=read(w)
+  -- given read(bind_run(w))=read(body(bind(value(w)),w))
+  -- show  read(bind_run(w))=read(w)
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  value(w)
+  node(3,9,2,0)  -- 3  bind(value(w))
+  node(4,10,3,1)  -- 4  body(bind(value(w)),w)
+  node(5,11,4,0)  -- 5  read(body(bind(value(w)),w))
+  node(6,11,1,0)  -- 6  read(w)
+  node(7,12,1,0)  -- 7  bind_run(w)
+  node(8,11,7,0)  -- 8  read(bind_run(w))
+  equation(1,1,5,6,0,0)
+  equation(2,1,8,5,0,0)
+  equation(3,4,8,6,2,1)
+  round { conclude(8,2,3,8,6) }
+}
+
+journey rounds_keep_ascending {
+  -- given read(last(prefix(w)))=read(prefix(w))
+  -- given read(prefix(w))=read(w)
+  -- show  read(last(prefix(w)))=read(w)
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  prefix(w)
+  node(3,9,2,0)  -- 3  last(prefix(w))
+  node(4,10,3,0)  -- 4  read(last(prefix(w)))
+  node(5,10,2,0)  -- 5  read(prefix(w))
+  node(6,10,1,0)  -- 6  read(w)
+  equation(1,1,4,5,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,4,4,6,1,2)
+  round { conclude(6,2,3,4,6) }
+}
+
+journey rounds_keep_descending {
+  -- given read(suffix(first(w)))=read(first(w))
+  -- given read(first(w))=read(w)
+  -- show  read(suffix(first(w)))=read(w)
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  first(w)
+  node(3,9,2,0)  -- 3  suffix(first(w))
+  node(4,10,3,0)  -- 4  read(suffix(first(w)))
+  node(5,10,2,0)  -- 5  read(first(w))
+  node(6,10,1,0)  -- 6  read(w)
+  equation(1,1,4,5,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,4,4,6,1,2)
+  round { conclude(6,2,3,4,6) }
+}
+
+journey run_keeps_once_out {
+  -- given read(body(strike(w)))=read(strike(w))
+  -- given read(strike(w))=choose(no,pair(now,read(w)))
+  -- show  read(body(strike(w)))=read(w)
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  strike(w)
+  node(3,9,2,0)  -- 3  body(strike(w))
+  node(4,10,3,0)  -- 4  read(body(strike(w)))
+  node(5,10,2,0)  -- 5  read(strike(w))
+  node(6,6,0,0)  -- 6  no
+  node(7,11,0,0)  -- 7  now
+  node(8,10,1,0)  -- 8  read(w)
+  node(9,1,7,8)  -- 9  pair(now,read(w))
+  node(10,4,6,9)  -- 10  choose(no,pair(now,read(w)))
+  equation(1,1,4,5,0,0)
+  equation(2,1,5,10,0,0)
+  equation(3,9,10,8,0,0)
+  equation(4,4,5,8,2,3)
+  equation(5,4,4,8,1,4)
+  round { conclude(10,2,5,4,8) }
+}
+
+journey run_keeps_once_in {
+  -- given read(body(w))=read(w)
+  -- show  choose(no,pair(before,read(body(w))))=read(w)
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  body(w)
+  node(3,9,2,0)  -- 3  read(body(w))
+  node(4,9,1,0)  -- 4  read(w)
+  node(5,6,0,0)  -- 5  no
+  node(6,10,0,0)  -- 6  before
+  node(7,1,6,3)  -- 7  pair(before,read(body(w)))
+  node(8,4,5,7)  -- 8  choose(no,pair(before,read(body(w))))
+  node(9,1,6,4)  -- 9  pair(before,read(w))
+  node(10,4,5,9)  -- 10  choose(no,pair(before,read(w)))
+  equation(1,1,3,4,0,0)
+  equation(2,2,6,6,0,0)
+  equation(3,5,7,9,2,1)
+  equation(4,2,5,5,0,0)
+  equation(5,5,8,10,4,3)
+  equation(6,9,10,4,0,0)
+  equation(7,4,8,4,5,6)
+  round { conclude(10,1,7,8,4) }
+}
+
+journey run_keeps_given {
+  -- given read(body(look(w),w))=read(w)
+  -- given read(with_table(w))=read(body(look(w),w))
+  -- show  read(with_table(w))=read(w)
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  look(w)
+  node(3,9,2,1)  -- 3  body(look(w),w)
+  node(4,10,3,0)  -- 4  read(body(look(w),w))
+  node(5,10,1,0)  -- 5  read(w)
+  node(6,11,1,0)  -- 6  with_table(w)
+  node(7,10,6,0)  -- 7  read(with_table(w))
+  equation(1,1,4,5,0,0)
+  equation(2,1,7,4,0,0)
+  equation(3,4,7,5,2,1)
+  round { conclude(7,2,3,7,5) }
+}
+
+journey run_keeps_lend {
+  -- given read(body(w))=read(w)
+  -- given lend(w)=body(w)
+  -- show  read(lend(w))=read(w)
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  body(w)
+  node(3,9,2,0)  -- 3  read(body(w))
+  node(4,9,1,0)  -- 4  read(w)
+  node(5,10,1,0)  -- 5  lend(w)
+  node(6,9,5,0)  -- 6  read(lend(w))
+  equation(1,1,3,4,0,0)
+  equation(2,1,5,2,0,0)
+  equation(3,5,6,3,2,0)
+  equation(4,4,6,4,3,1)
+  round { conclude(6,2,4,6,4) }
+}
+
+journey put_fits_hit {
+  -- given fit(value)=value
+  -- show  fit(choose(yes,pair(value,old)))=choose(yes,pair(value,old))
+  node(1,7,0,0)  -- 1  value
+  node(2,8,1,0)  -- 2  fit(value)
+  node(3,5,0,0)  -- 3  yes
+  node(4,9,0,0)  -- 4  old
+  node(5,1,1,4)  -- 5  pair(value,old)
+  node(6,4,3,5)  -- 6  choose(yes,pair(value,old))
+  node(7,8,6,0)  -- 7  fit(choose(yes,pair(value,old)))
+  equation(1,1,2,1,0,0)
+  equation(2,8,6,1,0,0)
+  equation(3,5,7,2,2,0)
+  equation(4,4,7,1,3,1)
+  equation(5,3,1,6,2,0)
+  equation(6,4,7,6,4,5)
+  round { conclude(7,1,6,7,6) }
+}
+
+journey put_fits_miss {
+  -- given fit(old)=old
+  -- show  fit(choose(no,pair(value,old)))=choose(no,pair(value,old))
+  node(1,7,0,0)  -- 1  old
+  node(2,8,1,0)  -- 2  fit(old)
+  node(3,6,0,0)  -- 3  no
+  node(4,9,0,0)  -- 4  value
+  node(5,1,4,1)  -- 5  pair(value,old)
+  node(6,4,3,5)  -- 6  choose(no,pair(value,old))
+  node(7,8,6,0)  -- 7  fit(choose(no,pair(value,old)))
+  equation(1,1,2,1,0,0)
+  equation(2,9,6,1,0,0)
+  equation(3,5,7,2,2,0)
+  equation(4,4,7,1,3,1)
+  equation(5,3,1,6,2,0)
+  equation(6,4,7,6,4,5)
+  round { conclude(7,1,6,7,6) }
+}
+
+journey run_fits_swap {
+  -- identical rings are required by the static swap rule
+  -- given ring_a=ring_b
+  -- given fit(ring_b,value_b)=value_b
+  -- show  fit(ring_a,value_b)=value_b
+  node(1,7,0,0)  -- 1  ring_a
+  node(2,8,0,0)  -- 2  ring_b
+  node(3,9,0,0)  -- 3  value_b
+  node(4,10,2,3)  -- 4  fit(ring_b,value_b)
+  node(5,10,1,3)  -- 5  fit(ring_a,value_b)
+  equation(1,1,1,2,0,0)
+  equation(2,1,4,3,0,0)
+  equation(3,2,3,3,0,0)
+  equation(4,5,5,4,1,3)
+  equation(5,4,5,3,4,2)
+  round { conclude(5,2,5,5,3) }
+}
+
+journey run_fits_trade {
+  -- both exchanged reassemblies fit by the dynamic predicate
+  -- given fit_a(x)=x
+  -- given fit_b(y)=y
+  -- show  pair(fit_a(x),fit_b(y))=pair(x,y)
+  node(1,7,0,0)  -- 1  x
+  node(2,8,1,0)  -- 2  fit_a(x)
+  node(3,9,0,0)  -- 3  y
+  node(4,10,3,0)  -- 4  fit_b(y)
+  node(5,1,2,4)  -- 5  pair(fit_a(x),fit_b(y))
+  node(6,1,1,3)  -- 6  pair(x,y)
+  equation(1,1,2,1,0,0)
+  equation(2,1,4,3,0,0)
+  equation(3,5,5,6,1,2)
+  round { conclude(6,2,3,5,6) }
+}
+
+journey run_fits_seq {
+  -- the induction hypotheses preserve fit for their respective entry states
+  -- given fits(first(w))=yes
+  -- given fits(second(first(w)))=fits(first(w))
+  -- show  fits(second(first(w)))=yes
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  first(w)
+  node(3,9,2,0)  -- 3  fits(first(w))
+  node(4,5,0,0)  -- 4  yes
+  node(5,10,2,0)  -- 5  second(first(w))
+  node(6,9,5,0)  -- 6  fits(second(first(w)))
+  equation(1,1,3,4,0,0)
+  equation(2,1,6,3,0,0)
+  equation(3,4,6,4,2,1)
+  round { conclude(6,2,3,6,4) }
+}
+
+journey run_fits_when_hit {
+  -- given fits(body(w))=yes
+  -- show  fits(choose(yes,pair(body(w),w)))=yes
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  body(w)
+  node(3,9,2,0)  -- 3  fits(body(w))
+  node(4,5,0,0)  -- 4  yes
+  node(5,1,2,1)  -- 5  pair(body(w),w)
+  node(6,4,4,5)  -- 6  choose(yes,pair(body(w),w))
+  node(7,9,6,0)  -- 7  fits(choose(yes,pair(body(w),w)))
+  equation(1,1,3,4,0,0)
+  equation(2,8,6,2,0,0)
+  equation(3,5,7,3,2,0)
+  equation(4,4,7,4,3,1)
+  round { conclude(7,1,4,7,4) }
+}
+
+journey run_fits_when_miss {
+  -- given fits(w)=yes
+  -- show  fits(choose(no,pair(body(w),w)))=yes
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  fits(w)
+  node(3,5,0,0)  -- 3  yes
+  node(4,6,0,0)  -- 4  no
+  node(5,9,1,0)  -- 5  body(w)
+  node(6,1,5,1)  -- 6  pair(body(w),w)
+  node(7,4,4,6)  -- 7  choose(no,pair(body(w),w))
+  node(8,8,7,0)  -- 8  fits(choose(no,pair(body(w),w)))
+  equation(1,1,2,3,0,0)
+  equation(2,9,7,1,0,0)
+  equation(3,5,8,2,2,0)
+  equation(4,4,8,3,3,1)
+  round { conclude(8,1,4,8,3) }
+}
+
+journey run_fits_once_out {
+  -- given fits(marked)=yes
+  -- given fits(body(marked))=fits(marked)
+  -- show  fits(choose(yes,pair(body(marked),w)))=yes
+  node(1,7,0,0)  -- 1  marked
+  node(2,8,1,0)  -- 2  fits(marked)
+  node(3,5,0,0)  -- 3  yes
+  node(4,9,1,0)  -- 4  body(marked)
+  node(5,8,4,0)  -- 5  fits(body(marked))
+  node(6,10,0,0)  -- 6  w
+  node(7,1,4,6)  -- 7  pair(body(marked),w)
+  node(8,4,3,7)  -- 8  choose(yes,pair(body(marked),w))
+  node(9,8,8,0)  -- 9  fits(choose(yes,pair(body(marked),w)))
+  equation(1,1,2,3,0,0)
+  equation(2,1,5,2,0,0)
+  equation(3,8,8,4,0,0)
+  equation(4,5,9,5,3,0)
+  equation(5,4,5,3,2,1)
+  equation(6,4,9,3,4,5)
+  round { conclude(9,2,6,9,3) }
+}
+
+journey run_fits_once_in {
+  -- given fits(body(w))=yes
+  -- given fits(reset(body(w)))=fits(body(w))
+  -- show  fits(choose(yes,pair(reset(body(w)),w)))=yes
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  body(w)
+  node(3,9,2,0)  -- 3  fits(body(w))
+  node(4,5,0,0)  -- 4  yes
+  node(5,10,2,0)  -- 5  reset(body(w))
+  node(6,9,5,0)  -- 6  fits(reset(body(w)))
+  node(7,1,5,1)  -- 7  pair(reset(body(w)),w)
+  node(8,4,4,7)  -- 8  choose(yes,pair(reset(body(w)),w))
+  node(9,9,8,0)  -- 9  fits(choose(yes,pair(reset(body(w)),w)))
+  equation(1,1,3,4,0,0)
+  equation(2,1,6,3,0,0)
+  equation(3,8,8,5,0,0)
+  equation(4,5,9,6,3,0)
+  equation(5,4,6,4,2,1)
+  equation(6,4,9,4,4,5)
+  round { conclude(9,2,6,9,4) }
+}
+
+journey rounds_keep_sound {
+  -- the all-rounds predicate supplies the side condition for the next step
+  -- given fits(prefix(w))=yes
+  -- given fits(step(prefix(w)))=fits(prefix(w))
+  -- show  fits(step(prefix(w)))=yes
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  prefix(w)
+  node(3,9,2,0)  -- 3  fits(prefix(w))
+  node(4,5,0,0)  -- 4  yes
+  node(5,10,2,0)  -- 5  step(prefix(w))
+  node(6,9,5,0)  -- 6  fits(step(prefix(w)))
+  equation(1,1,3,4,0,0)
+  equation(2,1,6,3,0,0)
+  equation(3,4,6,4,2,1)
+  round { conclude(6,2,3,6,4) }
+}
+
+journey writes_back_seq {
+  -- writing the same two sets in the other order preserves membership
+  -- given first_back(x)=first(x)
+  -- given second_back(x)=second(x)
+  -- show  pair(first_back(x),second_back(x))=pair(first(x),second(x))
+  node(1,7,0,0)  -- 1  x
+  node(2,8,1,0)  -- 2  first_back(x)
+  node(3,9,1,0)  -- 3  first(x)
+  node(4,10,1,0)  -- 4  second_back(x)
+  node(5,11,1,0)  -- 5  second(x)
+  node(6,1,2,4)  -- 6  pair(first_back(x),second_back(x))
+  node(7,1,3,5)  -- 7  pair(first(x),second(x))
+  equation(1,1,2,3,0,0)
+  equation(2,1,4,5,0,0)
+  equation(3,5,6,7,1,2)
+  round { conclude(7,2,3,6,7) }
+}
+
+journey writes_back_once {
+  -- given body_back(x)=body(x)
+  -- show  pair(is_stamp(x),body_back(x))=pair(is_stamp(x),body(x))
+  node(1,7,0,0)  -- 1  x
+  node(2,8,1,0)  -- 2  body_back(x)
+  node(3,9,1,0)  -- 3  body(x)
+  node(4,10,1,0)  -- 4  is_stamp(x)
+  node(5,1,4,2)  -- 5  pair(is_stamp(x),body_back(x))
+  node(6,1,4,3)  -- 6  pair(is_stamp(x),body(x))
+  equation(1,1,2,3,0,0)
+  equation(2,2,4,4,0,0)
+  equation(3,5,5,6,2,1)
+  round { conclude(6,1,3,5,6) }
+}
+
+journey handed_still_other {
+  -- the new register is outside R and every clock readset
+  -- given changed_clock=clock
+  -- given new_value=choose(no,pair(update,value))
+  -- show  mask(changed_clock,new_value)=mask(clock,value)
+  node(1,7,0,0)  -- 1  changed_clock
+  node(2,8,0,0)  -- 2  clock
+  node(3,9,0,0)  -- 3  new_value
+  node(4,6,0,0)  -- 4  no
+  node(5,10,0,0)  -- 5  update
+  node(6,11,0,0)  -- 6  value
+  node(7,1,5,6)  -- 7  pair(update,value)
+  node(8,4,4,7)  -- 8  choose(no,pair(update,value))
+  node(9,12,1,3)  -- 9  mask(changed_clock,new_value)
+  node(10,12,2,6)  -- 10  mask(clock,value)
+  equation(1,1,1,2,0,0)
+  equation(2,1,3,8,0,0)
+  equation(3,9,8,6,0,0)
+  equation(4,4,3,6,2,3)
+  equation(5,5,9,10,1,4)
+  round { conclude(10,2,5,9,10) }
+}
+
+journey handed_still_unselected {
+  -- show  choose(no,pair(mask(clock,after),zero))=choose(no,pair(mask(clock,before),zero))
+  node(1,6,0,0)  -- 1  no
+  node(2,7,0,0)  -- 2  clock
+  node(3,8,0,0)  -- 3  after
+  node(4,9,2,3)  -- 4  mask(clock,after)
+  node(5,10,0,0)  -- 5  zero
+  node(6,1,4,5)  -- 6  pair(mask(clock,after),zero)
+  node(7,4,1,6)  -- 7  choose(no,pair(mask(clock,after),zero))
+  node(8,11,0,0)  -- 8  before
+  node(9,9,2,8)  -- 9  mask(clock,before)
+  node(10,1,9,5)  -- 10  pair(mask(clock,before),zero)
+  node(11,4,1,10)  -- 11  choose(no,pair(mask(clock,before),zero))
+  equation(1,9,7,5,0,0)
+  equation(2,9,11,5,0,0)
+  equation(3,3,5,11,2,0)
+  equation(4,4,7,11,1,3)
+  round { conclude(11,0,4,7,11) }
+}
+
+journey handed_still_strike {
+  -- a clocked cell in the write set reads before while its moment holds
+  -- given is_now(now)=yes
+  -- given is_now(before)=no
+  -- show  choose(is_now(now),pair(before,now))=choose(is_now(before),pair(before,before))
+  node(1,7,0,0)  -- 1  now
+  node(2,8,1,0)  -- 2  is_now(now)
+  node(3,5,0,0)  -- 3  yes
+  node(4,9,0,0)  -- 4  before
+  node(5,8,4,0)  -- 5  is_now(before)
+  node(6,6,0,0)  -- 6  no
+  node(7,1,4,1)  -- 7  pair(before,now)
+  node(8,4,2,7)  -- 8  choose(is_now(now),pair(before,now))
+  node(9,1,4,4)  -- 9  pair(before,before)
+  node(10,4,5,9)  -- 10  choose(is_now(before),pair(before,before))
+  node(11,4,3,7)  -- 11  choose(yes,pair(before,now))
+  node(12,4,6,9)  -- 12  choose(no,pair(before,before))
+  equation(1,1,2,3,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,2,7,7,0,0)
+  equation(4,5,8,11,1,3)
+  equation(5,8,11,4,0,0)
+  equation(6,4,8,4,4,5)
+  equation(7,2,9,9,0,0)
+  equation(8,5,10,12,2,7)
+  equation(9,9,12,4,0,0)
+  equation(10,4,10,4,8,9)
+  equation(11,3,4,10,10,0)
+  equation(12,4,8,10,6,11)
+  round { conclude(12,2,12,8,10) }
+}
+
+journey handed_still_clear {
+  -- given is_now(now)=yes
+  -- given is_now(before)=no
+  -- show  choose(is_now(before),pair(before,before))=choose(is_now(now),pair(before,now))
+  node(1,7,0,0)  -- 1  now
+  node(2,8,1,0)  -- 2  is_now(now)
+  node(3,5,0,0)  -- 3  yes
+  node(4,9,0,0)  -- 4  before
+  node(5,8,4,0)  -- 5  is_now(before)
+  node(6,6,0,0)  -- 6  no
+  node(7,1,4,4)  -- 7  pair(before,before)
+  node(8,4,5,7)  -- 8  choose(is_now(before),pair(before,before))
+  node(9,1,4,1)  -- 9  pair(before,now)
+  node(10,4,2,9)  -- 10  choose(is_now(now),pair(before,now))
+  node(11,4,6,7)  -- 11  choose(no,pair(before,before))
+  node(12,4,3,9)  -- 12  choose(yes,pair(before,now))
+  equation(1,1,2,3,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,2,7,7,0,0)
+  equation(4,5,8,11,2,3)
+  equation(5,9,11,4,0,0)
+  equation(6,4,8,4,4,5)
+  equation(7,2,9,9,0,0)
+  equation(8,5,10,12,1,7)
+  equation(9,8,12,4,0,0)
+  equation(10,4,10,4,8,9)
+  equation(11,3,4,10,10,0)
+  equation(12,4,8,10,6,11)
+  round { conclude(12,2,12,8,10) }
+}
+
+journey handed_still_seq {
+  -- given handed(second(first(w)))=handed(first(w))
+  -- given handed(first(w))=handed(w)
+  -- show  handed(second(first(w)))=handed(w)
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  first(w)
+  node(3,9,2,0)  -- 3  second(first(w))
+  node(4,10,3,0)  -- 4  handed(second(first(w)))
+  node(5,10,2,0)  -- 5  handed(first(w))
+  node(6,10,1,0)  -- 6  handed(w)
+  equation(1,1,4,5,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,4,4,6,1,2)
+  round { conclude(6,2,3,4,6) }
+}
+
+journey handed_still_bind {
+  -- the inner binding is outside the free names of every selected clock
+  -- given r2=r
+  -- show  clock(choose(no,pair(value,r2)))=clock(r)
+  node(1,7,0,0)  -- 1  r2
+  node(2,8,0,0)  -- 2  r
+  node(3,6,0,0)  -- 3  no
+  node(4,9,0,0)  -- 4  value
+  node(5,1,4,1)  -- 5  pair(value,r2)
+  node(6,4,3,5)  -- 6  choose(no,pair(value,r2))
+  node(7,10,6,0)  -- 7  clock(choose(no,pair(value,r2)))
+  node(8,10,2,0)  -- 8  clock(r)
+  node(9,1,4,2)  -- 9  pair(value,r)
+  node(10,4,3,9)  -- 10  choose(no,pair(value,r))
+  equation(1,1,1,2,0,0)
+  equation(2,2,4,4,0,0)
+  equation(3,5,5,9,2,1)
+  equation(4,2,3,3,0,0)
+  equation(5,5,6,10,4,3)
+  equation(6,9,10,2,0,0)
+  equation(7,4,6,2,5,6)
+  equation(8,5,7,8,7,0)
+  round { conclude(10,1,8,7,8) }
+}
+
+journey handed_still_lookup {
+  -- newly installed tables are outside the tables read by every selected clock
+  -- given t2=t
+  -- show  clock(choose(no,pair(value,t2)))=clock(t)
+  node(1,7,0,0)  -- 1  t2
+  node(2,8,0,0)  -- 2  t
+  node(3,6,0,0)  -- 3  no
+  node(4,9,0,0)  -- 4  value
+  node(5,1,4,1)  -- 5  pair(value,t2)
+  node(6,4,3,5)  -- 6  choose(no,pair(value,t2))
+  node(7,10,6,0)  -- 7  clock(choose(no,pair(value,t2)))
+  node(8,10,2,0)  -- 8  clock(t)
+  node(9,1,4,2)  -- 9  pair(value,t)
+  node(10,4,3,9)  -- 10  choose(no,pair(value,t))
+  equation(1,1,1,2,0,0)
+  equation(2,2,4,4,0,0)
+  equation(3,5,5,9,2,1)
+  equation(4,2,3,3,0,0)
+  equation(5,5,6,10,4,3)
+  equation(6,9,10,2,0,0)
+  equation(7,4,6,2,5,6)
+  equation(8,5,7,8,7,0)
+  round { conclude(10,1,8,7,8) }
+}
+
+journey handed_still_once_out {
+  -- given handed(body(strike(w)))=handed(strike(w))
+  -- given handed(strike(w))=handed(w)
+  -- show  handed(body(strike(w)))=handed(w)
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  strike(w)
+  node(3,9,2,0)  -- 3  body(strike(w))
+  node(4,10,3,0)  -- 4  handed(body(strike(w)))
+  node(5,10,2,0)  -- 5  handed(strike(w))
+  node(6,10,1,0)  -- 6  handed(w)
+  equation(1,1,4,5,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,4,4,6,1,2)
+  round { conclude(6,2,3,4,6) }
+}
+
+journey handed_still_once_in {
+  -- given handed(clear(body(w)))=handed(body(w))
+  -- given handed(body(w))=handed(w)
+  -- show  handed(clear(body(w)))=handed(w)
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  body(w)
+  node(3,9,2,0)  -- 3  clear(body(w))
+  node(4,10,3,0)  -- 4  handed(clear(body(w)))
+  node(5,10,2,0)  -- 5  handed(body(w))
+  node(6,10,1,0)  -- 6  handed(w)
+  equation(1,1,4,5,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,4,4,6,1,2)
+  round { conclude(6,2,3,4,6) }
+}

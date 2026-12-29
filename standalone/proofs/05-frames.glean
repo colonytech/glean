@@ -1,0 +1,249 @@
+journey frames_length_exact_zero {
+  -- columns: n, value
+  row(1,1,0,1,0,0,0)  -- 1  n>=0
+  row(2,1,0,-1,0,0,0)  -- 2  n<1
+  row(3,2,0,0,1,0,0)  -- 3  value=0
+  row(4,1,0,1,-1,0,0)  -- 4  value<=n
+  infer(4,1,1,1,3,-1)
+  row(5,1,0,-1,1,0,0)  -- 5  n<=value
+  infer(5,1,2,1,3,1)
+  round { discharge(3,5) }
+}
+
+journey frames_length_exact_step {
+  -- columns: n, p, hi, lo, decoded, out
+  -- p=256^k, decoded=hi is the induction hypothesis for the smaller digit count
+  row(1,1,-1,-1,256,0,0)  -- 1  n<256p
+  row(2,1,0,1,0,-256,0)  -- 2  256hi<=n
+  row(3,2,0,-1,0,256,1)  -- 3  lo=n-256hi
+  row(4,2,0,0,0,-1,0)  -- 4  decoded=hi
+  more(4,1,0,0)
+  row(5,2,0,0,0,0,-1)  -- 5  out=lo+256decoded
+  more(5,-256,1,0)
+  row(6,1,-1,0,1,-1,0)  -- 6  hi<p
+  infer(6,256,1,1,2,1)
+  row(7,2,0,-1,0,0,0)  -- 7  out=n
+  more(7,0,1,0)
+  infer(7,1,3,1,4,256)
+  also(7,5,1)
+  round { discharge(5,7) }
+}
+
+journey frames_marked_pair {
+  -- columns: total, base, n, k
+  row(1,1,0,1,-1,-2,0)  -- 1  base+2n<=total
+  row(2,1,-1,0,0,1,-1)  -- 2  k<n
+  row(3,1,-2,1,-1,0,-2)  -- 3  base+2k+1<total
+  infer(3,1,1,1,2,2)
+  round { discharge(2,3) }
+}
+
+journey frames_scanner_prefix_initial {
+  -- columns:
+  row(1,1,0,0,0,0,0)  -- 1  4<=4
+  infer(1,1,0,0,0,0)
+  row(2,1,0,0,0,0,0)  -- 2  0<=0
+  infer(2,1,0,0,0,0)
+  round { discharge(0,2) }
+}
+
+journey frames_terminal_read {
+  -- columns: cursor, total, pos, i, q
+  -- q=floor(total/16)
+  row(1,1,-8,-1,1,0,0)  -- 1  cursor+8<=total
+  row(2,1,-4,1,0,-1,-15)  -- 2  pos+15i+4<=cursor
+  row(3,1,0,0,0,1,-1)  -- 3  i<=pos
+  row(4,1,0,0,0,0,1)  -- 4  i>=0
+  row(5,1,15,0,-1,0,0)  -- 5  total<16q+16
+  more(5,16,0,0)
+  row(6,1,0,0,1,0,-16)  -- 6  16i<=total
+  infer(6,1,1,1,2,1)
+  also(6,3,1)
+  row(7,1,0,0,0,0,-1)  -- 7  i<q+1
+  more(7,1,0,0)
+  infer(7,16,6,1,5,1)
+  row(8,1,-1,0,1,-1,0)  -- 8  pos<total
+  infer(8,1,1,1,2,1)
+  also(8,4,15)
+  round { discharge(5,8) }
+}
+
+journey frames_product_space_initial {
+  -- columns:
+  row(1,1,12,0,0,0,0)  -- 1  4+8<=8+16
+  infer(1,1,0,0,0,0)
+  round { discharge(0,1) }
+}
+
+journey frames_product_space_step {
+  -- columns: plain, marked, name, bytes
+  row(1,1,8,2,-1,0,0)  -- 1  marked+8<=2plain+16
+  row(2,1,0,0,0,1,0)  -- 2  name>=0
+  row(3,1,24,2,-1,1,0)  -- 3  marked+16+name+2bytes+8<=2plain+32+2name+2bytes+16
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey frames_token_space_exact_forward {
+  -- columns: cells, start, bytes, pos, next
+  row(1,1,0,8,-1,0,0)  -- 1  start<=8cells
+  row(2,1,0,8,-1,-1,0)  -- 2  bytes<=8cells-start
+  row(3,1,-2,1,0,0,-1)  -- 3  pos+2<=cells
+  row(4,1,-2,1,0,-1,-1)  -- 4  bytes<=cells-2-pos
+  row(5,1,-1,1,0,0,0)  -- 5  next+1<=cells
+  more(5,-1,0,0)
+  row(6,1,-1,1,0,-1,0)  -- 6  bytes<=cells-1-next
+  more(6,-1,0,0)
+  row(7,1,0,8,-1,-1,0)  -- 7  start+bytes<=8cells
+  infer(7,1,2,1,0,0)
+  row(8,1,-2,1,0,-1,-1)  -- 8  pos+bytes+1<cells
+  infer(8,1,4,1,0,0)
+  row(9,1,-1,1,0,-1,0)  -- 9  next+bytes<cells
+  more(9,-1,0,0)
+  infer(9,1,6,1,0,0)
+  round { discharge(6,9) }
+}
+
+journey frames_token_space_exact_reverse {
+  -- columns: cells, start, bytes, pos, next
+  row(1,1,0,8,-1,-1,0)  -- 1  start+bytes<=8cells
+  row(2,1,-2,1,0,-1,-1)  -- 2  pos+bytes+1<cells
+  row(3,1,-1,1,0,-1,0)  -- 3  next+bytes<cells
+  more(3,-1,0,0)
+  row(4,1,0,0,0,1,0)  -- 4  bytes>=0
+  row(5,1,0,8,-1,0,0)  -- 5  start<=8cells
+  infer(5,1,1,1,4,1)
+  row(6,1,0,8,-1,-1,0)  -- 6  bytes<=8cells-start
+  infer(6,1,1,1,0,0)
+  row(7,1,-2,1,0,0,-1)  -- 7  pos+2<=cells
+  infer(7,1,2,1,4,1)
+  row(8,1,-2,1,0,-1,-1)  -- 8  bytes<=cells-2-pos
+  infer(8,1,2,1,0,0)
+  row(9,1,-1,1,0,0,0)  -- 9  next+1<=cells
+  more(9,-1,0,0)
+  infer(9,1,3,1,4,1)
+  row(10,1,-1,1,0,-1,0)  -- 10  bytes<=cells-1-next
+  more(10,-1,0,0)
+  infer(10,1,3,1,0,0)
+  round { discharge(4,10) }
+}
+
+journey frames_token_access {
+  -- columns: cells, start, bytes, pos, next, k
+  row(1,1,0,8,-1,-1,0)  -- 1  start+bytes<=8cells
+  row(2,1,-2,1,0,-1,-1)  -- 2  pos+bytes+1<cells
+  row(3,1,-1,1,0,-1,0)  -- 3  next+bytes<cells
+  more(3,-1,0,0)
+  row(4,1,-1,0,0,1,0)  -- 4  k<bytes
+  more(4,0,-1,0)
+  row(5,1,-1,8,-1,0,0)  -- 5  start+k<8cells
+  more(5,0,-1,0)
+  infer(5,1,1,1,4,1)
+  row(6,1,-2,1,0,0,-1)  -- 6  pos+k+1<cells
+  more(6,0,-1,0)
+  infer(6,1,2,1,4,1)
+  row(7,1,-1,1,0,0,0)  -- 7  next+k<cells
+  more(7,-1,-1,0)
+  infer(7,1,3,1,4,1)
+  row(8,1,-2,1,0,-1,-1)  -- 8  pos+bytes+1<cells
+  infer(8,1,2,1,0,0)
+  round { discharge(4,8) }
+}
+
+journey frames_row_space_forward {
+  -- columns: cells, base, rows, q
+  row(1,1,0,2,-1,0,0)  -- 1  base<=2cells
+  row(2,1,0,0,0,-1,1)  -- 2  rows<=q
+  row(3,1,0,2,-1,0,-10)  -- 3  10q<=2cells-base
+  row(4,1,0,8,-4,-40,0)  -- 4  4base+40rows<=8cells
+  infer(4,1,2,40,3,4)
+  round { discharge(3,4) }
+}
+
+journey frames_row_space_reverse {
+  -- columns: cells, base, rows, q
+  row(1,1,0,8,-4,-40,0)  -- 1  4base+40rows<=8cells
+  row(2,1,0,0,0,1,0)  -- 2  0<=rows
+  row(3,1,9,-2,1,0,10)  -- 3  2cells-base<10q+10
+  row(4,1,0,2,-1,-10,0)  -- 4  base+10rows<=2cells
+  infer(4,4,1,1,0,0)
+  row(5,1,0,2,-1,0,0)  -- 5  base<=2cells
+  infer(5,1,4,1,2,10)
+  row(6,1,0,0,0,-1,1)  -- 6  rows<=q
+  infer(6,10,4,1,3,1)
+  round { discharge(3,6) }
+}
+
+journey frames_exceeds_old_limit {
+  -- columns: n, cells
+  row(1,1,0,1,0,0,0)  -- 1  n>=0
+  row(2,2,-2,-5,1,0,0)  -- 2  cells=5n+2
+  row(3,1,0,-1,8,0,0)  -- 3  n<=8cells
+  infer(3,1,1,39,2,8)
+  row(4,1,-2,-1,1,0,0)  -- 4  n+1<cells
+  infer(4,1,1,4,2,1)
+  row(5,1,-2,-1,1,0,0)  -- 5  1+n<cells
+  infer(5,1,1,4,2,1)
+  row(6,1,0,-40,8,0,0)  -- 6  40n<=8cells
+  infer(6,1,2,8,0,0)
+  round { discharge(2,6) }
+}
+
+journey frames_observed_span_phase {
+  -- columns: expected, advanced, phase, end
+  row(1,2,0,1,-1,-1,1)  -- 1  end=phase+advanced-expected
+  row(2,2,0,0,0,-1,1)  -- 2  end=phase
+  row(3,2,0,-1,1,0,0)  -- 3  advanced=expected
+  infer(3,1,2,1,1,-1)
+  round { discharge(2,3) }
+}
+
+journey frames_observed_span_match {
+  -- columns: expected, advanced, phase, end
+  row(1,2,0,1,-1,-1,1)  -- 1  end=phase+advanced-expected
+  row(2,2,0,-1,1,0,0)  -- 2  advanced=expected
+  row(3,2,0,0,0,-1,1)  -- 3  end=phase
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey frames_missing_bytes {
+  -- columns: k, n, phase, end
+  row(1,1,-1,-1,1,0,0)  -- 1  k<n
+  row(2,2,0,-1,1,-1,1)  -- 2  end=phase+k-n
+  row(3,1,-1,0,0,1,-1)  -- 3  end<phase
+  infer(3,1,1,1,2,-1)
+  round { discharge(2,3) }
+}
+
+journey frames_separator_run_index {
+  -- columns: j, n
+  row(1,1,0,-1,1,0,0)  -- 1  j<n+1
+  row(2,1,-1,-1,1,0,0)  -- 2  j<n
+  row(3,1,-1,-1,1,0,0)  -- 3  j+1<=n
+  infer(3,1,2,1,0,0)
+  round { discharge(2,3) }
+}
+
+journey frames_final_separator {
+  -- columns: byte
+  row(1,2,0,1,0,0,0)  -- 1  byte=0
+  row(2,1,94,-1,0,0,0)  -- 2  byte<95
+  infer(2,1,1,-1,0,0)
+  row(3,1,47,-1,0,0,0)  -- 3  byte<48
+  infer(3,1,1,-1,0,0)
+  row(4,1,64,-1,0,0,0)  -- 4  byte<65
+  infer(4,1,1,-1,0,0)
+  row(5,1,96,-1,0,0,0)  -- 5  byte<97
+  infer(5,1,1,-1,0,0)
+  round { discharge(1,5) }
+}
+
+journey frames_byte_width {
+  -- columns: before, n, after, back
+  row(1,2,-4,-1,-1,1,0)  -- 1  after=before+n+4
+  row(2,2,4,0,1,-1,1)  -- 2  back=after-n-4
+  row(3,2,0,-1,0,0,1)  -- 3  back=before
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}

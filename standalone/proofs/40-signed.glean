@@ -1,0 +1,186 @@
+/-!
+Signed coefficients. A nonempty magnitude is positive. The comparison
+uses the three order classes (less, equal, greater) for a pair of
+arbitrary magnitudes. The sign bit of an empty magnitude is zero.
+
+The two free coefficients in dispatch are for the magnitudes of the
+left and right operands. For equal magnitudes they refer to the same
+indeterminate and must be added. This checks the selected expression
+symbolically for every sign and order. It also checks the flag for
+an empty result and the canonical sign of that result.
+-/
+world signed_cases closed where
+  registers
+    faults[i < 1] : i64
+  fns
+    flag(m,k) = (m >> k) & 1
+    unit(s) = s ? -1 : 1
+    sign(s,z) = z ? 0 : s
+    opposite(s,z) = z ? s : !s
+    canonical(s,z) = !z || !s
+    order_ok(a,b,o) = a ? (b ? o == 1 : o == 0) : (!b || o == 2)
+    path(i) = i == 0 ? 1 : (i == 1 ? 2 : (i == 2 ? 3 : (i == 3 ? 4 : -1)))
+    inverse_path(i) = i == 0 ? 1 : (i == 1 ? -4 : (i == 2 ? -3 : (i == 3 ? -2 : -1)))
+    digit_select(seen,less,order) = less ^ (!seen && order == 0)
+    word_selection(first,second,inside) = inside ? second : first
+    source_sign(a,b,swap,cancel) = (swap ? b : a) && !cancel
+    coordinate(i) = i == 0 ? 0 : 4-i
+    turn(i) = i == 0 ? 1 : -1
+
+law signed_forms() of signed_cases {
+  each mask < 4 {
+    let z = flag(mask,0)
+    let negative = flag(mask,1)
+    let coefficient = z ? 0 : 1
+    let actual = sign(negative,z)
+    let represented = coefficient * unit(actual)
+    faults[0] += represented != coefficient * unit(negative)
+    faults[0] += sign(represented < 0,z) != actual
+    faults[0] += (represented == 0) != (z && !actual)
+    let negated = opposite(actual,z)
+    faults[0] += negated != (actual ^ (!z))
+    faults[0] += coefficient * unit(negated) != 0-represented
+    faults[0] += opposite(negated,z) != actual
+    faults[0] += !canonical(negated,z)
+  }
+}
+
+law signed_dispatch() of signed_cases {
+  each mask < 16 {
+    let a = flag(mask,0)
+    let b = flag(mask,1)
+    let empty_a = flag(mask,2)
+    let empty_b = flag(mask,3)
+    each order < 3 {
+      when canonical(a,empty_a) && canonical(b,empty_b) && order_ok(empty_a,empty_b,order) {
+        let less = order == 0
+        let equal = order == 1
+        let sub = a ^ b
+        let swap = sub && less
+        let cancel = sub && equal
+        let zero = cancel || (empty_a && empty_b)
+        let out_sign = source_sign(a,b,swap,cancel)
+        let out = unit(out_sign)
+        let x = empty_a ? 0 : 1
+        let y = empty_b ? 0 : 1
+        let result_a = out * x * (swap ? -1 : 1)
+        let result_b = out * y * (sub && !swap ? -1 : 1)
+        let left_a = x * unit(a)
+        let left_b = y * unit(b)
+        faults[0] += (!sub) != (a == b)
+        faults[0] += sub && (swap ? order == 2 : order == 0)
+        faults[0] += !equal && (result_a != left_a || result_b != left_b)
+        faults[0] += equal && (result_a + result_b != left_a + left_b)
+        faults[0] += zero != (equal && left_a + left_b == 0)
+        faults[0] += zero && out_sign
+        faults[0] += a != b && equal && (!zero || out_sign)
+        faults[0] += a == b && (out_sign != sign(a,empty_a && empty_b))
+      }
+    }
+  }
+}
+
+law most_significant() of signed_cases {
+  each high < 3 {
+    each low < 3 {
+      each seen < 2 {
+        each prior < 2 {
+          let after = digit_select(seen,prior,high)
+          let sealed = seen || high != 1
+          let lower = digit_select(sealed,after,low)
+          let done = sealed || low != 1
+          let expected = high != 1 ? high : low
+          faults[0] += seen && (!sealed || after != prior || lower != prior)
+          faults[0] += !seen && !prior && (lower != (expected == 0) || (!done) != (expected == 1))
+        }
+      }
+    }
+  }
+}
+
+law extent_cases() of signed_cases {
+  each mask < 16 {
+    let in_left = flag(mask,0)
+    let in_right = flag(mask,1)
+    let left = flag(mask,2) && in_left
+    let right = flag(mask,3) && in_right
+    let inside = in_left || in_right
+    faults[0] += word_selection(left,right,inside) != right
+    faults[0] += (!inside) && (left || right)
+    -- appending one word either keeps the previous top or installs the new one
+    let previous_nonempty = flag(mask,0)
+    let previous_top_nonzero = flag(mask,1)
+    let new_nonzero = flag(mask,2)
+    let already_seen = flag(mask,3)
+    let canonical_before = !previous_nonempty || previous_top_nonzero
+    let nonempty = new_nonzero || previous_nonempty
+    let top_nonzero = new_nonzero ? 1 : previous_top_nonzero
+    let install = !already_seen && new_nonzero
+    faults[0] += canonical_before && nonempty && !top_nonzero
+    faults[0] += already_seen && install
+    faults[0] += !already_seen && (install != new_nonzero)
+  }
+}
+
+law conjugate_coordinates() of signed_cases {
+  each i < 4 {
+    let j = coordinate(i)
+    faults[0] += coordinate(j) != i || turn(i)*turn(j) != 1
+    each k < 4 {
+      let a = k == 0
+      let b = k == 1
+      let c = k == 2
+      let d = k == 3
+      let conjugated = (k == j)*turn(i)
+      faults[0] += conjugated != (i == 0 ? a : (i == 1 ? 0-d : (i == 2 ? 0-c : 0-b)))
+      faults[0] += (0-d)-(0-b) != b-d
+      faults[0] += 2*(0-c) != 0-2*c
+      faults[0] += (0-d)+(0-b) != 0-(b+d)
+    }
+  }
+}
+
+law chosen_inverse_order() of signed_cases {
+  -- 1 choose, 2 guarded subtraction, 3 guarded addition, 4 sign.
+  -- the negative of an instruction denotes its inverse.
+  each i < 5 { faults[0] += 0-path(4-i) != inverse_path(i) }
+}
+
+law sign_extents() of signed_cases {
+  each mask < 16 {
+    let previous = flag(mask,0)
+    let current = flag(mask,1)
+    let on_last = flag(mask,2)
+    let in_gap = flag(mask,3)
+    -- before the last word the induction hypothesis rules out every
+    -- nonzero digit in the gap. a new top eliminates that gap.
+    let tail_gap = !current && in_gap
+    let observation = on_last ? current : previous
+    let ih = on_last || !in_gap || !previous
+    faults[0] += ih && tail_gap && observation
+  }
+}
+
+law borrow_indicator() of signed_cases {
+  -- the low bit toggles on subtraction of one at every width.
+  -- a second borrow is possible precisely at a zero intermediate.
+  each mask < 16 {
+    let incoming = flag(mask,0)
+    let low = flag(mask,1)
+    let zero = flag(mask,2)
+    let earlier = flag(mask,3)
+    let changed = ((low-incoming) & 1) != low
+    let below = incoming && zero
+    faults[0] += changed != incoming
+    faults[0] += (earlier || (zero && changed)) != (earlier || below)
+  }
+}
+
+journey signed_value_cases { round { signed_forms() } }
+journey signed_order_dispatch { round { signed_dispatch() } }
+journey signed_descending_order { round { most_significant() } }
+journey signed_extent_cases { round { extent_cases() } }
+journey signed_conjugation { round { conjugate_coordinates() } }
+journey signed_inverse_order { round { chosen_inverse_order() } }
+journey signed_gap_zero { round { sign_extents() } }
+journey signed_borrow_indicator { round { borrow_indicator() } }

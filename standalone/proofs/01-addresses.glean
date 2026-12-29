@@ -1,0 +1,158 @@
+journey addresses_representable {
+  -- columns: pc, t, up, ut, d
+  -- up=floor(pc/1024), ut=floor(t/1024), d=ut-up
+  row(1,1,0,1,0,0,0)  -- 1  0<=pc
+  row(2,1,0,0,1,0,0)  -- 2  0<=t
+  row(3,1,4294967295,-4,0,0,0)  -- 3  4pc<4294967296
+  row(4,1,4294967295,0,-4,0,0)  -- 4  4t<4294967296
+  row(5,1,0,1,0,-1024,0)  -- 5  1024up<=pc
+  row(6,1,1023,-1,0,1024,0)  -- 6  pc<1024up+1024
+  row(7,1,0,0,1,0,-1024)  -- 7  1024ut<=t
+  row(8,1,1023,0,-1,0,1024)  -- 8  t<1024ut+1024
+  row(9,2,0,0,0,1,-1)  -- 9  d=ut-up
+  more(9,1,0,0)
+  row(10,1,0,0,0,1,0)  -- 10  up>=0
+  infer(10,1024,1,1,6,1)
+  row(11,1,0,0,0,0,1)  -- 11  ut>=0
+  infer(11,1024,2,1,8,1)
+  row(12,1,1048575,0,0,-1,0)  -- 12  up<1048576
+  infer(12,4096,3,1,5,4)
+  row(13,1,1048575,0,0,0,-1)  -- 13  ut<1048576
+  infer(13,4096,4,1,7,4)
+  row(14,1,1048576,0,0,0,0)  -- 14  -1048576<=d
+  more(14,1,0,0)
+  infer(14,1,11,1,12,1)
+  also(14,9,1)
+  row(15,1,1048575,0,0,0,0)  -- 15  d<1048576
+  more(15,-1,0,0)
+  infer(15,1,10,1,13,1)
+  also(15,9,-1)
+  round { discharge(9,15) }
+}
+
+journey addresses_exact_forward {
+  -- columns: up, ut, t, d, enc, signed, low
+  -- positive branch of signed 21-bit offset, base cancels
+  row(1,2,0,1,-1,0,1)  -- 1  d=ut-up
+  row(2,1,0,0,0,0,1)  -- 2  d>=0
+  row(3,1,1048575,0,0,0,-1)  -- 3  d<1048576
+  row(4,2,0,0,0,0,-1)  -- 4  enc=d
+  more(4,1,0,0)
+  row(5,2,0,0,0,0,0)  -- 5  signed=enc
+  more(5,-1,1,0)
+  row(6,2,0,0,1024,-1,0)  -- 6  low=t-1024ut
+  more(6,0,0,1)
+  row(7,1,0,0,0,0,0)  -- 7  0<=enc
+  more(7,1,0,0)
+  infer(7,1,2,1,4,1)
+  row(8,1,1048575,0,0,0,0)  -- 8  enc<1048576
+  more(8,-1,0,0)
+  infer(8,1,3,1,4,-1)
+  row(9,2,0,0,0,0,-1)  -- 9  signed=d
+  more(9,0,1,0)
+  infer(9,1,4,1,5,1)
+  row(10,2,0,4096,0,-4,0)  -- 10  4096up+4096signed+4low=4t
+  more(10,0,4096,4)
+  infer(10,1,1,4096,9,4096)
+  also(10,6,4)
+  round { discharge(6,10) }
+}
+
+journey addresses_exact_backward {
+  -- columns: up, ut, t, d, enc, signed, low
+  -- negative branch of signed 21-bit offset, base cancels
+  row(1,2,0,1,-1,0,1)  -- 1  d=ut-up
+  row(2,1,1048576,0,0,0,1)  -- 2  d>=-1048576
+  row(3,1,-1,0,0,0,-1)  -- 3  d<0
+  row(4,2,-2097152,0,0,0,-1)  -- 4  enc=d+2097152
+  more(4,1,0,0)
+  row(5,2,2097152,0,0,0,0)  -- 5  signed=enc-2097152
+  more(5,-1,1,0)
+  row(6,2,0,0,1024,-1,0)  -- 6  low=t-1024ut
+  more(6,0,0,1)
+  row(7,1,-1048576,0,0,0,0)  -- 7  1048576<=enc
+  more(7,1,0,0)
+  infer(7,1,2,1,4,1)
+  row(8,1,2097151,0,0,0,0)  -- 8  enc<2097152
+  more(8,-1,0,0)
+  infer(8,1,3,1,4,-1)
+  row(9,2,0,0,0,0,-1)  -- 9  signed=d
+  more(9,0,1,0)
+  infer(9,1,4,1,5,1)
+  row(10,2,0,4096,0,-4,0)  -- 10  4096up+4096signed+4low=4t
+  more(10,0,4096,4)
+  infer(10,1,1,4096,9,4096)
+  also(10,6,4)
+  round { discharge(6,10) }
+}
+
+journey addresses_addend {
+  -- columns: t, q, low
+  row(1,1,0,1,-1024,0,0)  -- 1  1024q<=t
+  row(2,1,1023,-1,1024,0,0)  -- 2  t<1024q+1024
+  row(3,2,0,-4,4096,1,0)  -- 3  low=4t-4096q
+  row(4,1,0,0,0,1,0)  -- 4  low>=0
+  infer(4,1,1,4,3,1)
+  row(5,1,4095,0,0,-1,0)  -- 5  low<4096
+  infer(5,1,2,4,3,-1)
+  round { discharge(3,5) }
+}
+
+journey addresses_fields {
+  -- columns: encoded, q, r
+  -- Euclidean split of the 21-bit displacement
+  row(1,2,0,-1,4,1,0)  -- 1  r=encoded-4q
+  row(2,1,0,0,0,1,0)  -- 2  0<=r
+  row(3,1,3,0,0,-1,0)  -- 3  r<4
+  row(4,2,0,-1,4,1,0)  -- 4  r+4q=encoded
+  infer(4,1,1,1,0,0)
+  round { discharge(3,4) }
+}
+
+journey addresses_stack {
+  -- columns: n, stride, i
+  row(1,1,-1,-512,1,0,0)  -- 1  512n<stride
+  row(2,1,0,1,0,-1,0)  -- 2  i<=n
+  row(3,1,-1,0,1,-512,0)  -- 3  512i<stride
+  infer(3,1,1,1,2,512)
+  round { discharge(2,3) }
+}
+
+journey addresses_words {
+  -- columns: n, q, r
+  row(1,2,0,-1,65536,1,0)  -- 1  r=n-65536q
+  row(2,1,0,0,0,1,0)  -- 2  0<=r
+  row(3,1,65535,0,0,-1,0)  -- 3  r<65536
+  row(4,2,0,-1,65536,1,0)  -- 4  r+65536q=n
+  infer(4,1,1,1,0,0)
+  round { discharge(3,4) }
+}
+
+journey addresses_quoted {
+  -- columns: i, n, cut
+  row(1,1,-4,0,1,0,0)  -- 1  n>=4
+  row(2,2,4,0,-1,1,0)  -- 2  cut=n-4
+  row(3,1,0,0,0,1,0)  -- 3  0<=cut
+  infer(3,1,1,1,2,1)
+  row(4,2,4,0,-1,1,0)  -- 4  i+2+cut+2=i+n
+  infer(4,1,2,1,0,0)
+  round { discharge(2,4) }
+}
+
+journey addresses_observed_phase {
+  -- columns: actual, expected, before, after
+  row(1,2,0,-1,1,-1,1)  -- 1  after=before+actual-expected
+  row(2,2,0,0,0,-1,1)  -- 2  after=before
+  row(3,2,0,1,-1,0,0)  -- 3  actual=expected
+  infer(3,1,2,1,1,-1)
+  round { discharge(2,3) }
+}
+
+journey addresses_observed_match {
+  -- columns: actual, expected, before, after
+  row(1,2,0,-1,1,-1,1)  -- 1  after=before+actual-expected
+  row(2,2,0,1,-1,0,0)  -- 2  actual=expected
+  row(3,2,0,0,0,-1,1)  -- 3  after=before
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}

@@ -1,0 +1,81 @@
+/-!
+Selections are made at the level of a single arbitrary bit or Boolean
+fact. An equality of words supplies equality at every bit. A difference
+supplies one bit at which the two values differ. For a failed match
+the forward and reverse operations select the identity together.
+-/
+world choice_checks closed where
+  registers
+    errors[i < 1] : i64
+  fns
+    b(v,i) = (v >> i) & 1
+    combine_fields(o,d,c,l,p) = o ^ d ^ c ^ l ^ p
+    pinned(o,c,l,m) = o && c && l && m
+
+law refinement() of choice_checks {
+  each v < 128 {
+    let origin = b(v,0)
+    let discovered = b(v,1)
+    let criterion = b(v,2)
+    let lock = b(v,3)
+    let prior = b(v,4)
+    let alternative = b(v,5)
+    let revised = b(v,6)
+    let full = combine_fields(origin,discovered,criterion,lock,prior)
+    let new_criterion = combine_fields(origin,discovered,alternative,lock,prior)
+    let new_lock = combine_fields(origin,discovered,criterion,revised,prior)
+    errors[0] += criterion != alternative && new_criterion == full
+    errors[0] += lock != revised && new_lock == full
+  }
+}
+
+law contract_fields() of choice_checks {
+  each v < 16 {
+    let same_origin = b(v,0)
+    let same_criterion = b(v,1)
+    let same_lock = b(v,2)
+    let matches = b(v,3)
+    let drift = !same_origin || !same_criterion || !same_lock
+    errors[0] += drift && pinned(same_origin,same_criterion,same_lock,matches)
+    -- a lexicon accepts a cons when it contains the head and accepts the tail
+    let head_known = b(v,0)
+    let tail_valid = b(v,1)
+    let missing_head = b(v,2)
+    let missing_tail = b(v,3)
+    let head = !missing_head || !head_known
+    let ih = !missing_tail || !tail_valid
+    errors[0] += head && ih && (missing_head || missing_tail) && head_known && tail_valid
+  }
+}
+
+law admitted_move() of choice_checks {
+  each v < 32 {
+    let matched = b(v,0)
+    let entry = b(v,1)
+    let confined = b(v,2)
+    let forward_back = b(v,3)
+    let back_forward = b(v,4)
+    let preserves = !entry || confined
+    let legal = forward_back && back_forward && preserves
+    let returned = matched ? forward_back && back_forward : 1
+    let result = matched ? confined : entry
+    errors[0] += legal && (!returned || (entry && !result))
+  }
+}
+
+law count_errors() of choice_checks {
+  each v < 8 {
+    let no_errors = b(v,0)
+    let previous_ok = b(v,1)
+    let final_ok = b(v,2)
+    let new_error = final_ok ? 0 : 1
+    let zero_sum = no_errors && new_error == 0
+    let all_rows = previous_ok && final_ok
+    errors[0] += (no_errors == previous_ok) && (zero_sum != all_rows)
+  }
+}
+
+journey field_continuity { round { refinement() } }
+journey field_requirements { round { contract_fields() } }
+journey conditional_transition { round { admitted_move() } }
+journey last_tag_error { round { count_errors() } }

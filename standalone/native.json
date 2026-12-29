@@ -1,0 +1,21 @@
+{"schema":"glean.graph.native.v1","nodes":[
+  {"id":"compiler","gate":"check","input":"standalone/source"},
+  {"id":"proofs","gate":"check","input":"standalone/proofs","needs":["compiler"]},
+  {"id":"replay","gate":"run","input":"standalone/proofs","needs":["proofs"]},
+  {"id":"orbit","gate":"run","input":"standalone/checks/orbit.glean","needs":["compiler"]},
+  {"id":"image","gate":"compile","input":"standalone/checks/orbit.glean","needs":["orbit"]},
+  {"id":"refusal","gate":"refuse","input":"examples/refused.glean","needs":["compiler"]},
+  {"id":"ports","gate":"refuse","input":"examples/refused_ports.glean","needs":["compiler"]},
+  {"id":"worlds","gate":"refuse","input":"examples/refused_worlds.glean","needs":["compiler"]},
+  {"id":"qbit","gate":"run","input":"@qbit","needs":["compiler"]},
+  {"id":"pbit","gate":"run","input":"@pbit","needs":["compiler"]},
+  {"id":"liquidlight","gate":"run","input":"@liquidlight","needs":["compiler"]},
+  {"id":"softpoint","gate":"run","input":"@softpoint","needs":["compiler"]},
+  {"id":"up","gate":"run","input":"@up","needs":["compiler"]},
+  {"id":"water","gate":"run","input":"@water","needs":["compiler"]},
+  {"id":"air","gate":"run","input":"@air","needs":["compiler"]},
+  {"id":"joined","gate":"run","input":"standalone/checks/joined.glean","needs":["qbit","pbit","liquidlight","softpoint","up","water","air"]},
+  {"id":"quantum","gate":"run","input":"examples/quantum.glean","needs":["qbit","pbit"]},
+  {"id":"quantum-laws","gate":"laws","input":"law/quantum","needs":["quantum"]},
+  {"id":"examples","gate":"laws","input":"examples","needs":["refusal","ports","worlds","image","joined","quantum-laws","replay"]}
+]}

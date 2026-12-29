@@ -84,11 +84,11 @@ part libdata of native {
   code[(pc[0] + 15)] ^= 1852403568
   code[(pc[0] + 16)] ^= 116
   pc[0] += 17
-  origin[29] ^= 69888
+  origin[29] ^= 256
   origin[30] ^= pc[0]
   do far
   origin[30] ^= pc[0]
-  origin[29] ^= 69888
+  origin[29] ^= 256
 }
 
 part libcode of native {
@@ -157,16 +157,35 @@ part libcode of native {
   code[(s + 121)] ^= 1886676591
   code[(s + 122)] ^= 1953393007
   code[(s + 123)] ^= 2653
-  code[(s + 124)] ^= (branch[3] | 33)
-  pc[0] += 157
+  -- the library path runs before the source arena exists. send each
+  -- complete reply from x9 with x10 bytes left, including short writes.
+  code[(s + 124)] ^= (branch[3] | (174 - 124))  -- b route
+  code[(s + 157)] ^= ((cb[0] | 10) | ((170 - 157) << 5))  -- cbz x10,finished
+  code[(s + 158)] ^= (movimm[0] | (1 << 5))  -- mov x0,#1
+  code[(s + 159)] ^= (((bitreg[0] | (9 << 16)) | (31 << 5)) | 1)  -- mov x1,x9
+  code[(s + 160)] ^= (((bitreg[0] | (10 << 16)) | (31 << 5)) | 2)  -- mov x2,x10
+  code[(s + 161)] ^= ((movimm[0] | (4 << 5)) | 16)  -- mov x16,#4
+  code[(s + 162)] ^= system[0]  -- write
+  code[(s + 163)] ^= (branch[5] | ((168 - 163) << 5))  -- b.cs error
+  code[(s + 164)] ^= (cb[0] | ((170 - 164) << 5))  -- cbz x0,failed
+  code[(s + 165)] ^= ((addreg[0] | (9 << 5)) | 9)  -- add x9,x9,x0
+  code[(s + 166)] ^= ((addreg[3] | (10 << 5)) | 10)  -- sub x10,x10,x0
+  code[(s + 167)] ^= (branch[3] | ((157 - 167) & 67108863))
+  code[(s + 168)] ^= ((addimm[0] | (4 << 10)) | 31)  -- cmp x0,#EINTR
+  code[(s + 169)] ^= (branch[6] | (((158 - 169) & 524287) << 5))
+  code[(s + 170)] ^= ((addimm[0] | (10 << 5)) | 31)  -- cmp x10,#0
+  code[(s + 171)] ^= ((choose[0] | (31 << 16)) | (31 << 5))  -- cset x0,ne
+  code[(s + 172)] ^= ((movimm[0] | (1 << 5)) | 16)
+  code[(s + 173)] ^= system[0]  -- exit
+  pc[0] += 174
 }
 
 part libfix of native {
   each i < 8 {
     origin[29] ^= libend[i]
-    origin[30] ^= (pc[0] + 9)
+    origin[30] ^= (libhead[0] + 157)
     do far
-    origin[30] ^= (pc[0] + 9)
+    origin[30] ^= (libhead[0] + 157)
     origin[29] ^= libend[i]
   }
 }

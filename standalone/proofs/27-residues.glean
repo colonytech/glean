@@ -1,0 +1,139 @@
+/-!
+For m != 0 a remainder r has 0 <= r < abs(m). Subtracting any
+multiple of abs(m) leaves the same residue. For m = 0 a remainder is
+the dividend. The in-range and idempotent cases below use these
+division conventions, the decomposition and the uniqueness proofs
+in 16-rings.
+-/
+journey fit_in_interval {
+  -- columns lo, value, m, offset, result
+  row(1,1,0,-1,1,0,0)    -- lo <= value
+  row(2,1,-1,1,-1,1,0)   -- value < lo + m
+  row(3,2,0,1,-1,0,1)    -- offset = value - lo
+  row(4,1,0,0,0,0,1)     -- offset >= 0
+  infer(4,1,1,1,3,1)
+  row(5,1,-1,0,0,1,-1)   -- offset < m
+  infer(5,1,2,1,3,-1)
+  row(6,1,-1,0,0,1,0)    -- m > 0
+  infer(6,1,4,1,5,1)
+  round { discharge(3,6) }
+}
+
+journey fit_same_residue {
+  -- columns lo, r, first, second, offset, next_r
+  row(1,2,0,-1,-1,1,0)    -- first = lo + r
+  row(2,2,0,1,0,-1,0)     -- offset = first - lo
+  more(2,1,0,0)
+  row(3,2,0,0,0,0,0)      -- next_r = offset by uniqueness in the residue interval
+  more(3,-1,1,0)
+  row(4,2,0,-1,0,0,1)     -- second = lo + next_r
+  more(4,0,-1,0)
+  row(5,2,0,0,-1,0,0)     -- offset = r
+  more(5,1,0,0)
+  infer(5,1,1,1,2,1)
+  row(6,2,0,0,0,-1,1)     -- second = first
+  infer(6,1,4,1,3,1)
+  also(6,2,1)
+  round { discharge(4,6) }
+}
+
+journey fit_zero_modulus {
+  -- columns lo, value, offset, result
+  row(1,2,0,1,-1,1,0)     -- offset = value - lo
+  row(2,2,0,-1,0,-1,1)    -- result = lo + offset
+  row(3,2,0,0,-1,0,1)
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey site_pattern_step {
+  -- columns row, half, bit, encoded_tail, encoded_row
+  row(1,2,0,1,-2,-1,0)    -- row = 2 * half + bit
+  row(2,2,0,0,-1,0,1)     -- inductive hypothesis on remaining sites
+  row(3,2,0,0,0,-1,-2)    -- read back the updated site then the rest
+  more(3,1,0,0)
+  row(4,2,0,-1,0,0,0)
+  more(4,1,0,0)
+  infer(4,1,3,1,1,-1)
+  also(4,2,2)
+  round { discharge(3,4) }
+}
+
+journey full_extent_required {
+  -- columns cap, declared. the two bounds contradict equality.
+  row(1,1,-1,-1,1,0,0)
+  row(2,2,0,1,-1,0,0)
+  row(3,1,-1,0,0,0,0)
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey expand_with_delta {
+  -- columns expansion, target, delta, result
+  row(1,2,0,1,-1,1,0)
+  row(2,2,0,-1,0,-1,1)
+  row(3,2,0,0,-1,0,1)
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey capacity_independent {
+  -- columns bytes, first, second. both allocations project the bytes parameter.
+  row(1,2,0,-1,1,0,0)
+  row(2,2,0,-1,0,1,0)
+  row(3,2,0,0,1,-1,0)
+  infer(3,1,1,1,2,-1)
+  round { discharge(2,3) }
+}
+
+journey max_fold_step {
+  -- columns initial, key, next, last
+  row(1,1,0,-1,0,1,0)    -- next >= initial
+  row(2,1,0,0,-1,1,0)    -- next >= key
+  row(3,1,0,0,0,-1,1)    -- inductive bound for the remainder
+  row(4,1,0,-1,0,0,1)
+  infer(4,1,1,1,3,1)
+  row(5,1,0,0,-1,0,1)
+  infer(5,1,2,1,3,1)
+  round { discharge(3,5) }
+}
+
+journey successor_absent {
+  -- columns key, upper, query
+  row(1,1,0,-1,1,0,0)
+  row(2,2,-1,0,-1,1,0)
+  row(3,1,-1,-1,0,1,0)
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey filter_conservation {
+  -- columns left, right, n, head, new_left, new_right, new_n
+  row(1,2,0,1,1,-1,0)
+  row(2,2,0,-1,0,0,-1)   -- new_left = left + head
+  more(2,1,0,0)
+  row(3,2,-1,0,-1,0,1)   -- new_right = right + 1 - head
+  more(3,0,1,0)
+  row(4,2,-1,0,0,-1,0)
+  more(4,0,0,1)
+  row(5,2,-1,0,0,-1,0)
+  more(5,1,1,0)
+  infer(5,1,1,1,2,1)
+  also(5,3,1)
+  row(6,2,0,0,0,0,0)
+  more(6,1,1,-1)
+  infer(6,1,5,1,4,-1)
+  round { discharge(4,6) }
+}
+
+journey filter_progress {
+  -- columns left, right, n
+  row(1,2,0,-1,-1,1,0)
+  row(2,1,-1,1,0,0,0)
+  row(3,1,-1,0,1,0,0)
+  row(4,1,-1,-1,0,1,0)
+  infer(4,1,1,1,3,1)
+  row(5,1,-1,0,-1,1,0)
+  infer(5,1,1,1,2,1)
+  round { discharge(3,5) }
+}

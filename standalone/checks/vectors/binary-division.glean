@@ -1,0 +1,1468 @@
+/- append to law/quantum/binary-division.glean. the expected digits use exact integer arithmetic. -/
+
+journey held1_1 {
+  lays_words(0, 1, 0 - 7851012547517810510)
+  lays_words(1, 0 - 1, 0)
+  lays_words(2, 9223372036854775807, 8189088883673830904)
+  lays_words(3, 1, 0)
+  shapes_division(4, 3)
+  divides_full()
+  round { reads_full_shape(4, 3, 1, 3, 1) }
+  round { reads_full_word(0, 1, 0 - 7851012547517810510, 3, 5106293568843879915) }
+  round { reads_full_word(1, 0 - 1, 0, 0, 0 - 3) }
+  round { reads_full_word(2, 9223372036854775807, 8189088883673830904, 0, 3102849459542834711) }
+  round { reads_full_word(3, 1, 0, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(771) }
+  back divides_full()
+  round { reads_full_shape(4, 3, 0, 0, 0) }
+  round { reads_full_word(0, 1, 0 - 7851012547517810510, 0, 0) }
+  round { reads_full_word(1, 0 - 1, 0, 0, 0) }
+  round { reads_full_word(2, 9223372036854775807, 8189088883673830904, 0, 0) }
+  round { reads_full_word(3, 1, 0, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(771) }
+}
+
+journey held1_2 {
+  lays_words(0, 0 - 1, 37456615)
+  shapes_division(1, 1)
+  divides_full()
+  round { reads_full_shape(1, 1, 1, 1, 1) }
+  round { reads_full_word(0, 0 - 1, 37456615, 492482945234, 13528705) }
+  round { reads_full_word(1, 0, 0, 0, 0) }
+  round { reads_full_scratch(65) }
+  back divides_full()
+  round { reads_full_shape(1, 1, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 1, 37456615, 0, 0) }
+  round { reads_full_word(1, 0, 0, 0, 0) }
+  round { reads_full_scratch(65) }
+}
+
+journey held1_3 {
+  lays_words(0, 0 - 8902083942092488932, 2)
+  shapes_division(1, 1)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 1, 0, 1) }
+  round { reads_signed_division_word(0, 4772330065808531342) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_full_shape(1, 1, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 8902083942092488932, 2, 0, 0) }
+  round { reads_full_scratch(65) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_full_scratch(65) }
+}
+
+journey held1_4 {
+  lays_words(0, 1, 0 - 2)
+  lays_words(1, 0, 0 - 1)
+  lays_words(2, 0, 613384620)
+  shapes_division(1, 3)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_full_shape(1, 3, 0, 0, 0) }
+  round { reads_full_word(0, 1, 0 - 2, 0, 0) }
+  round { reads_full_word(1, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(2, 0, 613384620, 0, 0) }
+  round { reads_full_scratch(195) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_full_scratch(195) }
+}
+
+journey held2_1 {
+  lays_words(0, 0, 5894579828546793605)
+  shapes_division(0, 1)
+  divides_full()
+  round { reads_full_shape(0, 1, 0, 0, 1) }
+  round { reads_full_word(0, 0, 5894579828546793605, 0, 0) }
+  round { reads_full_word(1, 0, 0, 0, 0) }
+  round { reads_full_scratch(1) }
+  back divides_full()
+  round { reads_full_shape(0, 1, 0, 0, 0) }
+  round { reads_full_word(0, 0, 5894579828546793605, 0, 0) }
+  round { reads_full_word(1, 0, 0, 0, 0) }
+  round { reads_full_scratch(1) }
+}
+
+journey held2_2 {
+  lays_words(0, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1)
+  lays_words(1, 0 - 1, 9223372036854775807)
+  lays_words(2, 1, 0 - 1)
+  lays_words(3, 1, 0)
+  shapes_division(4, 3)
+  divides_full()
+  round { reads_full_shape(4, 3, 1, 3, 1) }
+  round { reads_full_word(0, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 1, 0) }
+  round { reads_full_word(1, 0 - 1, 9223372036854775807, 0, 0 - 9223372036854775807 - 1) }
+  round { reads_full_word(2, 1, 0 - 1, 0, 2) }
+  round { reads_full_word(3, 1, 0, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(771) }
+  back divides_full()
+  round { reads_full_shape(4, 3, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(1, 0 - 1, 9223372036854775807, 0, 0) }
+  round { reads_full_word(2, 1, 0 - 1, 0, 0) }
+  round { reads_full_word(3, 1, 0, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(771) }
+}
+
+journey held2_3 {
+  lays_words(0, 0, 0 - 1)
+  lays_words(1, 0 - 9223372036854775807, 0)
+  lays_words(2, 9223372036854775807, 0)
+  lays_words(3, 0 - 2, 0)
+  shapes_division(4, 1)
+  lays_division_sign(1)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 3, 1, 1) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 9223372036854775807) }
+  round { reads_signed_division_word(2, 0 - 1) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_full_shape(4, 1, 0, 0, 0) }
+  round { reads_full_word(0, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 0 - 9223372036854775807, 0, 0, 0) }
+  round { reads_full_word(2, 9223372036854775807, 0, 0, 0) }
+  round { reads_full_word(3, 0 - 2, 0, 0, 0) }
+  round { reads_full_scratch(257) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_full_scratch(257) }
+}
+
+journey held2_4 {
+  lays_words(0, 0 - 7546973957847021385, 2)
+  lays_words(1, 133097615791453639, 0)
+  shapes_division(2, 1)
+  lays_division_sign(1)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_full_shape(2, 1, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 7546973957847021385, 2, 0, 0) }
+  round { reads_full_word(1, 133097615791453639, 0, 0, 0) }
+  round { reads_full_scratch(129) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_full_scratch(129) }
+}
+
+journey held3_1 {
+  lays_words(0, 1749136743041081741, 1)
+  lays_words(1, 0, 9223372036854775807)
+  shapes_division(1, 2)
+  divides_full()
+  round { reads_full_shape(1, 2, 0, 1, 1) }
+  round { reads_full_word(0, 1749136743041081741, 1, 0, 1749136743041081741) }
+  round { reads_full_word(1, 0, 9223372036854775807, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(130) }
+  back divides_full()
+  round { reads_full_shape(1, 2, 0, 0, 0) }
+  round { reads_full_word(0, 1749136743041081741, 1, 0, 0) }
+  round { reads_full_word(1, 0, 9223372036854775807, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(130) }
+}
+
+journey held3_2 {
+  lays_words(0, 0 - 2, 7645185119856513436)
+  lays_words(1, 0 - 1, 0 - 1)
+  shapes_division(2, 2)
+  divides_full()
+  round { reads_full_shape(2, 2, 1, 1, 1) }
+  round { reads_full_word(0, 0 - 2, 7645185119856513436, 1, 0 - 7645185119856513438) }
+  round { reads_full_word(1, 0 - 1, 0 - 1, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(258) }
+  back divides_full()
+  round { reads_full_shape(2, 2, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 2, 7645185119856513436, 0, 0) }
+  round { reads_full_word(1, 0 - 1, 0 - 1, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(258) }
+}
+
+journey held3_3 {
+  lays_words(0, 0 - 9223372036854775807 - 1, 0 - 1)
+  lays_words(2, 9223372036854775807, 0)
+  shapes_division(3, 1)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 2, 0, 1) }
+  round { reads_signed_division_word(0, 0 - 9223372036854775807 - 1) }
+  round { reads_signed_division_word(1, 9223372036854775807) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_full_shape(3, 1, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 9223372036854775807 - 1, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 0, 0, 0, 0) }
+  round { reads_full_word(2, 9223372036854775807, 0, 0, 0) }
+  round { reads_full_scratch(193) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_full_scratch(193) }
+}
+
+journey held3_4 {
+  lays_words(0, 1, 2)
+  lays_words(1, 0 - 2, 0)
+  lays_words(2, 0 - 2, 0)
+  lays_words(3, 1, 0)
+  shapes_division(4, 1)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_full_shape(4, 1, 0, 0, 0) }
+  round { reads_full_word(0, 1, 2, 0, 0) }
+  round { reads_full_word(1, 0 - 2, 0, 0, 0) }
+  round { reads_full_word(2, 0 - 2, 0, 0, 0) }
+  round { reads_full_word(3, 1, 0, 0, 0) }
+  round { reads_full_scratch(257) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_full_scratch(257) }
+}
+
+journey held4_1 {
+  lays_words(0, 0, 0 - 1)
+  lays_words(1, 0, 0 - 1477271550602375242)
+  shapes_division(0, 2)
+  divides_full()
+  round { reads_full_shape(0, 2, 0, 0, 1) }
+  round { reads_full_word(0, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 0, 0 - 1477271550602375242, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(2) }
+  back divides_full()
+  round { reads_full_shape(0, 2, 0, 0, 0) }
+  round { reads_full_word(0, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 0, 0 - 1477271550602375242, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(2) }
+}
+
+journey held4_2 {
+  lays_words(0, 0, 1)
+  lays_words(2, 0, 0 - 9223372036854775807 - 1)
+  lays_words(3, 0, 0 - 2)
+  shapes_division(0, 4)
+  divides_full()
+  round { reads_full_shape(0, 4, 0, 0, 1) }
+  round { reads_full_word(0, 0, 1, 0, 0) }
+  round { reads_full_word(1, 0, 0, 0, 0) }
+  round { reads_full_word(2, 0, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(3, 0, 0 - 2, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(4) }
+  back divides_full()
+  round { reads_full_shape(0, 4, 0, 0, 0) }
+  round { reads_full_word(0, 0, 1, 0, 0) }
+  round { reads_full_word(1, 0, 0, 0, 0) }
+  round { reads_full_word(2, 0, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(3, 0, 0 - 2, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(4) }
+}
+
+journey held4_3 {
+  lays_words(0, 3335284782193055205, 5888087254661720603)
+  lays_words(1, 0 - 6279328409523915504, 0 - 3)
+  lays_words(2, 0 - 4, 1)
+  shapes_division(3, 3)
+  lays_division_sign(1)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 1, 1, 1) }
+  round { reads_signed_division_word(0, 9223372036854775807) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_full_shape(3, 3, 0, 0, 0) }
+  round { reads_full_word(0, 3335284782193055205, 5888087254661720603, 0, 0) }
+  round { reads_full_word(1, 0 - 6279328409523915504, 0 - 3, 0, 0) }
+  round { reads_full_word(2, 0 - 4, 1, 0, 0) }
+  round { reads_full_scratch(579) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_full_scratch(579) }
+}
+
+journey held4_4 {
+  lays_words(0, 1, 2)
+  lays_words(1, 0 - 4781775801078890727, 0)
+  lays_words(2, 0 - 1, 0)
+  lays_words(3, 1, 0)
+  shapes_division(4, 1)
+  lays_division_sign(1)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_full_shape(4, 1, 0, 0, 0) }
+  round { reads_full_word(0, 1, 2, 0, 0) }
+  round { reads_full_word(1, 0 - 4781775801078890727, 0, 0, 0) }
+  round { reads_full_word(2, 0 - 1, 0, 0, 0) }
+  round { reads_full_word(3, 1, 0, 0, 0) }
+  round { reads_full_scratch(257) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_full_scratch(257) }
+}
+
+journey held5_1 {
+  lays_words(0, 0 - 1, 9223372036854775807)
+  lays_words(1, 0, 0 - 2845826266890247063)
+  shapes_division(1, 2)
+  divides_full()
+  round { reads_full_shape(1, 2, 0, 1, 1) }
+  round { reads_full_word(0, 0 - 1, 9223372036854775807, 0, 0 - 1) }
+  round { reads_full_word(1, 0, 0 - 2845826266890247063, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(130) }
+  back divides_full()
+  round { reads_full_shape(1, 2, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 1, 9223372036854775807, 0, 0) }
+  round { reads_full_word(1, 0, 0 - 2845826266890247063, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(130) }
+}
+
+journey held5_2 {
+  lays_words(0, 0, 0 - 1)
+  lays_words(1, 0, 2320314758461102171)
+  lays_words(2, 0, 0 - 9223372036854775807 - 1)
+  shapes_division(0, 4)
+  divides_full()
+  round { reads_full_shape(0, 4, 0, 0, 0) }
+  round { reads_full_word(0, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 0, 2320314758461102171, 0, 0) }
+  round { reads_full_word(2, 0, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(4) }
+  back divides_full()
+  round { reads_full_shape(0, 4, 0, 0, 0) }
+  round { reads_full_word(0, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 0, 2320314758461102171, 0, 0) }
+  round { reads_full_word(2, 0, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(4) }
+}
+
+journey held5_3 {
+  lays_words(0, 0 - 1, 0 - 1)
+  lays_words(1, 9223372036429802074, 0 - 9223372036854775807 - 1)
+  lays_words(2, 424973733, 0 - 1)
+  lays_words(3, 0 - 212486866, 0)
+  lays_words(4, 424973733, 0)
+  shapes_division(5, 3)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 2, 0, 1) }
+  round { reads_signed_division_word(0, 1) }
+  round { reads_signed_division_word(1, 424973734) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_signed_division_word(5, 0) }
+  round { reads_full_shape(5, 3, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 1, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 9223372036429802074, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(2, 424973733, 0 - 1, 0, 0) }
+  round { reads_full_word(3, 0 - 212486866, 0, 0, 0) }
+  round { reads_full_word(4, 424973733, 0, 0, 0) }
+  round { reads_full_scratch(963) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_signed_division_word(5, 0) }
+  round { reads_full_scratch(963) }
+}
+
+journey held5_4 {
+  lays_words(0, 5599059512345689724, 552279692468709791)
+  lays_words(1, 1077624637752140755, 0 - 3183506745162222774)
+  lays_words(2, 2247660810164740722, 0)
+  lays_words(3, 3139519124583871592, 0)
+  lays_words(4, 11, 0)
+  shapes_division(5, 2)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_signed_division_word(5, 0) }
+  round { reads_full_shape(5, 2, 0, 0, 0) }
+  round { reads_full_word(0, 5599059512345689724, 552279692468709791, 0, 0) }
+  round { reads_full_word(1, 1077624637752140755, 0 - 3183506745162222774, 0, 0) }
+  round { reads_full_word(2, 2247660810164740722, 0, 0, 0) }
+  round { reads_full_word(3, 3139519124583871592, 0, 0, 0) }
+  round { reads_full_word(4, 11, 0, 0, 0) }
+  round { reads_full_scratch(642) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_signed_division_word(5, 0) }
+  round { reads_full_scratch(642) }
+}
+
+journey held6_1 {
+  lays_words(0, 1, 1272638569304277933)
+  lays_words(1, 9223372036854775807, 28)
+  shapes_division(2, 2)
+  divides_full()
+  round { reads_full_shape(2, 2, 1, 2, 1) }
+  round { reads_full_word(0, 1, 1272638569304277933, 328596507316529114, 0 - 2334943147351669841) }
+  round { reads_full_word(1, 9223372036854775807, 28, 0, 19) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(258) }
+  back divides_full()
+  round { reads_full_shape(2, 2, 0, 0, 0) }
+  round { reads_full_word(0, 1, 1272638569304277933, 0, 0) }
+  round { reads_full_word(1, 9223372036854775807, 28, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(258) }
+}
+
+journey held6_2 {
+  lays_words(0, 9223372036854775807, 0 - 1)
+  lays_words(1, 0 - 6792767304042989636, 0)
+  lays_words(2, 6893104859583701790, 9223372036854775807)
+  lays_words(3, 1, 0)
+  shapes_division(4, 3)
+  divides_full()
+  round { reads_full_shape(4, 3, 1, 3, 1) }
+  round { reads_full_word(0, 9223372036854775807, 0 - 1, 2, 0 - 9223372036854775807) }
+  round { reads_full_word(1, 0 - 6792767304042989636, 0, 0, 0 - 6792767304042989638) }
+  round { reads_full_word(2, 6893104859583701790, 9223372036854775807, 0, 6893104859583701792) }
+  round { reads_full_word(3, 1, 0, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(771) }
+  back divides_full()
+  round { reads_full_shape(4, 3, 0, 0, 0) }
+  round { reads_full_word(0, 9223372036854775807, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 0 - 6792767304042989636, 0, 0, 0) }
+  round { reads_full_word(2, 6893104859583701790, 9223372036854775807, 0, 0) }
+  round { reads_full_word(3, 1, 0, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(771) }
+}
+
+journey held6_3 {
+  lays_words(0, 0, 2)
+  shapes_division(0, 1)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 1) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_full_shape(0, 1, 0, 0, 0) }
+  round { reads_full_word(0, 0, 2, 0, 0) }
+  round { reads_full_scratch(1) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_full_scratch(1) }
+}
+
+journey held6_4 {
+  lays_words(0, 0 - 9223372036854775807, 1)
+  lays_words(1, 0 - 1, 592828235313712911)
+  lays_words(2, 0 - 296414117656856456, 0 - 492773757384602064)
+  lays_words(3, 542800996349157487, 0)
+  lays_words(4, 0 - 9173344797890220385, 0)
+  lays_words(5, 8976985158162474776, 0)
+  shapes_division(6, 3)
+  lays_division_sign(1)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_signed_division_word(5, 0) }
+  round { reads_signed_division_word(6, 0) }
+  round { reads_full_shape(6, 3, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 9223372036854775807, 1, 0, 0) }
+  round { reads_full_word(1, 0 - 1, 592828235313712911, 0, 0) }
+  round { reads_full_word(2, 0 - 296414117656856456, 0 - 492773757384602064, 0, 0) }
+  round { reads_full_word(3, 542800996349157487, 0, 0, 0) }
+  round { reads_full_word(4, 0 - 9173344797890220385, 0, 0, 0) }
+  round { reads_full_word(5, 8976985158162474776, 0, 0, 0) }
+  round { reads_full_scratch(1155) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_signed_division_word(5, 0) }
+  round { reads_signed_division_word(6, 0) }
+  round { reads_full_scratch(1155) }
+}
+
+journey held7_1 {
+  lays_words(0, 0 - 1, 6462818571311759709)
+  lays_words(1, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1)
+  lays_words(2, 0 - 1, 0 - 1)
+  shapes_division(3, 3)
+  divides_full()
+  round { reads_full_shape(3, 3, 1, 1, 1) }
+  round { reads_full_word(0, 0 - 1, 6462818571311759709, 1, 0 - 6462818571311759710) }
+  round { reads_full_word(1, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(2, 0 - 1, 0 - 1, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(579) }
+  back divides_full()
+  round { reads_full_shape(3, 3, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 1, 6462818571311759709, 0, 0) }
+  round { reads_full_word(1, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(2, 0 - 1, 0 - 1, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(579) }
+}
+
+journey held7_2 {
+  lays_words(0, 1, 5455155466506604403)
+  lays_words(1, 0, 9223372036854775807)
+  shapes_division(1, 2)
+  divides_full()
+  round { reads_full_shape(1, 2, 0, 1, 1) }
+  round { reads_full_word(0, 1, 5455155466506604403, 0, 1) }
+  round { reads_full_word(1, 0, 9223372036854775807, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(130) }
+  back divides_full()
+  round { reads_full_shape(1, 2, 0, 0, 0) }
+  round { reads_full_word(0, 1, 5455155466506604403, 0, 0) }
+  round { reads_full_word(1, 0, 9223372036854775807, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(130) }
+}
+
+journey held7_3 {
+  lays_words(0, 0 - 2, 2)
+  lays_words(1, 3, 0)
+  shapes_division(2, 1)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 2, 0, 1) }
+  round { reads_signed_division_word(0, 0 - 1) }
+  round { reads_signed_division_word(1, 1) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_full_shape(2, 1, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 2, 2, 0, 0) }
+  round { reads_full_word(1, 3, 0, 0, 0) }
+  round { reads_full_scratch(129) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_full_scratch(129) }
+}
+
+journey held7_4 {
+  lays_words(0, 1, 0 - 1)
+  shapes_division(1, 1)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_full_shape(1, 1, 0, 0, 0) }
+  round { reads_full_word(0, 1, 0 - 1, 0, 0) }
+  round { reads_full_scratch(65) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_full_scratch(65) }
+}
+
+journey held8_1 {
+  lays_words(0, 3182251097897770818, 0 - 1)
+  lays_words(1, 0, 0 - 1)
+  lays_words(2, 0, 46548917161)
+  shapes_division(1, 3)
+  divides_full()
+  round { reads_full_shape(1, 3, 0, 1, 1) }
+  round { reads_full_word(0, 3182251097897770818, 0 - 1, 0, 3182251097897770818) }
+  round { reads_full_word(1, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(2, 0, 46548917161, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(195) }
+  back divides_full()
+  round { reads_full_shape(1, 3, 0, 0, 0) }
+  round { reads_full_word(0, 3182251097897770818, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(2, 0, 46548917161, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(195) }
+}
+
+journey held8_2 {
+  lays_words(0, 0 - 1, 0 - 1)
+  lays_words(1, 8032894939644571694, 0)
+  shapes_division(2, 2)
+  divides_full()
+  round { reads_full_shape(2, 2, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 1, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 8032894939644571694, 0, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(258) }
+  back divides_full()
+  round { reads_full_shape(2, 2, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 1, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 8032894939644571694, 0, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(258) }
+}
+
+journey held8_3 {
+  lays_words(0, 0, 2)
+  lays_words(1, 0 - 6, 0)
+  lays_words(2, 115448453249, 0)
+  shapes_division(3, 1)
+  lays_division_sign(1)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 3, 1, 1) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0 - 3) }
+  round { reads_signed_division_word(2, 57724226624) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_full_shape(3, 1, 0, 0, 0) }
+  round { reads_full_word(0, 0, 2, 0, 0) }
+  round { reads_full_word(1, 0 - 6, 0, 0, 0) }
+  round { reads_full_word(2, 115448453249, 0, 0, 0) }
+  round { reads_full_scratch(193) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_full_scratch(193) }
+}
+
+journey held8_4 {
+  lays_words(0, 2, 1)
+  lays_words(1, 9223372036854775805, 0 - 2)
+  lays_words(2, 0 - 7565947169479371004, 0 - 9223372036854775807 - 1)
+  lays_words(3, 0 - 3314849734750809604, 0)
+  lays_words(4, 0 - 2954261151051983104, 0)
+  lays_words(5, 828712433687702400, 0)
+  shapes_division(6, 3)
+  lays_division_sign(1)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_signed_division_word(5, 0) }
+  round { reads_signed_division_word(6, 0) }
+  round { reads_full_shape(6, 3, 0, 0, 0) }
+  round { reads_full_word(0, 2, 1, 0, 0) }
+  round { reads_full_word(1, 9223372036854775805, 0 - 2, 0, 0) }
+  round { reads_full_word(2, 0 - 7565947169479371004, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(3, 0 - 3314849734750809604, 0, 0, 0) }
+  round { reads_full_word(4, 0 - 2954261151051983104, 0, 0, 0) }
+  round { reads_full_word(5, 828712433687702400, 0, 0, 0) }
+  round { reads_full_scratch(1155) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_signed_division_word(5, 0) }
+  round { reads_signed_division_word(6, 0) }
+  round { reads_full_scratch(1155) }
+}
+
+journey held9_1 {
+  lays_words(0, 0 - 9223372036854775807 - 1, 0 - 1)
+  lays_words(1, 0, 0 - 1518542653429787914)
+  shapes_division(1, 3)
+  divides_full()
+  round { reads_full_shape(1, 3, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 9223372036854775807 - 1, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 0, 0 - 1518542653429787914, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(195) }
+  back divides_full()
+  round { reads_full_shape(1, 3, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 9223372036854775807 - 1, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 0, 0 - 1518542653429787914, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(195) }
+}
+
+journey held9_2 {
+  lays_words(0, 1622233676064547856, 0 - 1)
+  lays_words(1, 0 - 3, 0 - 9223372036854775807 - 1)
+  shapes_division(3, 2)
+  divides_full()
+  round { reads_full_shape(3, 2, 1, 2, 1) }
+  round { reads_full_word(0, 1622233676064547856, 0 - 1, 1, 1622233676064547857) }
+  round { reads_full_word(1, 0 - 3, 0 - 9223372036854775807 - 1, 0, 9223372036854775804) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(386) }
+  back divides_full()
+  round { reads_full_shape(3, 2, 0, 0, 0) }
+  round { reads_full_word(0, 1622233676064547856, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 0 - 3, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(386) }
+}
+
+journey held9_3 {
+  lays_words(0, 0 - 7728060450476437374, 2)
+  shapes_division(1, 1)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 1, 0, 1) }
+  round { reads_signed_division_word(0, 5359341811616557121) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_full_shape(1, 1, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 7728060450476437374, 2, 0, 0) }
+  round { reads_full_scratch(65) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_full_scratch(65) }
+}
+
+journey held9_4 {
+  lays_words(0, 0 - 9223372036854775807, 0 - 1)
+  lays_words(1, 9223372036854775807, 1)
+  lays_words(3, 1, 0)
+  shapes_division(4, 2)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_full_shape(4, 2, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 9223372036854775807, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 9223372036854775807, 1, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_word(3, 1, 0, 0, 0) }
+  round { reads_full_scratch(514) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_full_scratch(514) }
+}
+
+journey held10_1 {
+  lays_words(0, 1, 5485741296993186264)
+  lays_words(1, 0, 1)
+  lays_words(2, 0, 0 - 2)
+  shapes_division(1, 3)
+  divides_full()
+  round { reads_full_shape(1, 3, 0, 1, 1) }
+  round { reads_full_word(0, 1, 5485741296993186264, 0, 1) }
+  round { reads_full_word(1, 0, 1, 0, 0) }
+  round { reads_full_word(2, 0, 0 - 2, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(195) }
+  back divides_full()
+  round { reads_full_shape(1, 3, 0, 0, 0) }
+  round { reads_full_word(0, 1, 5485741296993186264, 0, 0) }
+  round { reads_full_word(1, 0, 1, 0, 0) }
+  round { reads_full_word(2, 0, 0 - 2, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(195) }
+}
+
+journey held10_2 {
+  lays_words(0, 0 - 2, 6437628479878202677)
+  shapes_division(1, 1)
+  divides_full()
+  round { reads_full_shape(1, 1, 1, 1, 1) }
+  round { reads_full_word(0, 0 - 2, 6437628479878202677, 2, 5571487113953146260) }
+  round { reads_full_word(1, 0, 0, 0, 0) }
+  round { reads_full_scratch(65) }
+  back divides_full()
+  round { reads_full_shape(1, 1, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 2, 6437628479878202677, 0, 0) }
+  round { reads_full_word(1, 0, 0, 0, 0) }
+  round { reads_full_scratch(65) }
+}
+
+journey held10_3 {
+  lays_words(0, 0, 0 - 1)
+  shapes_division(0, 1)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 1) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_full_shape(0, 1, 0, 0, 0) }
+  round { reads_full_word(0, 0, 0 - 1, 0, 0) }
+  round { reads_full_scratch(1) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_full_scratch(1) }
+}
+
+journey held10_4 {
+  lays_words(0, 0 - 9223372036854775807, 0 - 9223372036854775807 - 1)
+  lays_words(1, 0 - 4611686018427387905, 0)
+  lays_words(2, 317369425255326905, 0)
+  shapes_division(3, 1)
+  lays_division_sign(1)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_full_shape(3, 1, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 9223372036854775807, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(1, 0 - 4611686018427387905, 0, 0, 0) }
+  round { reads_full_word(2, 317369425255326905, 0, 0, 0) }
+  round { reads_full_scratch(193) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_full_scratch(193) }
+}
+
+journey held11_1 {
+  lays_words(0, 0 - 9223372036854775807 - 1, 9223372036854775807)
+  lays_words(1, 0, 0 - 9223372036854775807 - 1)
+  lays_words(2, 0, 0 - 1)
+  shapes_division(1, 3)
+  divides_full()
+  round { reads_full_shape(1, 3, 0, 1, 1) }
+  round { reads_full_word(0, 0 - 9223372036854775807 - 1, 9223372036854775807, 0, 0 - 9223372036854775807 - 1) }
+  round { reads_full_word(1, 0, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(2, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(195) }
+  back divides_full()
+  round { reads_full_shape(1, 3, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 9223372036854775807 - 1, 9223372036854775807, 0, 0) }
+  round { reads_full_word(1, 0, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(2, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(195) }
+}
+
+journey held11_2 {
+  lays_words(0, 9223372036854775807, 0 - 1454423592645408618)
+  lays_words(1, 0 - 9223372036854775807 - 1, 0 - 1)
+  lays_words(3, 0, 8305135810032)
+  shapes_division(2, 4)
+  divides_full()
+  round { reads_full_shape(2, 4, 0, 2, 1) }
+  round { reads_full_word(0, 9223372036854775807, 0 - 1454423592645408618, 0, 9223372036854775807) }
+  round { reads_full_word(1, 0 - 9223372036854775807 - 1, 0 - 1, 0, 0 - 9223372036854775807 - 1) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_word(3, 0, 8305135810032, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(516) }
+  back divides_full()
+  round { reads_full_shape(2, 4, 0, 0, 0) }
+  round { reads_full_word(0, 9223372036854775807, 0 - 1454423592645408618, 0, 0) }
+  round { reads_full_word(1, 0 - 9223372036854775807 - 1, 0 - 1, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_word(3, 0, 8305135810032, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(516) }
+}
+
+journey held11_3 {
+  lays_words(0, 0, 210168262807324456)
+  lays_words(1, 0, 9223372036854775807)
+  shapes_division(0, 2)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 1) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_full_shape(0, 2, 0, 0, 0) }
+  round { reads_full_word(0, 0, 210168262807324456, 0, 0) }
+  round { reads_full_word(1, 0, 9223372036854775807, 0, 0) }
+  round { reads_full_scratch(2) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_full_scratch(2) }
+}
+
+journey held11_4 {
+  lays_words(0, 1, 8143094104493033866)
+  shapes_division(1, 1)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_full_shape(1, 1, 0, 0, 0) }
+  round { reads_full_word(0, 1, 8143094104493033866, 0, 0) }
+  round { reads_full_scratch(65) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_full_scratch(65) }
+}
+
+journey held12_1 {
+  lays_words(0, 4873895727888587084, 9223372036854775807)
+  lays_words(1, 0, 9223372036854775807)
+  lays_words(2, 0, 0 - 5323355153836643410)
+  lays_words(3, 0, 9223372036854775807)
+  shapes_division(1, 4)
+  divides_full()
+  round { reads_full_shape(1, 4, 0, 1, 1) }
+  round { reads_full_word(0, 4873895727888587084, 9223372036854775807, 0, 4873895727888587084) }
+  round { reads_full_word(1, 0, 9223372036854775807, 0, 0) }
+  round { reads_full_word(2, 0, 0 - 5323355153836643410, 0, 0) }
+  round { reads_full_word(3, 0, 9223372036854775807, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(260) }
+  back divides_full()
+  round { reads_full_shape(1, 4, 0, 0, 0) }
+  round { reads_full_word(0, 4873895727888587084, 9223372036854775807, 0, 0) }
+  round { reads_full_word(1, 0, 9223372036854775807, 0, 0) }
+  round { reads_full_word(2, 0, 0 - 5323355153836643410, 0, 0) }
+  round { reads_full_word(3, 0, 9223372036854775807, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(260) }
+}
+
+journey held12_2 {
+  lays_words(0, 0, 0 - 2)
+  lays_words(1, 0, 0 - 1)
+  shapes_division(0, 2)
+  divides_full()
+  round { reads_full_shape(0, 2, 0, 0, 1) }
+  round { reads_full_word(0, 0, 0 - 2, 0, 0) }
+  round { reads_full_word(1, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(2) }
+  back divides_full()
+  round { reads_full_shape(0, 2, 0, 0, 0) }
+  round { reads_full_word(0, 0, 0 - 2, 0, 0) }
+  round { reads_full_word(1, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(2) }
+}
+
+journey held12_3 {
+  lays_words(0, 1432821756221250760, 1432821756221250760)
+  lays_words(1, 0 - 602934176841942452, 0 - 602934176841942452)
+  shapes_division(2, 2)
+  lays_division_sign(1)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 1, 1, 1) }
+  round { reads_signed_division_word(0, 1) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_full_shape(2, 2, 0, 0, 0) }
+  round { reads_full_word(0, 1432821756221250760, 1432821756221250760, 0, 0) }
+  round { reads_full_word(1, 0 - 602934176841942452, 0 - 602934176841942452, 0, 0) }
+  round { reads_full_scratch(258) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_full_scratch(258) }
+}
+
+journey held12_4 {
+  lays_words(0, 4, 0 - 1)
+  lays_words(1, 8234880042179656265, 0 - 2744960014059885423)
+  lays_words(2, 0 - 2744960014059885425, 0)
+  shapes_division(3, 2)
+  lays_division_sign(1)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_full_shape(3, 2, 0, 0, 0) }
+  round { reads_full_word(0, 4, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 8234880042179656265, 0 - 2744960014059885423, 0, 0) }
+  round { reads_full_word(2, 0 - 2744960014059885425, 0, 0, 0) }
+  round { reads_full_scratch(386) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_full_scratch(386) }
+}
+
+journey held13_1 {
+  lays_words(0, 1, 0 - 9223372036854775807 - 1)
+  lays_words(3, 1, 0)
+  shapes_division(4, 1)
+  divides_full()
+  round { reads_full_shape(4, 1, 3, 1, 1) }
+  round { reads_full_word(0, 1, 0 - 9223372036854775807 - 1, 0, 1) }
+  round { reads_full_word(1, 0, 0, 0, 0) }
+  round { reads_full_word(2, 0, 0, 2, 0) }
+  round { reads_full_word(3, 1, 0, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(257) }
+  back divides_full()
+  round { reads_full_shape(4, 1, 0, 0, 0) }
+  round { reads_full_word(0, 1, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(1, 0, 0, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_word(3, 1, 0, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(257) }
+}
+
+journey held13_2 {
+  lays_words(0, 0, 888683985326367458)
+  shapes_division(0, 1)
+  divides_full()
+  round { reads_full_shape(0, 1, 0, 0, 1) }
+  round { reads_full_word(0, 0, 888683985326367458, 0, 0) }
+  round { reads_full_word(1, 0, 0, 0, 0) }
+  round { reads_full_scratch(1) }
+  back divides_full()
+  round { reads_full_shape(0, 1, 0, 0, 0) }
+  round { reads_full_word(0, 0, 888683985326367458, 0, 0) }
+  round { reads_full_word(1, 0, 0, 0, 0) }
+  round { reads_full_scratch(1) }
+}
+
+journey held13_3 {
+  lays_words(1, 0 - 9223372036854775807, 9223372036854775807)
+  lays_words(2, 9223372036854775805, 1)
+  lays_words(3, 1, 0)
+  shapes_division(4, 3)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 1, 0, 1) }
+  round { reads_signed_division_word(0, 0 - 1) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_full_shape(4, 3, 0, 0, 0) }
+  round { reads_full_word(0, 0, 0, 0, 0) }
+  round { reads_full_word(1, 0 - 9223372036854775807, 9223372036854775807, 0, 0) }
+  round { reads_full_word(2, 9223372036854775805, 1, 0, 0) }
+  round { reads_full_word(3, 1, 0, 0, 0) }
+  round { reads_full_scratch(771) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_full_scratch(771) }
+}
+
+journey held13_4 {
+  lays_words(0, 3187751353460056192, 777150759382491929)
+  lays_words(1, 0 - 8794961556351799787, 0 - 9223372036854775807 - 1)
+  lays_words(2, 5084456520773858731, 0)
+  shapes_division(3, 2)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_full_shape(3, 2, 0, 0, 0) }
+  round { reads_full_word(0, 3187751353460056192, 777150759382491929, 0, 0) }
+  round { reads_full_word(1, 0 - 8794961556351799787, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(2, 5084456520773858731, 0, 0, 0) }
+  round { reads_full_scratch(386) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_full_scratch(386) }
+}
+
+journey held14_1 {
+  lays_words(0, 0, 9223372036854775807)
+  lays_words(1, 0, 0 - 1)
+  lays_words(2, 0, 1)
+  lays_words(3, 0, 30512207098059)
+  shapes_division(0, 4)
+  divides_full()
+  round { reads_full_shape(0, 4, 0, 0, 1) }
+  round { reads_full_word(0, 0, 9223372036854775807, 0, 0) }
+  round { reads_full_word(1, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(2, 0, 1, 0, 0) }
+  round { reads_full_word(3, 0, 30512207098059, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(4) }
+  back divides_full()
+  round { reads_full_shape(0, 4, 0, 0, 0) }
+  round { reads_full_word(0, 0, 9223372036854775807, 0, 0) }
+  round { reads_full_word(1, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(2, 0, 1, 0, 0) }
+  round { reads_full_word(3, 0, 30512207098059, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(4) }
+}
+
+journey held14_2 {
+  lays_words(0, 0 - 1, 7743659237508588528)
+  lays_words(1, 1, 9223372036854775807)
+  lays_words(2, 0, 0 - 1)
+  lays_words(3, 0 - 7584820022569268807, 0 - 7345268064611654367)
+  shapes_division(4, 4)
+  divides_full()
+  round { reads_full_shape(4, 4, 0, 4, 1) }
+  round { reads_full_word(0, 0 - 1, 7743659237508588528, 0, 0 - 1) }
+  round { reads_full_word(1, 1, 9223372036854775807, 0, 1) }
+  round { reads_full_word(2, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(3, 0 - 7584820022569268807, 0 - 7345268064611654367, 0, 0 - 7584820022569268807) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(1028) }
+  back divides_full()
+  round { reads_full_shape(4, 4, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 1, 7743659237508588528, 0, 0) }
+  round { reads_full_word(1, 1, 9223372036854775807, 0, 0) }
+  round { reads_full_word(2, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(3, 0 - 7584820022569268807, 0 - 7345268064611654367, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(1028) }
+}
+
+journey held14_3 {
+  lays_words(0, 0 - 9014162019386781040, 9014162019386781040)
+  lays_words(1, 4716291027161385286, 1)
+  lays_words(2, 0 - 4716291027161385289, 0)
+  shapes_division(3, 2)
+  lays_division_sign(1)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 2, 1, 1) }
+  round { reads_signed_division_word(0, 9223372036854775807) }
+  round { reads_signed_division_word(1, 9223372036854775807) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_full_shape(3, 2, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 9014162019386781040, 9014162019386781040, 0, 0) }
+  round { reads_full_word(1, 4716291027161385286, 1, 0, 0) }
+  round { reads_full_word(2, 0 - 4716291027161385289, 0, 0, 0) }
+  round { reads_full_scratch(386) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_full_scratch(386) }
+}
+
+journey held14_4 {
+  lays_words(0, 2, 0 - 1)
+  lays_words(1, 0 - 6999955279174090154, 6999955279174090151)
+  lays_words(2, 0 - 4446833515361371312, 0 - 1)
+  lays_words(3, 0 - 3, 0)
+  lays_words(4, 1, 0)
+  shapes_division(5, 3)
+  lays_division_sign(1)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_signed_division_word(5, 0) }
+  round { reads_full_shape(5, 3, 0, 0, 0) }
+  round { reads_full_word(0, 2, 0 - 1, 0, 0) }
+  round { reads_full_word(1, 0 - 6999955279174090154, 6999955279174090151, 0, 0) }
+  round { reads_full_word(2, 0 - 4446833515361371312, 0 - 1, 0, 0) }
+  round { reads_full_word(3, 0 - 3, 0, 0, 0) }
+  round { reads_full_word(4, 1, 0, 0, 0) }
+  round { reads_full_scratch(963) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_signed_division_word(5, 0) }
+  round { reads_full_scratch(963) }
+}
+
+journey held15_1 {
+  lays_words(1, 0 - 1, 0 - 9223372036854775807 - 1)
+  lays_words(2, 3374876622514354086, 1)
+  lays_words(3, 0 - 2190319194063528121, 9223372036854775807)
+  shapes_division(4, 4)
+  divides_full()
+  round { reads_full_shape(4, 4, 1, 4, 1) }
+  round { reads_full_word(0, 0, 0, 1, 0) }
+  round { reads_full_word(1, 0 - 1, 0 - 9223372036854775807 - 1, 0, 9223372036854775807) }
+  round { reads_full_word(2, 3374876622514354086, 1, 0, 3374876622514354085) }
+  round { reads_full_word(3, 0 - 2190319194063528121, 9223372036854775807, 0, 7033052842791247688) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(1028) }
+  back divides_full()
+  round { reads_full_shape(4, 4, 0, 0, 0) }
+  round { reads_full_word(0, 0, 0, 0, 0) }
+  round { reads_full_word(1, 0 - 1, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(2, 3374876622514354086, 1, 0, 0) }
+  round { reads_full_word(3, 0 - 2190319194063528121, 9223372036854775807, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(1028) }
+}
+
+journey held15_2 {
+  lays_words(0, 0, 8575058027577446830)
+  lays_words(1, 0, 0 - 6546479056769527711)
+  lays_words(2, 0, 1)
+  shapes_division(0, 3)
+  divides_full()
+  round { reads_full_shape(0, 3, 0, 0, 1) }
+  round { reads_full_word(0, 0, 8575058027577446830, 0, 0) }
+  round { reads_full_word(1, 0, 0 - 6546479056769527711, 0, 0) }
+  round { reads_full_word(2, 0, 1, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(3) }
+  back divides_full()
+  round { reads_full_shape(0, 3, 0, 0, 0) }
+  round { reads_full_word(0, 0, 8575058027577446830, 0, 0) }
+  round { reads_full_word(1, 0, 0 - 6546479056769527711, 0, 0) }
+  round { reads_full_word(2, 0, 1, 0, 0) }
+  round { reads_full_word(3, 0, 0, 0, 0) }
+  round { reads_full_scratch(3) }
+}
+
+journey held15_3 {
+  lays_words(0, 0 - 2, 2)
+  lays_words(1, 1, 0)
+  shapes_division(2, 1)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 1, 0, 1) }
+  round { reads_signed_division_word(0, 0 - 1) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_full_shape(2, 1, 0, 0, 0) }
+  round { reads_full_word(0, 0 - 2, 2, 0, 0) }
+  round { reads_full_word(1, 1, 0, 0, 0) }
+  round { reads_full_scratch(129) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_full_scratch(129) }
+}
+
+journey held15_4 {
+  lays_words(0, 2, 1)
+  lays_words(1, 0 - 2033755528170044451, 0 - 253028322626945274)
+  lays_words(2, 8842743628252349963, 0)
+  lays_words(3, 0 - 2009329840033735330, 0)
+  shapes_division(4, 2)
+  lays_division_sign(0)
+  divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_full_shape(4, 2, 0, 0, 0) }
+  round { reads_full_word(0, 2, 1, 0, 0) }
+  round { reads_full_word(1, 0 - 2033755528170044451, 0 - 253028322626945274, 0, 0) }
+  round { reads_full_word(2, 8842743628252349963, 0, 0, 0) }
+  round { reads_full_word(3, 0 - 2009329840033735330, 0, 0, 0) }
+  round { reads_full_scratch(514) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(0, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_full_scratch(514) }
+}
+
+journey held16_1 {
+  lays_words(1, 0, 1)
+  shapes_division(0, 2)
+  divides_full()
+  round { reads_full_shape(0, 2, 0, 0, 1) }
+  round { reads_full_word(0, 0, 0, 0, 0) }
+  round { reads_full_word(1, 0, 1, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(2) }
+  back divides_full()
+  round { reads_full_shape(0, 2, 0, 0, 0) }
+  round { reads_full_word(0, 0, 0, 0, 0) }
+  round { reads_full_word(1, 0, 1, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(2) }
+}
+
+journey held16_2 {
+  lays_words(0, 9223372036854775807, 3745751915882140685)
+  lays_words(1, 240312537651628405, 0)
+  shapes_division(2, 1)
+  divides_full()
+  round { reads_full_shape(2, 1, 1, 1, 1) }
+  round { reads_full_word(0, 9223372036854775807, 3745751915882140685, 1183469695621658117, 2190864334487838142) }
+  round { reads_full_word(1, 240312537651628405, 0, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(129) }
+  back divides_full()
+  round { reads_full_shape(2, 1, 0, 0, 0) }
+  round { reads_full_word(0, 9223372036854775807, 3745751915882140685, 0, 0) }
+  round { reads_full_word(1, 240312537651628405, 0, 0, 0) }
+  round { reads_full_word(2, 0, 0, 0, 0) }
+  round { reads_full_scratch(129) }
+}
+
+journey held16_3 {
+  lays_words(0, 0, 0 - 9223372036854775807 - 1)
+  lays_words(1, 8155041777970238956, 2499519129202495214)
+  lays_words(2, 0 - 8807475676963003220, 0 - 3)
+  lays_words(3, 7269136870786979919, 0)
+  lays_words(4, 7993835143865444, 0)
+  shapes_division(5, 3)
+  lays_division_sign(1)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 2, 1, 1) }
+  round { reads_signed_division_word(0, 7292035217923652024) }
+  round { reads_signed_division_word(1, 7993835143865444) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_signed_division_word(5, 0) }
+  round { reads_full_shape(5, 3, 0, 0, 0) }
+  round { reads_full_word(0, 0, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_full_word(1, 8155041777970238956, 2499519129202495214, 0, 0) }
+  round { reads_full_word(2, 0 - 8807475676963003220, 0 - 3, 0, 0) }
+  round { reads_full_word(3, 7269136870786979919, 0, 0, 0) }
+  round { reads_full_word(4, 7993835143865444, 0, 0, 0) }
+  round { reads_full_scratch(963) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_signed_division_word(2, 0) }
+  round { reads_signed_division_word(3, 0) }
+  round { reads_signed_division_word(4, 0) }
+  round { reads_signed_division_word(5, 0) }
+  round { reads_full_scratch(963) }
+}
+
+journey held16_4 {
+  lays_words(0, 1, 0 - 2)
+  lays_words(1, 0, 0 - 1)
+  lays_words(2, 0, 629318510160)
+  shapes_division(1, 3)
+  lays_division_sign(1)
+  divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_full_shape(1, 3, 0, 0, 0) }
+  round { reads_full_word(0, 1, 0 - 2, 0, 0) }
+  round { reads_full_word(1, 0, 0 - 1, 0, 0) }
+  round { reads_full_word(2, 0, 629318510160, 0, 0) }
+  round { reads_full_scratch(195) }
+  back divides_signed_exact()
+  round { reads_signed_division_shape(1, 0, 0, 0) }
+  round { reads_signed_division_word(0, 0) }
+  round { reads_signed_division_word(1, 0) }
+  round { reads_full_scratch(195) }
+}

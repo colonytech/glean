@@ -1,0 +1,438 @@
+/-!
+Natural words and tiled scans. The radix is an integer greater than
+one. Taking it to be 2^64 keeps the input and output variables
+mathematical integers. Only coefficients are stored as machine words.
+The cases involving lists use the empty list, one first digit and a
+tail satisfying the stated induction hypothesis.
+-/
+world limb_cases closed where
+  registers
+    errors[i < 1] : i64
+    errors_secondary[i < 1] : i64
+    carry[i < 65] : i64
+    loans[i < 65] : i64
+    digit[i < 64] : i64
+    sumword[i < 64] : i64
+    difference[i < 64] : i64
+  fns
+    pick(v,i) = (v >> i) & 1
+    valid(empty,bounded,high) = empty || (bounded && high)
+    below(a,b) = a < b ? a : b
+    tile(s,n,base) = below(s,n > base ? n-base : 0)
+    up_digit(k,x,max) = k ? x : (x == max ? 0 : x + 1)
+    down_digit(k,x,max) = k ? x : (x == 0 ? max : x - 1)
+
+-- Each bit of the 64-bit source is set. Add one with initial carry
+-- one and then borrow from the new high limb. Each visited digit
+-- must be zero between the two operations and one afterwards.
+law limb_boundary() of limb_cases {
+  carry[0] += 1
+  loans[0] += 1
+  each i < 64 {
+    sumword[i] += 1 + carry[i]
+    let sum = sumword[i]
+    digit[i] += sum & 1
+    carry[i+1] += sum >> 1
+    difference[i] += digit[i] - loans[i]
+    let raw = difference[i]
+    loans[i+1] += raw < 0
+    errors_secondary[0] += digit[i] != 0 || (raw + 2 * loans[i+1]) != 1
+  }
+  errors_secondary[0] += carry[64] != 1 || carry[64] - loans[64] != 0
+}
+
+-- In a normalized list all digits fit. A nonempty tail carries
+-- the high digit. In a singleton the head supplies the high digit.
+law limb_normal_form() of limb_cases {
+  errors[0] += !valid(1,1,1)
+  each v < 32 {
+    let head_fits = pick(v,0)
+    let head_positive = pick(v,1)
+    let empty = pick(v,2)
+    let tail_fits = empty || pick(v,3)
+    let tail_positive = !empty && pick(v,4)
+    let high = empty ? head_positive : tail_positive
+    let tail = valid(empty,tail_fits,tail_positive)
+    let cons = valid(0,head_fits && tail_fits,high)
+    errors[0] += cons && (!tail || !head_fits || !high)
+    errors[0] += head_fits && !empty && tail && !cons
+    errors[0] += empty && (cons != (head_fits && head_positive))
+    errors[0] += cons && !head_positive && !tail_positive
+  }
+}
+
+-- The encoder chooses the empty arm exactly at zero. For a positive
+-- value the head is its residue, the recursive argument its quotient.
+-- A zero quotient requires a nonzero residue at this arm.
+law limb_constructor() of limb_cases {
+  each v < 4 {
+    let quotient_zero = pick(v,0)
+    let residue_zero = pick(v,1)
+    let zero = quotient_zero && residue_zero
+    let empty = zero ? 1 : 0
+    let tail_empty = quotient_zero
+    let has_digit = empty ? 0 : 1
+    errors[0] += empty != zero || (!zero && !has_digit)
+    errors[0] += !zero && tail_empty && residue_zero
+    errors[0] += !zero && !tail_empty && quotient_zero
+  }
+}
+
+-- The count and marker checks distinguish zero from positive, and
+-- high digit one from all other high digits. A normalized nonempty
+-- tail contributes at least one nonzero position.
+law limb_marker_cases() of limb_cases {
+  each v < 16 {
+    let zero = pick(v,0)
+    let tail_zero = pick(v,1)
+    let high_one = pick(v,2)
+    let tail_count = pick(v,3) ? 1 : 2
+    let low_count = tail_zero ? 0 : tail_count
+    let total = low_count + !zero
+    errors[0] += (total == 0) != (zero && tail_zero)
+    let marked = high_one && (low_count + 1 == 1)
+    errors[0] += marked != (high_one && tail_zero)
+    let next_nonzero = 1 + tail_count
+    errors[0] += next_nonzero == 1
+  }
+  -- No digits means growth to [1]. With a full head the written
+  -- zero preserves the marker and the count of the incremented tail.
+  each full_tail < 2 {
+    let high_one = full_tail
+    let count = full_tail ? 1 : 2
+    errors[0] += (high_one && 0 + count == 1) != full_tail
+  }
+}
+
+-- Representative digit classes cover zero, interior and last,
+-- with zero and positive low counts. The parametric successor,
+-- wrap and extent relations are discharged separately.
+law limb_digit_cases() of limb_cases {
+  each k < 2 {
+    each digit < 4 {
+      let updated = up_digit(k,digit,3)
+      let restored = down_digit(k,digit,3)
+      errors[0] += down_digit(k,updated,3) != digit
+      errors[0] += up_digit(k,restored,3) != digit
+      errors[0] += k && (updated != digit || restored != digit)
+      errors[0] += !k && ((updated == 0) != (digit == 3))
+      let after = k + (updated != 0)
+      errors[0] += k && after == 0
+      errors[0] += !k && (after == 0) != (digit == 3)
+    }
+  }
+  -- Increment returns a singleton on an empty input. A nonempty
+  -- input produces one output head. Overflow recurses on the tail,
+  -- whose increment is nonempty by the induction hypothesis.
+  each empty < 2 {
+    each overflow < 2 {
+      let tail_nonempty = 1
+      let singleton = empty
+      let wrote_head = !empty
+      let kept_tail = overflow ? tail_nonempty : 0
+      errors[0] += !(singleton || wrote_head)
+      errors[0] += !empty && overflow && !kept_tail
+    }
+  }
+  each full < 2 {
+    let spare = up_digit(!full,0,3)
+    let growth = spare == 1
+    let keep = spare != 0
+    errors[0] += growth != full || keep != full
+    errors[0] += down_digit(!full,spare,3) != 0
+  }
+}
+
+-- The three possible comparisons are below, equal and above. A tile
+-- beginning at or beyond the extent has no members. Otherwise the
+-- minimum requires both bounds, even for a zero stride.
+law limb_tile_cases() of limb_cases {
+  each relation < 3 {
+    each v < 4 {
+      let in_stride = pick(v,0)
+      let in_rest = relation == 0 && pick(v,1)
+      let inside = in_stride && in_rest
+      errors[0] += relation != 0 && inside
+      errors[0] += inside && (!in_stride || !in_rest)
+    }
+  }
+  each stride < 4 {
+    each extent < 4 {
+      each origin < 4 {
+        each offset < 4 {
+          errors[0] += (offset < tile(stride,extent,origin)) != (offset < stride && origin + offset < extent)
+        }
+      }
+    }
+  }
+}
+
+law limb_boundary_read() of limb_cases {
+  errors[0] += errors_secondary[0]
+}
+
+journey limb_rollover { limb_boundary() round { limb_boundary_read() } }
+journey limb_normalized { round { limb_normal_form() } }
+journey limb_encoding_arms { round { limb_constructor() } }
+journey limb_growth_marker { round { limb_marker_cases() } }
+journey limb_scan_arms { round { limb_digit_cases() } }
+journey limb_tile_arms { round { limb_tile_cases() } }
+
+-- Variables radix, high, low, value. A nonempty normalized list
+-- either has a positive head or a positive decoded tail.
+journey limb_positive_tail {
+  row(1,1,-1,1,0,0,0)
+  row(2,1,-1,0,1,0,0)
+  row(3,1,0,0,0,1,0)
+  row(4,2,0,0,0,-1,1) term(4,1,2,-1)
+  row(5,1,0,0,1,0,0) infer(5,1,2,1,0,0)
+  row(6,1,0,0,-1,0,0) term(6,1,2,1) combine(6,1,1,5)
+  row(7,1,-1,0,0,1,0) term(7,1,2,1) infer(7,1,6,1,2,1) also(7,3,1)
+  row(8,1,-1,0,0,0,1) infer(8,1,7,1,4,1)
+  round { discharge(4,8) }
+}
+
+journey limb_positive_head {
+  row(1,1,0,1,0,0,0)
+  row(2,1,0,0,1,0,0)
+  row(3,1,-1,0,0,1,0)
+  row(4,2,0,0,0,-1,1) term(4,1,2,-1)
+  row(5,1,0,0,0,0,0) term(5,1,2,1) combine(5,1,1,2)
+  row(6,1,-1,0,0,0,1) infer(6,1,5,1,3,1) also(6,4,1)
+  round { discharge(4,6) }
+}
+
+-- Variables radix, old tail, new tail, head, original, updated.
+-- A full head is replaced by zero. The inductive increment of the
+-- tail contributes one radix, so the decoded total grows by one.
+journey limb_carry {
+  row(1,2,1,-1,0,0,1)
+  row(2,2,-1,0,-1,1,0)
+  row(3,2,0,0,0,0,-1) more(3,1,0,0) term(3,1,2,-1)
+  row(4,2,0,0,0,0,0) more(4,0,1,0) term(4,1,3,-1)
+  row(5,2,0,-1,0,0,0) term(5,1,2,-1) term(5,1,3,1) combine(5,3,2,1)
+  row(6,2,0,-1,0,0,1) more(6,-1,1,0) infer(6,1,4,1,3,-1) also(6,5,1)
+  row(7,2,-1,0,0,0,0) more(7,-1,1,0) infer(7,1,6,1,1,-1)
+  round { discharge(4,7) }
+}
+
+-- Borrowing from a positive tail at a zero head writes radix-1.
+journey limb_borrow {
+  row(1,2,1,-1,0,0,1)
+  row(2,2,1,0,-1,1,0)
+  row(3,2,0,0,0,0,0) more(3,1,0,0) term(3,1,2,-1)
+  row(4,2,0,0,0,0,-1) more(4,0,1,0) term(4,1,3,-1)
+  row(5,2,0,1,0,0,0) term(5,1,2,-1) term(5,1,3,1) combine(5,3,2,1)
+  row(6,2,0,1,0,0,-1) more(6,-1,1,0) infer(6,1,4,1,3,-1) also(6,5,1)
+  row(7,2,1,0,0,0,0) more(7,-1,1,0) infer(7,1,6,1,1,1)
+  round { discharge(4,7) }
+}
+
+-- Variables old, updated, restored, radix. The non-wrapping case.
+journey limb_successor {
+  row(1,1,0,1,0,0,0)
+  row(2,1,-2,-1,0,0,1)
+  row(3,2,-1,-1,1,0,0)
+  row(4,2,1,0,-1,1,0)
+  row(5,1,-1,0,1,0,0) infer(5,1,1,1,3,1)
+  row(6,1,-1,0,-1,0,1) infer(6,1,2,1,3,-1)
+  row(7,2,0,-1,0,1,0) infer(7,1,3,1,4,1)
+  round { discharge(4,7) }
+}
+
+-- Variables old, updated, restored, radix. The positive predecessor.
+journey limb_predecessor {
+  row(1,1,-1,1,0,0,0)
+  row(2,1,-1,-1,0,0,1)
+  row(3,2,1,-1,1,0,0)
+  row(4,2,-1,0,-1,1,0)
+  row(5,1,0,0,1,0,0) infer(5,1,1,1,3,1)
+  row(6,1,-2,0,-1,0,1) infer(6,1,2,1,3,-1)
+  row(7,2,0,-1,0,1,0) infer(7,1,3,1,4,1)
+  round { discharge(4,7) }
+}
+
+-- Variables old, radix. At a carry, old+1 = radix. Undoing zero
+-- by writing radix-1 restores precisely that old digit.
+journey limb_wrap {
+  row(1,1,-1,-1,1,0,0)
+  row(2,1,1,1,-1,0,0)
+  row(3,2,-1,-1,1,0,0) combine(3,2,1,2)
+  round { discharge(2,3) }
+}
+
+-- Variables stride, tile, offset, position. stride is positive.
+-- In the native case stride = 2^62, so 4*stride = 2^64.
+journey limb_four_tiles {
+  row(1,1,-1,1,0,0,0)
+  row(2,1,3,0,-1,0,0)
+  row(3,1,-1,1,0,-1,0)
+  row(4,2,0,0,0,-1,1) term(4,1,2,-1)
+  row(5,1,0,1,0,0,0) infer(5,1,1,1,0,0)
+  row(6,1,0,3,0,0,0) term(6,1,2,-1) combine(6,1,5,2)
+  row(7,1,-1,4,0,0,-1) infer(7,1,6,1,3,1) also(7,4,-1)
+  round { discharge(4,7) }
+}
+
+-- A fifth tile at a position strictly below 4*stride is impossible.
+journey limb_tile_limit {
+  row(1,1,0,1,0,0,0)
+  row(2,1,-4,0,1,0,0)
+  row(3,1,0,0,0,1,0)
+  row(4,2,0,0,0,-1,1) term(4,1,2,-1)
+  row(5,1,-1,4,0,0,-1)
+  row(6,1,0,-4,0,0,0) term(6,1,2,1) combine(6,1,1,2)
+  row(7,1,0,-4,0,0,1) infer(7,1,6,1,3,1) also(7,4,1)
+  row(8,1,-1,0,0,0,0) infer(8,1,7,1,5,1)
+  round { discharge(5,8) }
+}
+
+-- Variables stride, first, second, left, right. Two distinct
+-- quotient-remainder pairs cannot denote the same position. Exchange
+-- first and second to exclude the opposite strict ordering.
+journey limb_tile_unique {
+  row(1,1,0,1,0,0,0)
+  row(2,1,-1,0,-1,1,0)
+  row(3,1,-1,1,0,0,-1)
+  row(4,1,0,0,0,0,0) more(4,1,0,0)
+  row(5,2,0,0,0,0,1) more(5,-1,0,0) term(5,1,2,1) term(5,1,3,-1)
+  row(6,1,0,-1,0,0,0) term(6,1,2,-1) term(6,1,3,1) combine(6,1,1,2)
+  row(7,1,-1,0,0,0,0) more(7,-1,0,0) infer(7,1,6,1,3,1) also(7,5,1)
+  row(8,1,-1,0,0,0,0) infer(8,1,7,1,4,1)
+  round { discharge(5,8) }
+}
+
+-- Variables old, growth, next, limit, recovered. The same relation
+-- covers the count of nonzero digits and the growth of a whole list.
+journey limb_extent {
+  row(1,1,0,0,1,0,0)
+  row(2,2,0,-1,-1,1,0)
+  row(3,1,-1,0,0,-1,1)
+  row(4,1,0,1,0,0,0)
+  row(5,2,0,0,1,-1,0) more(5,1,0,0)
+  row(6,1,-1,-1,0,0,1) infer(6,1,3,1,2,1) also(6,1,1)
+  row(7,1,0,0,-1,1,0) infer(7,1,4,1,2,1)
+  row(8,2,0,-1,0,0,0) more(8,1,0,0) infer(8,1,2,1,5,1)
+  round { discharge(5,8) }
+}
+
+-- Variables initial, head indicator, suffix count, total, remaining.
+-- Removing the head indicator preserves the initial prefix count.
+journey limb_clear_count {
+  row(1,2,0,-1,-1,-1,1)
+  row(2,1,0,1,0,0,0)
+  row(3,1,0,0,0,1,0)
+  row(4,2,0,0,1,0,-1) more(4,1,0,0)
+  row(5,1,0,0,-1,0,1) infer(5,1,1,1,2,1) also(5,3,1)
+  row(6,2,0,-1,0,-1,0) more(6,1,0,0) infer(6,1,1,1,4,1)
+  round { discharge(4,6) }
+}
+
+-- Variables high half radix, word radix. The positive half radix
+-- 4294967296 squared is the word radix. It exceeds one.
+journey limb_radix {
+  row(1,2,-4294967296,1,0,0,0)
+  row(2,2,0,0,1,0,0) term(2,1,1,-1)
+  row(3,1,-2,1,0,0,0) infer(3,1,1,1,0,0)
+  row(4,1,0,1,0,0,0) infer(4,1,1,1,0,0)
+  row(5,1,0,-2,0,0,0) term(5,1,1,1) combine(5,1,3,4)
+  row(6,1,-2,0,1,0,0) infer(6,1,5,1,2,1) also(6,3,2)
+  round { discharge(2,6) }
+}
+
+-- Variables original, radix, quotient, residue, decoded tail, result.
+-- The induction hypothesis identifies the tail with the quotient.
+journey limb_decode_encode {
+  row(1,2,0,1,0,0,-1) term(1,2,3,-1)
+  row(2,2,0,0,0,-1,0) more(2,1,0,0)
+  row(3,2,0,0,0,0,-1) more(3,0,1,0) term(3,2,5,-1)
+  row(4,2,0,0,0,0,0) term(4,2,3,-1) term(4,2,5,1) combine(4,3,2,2)
+  row(5,2,0,-1,0,0,0) more(5,0,1,0) infer(5,1,3,1,1,-1) also(5,4,1)
+  round { discharge(3,5) }
+}
+
+-- Variables stride, size, extent. A tile length is at most its
+-- stride. At native stride 2^62, twice the stride is 2^63.
+journey limb_tile_count {
+  row(1,1,-1,1,0,0,0)
+  row(2,1,0,1,-1,0,0)
+  row(3,1,-1,2,-1,0,0) infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+-- Variables origin, offset, extent, remaining, position. For a tile
+-- starting before extent, offset < remaining iff position < extent.
+journey limb_inside_tile {
+  row(1,2,0,1,0,-1,1)
+  row(2,2,0,-1,-1,0,0) more(2,1,0,0)
+  row(3,2,0,0,-1,-1,1) more(3,1,0,0) infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+-- Variables tail length, scanned tail length, list length, scanned
+-- length. The empty scan has length zero. The induction hypothesis
+-- equates both tail lengths, regardless of the incoming count.
+journey limb_scan_length {
+  row(1,2,0,-1,1,0,0)
+  row(2,2,-1,-1,0,1,0)
+  row(3,2,-1,0,-1,0,1)
+  row(4,2,0,0,0,-1,1) infer(4,1,3,1,2,-1) also(4,1,1)
+  round { discharge(3,4) }
+}
+
+-- Variables prefix count, indicator, suffix count, first sum,
+-- second sum. The grouping of additions can change at any count.
+journey limb_count_order {
+  row(1,2,0,-1,-1,0,1)
+  row(2,2,0,0,-1,-1,0) more(2,1,0,0)
+  row(3,2,0,-1,0,1,1) more(3,-1,0,0) infer(3,1,1,1,2,-1)
+  round { discharge(2,3) }
+}
+
+-- Variables prefix count, indicator, suffix count, first sum,
+-- second sum. Appending a block and taking one step use the same
+-- associative count. A positive prefix stays positive.
+journey limb_count_step {
+  row(1,1,-1,1,0,0,0)
+  row(2,1,0,0,1,0,0)
+  row(3,2,0,-1,-1,0,1)
+  row(4,2,0,0,-1,-1,0) more(4,1,0,0)
+  row(5,1,-1,0,0,0,1) infer(5,1,1,1,2,1) also(5,3,1)
+  row(6,2,0,-1,0,1,1) more(6,-1,0,0) infer(6,1,3,1,4,-1)
+  round { discharge(4,6) }
+}
+
+-- Head and tail are independent. The inverse rule for the head
+-- and the induction hypothesis at the updated prefix count give
+-- the original list. Both directions use the same constructor rule.
+journey limb_cons_inverse {
+  node(1,7,0,0)   -- original head
+  node(2,8,0,0)   -- original tail
+  node(3,9,1,0)   -- transformed head
+  node(4,10,3,0)  -- restored head
+  node(5,11,2,0)  -- transformed tail
+  node(6,12,5,0)  -- restored tail
+  node(7,13,4,6)  -- cons restored
+  node(8,13,1,2)  -- cons original
+  equation(1,1,4,1,0,0)
+  equation(2,1,6,2,0,0)
+  equation(3,5,7,8,1,2)
+  round { conclude(8,2,3,7,8) }
+}
+
+-- On a normalized argument, forward is increment, reverse undoes
+-- forward and increment after decrement is identity on nonempty
+-- results. Thus reverse on such a result is decrement.
+journey limb_restore_nonempty {
+  node(1,7,0,0)   -- result
+  node(2,8,1,0)   -- decrement(result)
+  node(3,9,2,0)   -- active(decrement(result))
+  node(4,10,3,0)  -- restore(active(decrement(result)))
+  node(5,10,1,0)  -- restore(result)
+  equation(1,1,3,1,0,0)
+  equation(2,1,4,2,0,0)
+  equation(3,5,4,5,1,0)
+  equation(4,3,5,4,3,0)
+  equation(5,4,5,2,4,2)
+  round { conclude(5,2,5,5,2) }
+}

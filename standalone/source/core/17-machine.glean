@@ -213,22 +213,53 @@ part vmp0 of native {
   code[(a + 183)] ^= ((((pair[1] | (20 << 15)) | (24 << 10)) | (28 << 5)) | 23)  -- ldp x23,x24,[x28,#160]
   code[(a + 184)] ^= (((load[0] | (14 << 10)) | (28 << 5)) | 27)  -- ldr x27,[x28,#112]
   code[(a + 185)] ^= (((load[0] | (24 << 10)) | (28 << 5)) | 9)  -- ldr x9,[x28,#192]
-  code[(a + 186)] ^= ((address[0] | (524102 << 5)) | 10)  -- adr x10,vmstart
-  code[(a + 187)] ^= ((address[0] | (4713 << 5)) | 11)  -- adr x11,vmpast
-  code[(a + 188)] ^= (((addreg[3] | (10 << 16)) | (11 << 5)) | 10)  -- sub x10,x11,x10
+  when (count[1] == 6) {
+    code[(a + 186)] ^= ((address[0] | (((313 - (375 + 186)) & 524287) << 5)) | 10)  -- adr x10,product_bytes
+    code[(a + 187)] ^= ((load[1] | (10 << 5)) | 10)  -- ldr w10,[x10]
+    code[(a + 188)] ^= system[3]
+  }
+  when (count[1] != 6) {
+    code[(a + 186)] ^= ((address[0] | (524102 << 5)) | 10)  -- adr x10,vmstart
+    code[(a + 187)] ^= ((address[0] | (4713 << 5)) | 11)  -- adr x11,vmpast
+    code[(a + 188)] ^= (((addreg[3] | (10 << 16)) | (11 << 5)) | 10)  -- sub x10,x11,x10
+  }
   code[(a + 189)] ^= ((((pair[0] | (9 << 15)) | (10 << 10)) | (27 << 5)) | 9)  -- stp x9,x10,[x27,#72]
   code[(a + 190)] ^= ((movimm[0] | (3 << 5)) | 25)
   code[(a + 191)] ^= ((((muladd[0] | (29 << 16)) | (19 << 10)) | (25 << 5)) | 25)
-  code[(a + 192)] ^= (((load[0] | (22 << 10)) | (25 << 5)) | 25)
-  code[(a + 193)] ^= (movimm[0] | 26)  -- mov x26,#0
+  -- validate every requested name before opening a port. mark the selected
+  -- journeys once, then execute them in declaration order. the reader and
+  -- the image have a different free region for this same instruction path.
+  let z = (68 + (4008 * (count[1] == 0)))
+  code[(a + 192)] ^= ((((pair[1] | (22 << 15)) | (7 << 10)) | (25 << 5)) | 6)  -- ldp x6,x7,[x25,#176]
+  code[(a + 193)] ^= (branch[3] | ((z - 193) & 67108863))  -- b select
+  code[(a + z)] ^= (movimm[0] | 25)  -- mov x25,#0
+  code[((a + z) + 1)] ^= (movimm[0] | 26)  -- mov x26,#0
+  code[((a + z) + 2)] ^= ((cb[0] | 7) | (((194 - (z + 2)) & 524287) << 5))  -- cbz x7,ve_journey
+  code[((a + z) + 3)] ^= (movimm[4] | 26)  -- mov x26,#-1
+  code[((a + z) + 4)] ^= (((memory[2] | (8 << 12)) | (6 << 5)) | 25)  -- ldr x25,[x6],#8
+  code[((a + z) + 5)] ^= ((((pair[1] | (20 << 15)) | (24 << 10)) | (28 << 5)) | 23)  -- ldp x23,x24,[x28,#160]
+  code[((a + z) + 6)] ^= (branch[3] | ((194 - (z + 6)) & 67108863))  -- b ve_journey
+  code[((a + z) + 7)] ^= (((addimm[4] | (1 << 10)) | (28 << 5)) | 25)  -- add x25,x28,#4096
+  code[((a + z) + 8)] ^= ((movimm[0] | (1 << 5)) | 8)  -- mov x8,#1
+  code[((a + z) + 9)] ^= (((memory[18] | (24 << 16)) | (25 << 5)) | 8)  -- strb w8,[x25,x24]
+  code[((a + z) + 10)] ^= (((addimm[0] | (1 << 10)) | (7 << 5)) | 7)  -- subs x7,x7,#1
+  code[((a + z) + 11)] ^= (branch[4] | (((4 - 11) & 524287) << 5))  -- b.ne next_name
+  code[((a + z) + 12)] ^= (movimm[0] | 26)  -- mov x26,#0
+  code[((a + z) + 13)] ^= (branch[3] | ((5 - 13) & 67108863))  -- b selected
+  code[((a + z) + 14)] ^= ((cb[0] | 25) | (((215 - (z + 14)) & 524287) << 5))  -- cbz x25,ve_already
+  code[((a + z) + 15)] ^= (((memory[3] | (24 << 16)) | (25 << 5)) | 12)  -- ldrb w12,[x25,x24]
+  code[((a + z) + 16)] ^= ((cb[1] | 12) | (((253 - (z + 16)) & 524287) << 5))  -- cbz w12,ve_next
+  code[((a + z) + 17)] ^= (branch[3] | ((215 - (z + 17)) & 67108863))  -- b ve_already
+  code[((a + z) + 18)] ^= (((tb[0] | 26) | (31 << 19)) | (((4869 - (z + 18)) & 16383) << 5))  -- tbnz x26,#63,journey_missing
+  code[((a + z) + 19)] ^= (branch[3] | ((256 - (z + 19)) & 67108863))  -- b ve_summary
   -- ve_journey
-  code[(a + 194)] ^= ((cb[0] | 24) | (((256 - 194) & 524287) << 5))  -- cbz x24,ve_summary
+  code[(a + 194)] ^= ((cb[0] | 24) | ((((z + 18) - 194) & 524287) << 5))  -- cbz x24,selection_end
   code[(a + 195)] ^= ((load[0] | (23 << 5)) | 9)  -- ldr x9,[x23]
   code[(a + 196)] ^= ((((pair[1] | (3 << 15)) | (11 << 10)) | (28 << 5)) | 10)  -- ldp x10,x11,[x28,#24]
   code[(a + 197)] ^= (((memory[1] | (9 << 16)) | (10 << 5)) | 10)  -- ldr x10,[x10,x9,lsl #3]
   code[(a + 198)] ^= (((memory[1] | (9 << 16)) | (11 << 5)) | 11)  -- ldr x11,[x11,x9,lsl #3]
-  code[(a + 199)] ^= system[3]
-  code[(a + 200)] ^= ((cb[0] | 25) | ((215 - 200) << 5))
+  code[(a + 199)] ^= (((tb[0] | 26) | (31 << 19)) | ((201 - 199) << 5))  -- tbnz x26,#63,compare
+  code[(a + 200)] ^= (branch[3] | (((z + 14) - 200) & 67108863))  -- b check_mark
   code[(a + 201)] ^= (((addreg[0] | (10 << 16)) | (19 << 5)) | 12)  -- add x12,x19,x10
   code[(a + 202)] ^= (movimm[0] | 13)  -- mov x13,#0
   -- ve_match
@@ -248,7 +279,7 @@ part vmp1 of native {
   -- ve_tail
   code[(a + 212)] ^= (((memory[3] | (13 << 16)) | (25 << 5)) | 14)  -- ldrb w14,[x25,x13]
   code[(a + 213)] ^= ((cb[2] | 14) | (((253 - 213) & 524287) << 5))  -- cbnz w14,ve_next
-  code[(a + 214)] ^= ((cb[3] | 26) | (((336 - 214) & 524287) << 5))  -- cbnz x26,bad
+  code[(a + 214)] ^= (branch[3] | ((((68 + (4008 * (count[1] == 0))) + 7) - 214) & 67108863))  -- b mark
   -- ve_selected
   code[(a + 215)] ^= ((cb[3] | 26) | (((217 - 215) & 524287) << 5))  -- cbnz x26,ve_already
   code[(a + 216)] ^= (branch[2] | ((3146 - 216) & 67108863))  -- bl pt_open
@@ -295,7 +326,7 @@ part vmp1 of native {
   code[(a + 254)] ^= (((addimm[2] | (1 << 10)) | (24 << 5)) | 24)  -- sub x24,x24,#1
   code[(a + 255)] ^= (branch[3] | ((194 - 255) & 67108863))  -- b ve_journey
   -- ve_summary
-  code[(a + 256)] ^= ((cb[0] | 26) | (((336 - 256) & 524287) << 5))  -- cbz x26,bad
+  code[(a + 256)] ^= ((cb[0] | 26) | (((4869 - 256) & 524287) << 5))  -- cbz x26,journey_missing
   code[(a + 257)] ^= (branch[2] | ((3261 - 257) & 67108863))  -- bl pt_close
   code[(a + 258)] ^= ((movimm[0] | (7 << 5)) | 0)  -- mov x0,#7
   code[(a + 259)] ^= (branch[2] | ((303 - 259) & 67108863))  -- bl trace
@@ -315,6 +346,58 @@ part vmp1 of native {
   code[(a + 272)] ^= ((movimm[0] | (1 << 5)) | 16)  -- mov x16,#1
   code[(a + 273)] ^= system[0]  -- svc #0x80
   code[(a + 274)] ^= (branch[3] | ((271 - 274) & 67108863))  -- b ve_exit
+  -- journey_missing: name the requested journey, or show its form if
+  -- this program defines none. both readers leave with status one.
+  code[(a + 4869)] ^= ((movimm[0] | (2 << 5)) | 4)  -- mov x4,#2
+  code[(a + 4870)] ^= (((load[0] | (21 << 10)) | (28 << 5)) | 9)  -- ldr x9,[x28,#168]
+  code[(a + 4871)] ^= ((cb[0] | 9) | ((4882 - 4871) << 5))  -- cbz x9,journey_absent
+  code[(a + 4872)] ^= (((bitreg[0] | (25 << 16)) | (31 << 5)) | 1)  -- mov x1,x25
+  code[(a + 4873)] ^= (movimm[0] | 2)  -- mov x2,#0
+  code[(a + 4874)] ^= (((memory[3] | (2 << 16)) | (1 << 5)) | 9)  -- ldrb w9,[x1,x2]
+  code[(a + 4875)] ^= (((addimm[1] | (1 << 10)) | (2 << 5)) | 2)  -- add x2,x2,#1
+  code[(a + 4876)] ^= ((cb[3] | 9) | (((4874 - 4876) & 524287) << 5))  -- cbnz x9,name_length
+  code[(a + 4877)] ^= (((addimm[2] | (1 << 10)) | (2 << 5)) | 2)  -- sub x2,x2,#1
+  code[(a + 4878)] ^= (branch[2] | ((275 - 4878) & 67108863))  -- bl ve_write
+  code[(a + 4879)] ^= ((address[0] | (((4598 - 4879) & 524287) << 5)) | 1)  -- adr x1,journey_unknown
+  code[(a + 4880)] ^= ((movimm[0] | (39 << 5)) | 2)  -- mov x2,#39
+  code[(a + 4881)] ^= (branch[3] | (4884 - 4881))  -- b journey_diagnostic
+  code[(a + 4882)] ^= ((address[0] | (((4577 - 4882) & 524287) << 5)) | 1)  -- adr x1,journey_form
+  code[(a + 4883)] ^= ((movimm[0] | (83 << 5)) | 2)  -- mov x2,#83
+  code[(a + 4884)] ^= (branch[2] | ((275 - 4884) & 67108863))  -- bl ve_write
+  code[(a + 4885)] ^= (branch[3] | ((271 - 4885) & 67108863))  -- b ve_exit
+  -- journey_form
+  code[(a + 4577)] ^= 1919248500  -- 'ther'
+  code[(a + 4578)] ^= 1936269413  -- 'e is'
+  code[(a + 4579)] ^= 544173600  -- ' no '
+  code[(a + 4580)] ^= 1920298858  -- 'jour'
+  code[(a + 4581)] ^= 544826734  -- 'ney '
+  code[(a + 4582)] ^= 1763733097  -- 'in i'
+  code[(a + 4583)] ^= 1629498996  -- 't. a'
+  code[(a + 4584)] ^= 1970235936  -- ' jou'
+  code[(a + 4585)] ^= 2036690546  -- 'rney'
+  code[(a + 4586)] ^= 544434464  -- ' is '
+  code[(a + 4587)] ^= 1953067639  -- 'writ'
+  code[(a + 4588)] ^= 544105844  -- 'ten '
+  code[(a + 4589)] ^= 1970235936  -- ' jou'
+  code[(a + 4590)] ^= 2036690546  -- 'rney'
+  code[(a + 4591)] ^= 1835101728  -- ' nam'
+  code[(a + 4592)] ^= 544940133  -- 'e { '
+  code[(a + 4593)] ^= 678912364  -- 'law('
+  code[(a + 4594)] ^= 1651340654  -- 'numb'
+  code[(a + 4595)] ^= 695431781  -- 'ers)'
+  code[(a + 4596)] ^= 774778400  -- ' ...'
+  code[(a + 4597)] ^= 687392  -- ' }\n'
+  -- journey_unknown
+  code[(a + 4598)] ^= 544434464  -- ' is '
+  code[(a + 4599)] ^= 544501614  -- 'not '
+  code[(a + 4600)] ^= 1869226081  -- 'a jo'
+  code[(a + 4601)] ^= 1701737077  -- 'urne'
+  code[(a + 4602)] ^= 1752440953  -- 'y th'
+  code[(a + 4603)] ^= 1763734625  -- 'at i'
+  code[(a + 4604)] ^= 1920409715  -- 's wr'
+  code[(a + 4605)] ^= 1702130793  -- 'itte'
+  code[(a + 4606)] ^= 1701322862  -- 'n he'
+  code[(a + 4607)] ^= 681330  -- 're\n'
   -- ve_write
   code[(a + 275)] ^= (((bitreg[0] | (4 << 16)) | (31 << 5)) | 0)  -- mov x0,x4
   code[(a + 276)] ^= ((movimm[0] | (4 << 5)) | 16)  -- mov x16,#4
@@ -406,8 +489,8 @@ part vmp1 of native {
   code[(a + 352)] ^= ((movimm[0] | (3 << 5)) | 9)  -- mov x9,#3
   code[(a + 353)] ^= ((((muladd[0] | (29 << 16)) | (19 << 10)) | (9 << 5)) | 9)  -- madd x9,x9,x29,x19
   code[(a + 354)] ^= (((load[0] | (1 << 10)) | (9 << 5)) | 9)  -- ldr x9,[x9,#8]
-  code[(a + 355)] ^= (((addimm[2] | (7 << 10)) | (9 << 5)) | 9)  -- sub x9,x9,#7
-  code[(a + 356)] ^= (((addimm[0] | ((1 + (2 * (count[1] == 0))) << 10)) | (9 << 5)) | 31)  -- cmp x9,#3
+  code[(a + 355)] ^= (((addimm[2] | ((7 - (count[1] == 0)) << 10)) | (9 << 5)) | 9)  -- sub x9,x9,#6
+  code[(a + 356)] ^= (((addimm[0] | ((1 + (3 * (count[1] == 0))) << 10)) | (9 << 5)) | 31)  -- cmp x9,#4
   code[(a + 357)] ^= (branch[1] | (((359 - 357) & 524287) << 5))  -- b.hi vmreturn
   code[(a + 358)] ^= (branch[3] | ((4900 - 358) & 67108863))  -- b vmpast
   -- vmreturn
@@ -4660,14 +4743,22 @@ part vmp19 of native {
     code[(a + 4108)] ^= ((((shift[0] | (62 << 10)) | (63 << 16)) | (3 << 5)) | 11)  -- lsl x11,x3,#1
     code[(a + 4109)] ^= (branch[2] | ((4118 - 4109) & 67108863))  -- bl product_copy
     code[(a + 4110)] ^= (branch[3] | (4325 - 4110))  -- b product_dimensions
-    code[(a + 4111)] ^= ((cb[0] | 24) | (((336 - 4111) & 524287) << 5))  -- cbz x24,bad
+    code[(a + 4111)] ^= ((cb[0] | 24) | (((4869 - 4111) & 524287) << 5))  -- cbz x24,journey_missing
     -- product_names
     code[(a + 4112)] ^= (((memory[11] | (1 << 12)) | (9 << 5)) | 0)  -- ldrb w0,[x9],#1
     code[(a + 4113)] ^= (((memory[18] | (11 << 16)) | (19 << 5)) | 0)  -- strb w0,[x19,x11]
     code[(a + 4114)] ^= (((addimm[1] | (1 << 10)) | (11 << 5)) | 11)  -- add x11,x11,#1
     code[(a + 4115)] ^= (((addreg[1] | (24 << 16)) | (11 << 5)) | 31)  -- cmp x11,x24
     code[(a + 4116)] ^= (branch[0] | (((4112 - 4116) & 524287) << 5))  -- b.lo product_names
-    code[(a + 4117)] ^= (branch[3] | ((183 - 4117) & 67108863))  -- b run_journeys
+    when (count[1] == 6) {
+      code[(a + 4117)] ^= (branch[3] | (4886 - 4117))
+      code[(a + 4886)] ^= ((movimm[0] | (6 << 5)) | 10)  -- mov x10,#6
+      code[(a + 4887)] ^= (((store[0] | (1 << 10)) | (23 << 5)) | 10)  -- str x10,[x23,#8]
+      code[(a + 4888)] ^= (branch[3] | ((183 - 4888) & 67108863))  -- b run_journeys
+    }
+    when (count[1] != 6) {
+      code[(a + 4117)] ^= (branch[3] | ((183 - 4117) & 67108863))  -- b run_journeys
+    }
     -- product_copy
     code[(a + 4118)] ^= ((cb[0] | 11) | (((4123 - 4118) & 524287) << 5))  -- cbz x11,product_copied
     code[(a + 4119)] ^= (((memory[2] | (8 << 12)) | (9 << 5)) | 12)  -- ldr x12,[x9],#8

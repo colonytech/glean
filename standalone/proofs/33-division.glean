@@ -1,0 +1,501 @@
+journey digits_restore {
+  -- A prior quotient q and remainder r absorb x at radix b. The next quotient digit is t.
+  -- (q*b+t)*d+(r*b+x-d*t) = (q*d+r)*b+x
+  -- variables by slot: q, b, t, d, r, x
+  formula(1,1,0,0)  -- q
+  witness(1,1,1)
+  formula(2,1,1,0)  -- b
+  witness(2,16,1)
+  formula(3,4,1,2)  -- q * b
+  witness(3,17,1)
+  formula(4,1,2,0)  -- t
+  witness(4,256,1)
+  formula(5,2,3,4)  -- q * b + t
+  witness(5,17,1)
+  witness(5,256,1)
+  formula(6,1,3,0)  -- d
+  witness(6,4096,1)
+  formula(7,4,5,6)  -- (q * b + t) * d
+  witness(7,4113,1)
+  witness(7,4352,1)
+  formula(8,1,4,0)  -- r
+  witness(8,65536,1)
+  formula(9,4,8,2)  -- r * b
+  witness(9,65552,1)
+  formula(10,1,5,0)  -- x
+  witness(10,1048576,1)
+  formula(11,2,9,10)  -- r * b + x
+  witness(11,65552,1)
+  witness(11,1048576,1)
+  formula(12,4,6,4)  -- d * t
+  witness(12,4352,1)
+  formula(13,3,11,12)  -- r * b + x - d * t
+  witness(13,4352,-1)
+  witness(13,65552,1)
+  witness(13,1048576,1)
+  formula(14,2,7,13)  -- (q * b + t) * d + (r * b + x - d * t)
+  witness(14,4113,1)
+  witness(14,65552,1)
+  witness(14,1048576,1)
+  formula(15,4,1,6)  -- q * d
+  witness(15,4097,1)
+  formula(16,2,15,8)  -- q * d + r
+  witness(16,4097,1)
+  witness(16,65536,1)
+  formula(17,4,16,2)  -- (q * d + r) * b
+  witness(17,4113,1)
+  witness(17,65552,1)
+  formula(18,2,17,10)  -- (q * d + r) * b + x
+  witness(18,4113,1)
+  witness(18,65552,1)
+  witness(18,1048576,1)
+  round { polynomial(18,14,18) }
+}
+
+journey digits_join {
+  -- Substitute the two residuals from high and low, eliminating ri and rr.
+  -- (hi*u+lo)*d+((r*u+h-hi*d)*u+l-lo*d) = r*(u*u)+(h*u+l)
+  -- variables by slot: hi, u, lo, d, r, h, l
+  formula(1,1,0,0)  -- hi
+  witness(1,1,1)
+  formula(2,1,1,0)  -- u
+  witness(2,16,1)
+  formula(3,4,1,2)  -- hi * u
+  witness(3,17,1)
+  formula(4,1,2,0)  -- lo
+  witness(4,256,1)
+  formula(5,2,3,4)  -- hi * u + lo
+  witness(5,17,1)
+  witness(5,256,1)
+  formula(6,1,3,0)  -- d
+  witness(6,4096,1)
+  formula(7,4,5,6)  -- (hi * u + lo) * d
+  witness(7,4113,1)
+  witness(7,4352,1)
+  formula(8,1,4,0)  -- r
+  witness(8,65536,1)
+  formula(9,4,8,2)  -- r * u
+  witness(9,65552,1)
+  formula(10,1,5,0)  -- h
+  witness(10,1048576,1)
+  formula(11,2,9,10)  -- r * u + h
+  witness(11,65552,1)
+  witness(11,1048576,1)
+  formula(12,4,1,6)  -- hi * d
+  witness(12,4097,1)
+  formula(13,3,11,12)  -- r * u + h - hi * d
+  witness(13,4097,-1)
+  witness(13,65552,1)
+  witness(13,1048576,1)
+  formula(14,4,13,2)  -- (r * u + h - hi * d) * u
+  witness(14,4113,-1)
+  witness(14,65568,1)
+  witness(14,1048592,1)
+  formula(15,1,6,0)  -- l
+  witness(15,16777216,1)
+  formula(16,2,14,15)  -- (r * u + h - hi * d) * u + l
+  witness(16,4113,-1)
+  witness(16,65568,1)
+  witness(16,1048592,1)
+  witness(16,16777216,1)
+  formula(17,4,4,6)  -- lo * d
+  witness(17,4352,1)
+  formula(18,3,16,17)  -- (r * u + h - hi * d) * u + l - lo * d
+  witness(18,4113,-1)
+  witness(18,4352,-1)
+  witness(18,65568,1)
+  witness(18,1048592,1)
+  witness(18,16777216,1)
+  formula(19,2,7,18)  -- (hi * u + lo) * d + ((r * u + h - hi * d) * u + l - lo * d)
+  witness(19,65568,1)
+  witness(19,1048592,1)
+  witness(19,16777216,1)
+  formula(20,4,2,2)  -- u * u
+  witness(20,32,1)
+  formula(21,4,8,20)  -- r * (u * u)
+  witness(21,65568,1)
+  formula(22,4,10,2)  -- h * u
+  witness(22,1048592,1)
+  formula(23,2,22,15)  -- h * u + l
+  witness(23,1048592,1)
+  witness(23,16777216,1)
+  formula(24,2,21,23)  -- r * (u * u) + (h * u + l)
+  witness(24,65568,1)
+  witness(24,1048592,1)
+  witness(24,16777216,1)
+  round { polynomial(24,19,24) }
+}
+
+journey digits_prefix {
+  -- Appending y to the tail x of a concatenation at power b.
+  -- (a*b+x)*2+y = a*(b*2)+(x*2+y)
+  -- variables by slot: a, b, x, y
+  formula(1,1,0,0)  -- a
+  witness(1,1,1)
+  formula(2,1,1,0)  -- b
+  witness(2,16,1)
+  formula(3,4,1,2)  -- a * b
+  witness(3,17,1)
+  formula(4,1,2,0)  -- x
+  witness(4,256,1)
+  formula(5,2,3,4)  -- a * b + x
+  witness(5,17,1)
+  witness(5,256,1)
+  formula(6,0,2,0)  -- 2
+  witness(6,0,2)
+  formula(7,4,5,6)  -- (a * b + x) * 2
+  witness(7,17,2)
+  witness(7,256,2)
+  formula(8,1,3,0)  -- y
+  witness(8,4096,1)
+  formula(9,2,7,8)  -- (a * b + x) * 2 + y
+  witness(9,17,2)
+  witness(9,256,2)
+  witness(9,4096,1)
+  formula(10,4,2,6)  -- b * 2
+  witness(10,16,2)
+  formula(11,4,1,10)  -- a * (b * 2)
+  witness(11,17,2)
+  formula(12,4,4,6)  -- x * 2
+  witness(12,256,2)
+  formula(13,2,12,8)  -- x * 2 + y
+  witness(13,256,2)
+  witness(13,4096,1)
+  formula(14,2,11,13)  -- a * (b * 2) + (x * 2 + y)
+  witness(14,17,2)
+  witness(14,256,2)
+  witness(14,4096,1)
+  round { polynomial(14,9,14) }
+}
+
+journey digits_weight {
+  -- At each digit the remaining weight falls from 2p to p.
+  -- a*(2*p)+x*p = (a*2+x)*p
+  -- variables by slot: a, p, x
+  formula(1,1,0,0)  -- a
+  witness(1,1,1)
+  formula(2,0,2,0)  -- 2
+  witness(2,0,2)
+  formula(3,1,1,0)  -- p
+  witness(3,16,1)
+  formula(4,4,2,3)  -- 2 * p
+  witness(4,16,2)
+  formula(5,4,1,4)  -- a * (2 * p)
+  witness(5,17,2)
+  formula(6,1,2,0)  -- x
+  witness(6,256,1)
+  formula(7,4,6,3)  -- x * p
+  witness(7,272,1)
+  formula(8,2,5,7)  -- a * (2 * p) + x * p
+  witness(8,17,2)
+  witness(8,272,1)
+  formula(9,4,1,2)  -- a * 2
+  witness(9,1,2)
+  formula(10,2,9,6)  -- a * 2 + x
+  witness(10,1,2)
+  witness(10,256,1)
+  formula(11,4,10,3)  -- (a * 2 + x) * p
+  witness(11,17,2)
+  witness(11,272,1)
+  round { polynomial(11,8,11) }
+}
+
+journey digits_shift {
+  -- Cancel the local carry c between the previous prefix u and its next digit x.
+  -- (2*x+c-b*t)*p+(p*b)*t+(2*u+i-p*c) = 2*(u+p*x)+i
+  -- variables by slot: x, c, b, t, p, u, i
+  formula(1,0,2,0)  -- 2
+  witness(1,0,2)
+  formula(2,1,0,0)  -- x
+  witness(2,1,1)
+  formula(3,4,1,2)  -- 2 * x
+  witness(3,1,2)
+  formula(4,1,1,0)  -- c
+  witness(4,16,1)
+  formula(5,2,3,4)  -- 2 * x + c
+  witness(5,1,2)
+  witness(5,16,1)
+  formula(6,1,2,0)  -- b
+  witness(6,256,1)
+  formula(7,1,3,0)  -- t
+  witness(7,4096,1)
+  formula(8,4,6,7)  -- b * t
+  witness(8,4352,1)
+  formula(9,3,5,8)  -- 2 * x + c - b * t
+  witness(9,1,2)
+  witness(9,16,1)
+  witness(9,4352,-1)
+  formula(10,1,4,0)  -- p
+  witness(10,65536,1)
+  formula(11,4,9,10)  -- (2 * x + c - b * t) * p
+  witness(11,65537,2)
+  witness(11,65552,1)
+  witness(11,69888,-1)
+  formula(12,4,10,6)  -- p * b
+  witness(12,65792,1)
+  formula(13,4,12,7)  -- p * b * t
+  witness(13,69888,1)
+  formula(14,2,11,13)  -- (2 * x + c - b * t) * p + p * b * t
+  witness(14,65537,2)
+  witness(14,65552,1)
+  formula(15,1,5,0)  -- u
+  witness(15,1048576,1)
+  formula(16,4,1,15)  -- 2 * u
+  witness(16,1048576,2)
+  formula(17,1,6,0)  -- i
+  witness(17,16777216,1)
+  formula(18,2,16,17)  -- 2 * u + i
+  witness(18,1048576,2)
+  witness(18,16777216,1)
+  formula(19,4,10,4)  -- p * c
+  witness(19,65552,1)
+  formula(20,3,18,19)  -- 2 * u + i - p * c
+  witness(20,65552,-1)
+  witness(20,1048576,2)
+  witness(20,16777216,1)
+  formula(21,2,14,20)  -- (2 * x + c - b * t) * p + p * b * t + (2 * u + i - p * c)
+  witness(21,65537,2)
+  witness(21,1048576,2)
+  witness(21,16777216,1)
+  formula(22,4,10,2)  -- p * x
+  witness(22,65537,1)
+  formula(23,2,15,22)  -- u + p * x
+  witness(23,65537,1)
+  witness(23,1048576,1)
+  formula(24,4,1,23)  -- 2 * (u + p * x)
+  witness(24,65537,2)
+  witness(24,1048576,2)
+  formula(25,2,24,17)  -- 2 * (u + p * x) + i
+  witness(25,65537,2)
+  witness(25,1048576,2)
+  witness(25,16777216,1)
+  round { polynomial(25,21,25) }
+}
+
+journey digits_append {
+  -- Each quotient digit lies in the same position as its input.
+  -- (p+b*x)*d+(r+b*s) = (p*d+r)+b*(x*d+s)
+  -- variables by slot: p, b, x, d, r, s
+  formula(1,1,0,0)  -- p
+  witness(1,1,1)
+  formula(2,1,1,0)  -- b
+  witness(2,16,1)
+  formula(3,1,2,0)  -- x
+  witness(3,256,1)
+  formula(4,4,2,3)  -- b * x
+  witness(4,272,1)
+  formula(5,2,1,4)  -- p + b * x
+  witness(5,1,1)
+  witness(5,272,1)
+  formula(6,1,3,0)  -- d
+  witness(6,4096,1)
+  formula(7,4,5,6)  -- (p + b * x) * d
+  witness(7,4097,1)
+  witness(7,4368,1)
+  formula(8,1,4,0)  -- r
+  witness(8,65536,1)
+  formula(9,1,5,0)  -- s
+  witness(9,1048576,1)
+  formula(10,4,2,9)  -- b * s
+  witness(10,1048592,1)
+  formula(11,2,8,10)  -- r + b * s
+  witness(11,65536,1)
+  witness(11,1048592,1)
+  formula(12,2,7,11)  -- (p + b * x) * d + (r + b * s)
+  witness(12,4097,1)
+  witness(12,4368,1)
+  witness(12,65536,1)
+  witness(12,1048592,1)
+  formula(13,4,1,6)  -- p * d
+  witness(13,4097,1)
+  formula(14,2,13,8)  -- p * d + r
+  witness(14,4097,1)
+  witness(14,65536,1)
+  formula(15,4,3,6)  -- x * d
+  witness(15,4352,1)
+  formula(16,2,15,9)  -- x * d + s
+  witness(16,4352,1)
+  witness(16,1048576,1)
+  formula(17,4,2,16)  -- b * (x * d + s)
+  witness(17,4368,1)
+  witness(17,1048592,1)
+  formula(18,2,14,17)  -- p * d + r + b * (x * d + s)
+  witness(18,4097,1)
+  witness(18,4368,1)
+  witness(18,65536,1)
+  witness(18,1048592,1)
+  round { polynomial(18,12,18) }
+}
+
+journey digits_coordinate {
+  -- Substitute position = 64q + r in the descending address.
+  -- 64*(w-1-q)+(63-r) = w*64-1-(64*q+r)
+  -- variables by slot: w, q, r
+  formula(1,0,64,0)  -- 64
+  witness(1,0,64)
+  formula(2,1,0,0)  -- w
+  witness(2,1,1)
+  formula(3,0,1,0)  -- 1
+  witness(3,0,1)
+  formula(4,3,2,3)  -- w - 1
+  witness(4,0,-1)
+  witness(4,1,1)
+  formula(5,1,1,0)  -- q
+  witness(5,16,1)
+  formula(6,3,4,5)  -- w - 1 - q
+  witness(6,0,-1)
+  witness(6,1,1)
+  witness(6,16,-1)
+  formula(7,4,1,6)  -- 64 * (w - 1 - q)
+  witness(7,0,-64)
+  witness(7,1,64)
+  witness(7,16,-64)
+  formula(8,0,63,0)  -- 63
+  witness(8,0,63)
+  formula(9,1,2,0)  -- r
+  witness(9,256,1)
+  formula(10,3,8,9)  -- 63 - r
+  witness(10,0,63)
+  witness(10,256,-1)
+  formula(11,2,7,10)  -- 64 * (w - 1 - q) + (63 - r)
+  witness(11,0,-1)
+  witness(11,1,64)
+  witness(11,16,-64)
+  witness(11,256,-1)
+  formula(12,4,2,1)  -- w * 64
+  witness(12,1,64)
+  formula(13,3,12,3)  -- w * 64 - 1
+  witness(13,0,-1)
+  witness(13,1,64)
+  formula(14,4,1,5)  -- 64 * q
+  witness(14,16,64)
+  formula(15,2,14,9)  -- 64 * q + r
+  witness(15,16,64)
+  witness(15,256,1)
+  formula(16,3,13,15)  -- w * 64 - 1 - (64 * q + r)
+  witness(16,0,-1)
+  witness(16,1,64)
+  witness(16,16,-64)
+  witness(16,256,-1)
+  round { polynomial(16,11,16) }
+}
+
+journey digits_next_row {
+  -- Row endpoints are separated by a positive distance for s below w and t nonnegative.
+  -- (r+1)*w+t-(r*w+s) = (w-s)+t
+  -- variables by slot: r, w, t, s
+  formula(1,1,0,0)  -- r
+  witness(1,1,1)
+  formula(2,0,1,0)  -- 1
+  witness(2,0,1)
+  formula(3,2,1,2)  -- r + 1
+  witness(3,0,1)
+  witness(3,1,1)
+  formula(4,1,1,0)  -- w
+  witness(4,16,1)
+  formula(5,4,3,4)  -- (r + 1) * w
+  witness(5,16,1)
+  witness(5,17,1)
+  formula(6,1,2,0)  -- t
+  witness(6,256,1)
+  formula(7,2,5,6)  -- (r + 1) * w + t
+  witness(7,16,1)
+  witness(7,17,1)
+  witness(7,256,1)
+  formula(8,4,1,4)  -- r * w
+  witness(8,17,1)
+  formula(9,1,3,0)  -- s
+  witness(9,4096,1)
+  formula(10,2,8,9)  -- r * w + s
+  witness(10,17,1)
+  witness(10,4096,1)
+  formula(11,3,7,10)  -- (r + 1) * w + t - (r * w + s)
+  witness(11,16,1)
+  witness(11,256,1)
+  witness(11,4096,-1)
+  formula(12,3,4,9)  -- w - s
+  witness(12,16,1)
+  witness(12,4096,-1)
+  formula(13,2,12,6)  -- w - s + t
+  witness(13,16,1)
+  witness(13,256,1)
+  witness(13,4096,-1)
+  round { polynomial(13,11,13) }
+}
+
+journey digits_remaining {
+  -- Capacity leaves a nonnegative first term. The last term is positive inside a row.
+  -- b-(r*w+t) = (b-(n+1)*w)+(n-r)*w+(w-t)
+  -- variables by slot: b, r, w, t, n
+  formula(1,1,0,0)  -- b
+  witness(1,1,1)
+  formula(2,1,1,0)  -- r
+  witness(2,16,1)
+  formula(3,1,2,0)  -- w
+  witness(3,256,1)
+  formula(4,4,2,3)  -- r * w
+  witness(4,272,1)
+  formula(5,1,3,0)  -- t
+  witness(5,4096,1)
+  formula(6,2,4,5)  -- r * w + t
+  witness(6,272,1)
+  witness(6,4096,1)
+  formula(7,3,1,6)  -- b - (r * w + t)
+  witness(7,1,1)
+  witness(7,272,-1)
+  witness(7,4096,-1)
+  formula(8,1,4,0)  -- n
+  witness(8,65536,1)
+  formula(9,0,1,0)  -- 1
+  witness(9,0,1)
+  formula(10,2,8,9)  -- n + 1
+  witness(10,0,1)
+  witness(10,65536,1)
+  formula(11,4,10,3)  -- (n + 1) * w
+  witness(11,256,1)
+  witness(11,65792,1)
+  formula(12,3,1,11)  -- b - (n + 1) * w
+  witness(12,1,1)
+  witness(12,256,-1)
+  witness(12,65792,-1)
+  formula(13,3,8,2)  -- n - r
+  witness(13,16,-1)
+  witness(13,65536,1)
+  formula(14,4,13,3)  -- (n - r) * w
+  witness(14,272,-1)
+  witness(14,65792,1)
+  formula(15,2,12,14)  -- b - (n + 1) * w + (n - r) * w
+  witness(15,1,1)
+  witness(15,256,-1)
+  witness(15,272,-1)
+  formula(16,3,3,5)  -- w - t
+  witness(16,256,1)
+  witness(16,4096,-1)
+  formula(17,2,15,16)  -- b - (n + 1) * w + (n - r) * w + (w - t)
+  witness(17,1,1)
+  witness(17,272,-1)
+  witness(17,4096,-1)
+  round { polynomial(17,7,17) }
+}
+
+journey digits_reverse_slot {
+  -- The descending offset is involutive on the positions inside a word stream.
+  -- (w-1)-(w-1-i) = i
+  -- variables by slot: w, i
+  formula(1,1,0,0)  -- w
+  witness(1,1,1)
+  formula(2,0,1,0)  -- 1
+  witness(2,0,1)
+  formula(3,3,1,2)  -- w - 1
+  witness(3,0,-1)
+  witness(3,1,1)
+  formula(4,1,1,0)  -- i
+  witness(4,16,1)
+  formula(5,3,3,4)  -- w - 1 - i
+  witness(5,0,-1)
+  witness(5,1,1)
+  witness(5,16,-1)
+  formula(6,3,3,5)  -- w - 1 - (w - 1 - i)
+  witness(6,16,1)
+  round { polynomial(6,6,4) }
+}

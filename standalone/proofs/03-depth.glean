@@ -1,0 +1,200 @@
+journey depth_aligned {
+  -- columns: reserve, q, d
+  -- q=(n+1)/2, d=floor(reserve/16)
+  row(1,2,-32,1,-16,0,0)  -- 1  reserve=32+16q
+  row(2,1,0,1,0,-16,0)  -- 2  16d<=reserve
+  row(3,1,15,-1,0,16,0)  -- 3  reserve<16d+16
+  row(4,1,-2,0,-1,1,0)  -- 4  d>=2+q
+  infer(4,16,3,1,1,1)
+  row(5,1,2,0,1,-1,0)  -- 5  d<=2+q
+  infer(5,16,2,1,1,-1)
+  row(6,1,0,1,0,-16,0)  -- 6  reserve-16d>=0
+  infer(6,1,1,1,5,16)
+  row(7,1,0,-1,0,16,0)  -- 7  reserve-16d<=0
+  infer(7,1,1,-1,4,16)
+  round { discharge(3,7) }
+}
+
+journey depth_room {
+  -- columns: i, j, n, q, reserve
+  -- q=floor((n+1)/2)
+  row(1,1,0,1,0,0,0)  -- 1  0<=i
+  row(2,1,-1,-1,1,0,0)  -- 2  i<j
+  row(3,1,-1,0,-1,1,0)  -- 3  j<n
+  row(4,1,0,0,0,-1,2)  -- 4  n+1<2q+2
+  row(5,2,-32,0,0,0,-16)  -- 5  reserve=32+16q
+  more(5,1,0,0)
+  row(6,1,0,8,0,0,0)  -- 6  32<=32+8i
+  infer(6,1,1,8,0,0)
+  row(7,1,-8,-8,8,0,0)  -- 7  32+8i+8<=32+8j
+  infer(7,1,2,8,0,0)
+  row(8,1,-40,0,-8,0,0)  -- 8  32+8j+8<=reserve
+  more(8,1,0,0)
+  infer(8,1,3,8,4,8)
+  also(8,5,1)
+  round { discharge(5,8) }
+}
+
+journey depth_guarded_available {
+  -- columns: available, reserve, p
+  row(1,1,-4096,1,-1,0,0)  -- 1  available>=4096+reserve
+  row(2,2,0,-1,0,1,0)  -- 2  p=available
+  row(3,1,-4096,0,-1,1,0)  -- 3  4096+reserve<=p
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey depth_guarded_new {
+  -- columns: reserve, p
+  row(1,2,-1048576,-1,1,0,0)  -- 1  p=1048576+reserve
+  row(2,1,-4096,-1,1,0,0)  -- 2  4096+reserve<=p
+  infer(2,1,1,1,0,0)
+  round { discharge(1,2) }
+}
+
+journey depth_no_fixed_frame {
+  -- columns: cap, q, reserve
+  -- take n=cap+1, q=floor((n+1)/2)
+  row(1,1,0,1,0,0,0)  -- 1  cap>=0
+  row(2,1,-1,-1,2,0,0)  -- 2  cap+2<2q+2
+  row(3,2,-32,0,-16,1,0)  -- 3  reserve=32+16q
+  row(4,1,-1,-1,0,1,0)  -- 4  reserve>cap
+  infer(4,1,1,7,2,8)
+  also(4,3,1)
+  round { discharge(3,4) }
+}
+
+journey depth_append_row_grow {
+  -- columns: bytes, width, used, capacity
+  row(1,1,0,1,-1,0,0)  -- 1  width<=bytes
+  row(2,1,0,1,0,-1,0)  -- 2  used<=bytes
+  row(3,2,0,-2,0,0,1)  -- 3  capacity=2bytes
+  row(4,1,0,0,-1,-1,1)  -- 4  used+width<=capacity
+  infer(4,1,1,1,2,1)
+  also(4,3,1)
+  round { discharge(3,4) }
+}
+
+journey depth_append_row_stay {
+  -- columns: bytes, width, used, capacity
+  row(1,1,0,1,-1,-1,0)  -- 1  used+width<=bytes
+  row(2,2,0,-1,0,0,1)  -- 2  capacity=bytes
+  row(3,1,0,0,-1,-1,1)  -- 3  used+width<=capacity
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey depth_token_order {
+  -- columns: first, i, j
+  row(1,1,-1,0,-1,1,0)  -- 1  i<j
+  row(2,1,-1,0,-1,1,0)  -- 2  first+i<first+j
+  infer(2,1,1,1,0,0)
+  round { discharge(1,2) }
+}
+
+journey depth_reverse_count {
+  -- columns: start, count, i, back, out
+  row(1,1,-1,0,1,-1,0)  -- 1  i<count
+  row(2,2,1,0,-1,1,1)  -- 2  back=count-i-1
+  row(3,2,1,-1,-1,0,1)  -- 3  out=start+count-back-1
+  more(3,1,0,0)
+  row(4,1,0,0,0,1,0)  -- 4  i>=0
+  row(5,1,0,0,0,0,1)  -- 5  back>=0
+  infer(5,1,1,1,2,1)
+  row(6,1,-1,0,1,0,-1)  -- 6  count-back>=1
+  infer(6,1,2,-1,4,1)
+  row(7,2,0,-1,0,-1,0)  -- 7  out=start+i
+  more(7,1,0,0)
+  infer(7,1,2,-1,3,1)
+  round { discharge(4,7) }
+}
+
+journey depth_brim_forward {
+  -- columns: depth
+  row(1,1,1048576,-1,0,0,0)  -- 1  depth<=1048576
+  row(2,1,-1048576,1,0,0,0)  -- 2  depth+1>1048576
+  row(3,1,-1048576,1,0,0,0)  -- 3  depth>=1048576
+  infer(3,1,2,1,0,0)
+  round { discharge(2,3) }
+}
+
+journey depth_brim_backward {
+  -- columns: depth
+  row(1,2,-1048576,1,0,0,0)  -- 1  depth=1048576
+  row(2,1,-1048576,1,0,0,0)  -- 2  depth+1>1048576
+  infer(2,1,1,1,0,0)
+  round { discharge(1,2) }
+}
+
+journey depth_brim_flat {
+  -- columns: depth, opened
+  row(1,1,1048576,-1,0,0,0)  -- 1  depth<=1048576
+  row(2,2,0,-1,1,0,0)  -- 2  opened=depth
+  row(3,1,1048576,0,-1,0,0)  -- 3  opened<=1048576
+  infer(3,1,1,1,2,-1)
+  round { discharge(2,3) }
+}
+
+journey depth_path_copy {
+  -- columns: lane, n, i
+  row(1,1,-2049,1,-1,0,0)  -- 1  n<lane-2048
+  row(2,1,0,0,1,-1,0)  -- 2  i<=n
+  row(3,1,-2049,1,0,-1,0)  -- 3  2048+i<lane
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey depth_multibyte {
+  -- columns: n
+  row(1,1,-128,1,0,0,0)  -- 1  128<=n
+  row(2,1,255,-1,0,0,0)  -- 2  n<=255
+  row(3,1,-256,2,0,0,0)  -- 3  255<2n
+  infer(3,1,1,2,0,0)
+  row(4,1,2047,-2,0,0,0)  -- 4  2n<2048
+  infer(4,1,2,2,0,0)
+  round { discharge(2,4) }
+}
+
+journey depth_chunks {
+  -- columns: left, sent, rest
+  row(1,1,-1,0,1,0,0)  -- 1  0<sent
+  row(2,1,0,1,-1,0,0)  -- 2  sent<=left
+  row(3,1,65536,0,-1,0,0)  -- 3  sent<=65536
+  row(4,2,0,-1,1,1,0)  -- 4  rest=left-sent
+  row(5,1,0,0,0,1,0)  -- 5  rest>=0
+  infer(5,1,2,1,4,1)
+  row(6,1,-1,1,0,-1,0)  -- 6  rest<left
+  infer(6,1,1,1,4,-1)
+  row(7,2,0,-1,1,1,0)  -- 7  rest+sent=left
+  infer(7,1,4,1,0,0)
+  row(8,1,65536,0,-1,0,0)  -- 8  sent<=65536
+  infer(8,1,3,1,0,0)
+  round { discharge(4,8) }
+}
+
+journey depth_restore_light {
+  -- columns: before, reserve, after, back
+  row(1,2,0,-1,-1,1,0)  -- 1  after=before+reserve
+  row(2,2,0,0,1,-1,1)  -- 2  back=after-reserve
+  row(3,2,0,-1,0,0,1)  -- 3  back=before
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey depth_restore_phase {
+  -- columns: before, after, back
+  row(1,2,-1,-1,1,0,0)  -- 1  after=before+1
+  row(2,2,1,0,-1,1,0)  -- 2  back=after-1
+  row(3,2,0,-1,0,1,0)  -- 3  back=before
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey depth_unbroken_light {
+  -- columns: before, sent, after, back
+  row(1,2,0,-1,-1,1,0)  -- 1  after=before+sent
+  row(2,2,0,0,1,-1,1)  -- 2  back=after-sent
+  row(3,2,0,-1,0,0,1)  -- 3  back=before
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}

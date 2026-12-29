@@ -1,0 +1,225 @@
+/-!
+Integer polynomial sequents. Column zero is the constant. The other seven
+columns multiply arbitrary mathematical integers, in the order named by
+the journey. Columns 8..35 are their pairwise products, including squares.
+A row with relation 1 says >= 0. Relation 2 says = 0.
+Rows 1..h are hypotheses. Each subsequent row carries an inference.
+Row zero is the empty sum. All proof calculations on coefficients
+are bounded independently of the values of the quantified variables.
+-/
+world linear closed where
+  registers
+    relation[i < 128] : i64
+    present[i < 128] : i64
+    proofcount[i < 128] : i64
+    extra[i < 128] : i64
+    third[i < 128] : i64
+    coeff[i < 4608] : i64
+    monomial[i < 4608] : i64
+    method[i < 128] : i64
+    divisor[i < 128] : i64
+    weight[i < 384] : i64
+    parent[i < 384] : i64
+    declared[i < 1] : i64
+    supplied[i < 1] : i64
+    malformed[i < 1] : i64
+    invalid[i < 1] : i64
+  fns
+    bounded(x) = x >= -576460752303423487 && x <= 576460752303423487
+    magnitude(x) = x < 0 ? 0 - x : x
+    fits(a,b) = bounded(a) && bounded(b) && (b == 0 || magnitude(a) <= 576460752303423487 / magnitude(b))
+    columnat(i,j) = 36 * i + j
+    pair(x,y) = x == 0 ? y : 7 + (y*(y-1))/2 + x
+    safeindex(i) = i > 0 && i < 128
+
+law row(i,r,k,x,y,z,a) of linear {
+  declared[0] += 1
+  malformed[0] += !safeindex(i) || (r != 1 && r != 2)
+  when safeindex(i) {
+    present[i] += 1
+    relation[i] ^= r
+    coeff[columnat(i,0)] ^= k
+    coeff[columnat(i,1)] ^= x
+    coeff[columnat(i,2)] ^= y
+    coeff[columnat(i,3)] ^= z
+    coeff[columnat(i,4)] ^= a
+  }
+}
+law more(i,b,c,d) of linear {
+  malformed[0] += !safeindex(i)
+  when safeindex(i) {
+    malformed[0] += present[i] != 1
+    extra[i] += 1
+    coeff[columnat(i,5)] ^= b
+    coeff[columnat(i,6)] ^= c
+    coeff[columnat(i,7)] ^= d
+  }
+}
+
+law term(i,x,y,value) of linear {
+  let ok = safeindex(i) && 1 <= x && x <= y && y <= 7
+  malformed[0] += !ok
+  when ok {
+    malformed[0] += present[i] != 1
+    let ix = columnat(i,pair(x,y))
+    monomial[ix] += 1
+    coeff[ix] ^= value
+  }
+}
+
+law infer(i,q,j,w,k,v) of linear {
+  supplied[0] += 1
+  malformed[0] += !safeindex(i) || q <= 0 || !bounded(q)
+  when safeindex(i) {
+    proofcount[i] += 1
+    divisor[i] ^= q
+    parent[i * 3] ^= j
+    weight[i * 3] ^= w
+    parent[i * 3 + 1] ^= k
+    weight[i * 3 + 1] ^= v
+  }
+}
+law also(i,l,u) of linear {
+  malformed[0] += !safeindex(i)
+  when safeindex(i) {
+    malformed[0] += proofcount[i] != 1 || method[i] != 0
+    third[i] += 1
+    parent[i * 3 + 2] ^= l
+    weight[i * 3 + 2] ^= u
+  }
+}
+
+/- For an inequality conclusion V, a positive q and integral V,
+   S >= 0 and S <= qV + q - 1 imply V >= 0. Check that S - qV
+   has zero variable coefficients and constant below q.
+   An equality conclusion uses only equations and exact division.
+   Positive and negative weights can multiply equations.
+   All nonzero weights must reference strictly earlier rows. -/
+part prove_row of linear {
+  let q = divisor[i]
+  let eq = relation[i] == 2
+  invalid[0] += q <= 0 || !bounded(q)
+  each h < 3 {
+    let pos = 3 * i + h
+    let j = parent[pos]
+    let w = weight[pos]
+    invalid[0] += j < 0 || j >= i || !bounded(w)
+    invalid[0] += (w == 0) != (j == 0)
+    when j > 0 && j < i {
+      invalid[0] += relation[j] != 2 && (w < 0 || eq)
+    }
+  }
+  let p = parent[3 * i]
+  let r = parent[3 * i + 1]
+  let s = parent[3 * i + 2]
+  let x = weight[3 * i]
+  let y = weight[3 * i + 1]
+  let z = weight[3 * i + 2]
+  when p >= 0 && p < i && r >= 0 && r < i && s >= 0 && s < i {
+    each c < 36 {
+      let a = coeff[columnat(p,c)]
+      let b = coeff[columnat(r,c)]
+      let d = coeff[columnat(s,c)]
+      let e = coeff[columnat(i,c)]
+      let ok = fits(a,x) && fits(b,y) && fits(d,z) && fits(e,q)
+      invalid[0] += !ok
+      when ok {
+        let residual = a*x + b*y + d*z - e*q
+        invalid[0] += (c != 0 || eq) ? residual != 0 : residual >= q
+      }
+    }
+  }
+}
+
+/- Method 1 checks polynomial multiplication of two nonnegative
+   affine expressions. Either factor zero makes the result zero.
+   Method 2 applies antisymmetry to two opposite bounds.
+   Method 3 multiplies an affine equation by a free variable. -/
+law combine(i,m,j,k) of linear {
+  supplied[0] += 1
+  malformed[0] += !safeindex(i) || (m != 1 && m != 2 && m != 3)
+  when safeindex(i) {
+    proofcount[i] += 1
+    method[i] ^= m
+    parent[3*i] ^= j
+    parent[3*i+1] ^= k
+  }
+}
+
+part prove_pair of linear {
+  let j = parent[3*i]
+  let k = parent[3*i+1]
+  let ok = j > 0 && j < i && k > 0 && (method[i] == 3 ? k <= 7 : k < i)
+  invalid[0] += !ok
+  when ok {
+    when method[i] == 1 {
+      invalid[0] += relation[i] == 2 && relation[j] != 2 && relation[k] != 2
+      each u < 28 {
+        invalid[0] += coeff[columnat(j,8+u)] != 0 || coeff[columnat(k,8+u)] != 0
+      }
+      each x < 8 {
+        each y < 8 {
+          when x <= y {
+            let a = coeff[columnat(j,x)]
+            let b = coeff[columnat(k,y)]
+            let c = coeff[columnat(j,y)]
+            let d = coeff[columnat(k,x)]
+            let safe = fits(a,b) && fits(c,d)
+            invalid[0] += !safe
+            when safe {
+              let expected = a*b + (x == y ? 0 : c*d)
+              invalid[0] += coeff[columnat(i,pair(x,y))] != expected
+            }
+          }
+        }
+      }
+    }
+    when method[i] == 3 {
+      invalid[0] += relation[i] != 2 || relation[j] != 2
+      each u < 28 { invalid[0] += coeff[columnat(j,8+u)] != 0 }
+      invalid[0] += coeff[columnat(i,0)] != 0
+      each ax < 7 {
+        let x = ax + 1
+        let v = x == k ? coeff[columnat(j,0)] : 0
+        invalid[0] += coeff[columnat(i,x)] != v
+        each ay < 7 {
+          let y = ay + 1
+          when x <= y {
+            let expected = x == k ? coeff[columnat(j,y)] : (y == k ? coeff[columnat(j,x)] : 0)
+            invalid[0] += coeff[columnat(i,pair(x,y))] != expected
+          }
+        }
+      }
+    }
+    when method[i] == 2 {
+      invalid[0] += relation[i] != 2
+      each c < 36 {
+        let a = coeff[columnat(j,c)]
+        let b = coeff[columnat(k,c)]
+        let v = coeff[columnat(i,c)]
+        invalid[0] += a != v || b != 0-v
+      }
+    }
+  }
+}
+
+law discharge(h,n) of linear {
+  let size = h >= 0 && h < n && safeindex(n)
+  invalid[0] += !size || malformed[0] != 0
+  when size {
+    invalid[0] += declared[0] != n || supplied[0] != n - h
+    each ix < n {
+      let i = ix + 1
+      invalid[0] += present[i] != 1 || proofcount[i] != (i > h)
+      invalid[0] += extra[i] > 1 || third[i] > (i > h)
+      invalid[0] += relation[i] != 1 && relation[i] != 2
+      each c < 36 {
+        invalid[0] += !bounded(coeff[columnat(i,c)]) || monomial[columnat(i,c)] > 1
+      }
+      when i > h {
+        when method[i] == 0 { do prove_row }
+        when method[i] != 0 { do prove_pair }
+      }
+    }
+  }
+}

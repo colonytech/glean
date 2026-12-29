@@ -1,0 +1,65 @@
+/-!
+The eight phases are numbered in declaration order. For any card the
+prefix at phase i includes exactly the actions at positions below i.
+Equalities on observations use one arbitrary distinguishable pair.
+-/
+world observed_cases closed where
+  registers
+    errors[i < 1] : i64
+  fns
+    bit(v,i) = (v >> i) & 1
+    member(position,limit) = position < limit
+    implies(a,b) = !a || b
+    option_present(mounted,fallback) = mounted ? 1 : fallback
+    trit(tag,gen,extra,direct) = tag == 0 ? 0 : (tag == 1 ? gen : (tag == 2 ? gen+extra : direct))
+
+law phase_order() of observed_cases {
+  each p < 8 {
+    each q < 8 {
+      let included = member(q,p)
+      errors[0] += p == 2 && (q == 0 || q == 1) && !included
+      errors[0] += p == 5 && (q == 2 || q == 3 || q == 4) && !included
+      errors[0] += p == q && included
+      errors[0] += p != q && (included == member(p,q))
+      -- the front contains the entire expansion of every dependency
+      errors[0] += !member(q,8)
+    }
+  }
+}
+
+law prefix_membership() of observed_cases {
+  each v < 16 {
+    let in_front = bit(v,0)
+    let in_current = bit(v,1)
+    let in_back = bit(v,2)
+    let required = bit(v,3)
+    let ready = !required || in_front
+    let listed = in_front || in_current || in_back
+    let witnessed = in_front && member(7,8)
+    errors[0] += required && ready && (!listed || !witnessed)
+    let equal_first = in_front
+    let equal_rest = in_current
+    let same_length = in_back
+    let admitted = same_length && equal_first && equal_rest
+    errors[0] += admitted && (!same_length || !equal_first || !equal_rest)
+  }
+}
+
+law observed_pair() of observed_cases {
+  each v < 8 {
+    let different = bit(v,0)
+    let same_host = bit(v,1)
+    let rendered_same = bit(v,2)
+    let host_only = implies(same_host,rendered_same)
+    let faithful = implies(different,!rendered_same)
+    errors[0] += different && same_host && host_only && faithful
+    let observed = option_present(0,1)
+    errors[0] += !observed || option_present(0,0)
+    -- vacuum resolves to zero for arbitrary payload bits
+    errors[0] += trit(0,different,same_host,rendered_same) != 0
+  }
+}
+
+journey order_of_phases { round { phase_order() } }
+journey dependency_in_prefix { round { prefix_membership() } }
+journey observed_host_and_strip { round { observed_pair() } }

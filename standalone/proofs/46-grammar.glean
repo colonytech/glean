@@ -1,0 +1,100 @@
+/-!
+The projection erases nonzero positions of a compound. Tags 0..3
+stand for original variable, terminal, two positions and three
+positions. A token carries a free payload throughout every branch.
+A symbolic block in the context proof denotes a whole list, including
+the empty list. Block identifiers 1..5 are single octal digits.
+Distinct strings of these identifiers give distinct free words.
+-/
+world grammar_cases closed where
+  registers
+    faults[i < 1] : i64
+  fns
+    width(t) = t < 2 ? 1 : t
+    emits(t,i) = t < 2 || i == 0
+    projected_tag(t) = t == 0 ? 0 : 1
+    embedded_tag(t) = t == 0 ? 0 : 1
+    append(a,b,scale) = a * scale + b
+    bit(m,k) = (m >> k) & 1
+    entails(p,q) = !p || q
+    applies(tag,listed) = tag < 2 || listed
+
+law grammar_alphabet() of grammar_cases {
+  each tag < 4 {
+    let count = width(tag)
+    let expected = embedded_tag(tag)
+    faults[0] += !emits(tag,0) || projected_tag(tag) != expected
+    each i < count {
+      faults[0] += emits(tag,i) != (i == 0)
+    }
+    -- A terminal label remains a terminal. An original variable
+    -- projects to its variable. A marked position carries a token.
+    faults[0] += (tag == 0) != (projected_tag(tag) == 0)
+    faults[0] += tag >= 2 && (!applies(tag,1) || applies(tag,0))
+  }
+}
+
+law grammar_context() of grammar_cases {
+  -- a rewrite at any site has the same five blocks after reassociation
+  each side < 2 {
+    let substituted = side == 0 ? 3 : 6
+    let original = append(append(2,substituted,8),4,8)
+    let nested = append(append(1,original,512),5,8)
+    let prefix = append(1,2,8)
+    let suffix = append(4,5,8)
+    let joined = append(append(prefix,substituted,8),suffix,64)
+    faults[0] += nested != joined
+    -- the empty word has scale one and carries no blocks
+    faults[0] += append(append(0,substituted,8),0,1) != substituted
+  }
+}
+
+law grammar_transport() of grammar_cases {
+  -- reflexivity stays reflexive. a single rule needs a target
+  -- derivation in its context. transitivity uses the same join.
+  each mask < 64 {
+    let source1 = bit(mask,0)
+    let source2 = bit(mask,1)
+    let target1 = bit(mask,2)
+    let target2 = bit(mask,3)
+    let composed = bit(mask,4)
+    let contextual = bit(mask,5)
+    let ih = entails(source1,target1) && entails(source2,target2)
+    let trans = entails(target1 && target2,composed)
+    let context_rule = entails(target1,contextual)
+    faults[0] += source1 && source2 && ih && trans && !composed
+    faults[0] += source1 && ih && context_rule && !contextual
+  }
+}
+
+law grammar_finish() of grammar_cases {
+  each mask < 32 {
+    let compound = bit(mask,0)
+    let listed = bit(mask,1)
+    let contraction = bit(mask,2)
+    let tail = bit(mask,3)
+    let complete = bit(mask,4)
+    let ready = (!compound || listed) && (!listed || contraction)
+    let head = !compound || contraction
+    let combine = entails(head && tail,complete)
+    faults[0] += ready && tail && combine && !complete
+  }
+}
+
+law grammar_forms() of grammar_cases {
+  each m < 8 {
+    let source = bit(m,0)
+    let marked = bit(m,1)
+    let expanded = bit(m,2)
+    let sound = entails(marked,source)
+    let simulate = entails(source,expanded)
+    let finish = entails(expanded,marked)
+    faults[0] += sound && simulate && finish && (marked != source)
+  }
+}
+
+journey grammar_position_projection { round { grammar_alphabet() } }
+journey grammar_nested_context { round { grammar_context() } }
+journey grammar_derivation_transport { round { grammar_transport() } }
+journey grammar_contract_left_to_right { round { grammar_finish() } }
+journey grammar_equivalent_forms { round { grammar_forms() } }

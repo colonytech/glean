@@ -1,0 +1,117 @@
+/-!
+Record validation. Every byte is checked at each of forty positions
+for both cases of the prefix invariant. State zero stays zero. Each
+column contributes to the tag through one byte, or contributes zero
+for payload. OR has no cancellation, as checked one bit at a time.
+-/
+world record_cases closed where
+  registers
+    errors[i < 1] : i64
+  fns
+    admits(q,b) = (q == 1 && b < 4) || (2 <= q && q <= 8 && b == 0) || 9 <= q
+    consume(q,b) = (q > 0 && admits(q,b)) ? (q == 40 ? 1 : q + 1) : 0
+    column(k,b) = k < 4 ? (shll(b,k*8) & 4294967292) : (k < 8 ? shll(b,(k-4)*8) : 0)
+    bit(v,i) = shrl(v,i) & 1
+    offset(pre,op,m) = pre * (m != 0) + op * (m == 0)
+    chosen(t) = t + 1775 * (t == 0)
+
+law record_step() of record_cases {
+  each k < 40 {
+    each b < 256 {
+      let valid = admits(k+1,b)
+      let q = consume(k+1,b)
+      errors[0] += q != (valid ? ((k+1)%40)+1 : 0)
+      errors[0] += consume(0,b) != 0
+      errors[0] += (q == 1) != (valid && ((k+1)%40 == 0))
+      errors[0] += (column(k,b) == 0) != valid
+    }
+  }
+}
+
+law record_mask() of record_cases {
+  each i < 32 {
+    each pair < 4 {
+      let lo = shll(bit(pair,0),i)
+      let hi = shll(bit(pair,1),i)
+      let tag = (lo & 4294967292) | hi
+      errors[0] += (tag == 0) != (lo < 4 && hi == 0)
+    }
+  }
+  each p < 4 {
+    let a = bit(p,0)
+    let b = bit(p,1)
+    errors[0] += ((a | b) == 0) != (a == 0 && b == 0)
+  }
+}
+
+-- For an arbitrary cut p, each bit is f(index)<=p. If the initial
+-- and final sides differ, either the shorter prefix crosses or its
+-- last point and the new endpoint witness a crossing.
+law record_cut() of record_cases {
+  each v < 8 {
+    let start = bit(v,0)
+    let mid = bit(v,1)
+    let last = bit(v,2)
+    errors[0] += start && !last && !((start && !mid) || (mid && !last))
+    errors[0] += !start && last && !((!start && mid) || (!mid && last))
+  }
+}
+
+-- Both lanes of a 32-bit token independently range over 16 bits.
+-- Verify the opcode and recover the lane in both native instructions.
+law record_lanes() of record_cases {
+  each lane < 65536 {
+    let low = 3531603968 | shll(lane,5)
+    let high = 4070572032 | shll(lane,5)
+    errors[0] += shrl(low,21) != 1684 || (low & 31) != 0
+    errors[0] += shrl(high,21) != 1941 || (high & 31) != 0
+    errors[0] += (shrl(low,5) & 65535) != lane
+    errors[0] += (shrl(high,5) & 65535) != lane
+  }
+  each rev < 2 {
+    errors[0] += (3531603969 | shll(rev,5)) != (rev ? 3531604001 : 3531603969)
+  }
+  errors[0] += 3531604002 != (3531603968 | 34)
+  each i < 26 {
+    let link = 2483027968 | shll(1,i)
+    errors[0] += shrl(link,26) != 37 || (link & 67108863) != shll(1,i)
+  }
+}
+
+-- A single helper argument is live. For both choices of m's zero
+-- predicate, enumerate all possible values of the live offset.
+law record_choice() of record_cases {
+  each t < 4124 {
+    let goal = t == 0 ? 1775 : t
+    errors[0] += chosen(offset(t,0,1)) != goal
+    errors[0] += chosen(offset(0,t,0)) != goal
+    errors[0] += offset(0,t,1) != 0 || offset(t,0,0) != 0
+    errors[0] += goal >= 4124
+  }
+}
+
+journey record_transitions { round { record_step() } }
+journey record_columns { round { record_mask() } }
+journey record_crosses { round { record_cut() } }
+journey record_decode { round { record_lanes() } }
+journey record_select { round { record_choice() } }
+
+-- n, m. 4124 + 2n <= 2^25 and m <= n+1 imply m < 2^32.
+journey record_carry {
+  row(1,1,33550308,-2,0,0,0)
+  row(2,1,1,1,-1,0,0)
+  row(3,1,16775155,0,-1,0,0) infer(3,2,1,1,2,2)
+  row(4,1,4294967295,0,-1,0,0) infer(4,1,3,1,0,0)
+  round { discharge(2,4) }
+}
+
+-- If destination and carried end decode exactly, the resolved
+-- transition is the same. Apply its forward map to the same state.
+journey record_resolve {
+  node(1,10,0,0) node(2,11,0,0) node(3,12,0,0) node(4,13,0,0)
+  node(5,14,1,2) node(6,14,3,4) node(7,15,0,0)
+  node(8,16,5,7) node(9,16,6,7)
+  equation(1,1,1,3,0,0) equation(2,1,2,4,0,0)
+  equation(3,5,5,6,1,2) equation(4,2,7,7,0,0) equation(5,5,8,9,3,4)
+  round { conclude(9,2,5,8,9) }
+}

@@ -1,0 +1,234 @@
+/-!
+Independent Boolean case analysis of the local side conditions.
+A membership bit is for one arbitrary name or address. State facts are
+quantified separately at entry, at the join and at exit. A child's
+induction hypothesis is an implication, so a false antecedent cannot
+supply a fit or an inverse. The equations in 15-returns and 20-framing
+give the actual state equalities when these antecedents hold.
+-/
+world conditions closed where
+  registers
+    error[i < 1] : i64
+  fns
+    has(x,k) = (x >> k) & 1
+    apart_one(a,b) = !(a && b)
+    child(ok,fit,sound,leaves,rewinds) = !(ok && fit && sound) || (leaves && rewinds)
+    forward_hit(before,reason) = before && reason
+    recover_hit(now) = now
+    covered(selected,changed,clocked,current) = selected && changed && clocked && current
+    one_update(same_reg,same_index) = same_reg && same_index
+    same_set(a,b) = (a || b) == (b || a)
+
+law split_sets() of conditions {
+  each mask < 16 {
+    let a = has(mask,0)
+    let b = has(mask,1)
+    let c = has(mask,2)
+    let d = has(mask,3)
+    -- append on either side of a disjointness check
+    error[0] += apart_one(a || b,c) != (apart_one(a,c) && apart_one(b,c))
+    error[0] += apart_one(a,b || c) != (apart_one(a,b) && apart_one(a,c))
+    error[0] += apart_one(a || b,c || d) && ((a && c) || (a && d) || (b && c) || (b && d))
+    error[0] += !same_set(a,b)
+    -- reversing the children preserves the set of written names
+    error[0] += (a == c && b == d) && ((a || b) != (d || c))
+    error[0] += (a == c) && ((b || a) != (b || c))
+  }
+}
+
+law clear_reads() of conditions {
+  each mask < 32 {
+    let indices_clear = has(mask,0)
+    let same_name = has(mask,1)
+    let literal_diff = has(mask,2)
+    let same_index = has(mask,3)
+    let changed_index = has(mask,4)
+    let accepted = indices_clear && (!same_name || literal_diff)
+    let list_induction = !indices_clear || !changed_index
+    let differ_vals = !literal_diff || !same_index
+    let reads_changed = changed_index || one_update(same_name,same_index)
+    error[0] += accepted && list_induction && differ_vals && reads_changed
+  }
+}
+
+law stable_reads() of conditions {
+  each mask < 64 {
+    let changed = has(mask,0)
+    let direct = has(mask,1)
+    let argument = has(mask,2)
+    let wrote = has(mask,3)
+    let changed_arg = has(mask,4)
+    let changed_reg = has(mask,5)
+    let disjoint = apart_one(wrote,direct || argument)
+    let framed = !changed || wrote
+    let follows = (!changed_arg || (argument && changed)) && (!changed_reg || (direct && changed))
+    error[0] += disjoint && framed && follows && (changed_arg || changed_reg)
+  }
+}
+
+law two_places() of conditions {
+  each mask < 64 {
+    let a = has(mask,0)
+    let b = has(mask,1)
+    let i = has(mask,2)
+    let j = has(mask,3)
+    let m = has(mask,4)
+    let n = has(mask,5)
+    let address = i || j
+    let value = m || n
+    let swap_ok = apart_one(a,address) && apart_one(b,address)
+    let trade_ok = apart_one(a,address || value) && apart_one(b,address || value)
+    error[0] += swap_ok && (a || b) && (i || j)
+    error[0] += trade_ok && (a || b) && (i || j || m || n)
+  }
+}
+
+law check_sequence() of conditions {
+  -- seq, ascending successor and descending successor use this composition
+  each mask < 512 {
+    let left_ok = has(mask,0)
+    let right_ok = has(mask,1)
+    let entry_fit = has(mask,2)
+    let middle_fit = has(mask,3)
+    let final_fit = has(mask,4)
+    let left_sound = has(mask,5)
+    let right_sound = has(mask,6)
+    let left_back = has(mask,7)
+    let right_back = has(mask,8)
+    let ok = left_ok && right_ok
+    let sound = left_sound && right_sound
+    let first = child(left_ok,entry_fit,left_sound,middle_fit,left_back)
+    let second = child(right_ok,middle_fit,right_sound,final_fit,right_back)
+    let ih = first && second
+    let ready = ok && entry_fit && sound && ih
+    error[0] += ready && (!middle_fit || !final_fit || !left_back || !right_back)
+  }
+}
+
+law check_guard() of conditions {
+  each mask < 256 {
+    let ok = has(mask,0)
+    let fit = has(mask,1)
+    let entered = has(mask,2)
+    let sound = has(mask,3)
+    let leaves = has(mask,4)
+    let rewinds = has(mask,5)
+    let observed = has(mask,6)
+    let stable = has(mask,7)
+    let held = !stable || observed == entered
+    let when_ok = ok && stable
+    let when_sound = !entered || sound
+    let ih = child(ok,fit,sound,leaves,rewinds)
+    let ready = when_ok && fit && when_sound && ih && held
+    error[0] += ready && (entered != observed || (entered && (!leaves || !rewinds)))
+    -- let, lend, and given enter the body unconditionally
+    error[0] += ok && fit && sound && ih && (!leaves || !rewinds)
+  }
+}
+
+law clock_reads() of conditions {
+  each mask < 128 {
+    let stamp = has(mask,0)
+    let body = has(mask,1)
+    let index = has(mask,2)
+    let clock = has(mask,3)
+    let can_tick = has(mask,4)
+    let changed = has(mask,5)
+    let body_changed = has(mask,6)
+    let reads = index || clock
+    let ok = can_tick && apart_one(stamp,body) && apart_one(stamp,reads) && apart_one(body,reads)
+    let framed = (!changed || (stamp || body)) && (!body_changed || body)
+    error[0] += ok && framed && ((changed && reads) || (body_changed && stamp))
+  }
+}
+
+law strike_out() of conditions {
+  each mask < 512 {
+    let before = has(mask,0)
+    let now = has(mask,1)
+    let reason = has(mask,2)
+    let stamp_fits = has(mask,3)
+    let body_ok = has(mask,4)
+    let body_sound = has(mask,5)
+    let body_fits = has(mask,6)
+    let back = has(mask,7)
+    let original_fits = has(mask,8)
+    let hit = forward_hit(before,reason)
+    let sound = !now && stamp_fits && (!hit || body_sound)
+    let changed_fits = original_fits && stamp_fits
+    let ih = child(body_ok,changed_fits,body_sound,body_fits,back)
+    let ready = original_fits && body_ok && sound && ih
+    let end_now = hit ? 1 : now
+    let reverse = recover_hit(end_now)
+    error[0] += ready && (hit != reverse || (hit && (!body_fits || !back)))
+    -- a forward strike starts at before and is restored to before
+    error[0] += ready && reverse && !before
+  }
+}
+
+law strike_in() of conditions {
+  each mask < 1024 {
+    let before = has(mask,0)
+    let now = has(mask,1)
+    let reason = has(mask,2)
+    let restored_reason = has(mask,3)
+    let before_fits = has(mask,4)
+    let body_ok = has(mask,5)
+    let body_sound = has(mask,6)
+    let body_fits = has(mask,7)
+    let back = has(mask,8)
+    let fit = has(mask,9)
+    let sound = !(before && now) && before_fits && (!now || (body_sound && restored_reason)) && (now || !forward_hit(before,reason))
+    let ih = child(body_ok,fit,body_sound,body_fits,back)
+    let ready = fit && body_ok && sound && ih
+    let hit = recover_hit(now)
+    let end_before = hit ? 1 : before
+    let end_reason = hit ? restored_reason : reason
+    let reverse = forward_hit(end_before,end_reason)
+    error[0] += ready && (hit != reverse || (hit && (!body_fits || !back || !before_fits)))
+  }
+}
+
+law lookup_clocks() of conditions {
+  each mask < 128 {
+    let selected = has(mask,0)
+    let stamp = has(mask,1)
+    let written = has(mask,2)
+    let clocked = has(mask,3)
+    let current = has(mask,4)
+    let target = has(mask,5)
+    let moved_clock = has(mask,6)
+    let allowed = (!stamp || written) && (!stamp || clocked) && !(selected && moved_clock)
+    let struck = target && stamp
+    let was_current = struck ? 0 : current
+    let is_current = struck ? 1 : current
+    let hides = covered(selected,written,clocked,is_current)
+    let hid = covered(selected,written,clocked,was_current)
+    error[0] += allowed && selected && struck && (!hides || hid)
+    error[0] += allowed && !struck && (hides != hid)
+  }
+}
+
+law lookup_binders() of conditions {
+  each mask < 32 {
+    let selected = has(mask,0)
+    let sees = has(mask,1)
+    let installed = has(mask,2)
+    let reads_name = has(mask,3)
+    let bound = has(mask,4)
+    let still = !selected || (apart_one(sees,installed) && apart_one(reads_name,bound))
+    error[0] += still && selected && ((sees && installed) || (reads_name && bound))
+  }
+}
+
+journey apart_and_writes_back { round { split_sets() } }
+journey clear_and_differ { round { clear_reads() } }
+journey val_run_frame { round { stable_reads() } }
+journey swap_trade_disjoint { round { two_places() } }
+journey returns_seq_and_rounds { round { check_sequence() } }
+journey returns_if_and_bind { round { check_guard() } }
+journey once_clock_position { round { clock_reads() } }
+journey once_out_sound { round { strike_out() } }
+journey once_in_sound { round { strike_in() } }
+journey handed_still_stamp { round { lookup_clocks() } }
+journey handed_still_binders { round { lookup_binders() } }

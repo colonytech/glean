@@ -1,0 +1,97 @@
+/-!
+Finite proofs. XOR acts independently in each bit position. Each
+alphabet below covers every possible value of every free bit.
+The ripple proof identifies all possible carry/borrow transitions;
+its low boundary and inductive case use the same carry relation.
+-/
+world finite closed where
+  registers
+    wrong[i < 1] : i64
+  fns
+    bitof(mask,k) = (mask >> k) & 1
+    appears(x,y,z,a,b) = x && y && z && a && b
+    refuses(q,w,c,num,more) = (num && (c < 48 || c > 57)) || (q == 6 && ((!num && (w >= 9 || (w == 7 && c != 114) || (w == 8 && c != 115))) || (!more && w+1 != 9)))
+    phase(p,c,d) = p == 17 ? 18 : (p == 18 ? (c == 194 && d == 187 ? 19 : 18) : (p == 19 ? 0 : (c == 194 && d == 171 ? 17 : 0)))
+    step(s,m) = s == 0 ? (m == 2 ? 1 : (m == 3 ? 2 : (m == 5 ? 4 : s))) : (s == 1 ? (m == 1 ? 0 : s) : (s == 2 ? (m == 4 ? 3 : (m == 3 ? 0 : s)) : (s == 3 ? 2 : (m == 5 ? s+1 : (m == 6 ? (s == 4 ? 0 : s-1) : s)))))
+
+law flip_bit() of finite {
+  each x < 2 {
+    each y < 2 {
+      let altered = x ^ y
+      wrong[0] += altered < 0 || altered >= 2 || (altered ^ y) != x
+    }
+  }
+}
+law ripple() of finite {
+  each x < 2 {
+    each y < 2 {
+      each carry < 2 {
+        let sum = x + y + carry
+        let digit = sum & 1
+        let next = sum >> 1
+        let raw = digit - y - carry
+        let borrow = raw < 0
+        wrong[0] += (raw + 2 * borrow) != x || next != borrow
+        wrong[0] += next < 0 || next > 1
+      }
+    }
+  }
+}
+
+law members() of finite {
+  each v < 32 {
+    let samefile = bitof(v,0)
+    let samename = bitof(v,1)
+    let unique = bitof(v,2)
+    let entry = bitof(v,3)
+    let effect = bitof(v,4)
+    let passes = appears(samefile,samename,unique,entry,effect)
+    wrong[0] += passes != (v == 31)
+    wrong[0] += passes && (!unique || !entry || !effect)
+  }
+}
+
+law lexer() of finite {
+  -- q>=7 and w>=9 form the respective final equivalence classes.
+  -- byte class representatives cover every branch of the predicate.
+  each q < 9 {
+    each w < 11 {
+      each k < 6 {
+        let c = k == 0 ? 0 : (k == 1 ? 48 : (k == 2 ? 57 : (k == 3 ? 58 : (k == 4 ? 114 : 115))))
+        each num < 2 {
+          each more < 2 {
+            let fail = refuses(q,w,c,num,more)
+            wrong[0] += fail != refuses(q > 7 ? 7 : q,w > 9 ? 9 : w,c,num,more)
+            wrong[0] += q != 6 && (!num || (48 <= c && c <= 57)) && fail
+          }
+        }
+      }
+    }
+  }
+}
+
+law name_delimiters() of finite {
+  each a < 2 {
+    each b < 3 {
+      let c = a == 0 ? 0 : 194
+      let d = b == 0 ? 0 : (b == 1 ? 171 : 187)
+      wrong[0] += phase(phase(0,194,171),171,c) != 18
+      wrong[0] += (c != 194 || d != 187) && phase(18,c,d) != 18
+      wrong[0] += phase(18,194,187) != 19 || phase(19,c,d) != 0
+    }
+  }
+}
+
+law comments() of finite {
+  each mark < 7 { wrong[0] += step(3,mark) != 2 }
+  wrong[0] += step(4,6) != 0 || step(0,5) != 4
+  wrong[0] += step(0,2) != 1 || step(1,1) != 0 || step(0,3) != 2
+  wrong[0] += step(2,4) != 3 || step(2,3) != 0
+}
+
+journey act_flip_and_pass_h { round { flip_bit() } }
+journey coupled_generation_carry { round { ripple() } }
+journey audit_exact_member { round { members() } }
+journey bootstrap_lexical_classes { round { lexer() } }
+journey frames_quoted_phases { round { name_delimiters() } }
+journey audit_ignored { round { comments() } }

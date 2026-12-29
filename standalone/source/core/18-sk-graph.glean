@@ -1,0 +1,674 @@
+-- a native graph is a sequence of typed calls to this executable.
+-- parse the complete graph before dispatch. file and node names are literal arguments.
+part ngread of native {
+  report[101] ^= 65
+  do slput
+  report[101] ^= 65
+  report[101] ^= 82
+  do slput
+  report[101] ^= 82
+  each r < secs[0] {
+    report[101] ^= feed[(origin[0] + r)]
+    do slput
+    report[101] ^= feed[(origin[0] + r)]
+  }
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+}
+
+part ngscan of native {
+  let a = zzprev[0]
+  each i < zzwide[0] {
+    let b = (a + i)
+    let c = feed[b]
+    vvroot[i] ^= vvpair[i]
+    let d = vvroot[i]
+    let e = (c == 34)
+    let f = ((((c == 9) | (c == 10)) | (c == 13)) | (c == 32))
+    let h = ((((((c == 123) | (c == 125)) | (c == 91)) | (c == 93)) | (c == 44)) | (c == 58))
+    let j = ((c >= 97) & (c <= 122))
+    let k = ((c >= 48) & (c <= 57))
+    let l = ((((((j | k) | (c == 46)) | (c == 47)) | (c == 95)) | (c == 45)) | (c == 64))
+    rdbad[0] += (((d & (e == 0)) & (l == 0)) | ((d == 0) & (((e | f) | h) == 0)))
+    vvpair[(i + 1)] ^= ((d + e) & 1)
+    when (e & (d == 0)) {
+      labels[nt[0]] ^= (b + 1)
+    }
+    when (e & d) {
+      width[nt[0]] ^= (b - labels[nt[0]])
+      rdbad[0] += (width[nt[0]] == 0)
+    }
+    when ((e & d) | (h & (d == 0))) {
+      tok[nt[0]] ^= c
+      nt[0] += 1
+    }
+  }
+  rdbad[0] += vvpair[zzwide[0]]
+}
+
+part nghead of native {
+  rdbad[0] += (tok[0] != 123)
+  rdbad[0] += (((tok[1] == 34) & ((width[1] == 6) & ((((((feed[((labels[1] + 0) + 0)] == 115) & (feed[((labels[1] + 0) + 1)] == 99)) & (feed[((labels[1] + 0) + 2)] == 104)) & (feed[((labels[1] + 0) + 3)] == 101)) & (feed[((labels[1] + 0) + 4)] == 109)) & (feed[((labels[1] + 0) + 5)] == 97)))) == 0)
+  rdbad[0] += (tok[2] != 58)
+  rdbad[0] += (((tok[3] == 34) & ((width[3] == 21) & (((((((((feed[((labels[3] + 0) + 0)] == 103) & (feed[((labels[3] + 0) + 1)] == 108)) & (feed[((labels[3] + 0) + 2)] == 101)) & (feed[((labels[3] + 0) + 3)] == 97)) & (feed[((labels[3] + 0) + 4)] == 110)) & (feed[((labels[3] + 0) + 5)] == 46)) & ((((((feed[((labels[3] + 6) + 0)] == 103) & (feed[((labels[3] + 6) + 1)] == 114)) & (feed[((labels[3] + 6) + 2)] == 97)) & (feed[((labels[3] + 6) + 3)] == 112)) & (feed[((labels[3] + 6) + 4)] == 104)) & (feed[((labels[3] + 6) + 5)] == 46))) & ((((((feed[((labels[3] + 12) + 0)] == 110) & (feed[((labels[3] + 12) + 1)] == 97)) & (feed[((labels[3] + 12) + 2)] == 116)) & (feed[((labels[3] + 12) + 3)] == 105)) & (feed[((labels[3] + 12) + 4)] == 118)) & (feed[((labels[3] + 12) + 5)] == 101))) & (((feed[((labels[3] + 18) + 0)] == 46) & (feed[((labels[3] + 18) + 1)] == 118)) & (feed[((labels[3] + 18) + 2)] == 49))))) == 0)
+  rdbad[0] += (tok[4] != 44)
+  rdbad[0] += (((tok[5] == 34) & ((width[5] == 5) & (((((feed[((labels[5] + 0) + 0)] == 110) & (feed[((labels[5] + 0) + 1)] == 111)) & (feed[((labels[5] + 0) + 2)] == 100)) & (feed[((labels[5] + 0) + 3)] == 101)) & (feed[((labels[5] + 0) + 4)] == 115)))) == 0)
+  rdbad[0] += (tok[6] != 58)
+  rdbad[0] += (tok[7] != 91)
+  rdbad[0] += (tok[(nt[0] - 2)] != 93)
+  rdbad[0] += (tok[(nt[0] - 1)] != 125)
+  -- match the braces, then validate each span before resolving names.
+  each i < (nt[0] - 10) {
+    let a = (i + 8)
+    when (tok[a] == 123) {
+      trnode[total[0]] ^= a
+      total[0] += 1
+    }
+    when (tok[a] == 125) {
+      trstore[total[1]] ^= a
+      total[1] += 1
+    }
+  }
+  rdbad[0] += (total[0] != total[1])
+  rdbad[0] += ((total[0] == 0) | (total[0] > 512))
+  rdbad[0] += (trnode[0] != 8)
+  when (total[1] > 0) {
+    rdbad[0] += (trstore[(total[1] - 1)] != (nt[0] - 3))
+  }
+}
+
+part ngarg of native {
+  let a = matched[0]
+  when (a > 1) {
+    when ((secs[1] == 9) & (((((((feed[((origin[1] + 0) + 0)] == 45) & (feed[((origin[1] + 0) + 1)] == 45)) & (feed[((origin[1] + 0) + 2)] == 114)) & (feed[((origin[1] + 0) + 3)] == 101)) & (feed[((origin[1] + 0) + 4)] == 102)) & (feed[((origin[1] + 0) + 5)] == 117)) & (((feed[((origin[1] + 6) + 0)] == 115) & (feed[((origin[1] + 6) + 1)] == 101)) & (feed[((origin[1] + 6) + 2)] == 115)))) {
+      rdst[0] ^= 1
+    }
+    when ((secs[1] == 6) & ((((((feed[((origin[1] + 0) + 0)] == 45) & (feed[((origin[1] + 0) + 1)] == 45)) & (feed[((origin[1] + 0) + 2)] == 111)) & (feed[((origin[1] + 0) + 3)] == 110)) & (feed[((origin[1] + 0) + 4)] == 108)) & (feed[((origin[1] + 0) + 5)] == 121))) {
+      rdst[0] ^= 2
+    }
+    when ((secs[1] == 7) & (((((((feed[((origin[1] + 0) + 0)] == 45) & (feed[((origin[1] + 0) + 1)] == 45)) & (feed[((origin[1] + 0) + 2)] == 119)) & (feed[((origin[1] + 0) + 3)] == 114)) & (feed[((origin[1] + 0) + 4)] == 105)) & (feed[((origin[1] + 0) + 5)] == 116)) & (feed[((origin[1] + 6) + 0)] == 101))) {
+      rdst[0] ^= 3
+    }
+  }
+  rdbad[0] += ((((a > 3) | ((a > 1) & (rdst[0] == 0))) | ((a == 2) & (rdst[0] != 1))) | ((a == 3) & (rdst[0] < 2)))
+}
+
+part ngnode of native {
+  each i < total[0] {
+    let a = trnode[i]
+    let z = trstore[i]
+    rdbad[0] += (tok[(a + 0)] != 123)
+    rdbad[0] += (((tok[(a + 1)] == 34) & ((width[(a + 1)] == 2) & ((feed[((labels[(a + 1)] + 0) + 0)] == 105) & (feed[((labels[(a + 1)] + 0) + 1)] == 100)))) == 0)
+    rdbad[0] += (tok[(a + 2)] != 58)
+    rdbad[0] += (tok[(a + 3)] != 34)
+    rdbad[0] += (tok[(a + 4)] != 44)
+    rdbad[0] += (((tok[(a + 5)] == 34) & ((width[(a + 5)] == 4) & ((((feed[((labels[(a + 5)] + 0) + 0)] == 103) & (feed[((labels[(a + 5)] + 0) + 1)] == 97)) & (feed[((labels[(a + 5)] + 0) + 2)] == 116)) & (feed[((labels[(a + 5)] + 0) + 3)] == 101)))) == 0)
+    rdbad[0] += (tok[(a + 6)] != 58)
+    rdbad[0] += (tok[(a + 7)] != 34)
+    rdbad[0] += (tok[(a + 8)] != 44)
+    rdbad[0] += (((tok[(a + 9)] == 34) & ((width[(a + 9)] == 5) & (((((feed[((labels[(a + 9)] + 0) + 0)] == 105) & (feed[((labels[(a + 9)] + 0) + 1)] == 110)) & (feed[((labels[(a + 9)] + 0) + 2)] == 112)) & (feed[((labels[(a + 9)] + 0) + 3)] == 117)) & (feed[((labels[(a + 9)] + 0) + 4)] == 116)))) == 0)
+    rdbad[0] += (tok[(a + 10)] != 58)
+    rdbad[0] += (tok[(a + 11)] != 34)
+    when (i > 0) {
+      rdbad[0] += (tok[(a - 1)] != 44)
+      rdbad[0] += (a != (trstore[(i - 1)] + 2))
+    }
+    -- the optional final field is "needs", a list of unique node ids.
+    when (z != (a + 12)) {
+      rdbad[0] += (z < (a + 17))
+      rdbad[0] += (tok[(a + 12)] != 44)
+      let t = (a + 13)
+      rdbad[0] += ((tok[t] != 34) | (width[t] != 5))
+      rdbad[0] += (feed[labels[t]] != 110)
+      rdbad[0] += (feed[(labels[t] + 1)] != 101)
+      rdbad[0] += (feed[(labels[t] + 2)] != 101)
+      rdbad[0] += (feed[(labels[t] + 3)] != 100)
+      rdbad[0] += (feed[(labels[t] + 4)] != 115)
+      rdbad[0] += (tok[(a + 14)] != 58)
+      rdbad[0] += (tok[(a + 15)] != 91)
+      rdbad[0] += (tok[(z - 1)] != 93)
+      when (z > (a + 17)) {
+        let n = ((z - a) - 16)
+        rdbad[0] += ((n & 1) != 0)
+        prior[i] ^= (n / 2)
+        rdbad[0] += (prior[i] >= total[0])
+      }
+    }
+    let b = (a + 3)
+    let c = (a + 7)
+    let d = (a + 11)
+    rdbad[0] += ((feed[labels[d]] == 45) | (feed[labels[d]] == 47))
+    each q < width[d] {
+      let k = (labels[d] + q)
+      rdbad[0] += ((feed[k] == 46) & (feed[(k + 1)] == 46))
+    }
+    when ((tok[c] == 34) & ((width[c] == 5) & (((((feed[((labels[c] + 0) + 0)] == 99) & (feed[((labels[c] + 0) + 1)] == 104)) & (feed[((labels[c] + 0) + 2)] == 101)) & (feed[((labels[c] + 0) + 3)] == 99)) & (feed[((labels[c] + 0) + 4)] == 107)))) {
+      gate[i] ^= 1
+    }
+    when ((tok[c] == 34) & ((width[c] == 6) & ((((((feed[((labels[c] + 0) + 0)] == 114) & (feed[((labels[c] + 0) + 1)] == 101)) & (feed[((labels[c] + 0) + 2)] == 102)) & (feed[((labels[c] + 0) + 3)] == 117)) & (feed[((labels[c] + 0) + 4)] == 115)) & (feed[((labels[c] + 0) + 5)] == 101)))) {
+      gate[i] ^= 2
+    }
+    when ((tok[c] == 34) & ((width[c] == 3) & (((feed[((labels[c] + 0) + 0)] == 114) & (feed[((labels[c] + 0) + 1)] == 117)) & (feed[((labels[c] + 0) + 2)] == 110)))) {
+      gate[i] ^= 3
+    }
+    when ((tok[c] == 34) & ((width[c] == 4) & ((((feed[((labels[c] + 0) + 0)] == 119) & (feed[((labels[c] + 0) + 1)] == 97)) & (feed[((labels[c] + 0) + 2)] == 108)) & (feed[((labels[c] + 0) + 3)] == 107)))) {
+      gate[i] ^= 4
+    }
+    when ((tok[c] == 34) & ((width[c] == 4) & ((((feed[((labels[c] + 0) + 0)] == 108) & (feed[((labels[c] + 0) + 1)] == 97)) & (feed[((labels[c] + 0) + 2)] == 119)) & (feed[((labels[c] + 0) + 3)] == 115)))) {
+      gate[i] ^= 5
+    }
+    when ((tok[c] == 34) & ((width[c] == 4) & ((((feed[((labels[c] + 0) + 0)] == 115) & (feed[((labels[c] + 0) + 1)] == 101)) & (feed[((labels[c] + 0) + 2)] == 97)) & (feed[((labels[c] + 0) + 3)] == 108)))) {
+      gate[i] ^= 6
+    }
+    when ((tok[c] == 34) & ((width[c] == 7) & (((((((feed[((labels[c] + 0) + 0)] == 99) & (feed[((labels[c] + 0) + 1)] == 111)) & (feed[((labels[c] + 0) + 2)] == 109)) & (feed[((labels[c] + 0) + 3)] == 112)) & (feed[((labels[c] + 0) + 4)] == 105)) & (feed[((labels[c] + 0) + 5)] == 108)) & (feed[((labels[c] + 6) + 0)] == 101)))) {
+      gate[i] ^= 7
+    }
+    rdbad[0] += (gate[i] == 0)
+    each p < i {
+      let r = (trnode[p] + 3)
+      hold[r] += (width[b] != width[r])
+      each u < width[b] {
+        hold[r] += (feed[(labels[b] + u)] != feed[(labels[r] + u)])
+      }
+      rdbad[0] += (hold[r] == 0)
+      each v < width[b] {
+        hold[r] -= (feed[(labels[b] + v)] != feed[(labels[r] + v)])
+      }
+      hold[r] -= (width[b] != width[r])
+    }
+    when (rdst[0] == 2) {
+      vvkind[i] += (width[b] != secs[2])
+      each y < width[b] {
+        vvkind[i] += (feed[(labels[b] + y)] != feed[(origin[2] + y)])
+      }
+    }
+  }
+}
+
+-- resolve the entire graph, including lines outside an --only selection.
+-- store each dependency as a one-based index, with zero for a missing id.
+part nglinks of native {
+  each i < total[0] {
+    each q < prior[i] {
+      let k = ((trnode[i] + 16) + (q * 2))
+      rdbad[0] += (tok[k] != 34)
+      when (q > 0) {
+        rdbad[0] += (tok[(k - 1)] != 44)
+      }
+      each p < total[0] {
+        let r = (trnode[p] + 3)
+        when (width[k] == width[r]) {
+          each u < width[k] {
+            hold[r] += (feed[(labels[k] + u)] != feed[(labels[r] + u)])
+          }
+          when (hold[r] == 0) {
+            tr[k] ^= (p + 1)
+            let e = ((i * total[0]) + p)
+            edge[e] += 1
+            rdbad[0] += (edge[e] > 1)
+          }
+          each v < width[k] {
+            hold[r] -= (feed[(labels[k] + v)] != feed[(labels[r] + v)])
+          }
+        }
+      }
+      rdbad[0] += (tr[k] == 0)
+    }
+  }
+}
+
+-- schedule prerequisites first. ties follow the declaration order.
+-- a cycle leaves at least one unscheduled node after the last pass.
+part ngorder of native {
+  each q < total[0] {
+    each i < total[0] {
+      let a = ((q * total[0]) + i)
+      vvwork[a] ^= old[i]
+      when (vvwork[a] == 0) {
+        each u < prior[i] {
+          let k = ((trnode[i] + 16) + (u * 2))
+          vvafter[a] += (old[(tr[k] - 1)] == 0)
+        }
+        when (vvafter[a] == 0) {
+          old[i] ^= (symbol[0] + 1)
+          save[symbol[0]] ^= i
+          symbol[0] += 1
+        }
+      }
+    }
+  }
+  rdbad[0] += (symbol[0] != total[0])
+}
+
+-- walk backwards from the selected node to mark all its prerequisites.
+-- walk forwards to give each selected node one place in the schedule.
+part ngselect of native {
+  each i < total[0] {
+    let j = save[((total[0] - i) - 1)]
+    alter[j] ^= ((vvkind[j] == 0) | (named[j] > 0))
+    when alter[j] {
+      each u < prior[j] {
+        let k = ((trnode[j] + 16) + (u * 2))
+        named[(tr[k] - 1)] += 1
+      }
+    }
+  }
+  each q < total[0] {
+    let n = save[q]
+    when alter[n] {
+      jump[sec[0]] ^= n
+      sec[0] += 1
+    }
+  }
+  rdbad[0] += (sec[0] == 0)
+}
+
+part ngask of native {
+  report[101] ^= 65
+  do slput
+  report[101] ^= 65
+  each i < sec[0] {
+    when (loc[i] == matched[1]) {
+      let j = jump[i]
+      let a = (trnode[j] + 11)
+      let b = gate[j]
+      report[101] ^= 79
+      do slput
+      report[101] ^= 79
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      -- '@self'
+      report[102] ^= 439905252160
+      do sltext
+      report[102] ^= 439905252160
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      when (b <= 2) {
+        -- '--check'
+        report[102] ^= 30227109702217005
+        do sltext
+        report[102] ^= 30227109702217005
+        report[101] ^= 0
+        do slput
+        report[101] ^= 0
+      }
+      when ((b == 3) | (b == 4)) {
+        -- '--run'
+        report[102] ^= 474416819501
+        do sltext
+        report[102] ^= 474416819501
+        report[101] ^= 0
+        do slput
+        report[101] ^= 0
+      }
+      when (b == 5) {
+        -- '--laws'
+        report[102] ^= 126956572781869
+        do sltext
+        report[102] ^= 126956572781869
+        report[101] ^= 0
+        do slput
+        report[101] ^= 0
+      }
+      when (b == 6) {
+        -- '--seal'
+        report[102] ^= 119165569674541
+        do sltext
+        report[102] ^= 119165569674541
+        report[101] ^= 0
+        do slput
+        report[101] ^= 0
+      }
+      when (b == 7) {
+        -- '--compile'
+        report[102] ^= 29678487877135661
+        do sltext
+        report[102] ^= 29678487877135661
+        report[102] ^= 25964
+        do sltext
+        report[102] ^= 25964
+        report[101] ^= 0
+        do slput
+        report[101] ^= 0
+      }
+      each q < width[a] {
+        report[101] ^= feed[(labels[a] + q)]
+        do slput
+        report[101] ^= feed[(labels[a] + q)]
+      }
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+      when (b == 3) {
+        -- '--coded'
+        report[102] ^= 28258979710971181
+        do sltext
+        report[102] ^= 28258979710971181
+        report[101] ^= 0
+        do slput
+        report[101] ^= 0
+      }
+      when (b == 4) {
+        -- '--walked'
+        report[102] ^= 28547085883616557
+        do sltext
+        report[102] ^= 28547085883616557
+        report[102] ^= 100
+        do sltext
+        report[102] ^= 100
+        report[101] ^= 0
+        do slput
+        report[101] ^= 0
+      }
+      report[101] ^= 0
+      do slput
+      report[101] ^= 0
+    }
+  }
+}
+
+-- replay the replies in their dependency order. a failed or pending
+-- prerequisite withholds the entire dependent command. unrelated nodes run.
+part ngpass of native {
+  each i < sec[0] {
+    let j = jump[i]
+    each u < prior[j] {
+      let t = ((trnode[j] + 16) + (u * 2))
+      parent[j] += (status[(tr[t] - 1)] == 0)
+    }
+    when (parent[j] == 0) {
+      loc[i] ^= (rdph[1] + 1)
+      rdph[1] += 1
+      let k = loc[i]
+      when (k < matched[1]) {
+        let a = gate[j]
+        let b = ((zzline[k] == (15 * (a == 2))) & ((a < 3) | (zzwide[k] > 0)))
+        let c = ((a == 3) | (a == 4))
+        -- a run or walk needs at least one actual returned journey.
+        when c {
+          each x < zzwide[k] {
+            let y = (zzprev[k] + x)
+            when ((x >= 9) & (feed[y] == 10)) {
+              let d = ((feed[(y - 9)] == 32) & (feed[(y - 8)] == 114))
+              let e = ((feed[(y - 7)] == 101) & (feed[(y - 6)] == 116))
+              let f = ((feed[(y - 5)] == 117) & (feed[(y - 4)] == 114))
+              let g = ((feed[(y - 3)] == 110) & (feed[(y - 2)] == 101))
+              vvlimit[i] += (((d & e) & (f & g)) & (feed[(y - 1)] == 100))
+            }
+          }
+        }
+        let h = (b & ((c == 0) | (vvlimit[i] > 0)))
+        status[j] ^= h
+        equals[i] ^= h
+        rdph[0] += h
+      }
+    }
+  }
+}
+
+part ngrpt of native {
+  do slpow
+  each i < sec[0] {
+    let j = jump[i]
+    let a = (trnode[j] + 3)
+    each q < width[a] {
+      report[101] ^= feed[(labels[a] + q)]
+      do slput
+      report[101] ^= feed[(labels[a] + q)]
+    }
+    when equals[i] {
+      -- ' pass'
+      report[102] ^= 495857004576
+      do sltext
+      report[102] ^= 495857004576
+      report[101] ^= 10
+      do slput
+      report[101] ^= 10
+    }
+    when (parent[j] > 0) {
+      -- ' blocked by prerequisite'
+      report[102] ^= 28547047463084576
+      do sltext
+      report[102] ^= 28547047463084576
+      report[102] ^= 32211432122753124
+      do sltext
+      report[102] ^= 32211432122753124
+      report[102] ^= 32485575456289381
+      do sltext
+      report[102] ^= 32485575456289381
+      report[102] ^= 174421097
+      do sltext
+      report[102] ^= 174421097
+    }
+    when ((equals[i] == 0) & (parent[j] == 0)) {
+      -- ' fail, exit '
+      report[102] ^= 9056043390821920
+      do sltext
+      report[102] ^= 9056043390821920
+      report[102] ^= 139392022629
+      do sltext
+      report[102] ^= 139392022629
+      report[100] ^= zzline[loc[i]]
+      do slnum
+      report[100] ^= zzline[loc[i]]
+      report[101] ^= 10
+      do slput
+      report[101] ^= 10
+    }
+  }
+  report[100] ^= rdph[0]
+  do slnum
+  report[100] ^= rdph[0]
+  -- ' of '
+  report[102] ^= 543584032
+  do sltext
+  report[102] ^= 543584032
+  report[100] ^= sec[0]
+  do slnum
+  report[100] ^= sec[0]
+  -- ' pass'
+  report[102] ^= 495857004576
+  do sltext
+  report[102] ^= 495857004576
+  report[101] ^= 10
+  do slput
+  report[101] ^= 10
+  do slpow
+}
+
+part ngwrite of native {
+  report[101] ^= 65
+  do slput
+  report[101] ^= 65
+  report[101] ^= 87
+  do slput
+  report[101] ^= 87
+  each q < secs[2] {
+    report[101] ^= feed[(origin[2] + q)]
+    do slput
+    report[101] ^= feed[(origin[2] + q)]
+  }
+  report[101] ^= 0
+  do slput
+  report[101] ^= 0
+  rdcur[0] ^= size[0]
+  size[0] += 8
+  do ngrpt
+  let a = ((size[0] - rdcur[0]) - 8)
+  each i < 8 {
+    let b = (rdcur[0] + i)
+    code[(b >> 2)] ^= (((a >> (8 * i)) & 255) << ((b & 3) * 8))
+  }
+}
+
+part ngrun of native {
+  let a = matched[1]
+  do ngpass
+  let b = (rdph[1] + 1)
+  when (a < b) {
+    do ngask
+  }
+  when (a >= b) {
+    let d = (rdst[0] == 3)
+    when (d & (a == b)) {
+      do ngwrite
+    }
+    when ((d == 0) | (a > b)) {
+      let e = (d & (zzline[b] != 0))
+      report[101] ^= 80
+      do slput
+      report[101] ^= 80
+      report[101] ^= ((rdph[0] != sec[0]) | e)
+      do slput
+      report[101] ^= ((rdph[0] != sec[0]) | e)
+      do ngrpt
+      when e {
+        -- 'cannot create the requested report'
+        report[102] ^= 9135221197660515
+        do sltext
+        report[102] ^= 9135221197660515
+        report[102] ^= 9118749779391075
+        do sltext
+        report[102] ^= 9118749779391075
+        report[102] ^= 31918213212498036
+        do sltext
+        report[102] ^= 31918213212498036
+        report[102] ^= 9117586162935157
+        do sltext
+        report[102] ^= 9117586162935157
+        report[102] ^= 128034844730738
+        do sltext
+        report[102] ^= 128034844730738
+        report[101] ^= 10
+        do slput
+        report[101] ^= 10
+      }
+    }
+  }
+}
+
+part ngmain of native {
+  do ayargs
+  when (matched[1] == 0) {
+    do ngread
+  }
+  when (matched[1] > 0) {
+    do ngarg
+    when (zzline[0] != 0) {
+      report[101] ^= 80
+      do slput
+      report[101] ^= 80
+      report[101] ^= 2
+      do slput
+      report[101] ^= 2
+      -- 'cannot read graph'
+      report[102] ^= 9135221197660515
+      do sltext
+      report[102] ^= 9135221197660515
+      report[102] ^= 32201536165733746
+      do sltext
+      report[102] ^= 32201536165733746
+      report[102] ^= 6844513
+      do sltext
+      report[102] ^= 6844513
+      report[101] ^= 10
+      do slput
+      report[101] ^= 10
+    }
+    when (zzline[0] == 0) {
+      do ngscan
+      rdbad[0] += (nt[0] < 23)
+      when (nt[0] >= 23) {
+        do nghead
+        vvbad[0] ^= rdbad[0]
+        when (vvbad[0] == 0) {
+          do ngnode
+        }
+        vvbad[1] ^= rdbad[0]
+        when (vvbad[1] == 0) {
+          do nglinks
+        }
+        vvbad[2] ^= rdbad[0]
+        when (vvbad[2] == 0) {
+          do ngorder
+        }
+        vvbad[3] ^= rdbad[0]
+        when (vvbad[3] == 0) {
+          do ngselect
+        }
+      }
+      let a = ((rdst[0] == 1) & (matched[0] == 2))
+      when (rdbad[0] != 0) {
+        report[101] ^= 80
+        do slput
+        report[101] ^= 80
+        report[101] ^= (2 * (1 - a))
+        do slput
+        report[101] ^= (2 * (1 - a))
+        -- 'refused: expected a native graph with unique ids and checked gates'
+        report[102] ^= 28259044236354930
+        do sltext
+        report[102] ^= 28259044236354930
+        report[102] ^= 27977556424990778
+        do sltext
+        report[102] ^= 27977556424990778
+        report[102] ^= 30997848965539188
+        do sltext
+        report[102] ^= 30997848965539188
+        report[102] ^= 29027542751605857
+        do sltext
+        report[102] ^= 29027542751605857
+        report[102] ^= 29685853629473138
+        do sltext
+        report[102] ^= 29685853629473138
+        report[102] ^= 31922595500681332
+        do sltext
+        report[102] ^= 31922595500681332
+        report[102] ^= 9134074352395637
+        do sltext
+        report[102] ^= 9134074352395637
+        report[102] ^= 28543747602280033
+        do sltext
+        report[102] ^= 28543747602280033
+        report[102] ^= 27416461561916259
+        do sltext
+        report[102] ^= 27416461561916259
+        report[102] ^= 7562612
+        do sltext
+        report[102] ^= 7562612
+        report[101] ^= 10
+        do slput
+        report[101] ^= 10
+      }
+      when (rdbad[0] == 0) {
+        when a {
+          report[101] ^= 80
+          do slput
+          report[101] ^= 80
+          report[101] ^= 1
+          do slput
+          report[101] ^= 1
+          -- 'valid native graph'
+          report[102] ^= 30997863075701110
+          do sltext
+          report[102] ^= 30997863075701110
+          report[102] ^= 29027542751605857
+          do sltext
+          report[102] ^= 29027542751605857
+          report[102] ^= 1752195442
+          do sltext
+          report[102] ^= 1752195442
+          report[101] ^= 10
+          do slput
+          report[101] ^= 10
+        }
+        when (a == 0) {
+          do ngrun
+        }
+      }
+    }
+  }
+}

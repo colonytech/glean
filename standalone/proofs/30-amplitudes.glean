@@ -1,0 +1,100 @@
+/-!
+Coefficient comparison in the free integer module with basis 1,w,w²,w³.
+A slot i in 0..3 denotes the formal coefficient of X_i. For two
+independent amplitudes, (i,j) denotes X_i Y_j. For three, (i,j,h)
+denotes X_i Y_j Z_h. Products accumulate every intermediate coordinate.
+For a quadratic in one amplitude, the two off-diagonal orders contribute
+to the same monomial. All accumulations here are small signed integers.
+The magnitude of a coefficient in an input amplitude is unrestricted.
+-/
+world amplitude_identity closed where
+  registers
+    failures[i < 1] : i64
+  fns
+    basis(i,k) = i == k
+    sign(i,j) = i+j < 4 ? 1 : -1
+    product(i,j,k) = sign(i,j) * basis((i+j) & 3,k)
+    dual(i) = (4-i) & 3
+    parity(i) = i == 0 ? 1 : -1
+    mirror(i,k) = parity(i) * basis(dual(i),k)
+    root(i,k) = product(1,i,k) - product(3,i,k)
+    expand(i,k) = k == 0 ? basis(i,1)-basis(i,3) : (k == 1 ? basis(i,0)+basis(i,2) : (k == 2 ? basis(i,1)+basis(i,3) : basis(i,2)-basis(i,0)))
+    rational(i,j) = basis(i,j)
+    radical(i,j) = basis(i,0)*(basis(j,1)-basis(j,3)) + basis(i,2)*(basis(j,1)+basis(j,3))
+    probability(i,j,k) = k == 0 ? rational(i,j) : (k == 2 ? 0 : (k == 1 ? radical(i,j) : -radical(i,j)))
+    expected(i,j,k) = probability(i,j,k) + (i != j)*probability(j,i,k)
+    born(i,j,k) = parity(j)*product(i,dual(j),k)
+    rootsquare(i,k,p) = root(i,p)*root(p,k)
+    lifted(i,j,k) = k == 0 ? root(i,0)*root(j,0)+root(i,1)*root(j,1)+root(i,2)*root(j,2)+root(i,3)*root(j,3) : root(i,0)*(root(j,1)-root(j,3))+root(i,2)*(root(j,1)+root(j,3))
+    leftproduct(i,j,h,k,p) = product(i,j,p)*product(p,h,k)
+    rightproduct(i,j,h,k,p) = product(j,h,p)*product(i,p,k)
+    onleft(i,j,h,k) = leftproduct(i,j,h,k,0)+leftproduct(i,j,h,k,1)+leftproduct(i,j,h,k,2)+leftproduct(i,j,h,k,3)
+    onright(i,j,h,k) = rightproduct(i,j,h,k,0)+rightproduct(i,j,h,k,1)+rightproduct(i,j,h,k,2)+rightproduct(i,j,h,k,3)
+    negated(i,j,k) = product(i,j,dual(k))*parity(k)
+
+law amplitude_linear() of amplitude_identity {
+  each i < 4 {
+    each k < 4 {
+      let x = basis(i,k)
+      failures[0] += 0+x != x || x+0 != x
+      failures[0] += product(0,i,k) != x || product(i,0,k) != x
+      failures[0] += parity(i)*mirror(dual(i),k) != x
+      failures[0] += root(i,k) != expand(i,k)
+      let twice = rootsquare(i,k,0)+rootsquare(i,k,1)+rootsquare(i,k,2)+rootsquare(i,k,3)
+      failures[0] += twice != 2*x
+    }
+  }
+  -- a free summand of x+y+z+v occurs exactly once on either side.
+  each p < 4 {
+    let x = basis(p,0)
+    let y = basis(p,1)
+    let z = basis(p,2)
+    let v = basis(p,3)
+    failures[0] += (x+y)+(z+v) != (x+z)+(y+v)
+  }
+}
+
+law amplitude_products() of amplitude_identity {
+  each i < 4 {
+    each j < 4 {
+      each k < 4 {
+        let c = product(i,j,k)
+        failures[0] += c != product(j,i,k)
+        failures[0] += c*0 != 0 || 0*c != 0
+        failures[0] += negated(i,j,k) != parity(i)*parity(j)*product(dual(i),dual(j),k)
+        -- split the two alphabets of the sum on each side.
+        each p < 2 {
+          let first = basis(p,0)
+          let second = basis(p,1)
+          failures[0] += c*(first+second) != c*first+c*second
+          failures[0] += (first+second)*c != first*c+second*c
+          failures[0] += mirror(i,k)*(first+second) != mirror(i,k)*first+mirror(i,k)*second
+        }
+        each h < 4 {
+          failures[0] += onleft(i,j,h,k) != onright(i,j,h,k)
+        }
+      }
+    }
+  }
+}
+
+law amplitude_born() of amplitude_identity {
+  each i < 4 {
+    each j < 4 {
+      when i <= j {
+        each k < 4 {
+          let x = born(i,j,k) + (i != j)*born(j,i,k)
+          failures[0] += x != expected(i,j,k)
+        }
+        each k < 2 {
+          let y = lifted(i,j,k) + (i != j)*lifted(j,i,k)
+          failures[0] += y != 2*expected(i,j,k)
+        }
+      }
+    }
+  }
+}
+
+journey amplitude_root_and_conjugation { round { amplitude_linear() } }
+journey amplitude_association_and_distribution { round { amplitude_products() } }
+journey amplitude_probability_coefficients { round { amplitude_born() } }

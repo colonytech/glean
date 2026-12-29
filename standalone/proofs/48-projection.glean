@@ -1,0 +1,460 @@
+/-!
+Free-term projections for grammar derivations and observations.
+The premises are the appropriate defining clauses, a child induction
+hypothesis, or a transport law. A contraction projects to equality.
+Two distinct observations cannot follow one common deterministic
+observation state if the stated refinement holds.
+-/
+journey grammar_project_head {
+  -- only the first marked position of a compound emits its token
+  -- given project(first_mark)=token
+  -- given project(other_marks)=empty
+  -- given append(token,empty)=token
+  -- show  append(project(first_mark),project(other_marks))=token
+  node(1,7,0,0)  -- first_mark
+  node(2,8,1,0)  -- project(first_mark)
+  node(3,9,0,0)  -- token
+  node(4,10,0,0)  -- other_marks
+  node(5,8,4,0)  -- project(other_marks)
+  node(6,11,0,0)  -- empty
+  node(7,12,3,6)  -- append(token,empty)
+  node(8,12,2,5)  -- append(project(first_mark),project(other_marks))
+  equation(1,1,2,3,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,1,7,3,0,0)
+  equation(4,5,8,7,1,2)
+  equation(5,4,8,3,4,3)
+  round { conclude(8,3,5,8,3) }
+}
+
+journey grammar_project_cons {
+  -- projecting the embedded head and projecting the tail
+  -- given project(embed(head))=head
+  -- given project(map(tail))=tail
+  -- show  cons(project(embed(head)),project(map(tail)))=cons(head,tail)
+  node(1,7,0,0)  -- head
+  node(2,8,1,0)  -- embed(head)
+  node(3,9,2,0)  -- project(embed(head))
+  node(4,10,0,0)  -- tail
+  node(5,11,4,0)  -- map(tail)
+  node(6,9,5,0)  -- project(map(tail))
+  node(7,12,3,6)  -- cons(project(embed(head)),project(map(tail)))
+  node(8,12,1,4)  -- cons(head,tail)
+  equation(1,1,3,1,0,0)
+  equation(2,1,6,4,0,0)
+  equation(3,5,7,8,1,2)
+  round { conclude(8,2,3,7,8) }
+}
+
+journey grammar_expand_cons {
+  -- expand a head in context and use the induction hypothesis on its tail
+  -- given project(expand(head))=singleton(head)
+  -- given project(expansion(tail))=tail
+  -- given append(singleton(head),tail)=cons(head,tail)
+  -- show  append(project(expand(head)),project(expansion(tail)))=cons(head,tail)
+  node(1,7,0,0)  -- head
+  node(2,8,1,0)  -- expand(head)
+  node(3,9,2,0)  -- project(expand(head))
+  node(4,10,1,0)  -- singleton(head)
+  node(5,11,0,0)  -- tail
+  node(6,12,5,0)  -- expansion(tail)
+  node(7,9,6,0)  -- project(expansion(tail))
+  node(8,13,4,5)  -- append(singleton(head),tail)
+  node(9,14,1,5)  -- cons(head,tail)
+  node(10,13,3,7)  -- append(project(expand(head)),project(expansion(tail)))
+  equation(1,1,3,4,0,0)
+  equation(2,1,7,5,0,0)
+  equation(3,1,8,9,0,0)
+  equation(4,5,10,8,1,2)
+  equation(5,4,10,9,4,3)
+  round { conclude(10,3,5,10,9) }
+}
+
+journey grammar_syntax_projection {
+  -- the two endpoints of a marked syntax step project to its source rule
+  -- given project(original(v))=v
+  -- given project(expansion(body))=body
+  -- show  rule(project(original(v)),project(expansion(body)))=rule(v,body)
+  node(1,7,0,0)  -- v
+  node(2,8,1,0)  -- original(v)
+  node(3,9,2,0)  -- project(original(v))
+  node(4,10,0,0)  -- body
+  node(5,11,4,0)  -- expansion(body)
+  node(6,9,5,0)  -- project(expansion(body))
+  node(7,12,3,6)  -- rule(project(original(v)),project(expansion(body)))
+  node(8,12,1,4)  -- rule(v,body)
+  equation(1,1,3,1,0,0)
+  equation(2,1,6,4,0,0)
+  equation(3,5,7,8,1,2)
+  round { conclude(8,2,3,7,8) }
+}
+
+journey grammar_source_image {
+  -- map one source step to its expanded syntax rule
+  -- given expand(variable(v))=original(v)
+  -- given expanded(decl)=rule(original(v),expansion(body))
+  -- show  rule(expand(variable(v)),expansion(body))=expanded(decl)
+  node(1,7,0,0)  -- v
+  node(2,8,1,0)  -- variable(v)
+  node(3,9,2,0)  -- expand(variable(v))
+  node(4,10,1,0)  -- original(v)
+  node(5,11,0,0)  -- decl
+  node(6,12,5,0)  -- expanded(decl)
+  node(7,13,0,0)  -- body
+  node(8,14,7,0)  -- expansion(body)
+  node(9,15,4,8)  -- rule(original(v),expansion(body))
+  node(10,15,3,8)  -- rule(expand(variable(v)),expansion(body))
+  equation(1,1,3,4,0,0)
+  equation(2,1,6,9,0,0)
+  equation(3,2,8,8,0,0)
+  equation(4,5,10,9,1,3)
+  equation(5,3,9,6,2,0)
+  equation(6,4,10,6,4,5)
+  round { conclude(10,2,6,10,6) }
+}
+
+journey grammar_terminal_projection {
+  -- embedding a terminal word preserves its tokens
+  -- given embed(tok(x))=tok(x)
+  -- given mapembed(tokens)=tokens
+  -- show  cons(embed(tok(x)),mapembed(tokens))=cons(tok(x),tokens)
+  node(1,7,0,0)  -- x
+  node(2,8,1,0)  -- tok(x)
+  node(3,9,2,0)  -- embed(tok(x))
+  node(4,10,0,0)  -- tokens
+  node(5,11,4,0)  -- mapembed(tokens)
+  node(6,12,3,5)  -- cons(embed(tok(x)),mapembed(tokens))
+  node(7,12,2,4)  -- cons(tok(x),tokens)
+  equation(1,1,3,2,0,0)
+  equation(2,1,5,4,0,0)
+  equation(3,5,6,7,1,2)
+  round { conclude(7,2,3,6,7) }
+}
+
+journey view_separates {
+  -- equal encodings force equal observations at the exit
+  -- given encode(x)=encode(y)
+  -- given observe(run(encode(x)))=spec(x)
+  -- given observe(run(encode(y)))=spec(y)
+  -- show  spec(x)=spec(y)
+  node(1,7,0,0)  -- x
+  node(2,8,1,0)  -- encode(x)
+  node(3,9,0,0)  -- y
+  node(4,8,3,0)  -- encode(y)
+  node(5,10,2,0)  -- run(encode(x))
+  node(6,11,5,0)  -- observe(run(encode(x)))
+  node(7,12,1,0)  -- spec(x)
+  node(8,10,4,0)  -- run(encode(y))
+  node(9,11,8,0)  -- observe(run(encode(y)))
+  node(10,12,3,0)  -- spec(y)
+  equation(1,1,2,4,0,0)
+  equation(2,1,6,7,0,0)
+  equation(3,1,9,10,0,0)
+  equation(4,3,7,6,2,0)
+  equation(5,5,5,8,1,0)
+  equation(6,5,6,9,5,0)
+  equation(7,4,6,10,6,3)
+  equation(8,4,7,10,4,7)
+  round { conclude(10,3,8,7,10) }
+}
+
+journey view_walk_cons {
+  -- the seam moves one event across the projection before applying the tail hypothesis
+  -- given project(step(e,s))=advance(e,project(s))
+  -- given view(tail(advance(e,project(s))))=see(walk(step(e,s)))
+  -- show  view(tail(project(step(e,s))))=see(walk(step(e,s)))
+  node(1,7,0,0)  -- e
+  node(2,8,0,0)  -- s
+  node(3,9,1,2)  -- step(e,s)
+  node(4,10,3,0)  -- project(step(e,s))
+  node(5,10,2,0)  -- project(s)
+  node(6,11,1,5)  -- advance(e,project(s))
+  node(7,12,6,0)  -- tail(advance(e,project(s)))
+  node(8,13,7,0)  -- view(tail(advance(e,project(s))))
+  node(9,14,3,0)  -- walk(step(e,s))
+  node(10,15,9,0)  -- see(walk(step(e,s)))
+  node(11,12,4,0)  -- tail(project(step(e,s)))
+  node(12,13,11,0)  -- view(tail(project(step(e,s))))
+  equation(1,1,4,6,0,0)
+  equation(2,1,8,10,0,0)
+  equation(3,5,11,7,1,0)
+  equation(4,5,12,8,3,0)
+  equation(5,4,12,10,4,2)
+  round { conclude(12,2,5,12,10) }
+}
+
+journey view_future {
+  -- equal projections and a common event sequence force the same future view
+  -- given project(a)=project(b)
+  -- given view(advance(project(a)))=see(walk(a))
+  -- given view(advance(project(b)))=see(walk(b))
+  -- show  see(walk(a))=see(walk(b))
+  node(1,7,0,0)  -- a
+  node(2,8,1,0)  -- project(a)
+  node(3,9,0,0)  -- b
+  node(4,8,3,0)  -- project(b)
+  node(5,10,2,0)  -- advance(project(a))
+  node(6,11,5,0)  -- view(advance(project(a)))
+  node(7,12,1,0)  -- walk(a)
+  node(8,13,7,0)  -- see(walk(a))
+  node(9,10,4,0)  -- advance(project(b))
+  node(10,11,9,0)  -- view(advance(project(b)))
+  node(11,12,3,0)  -- walk(b)
+  node(12,13,11,0)  -- see(walk(b))
+  equation(1,1,2,4,0,0)
+  equation(2,1,6,8,0,0)
+  equation(3,1,10,12,0,0)
+  equation(4,3,8,6,2,0)
+  equation(5,5,5,9,1,0)
+  equation(6,5,6,10,5,0)
+  equation(7,4,6,12,6,3)
+  equation(8,4,8,12,4,7)
+  round { conclude(12,3,8,8,12) }
+}
+
+journey view_continuation {
+  -- a collapsed projection identifies all subsequent observations
+  -- given project(a)=project(b)
+  -- given see(act(project(a)))=see(act(a))
+  -- given see(act(project(b)))=see(act(b))
+  -- show  see(act(a))=see(act(b))
+  node(1,7,0,0)  -- a
+  node(2,8,1,0)  -- project(a)
+  node(3,9,0,0)  -- b
+  node(4,8,3,0)  -- project(b)
+  node(5,10,2,0)  -- act(project(a))
+  node(6,11,5,0)  -- see(act(project(a)))
+  node(7,10,1,0)  -- act(a)
+  node(8,11,7,0)  -- see(act(a))
+  node(9,10,4,0)  -- act(project(b))
+  node(10,11,9,0)  -- see(act(project(b)))
+  node(11,10,3,0)  -- act(b)
+  node(12,11,11,0)  -- see(act(b))
+  equation(1,1,2,4,0,0)
+  equation(2,1,6,8,0,0)
+  equation(3,1,10,12,0,0)
+  equation(4,3,8,6,2,0)
+  equation(5,5,5,9,1,0)
+  equation(6,5,6,10,5,0)
+  equation(7,4,6,12,6,3)
+  equation(8,4,8,12,4,7)
+  round { conclude(12,3,8,8,12) }
+}
+
+journey view_capped {
+  -- the witness at or above the cap has the capped observation under refinement
+  -- given minimum(n,cap)=cap
+  -- given spec(minimum(n,cap))=spec(n)
+  -- show  spec(n)=spec(cap)
+  node(1,7,0,0)  -- n
+  node(2,8,0,0)  -- cap
+  node(3,9,1,2)  -- minimum(n,cap)
+  node(4,10,3,0)  -- spec(minimum(n,cap))
+  node(5,10,1,0)  -- spec(n)
+  node(6,10,2,0)  -- spec(cap)
+  equation(1,1,3,2,0,0)
+  equation(2,1,4,5,0,0)
+  equation(3,3,5,4,2,0)
+  equation(4,5,4,6,1,0)
+  equation(5,4,5,6,3,4)
+  round { conclude(6,2,5,5,6) }
+}
+
+journey view_involution {
+  -- apply the involution to the common image to recover both arguments
+  -- given f(a)=f(b)
+  -- given f(f(a))=a
+  -- given f(f(b))=b
+  -- show  a=b
+  node(1,7,0,0)  -- a
+  node(2,8,1,0)  -- f(a)
+  node(3,9,0,0)  -- b
+  node(4,8,3,0)  -- f(b)
+  node(5,8,2,0)  -- f(f(a))
+  node(6,8,4,0)  -- f(f(b))
+  equation(1,1,2,4,0,0)
+  equation(2,1,5,1,0,0)
+  equation(3,1,6,3,0,0)
+  equation(4,3,1,5,2,0)
+  equation(5,5,5,6,1,0)
+  equation(6,4,5,3,5,3)
+  equation(7,4,1,3,4,6)
+  round { conclude(6,3,7,1,3) }
+}
+
+journey view_surjection {
+  -- the image of y supplies its own preimage
+  -- given preimage=f(y)
+  -- given f(f(y))=y
+  -- show  f(preimage)=y
+  node(1,7,0,0)  -- preimage
+  node(2,8,0,0)  -- y
+  node(3,9,2,0)  -- f(y)
+  node(4,9,3,0)  -- f(f(y))
+  node(5,9,1,0)  -- f(preimage)
+  equation(1,1,1,3,0,0)
+  equation(2,1,4,2,0,0)
+  equation(3,5,5,4,1,0)
+  equation(4,4,5,2,3,2)
+  round { conclude(5,2,4,5,2) }
+}
+
+journey view_schedule {
+  -- a card between a prefix and a suffix occupies one uninterrupted expansion
+  -- given schedule(append(front,cons(card,tail)))=append(schedule(front),schedule(cons(card,tail)))
+  -- given schedule(cons(card,tail))=append(expand(card),schedule(tail))
+  -- given append(schedule(front),append(expand(card),schedule(tail)))=append(append(schedule(front),expand(card)),schedule(tail))
+  -- show  schedule(append(front,cons(card,tail)))=append(append(schedule(front),expand(card)),schedule(tail))
+  node(1,7,0,0)  -- front
+  node(2,8,0,0)  -- card
+  node(3,9,0,0)  -- tail
+  node(4,10,2,3)  -- cons(card,tail)
+  node(5,11,1,4)  -- append(front,cons(card,tail))
+  node(6,12,5,0)  -- schedule(append(front,cons(card,tail)))
+  node(7,12,1,0)  -- schedule(front)
+  node(8,12,4,0)  -- schedule(cons(card,tail))
+  node(9,11,7,8)  -- append(schedule(front),schedule(cons(card,tail)))
+  node(10,13,2,0)  -- expand(card)
+  node(11,12,3,0)  -- schedule(tail)
+  node(12,11,10,11)  -- append(expand(card),schedule(tail))
+  node(13,11,7,12)  -- append(schedule(front),append(expand(card),schedule(tail)))
+  node(14,11,7,10)  -- append(schedule(front),expand(card))
+  node(15,11,14,11)  -- append(append(schedule(front),expand(card)),schedule(tail))
+  equation(1,1,6,9,0,0)
+  equation(2,1,8,12,0,0)
+  equation(3,1,13,15,0,0)
+  equation(4,2,7,7,0,0)
+  equation(5,5,9,13,4,2)
+  equation(6,4,9,15,5,3)
+  equation(7,4,6,15,1,6)
+  round { conclude(15,3,7,6,15) }
+}
+
+journey view_seam_commutes {
+  -- the step and its projected action agree at one arbitrary entry
+  -- given project(step(s))=advance(project(s))
+  -- given see(step(s))=view(project(step(s)))
+  -- show  see(step(s))=view(advance(project(s)))
+  node(1,7,0,0)  -- s
+  node(2,8,1,0)  -- step(s)
+  node(3,9,2,0)  -- project(step(s))
+  node(4,9,1,0)  -- project(s)
+  node(5,10,4,0)  -- advance(project(s))
+  node(6,11,2,0)  -- see(step(s))
+  node(7,12,3,0)  -- view(project(step(s)))
+  node(8,12,5,0)  -- view(advance(project(s)))
+  equation(1,1,3,5,0,0)
+  equation(2,1,6,7,0,0)
+  equation(3,5,7,8,1,0)
+  equation(4,4,6,8,2,3)
+  round { conclude(8,2,4,6,8) }
+}
+
+journey protocol_fold_law {
+  -- composition of two successive actions through a quotient
+  -- given project(product(project(product(x,a)),b))=project(product(product(x,a),b))
+  -- given product(product(x,a),b)=product(x,product(a,b))
+  -- given product(a,b)=combined
+  -- show  project(product(project(product(x,a)),b))=project(product(x,combined))
+  node(1,7,0,0)  -- x
+  node(2,8,0,0)  -- a
+  node(3,9,1,2)  -- product(x,a)
+  node(4,10,3,0)  -- project(product(x,a))
+  node(5,11,0,0)  -- b
+  node(6,9,4,5)  -- product(project(product(x,a)),b)
+  node(7,10,6,0)  -- project(product(project(product(x,a)),b))
+  node(8,9,3,5)  -- product(product(x,a),b)
+  node(9,10,8,0)  -- project(product(product(x,a),b))
+  node(10,9,2,5)  -- product(a,b)
+  node(11,9,1,10)  -- product(x,product(a,b))
+  node(12,12,0,0)  -- combined
+  node(13,9,1,12)  -- product(x,combined)
+  node(14,10,13,0)  -- project(product(x,combined))
+  equation(1,1,7,9,0,0)
+  equation(2,1,8,11,0,0)
+  equation(3,1,10,12,0,0)
+  equation(4,2,1,1,0,0)
+  equation(5,5,11,13,4,3)
+  equation(6,4,8,13,2,5)
+  equation(7,5,9,14,6,0)
+  equation(8,4,7,14,1,7)
+  round { conclude(14,3,8,7,14) }
+}
+
+journey protocol_fold_cross {
+  -- substitute the current weights into the already derived list crossing identity
+  -- given cross(list,x)=times(sum(list),x)
+  -- given sum(list)=steps
+  -- show  cross(list,x)=times(steps,x)
+  node(1,7,0,0)  -- list
+  node(2,8,0,0)  -- x
+  node(3,9,1,2)  -- cross(list,x)
+  node(4,10,1,0)  -- sum(list)
+  node(5,11,4,2)  -- times(sum(list),x)
+  node(6,12,0,0)  -- steps
+  node(7,11,6,2)  -- times(steps,x)
+  equation(1,1,3,5,0,0)
+  equation(2,1,4,6,0,0)
+  equation(3,2,2,2,0,0)
+  equation(4,5,5,7,2,3)
+  equation(5,4,3,7,1,4)
+  round { conclude(7,2,5,3,7) }
+}
+
+journey protocol_shifted_observation {
+  -- move two equal projections by the same number of steps, ending the second at the origin
+  -- given project(first)=project(second)
+  -- given project(shift(first))=advance(project(first))
+  -- given project(shift(second))=advance(project(second))
+  -- given shift(second)=origin
+  -- given read(shift(first))=view(project(shift(first)))
+  -- given read(origin)=view(project(origin))
+  -- show  read(shift(first))=read(origin)
+  node(1,7,0,0)  -- first
+  node(2,8,1,0)  -- project(first)
+  node(3,9,0,0)  -- second
+  node(4,8,3,0)  -- project(second)
+  node(5,10,1,0)  -- shift(first)
+  node(6,8,5,0)  -- project(shift(first))
+  node(7,11,2,0)  -- advance(project(first))
+  node(8,10,3,0)  -- shift(second)
+  node(9,8,8,0)  -- project(shift(second))
+  node(10,11,4,0)  -- advance(project(second))
+  node(11,12,0,0)  -- origin
+  node(12,13,5,0)  -- read(shift(first))
+  node(13,14,6,0)  -- view(project(shift(first)))
+  node(14,13,11,0)  -- read(origin)
+  node(15,8,11,0)  -- project(origin)
+  node(16,14,15,0)  -- view(project(origin))
+  equation(1,1,2,4,0,0)
+  equation(2,1,6,7,0,0)
+  equation(3,1,9,10,0,0)
+  equation(4,1,8,11,0,0)
+  equation(5,1,12,13,0,0)
+  equation(6,1,14,16,0,0)
+  equation(7,5,7,10,1,0)
+  equation(8,3,10,9,3,0)
+  equation(9,5,9,15,4,0)
+  equation(10,4,10,15,8,9)
+  equation(11,4,7,15,7,10)
+  equation(12,4,6,15,2,11)
+  equation(13,5,13,16,12,0)
+  equation(14,3,16,14,6,0)
+  equation(15,4,13,14,13,14)
+  equation(16,4,12,14,5,15)
+  round { conclude(16,6,16,12,14) }
+}
+
+journey protocol_shift_interior {
+  -- columns i, j, period, shift. swap the two inputs for the opposite order.
+  row(1,1,0,1,0,0,0)    -- i >= 0
+  row(2,1,-1,-1,1,0,0)  -- i < j
+  row(3,1,-1,0,-1,1,0)  -- j < period
+  row(4,2,0,0,1,-1,1)   -- shift + j = period
+  row(5,1,-1,1,0,0,1)   -- shift + i > 0
+  infer(5,1,1,1,3,1)
+  also(5,4,1)
+  row(6,1,-1,-1,0,1,-1) -- shift + i < period
+  infer(6,1,2,1,4,-1)
+  round { discharge(4,6) }
+}

@@ -1,0 +1,27 @@
+/- append to law/quantum/coeff.glean. one expected digit differs by one. -/
+
+journey held1_1 {
+  places_digits(0, 0 - 2, 2417239065275280031, 0, 0)
+  places_digits(2, 8885072436775349252, 0, 0, 0)
+  shapes(0, 3, 1)
+  shapes(1, 1, 1)
+  sums_coefficients()
+  round { read_sum_shape(3, 0, 1) }
+  round { read_add_digit(0, 2417239065275280030) }
+  round { read_add_digit(1, 1) }
+  round { read_add_digit(2, 8885072436775349252) }
+  round { read_add_digit(3, 0) }
+  round { read_add_digit(4, 0) }
+  round { read_shape(0, 3, 1) }
+  round { read_shape(1, 1, 1) }
+  round { read_words(0, 0 - 2, 2417239065275280031, 0, 0) }
+  round { read_words(1, 0, 0, 0, 0) }
+  round { read_words(2, 8885072436775349252, 0, 0, 0) }
+  back sums_coefficients()
+  round { read_sum_shape(0, 0, 0) }
+  round { read_add_digit(0, 0) }
+  round { read_add_digit(1, 0) }
+  round { read_add_digit(2, 0) }
+  round { read_add_digit(3, 0) }
+  round { read_add_digit(4, 0) }
+}

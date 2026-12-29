@@ -1,0 +1,178 @@
+journey distance_reachable_forward {
+  -- columns: s, d, size, bits
+  row(1,1,0,1,0,0,0)  -- 1  s>=0
+  row(2,1,0,0,1,0,0)  -- 2  d>=0
+  row(3,1,-1,-1,0,1,0)  -- 3  s<size
+  row(4,1,-1,0,-1,1,0)  -- 4  d<size
+  row(5,1,33554432,0,0,-1,0)  -- 5  size<=33554432
+  row(6,1,0,-1,1,0,0)  -- 6  s<=d
+  row(7,2,0,1,-1,0,1)  -- 7  bits=d-s
+  row(8,1,0,0,0,0,1)  -- 8  0<=bits
+  infer(8,1,6,1,7,1)
+  row(9,1,33554431,0,-1,0,0)  -- 9  d<33554432
+  infer(9,1,4,1,5,1)
+  row(10,1,33554431,0,0,0,-1)  -- 10  bits<33554432
+  infer(10,1,1,1,9,1)
+  also(10,7,-1)
+  row(11,1,67108863,0,0,0,-1)  -- 11  bits<67108864
+  infer(11,1,10,1,0,0)
+  row(12,2,0,1,-1,0,1)  -- 12  s+bits=d
+  infer(12,1,7,1,0,0)
+  round { discharge(7,12) }
+}
+
+journey distance_reachable_backward {
+  -- columns: s, d, size, bits
+  row(1,1,0,1,0,0,0)  -- 1  s>=0
+  row(2,1,0,0,1,0,0)  -- 2  d>=0
+  row(3,1,-1,-1,0,1,0)  -- 3  s<size
+  row(4,1,-1,0,-1,1,0)  -- 4  d<size
+  row(5,1,33554432,0,0,-1,0)  -- 5  size<=33554432
+  row(6,1,-1,1,-1,0,0)  -- 6  d<s
+  row(7,2,-67108864,1,-1,0,1)  -- 7  bits=67108864-s+d
+  row(8,1,33554431,-1,0,0,0)  -- 8  s<=33554431
+  infer(8,1,3,1,5,1)
+  row(9,1,-33554432,0,0,0,1)  -- 9  33554432<=bits
+  infer(9,1,2,1,8,1)
+  also(9,7,1)
+  row(10,1,67108863,0,0,0,-1)  -- 10  bits<67108864
+  infer(10,1,6,1,7,-1)
+  row(11,2,-67108864,1,-1,0,1)  -- 11  s+bits-67108864=d
+  infer(11,1,7,1,0,0)
+  round { discharge(7,11) }
+}
+
+journey distance_wrap_is_wrong {
+  -- columns: s, d, bits
+  row(1,2,-33554432,-1,1,0,0)  -- 1  d=s+33554432
+  row(2,2,0,1,-1,1,0)  -- 2  bits=d-s
+  row(3,1,-33554432,0,0,1,0)  -- 3  bits>=33554432
+  infer(3,1,1,1,2,1)
+  row(4,1,67108863,-1,1,-1,0)  -- 4  s+bits-67108864<d
+  infer(4,1,2,-1,0,0)
+  round { discharge(2,4) }
+}
+
+journey distance_materialize {
+  -- columns: d, hi, lo
+  row(1,2,0,-1,65536,1,0)  -- 1  lo=d-65536hi
+  row(2,2,0,-1,65536,1,0)  -- 2  lo+65536hi=d
+  infer(2,1,1,1,0,0)
+  round { discharge(1,2) }
+}
+
+journey distance_fields {
+  -- columns: d, hi, lo
+  row(1,1,4294967295,-1,0,0,0)  -- 1  d<4294967296
+  row(2,1,0,1,-65536,0,0)  -- 2  65536hi<=d
+  row(3,1,65535,-1,65536,0,0)  -- 3  d<65536hi+65536
+  row(4,2,0,-1,65536,1,0)  -- 4  lo=d-65536hi
+  row(5,1,0,0,0,1,0)  -- 5  lo>=0
+  infer(5,1,2,1,4,1)
+  row(6,1,65535,0,0,-1,0)  -- 6  lo<65536
+  infer(6,1,3,1,4,-1)
+  row(7,1,65535,0,-1,0,0)  -- 7  hi<65536
+  infer(7,65536,1,1,2,1)
+  round { discharge(4,7) }
+}
+
+journey distance_arrives_phase {
+  -- columns: base, site, dest, start, end
+  row(1,2,0,-1,-4,0,1)  -- 1  start=base+4site
+  row(2,2,0,0,4,-4,-1)  -- 2  end=start+4dest-4site
+  more(2,1,0,0)
+  row(3,2,0,-1,0,-4,0)  -- 3  end=base+4dest
+  more(3,1,0,0)
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey distance_ends {
+  -- columns: base, i, prev, wide, narrow
+  row(1,1,-1,0,1,0,0)  -- 1  0<i
+  row(2,2,1,0,-1,1,0)  -- 2  prev=i-1
+  row(3,2,0,-1,0,-4,1)  -- 3  wide=base+4prev
+  row(4,2,0,-1,0,-2,0)  -- 4  narrow=base+2prev
+  more(4,1,0,0)
+  row(5,1,0,0,0,1,0)  -- 5  prev>=0
+  infer(5,1,1,1,2,1)
+  row(6,2,4,-1,-4,0,1)  -- 6  wide+3+1=base+4i
+  infer(6,1,2,4,3,1)
+  row(7,2,2,-1,-2,0,0)  -- 7  narrow+1+1=base+2i
+  more(7,1,0,0)
+  infer(7,1,2,2,4,1)
+  round { discharge(4,7) }
+}
+
+journey distance_emission {
+  -- columns: base, n, l, f, b, r, end
+  row(1,1,0,0,1,-1,0)  -- 1  l<=n
+  row(2,1,0,0,0,1,0)  -- 2  l>=0
+  row(3,2,-13,-1,-9,0,1)  -- 3  f=base+13+9n
+  row(4,2,-5,0,0,0,-1)  -- 4  b=f+5
+  more(4,1,0,0)
+  row(5,2,0,0,0,-9,0)  -- 5  r=b+9l
+  more(5,-1,1,0)
+  row(6,2,0,0,-9,6,0)  -- 6  end=r+9n-6l
+  more(6,0,-1,1)
+  row(7,1,0,0,9,-6,0)  -- 7  0<=9n-6l
+  infer(7,1,1,9,2,3)
+  row(8,1,0,0,1,-1,0)  -- 8  0<=n-l
+  infer(8,1,1,1,0,0)
+  row(9,2,0,0,9,-6,0)  -- 9  r+9n-9l+3l=end
+  more(9,0,1,-1)
+  infer(9,1,6,-1,0,0)
+  row(10,2,-18,-1,-9,-9,0)  -- 10  r=base+18+9n+9l
+  more(10,0,1,0)
+  infer(10,1,3,1,4,1)
+  also(10,5,1)
+  row(11,2,-18,-1,-18,-3,0)  -- 11  end+7=base+25+18n+3l
+  more(11,0,0,1)
+  infer(11,1,10,1,6,1)
+  round { discharge(6,11) }
+}
+
+journey distance_reverse_slot {
+  -- columns: n, l, j, r, q, saved, pop
+  row(1,1,-1,1,0,-1,0)  -- 1  j<n
+  row(2,1,1,0,0,0,0)  -- 2  q<=1
+  more(2,-1,0,0)
+  row(3,1,0,0,0,0,0)  -- 3  q>=0
+  more(3,1,0,0)
+  row(4,1,0,0,1,0,-1)  -- 4  r+q<=l
+  more(4,-1,0,0)
+  row(5,1,-1,1,-1,-1,1)  -- 5  l-r-q<=n-j-1
+  more(5,1,0,0)
+  row(6,2,9,-9,6,9,-6)  -- 6  saved=9n-9j-9-6l+6r+6q
+  more(6,-6,1,0)
+  row(7,2,-9,0,0,0,0)  -- 7  pop=9-6q
+  more(7,6,0,1)
+  row(8,1,0,0,0,0,0)  -- 8  saved>=0
+  more(8,0,1,0)
+  infer(8,1,5,6,1,3)
+  also(8,6,1)
+  row(9,1,0,0,0,0,0)  -- 9  pop>=0
+  more(9,0,0,1)
+  infer(9,1,2,6,7,1)
+  row(10,1,0,0,1,0,-1)  -- 10  l-r>=0
+  infer(10,1,4,1,3,1)
+  row(11,2,0,-9,6,9,-6)  -- 11  saved+pop=9n-9j-6l+6r
+  more(11,0,1,1)
+  infer(11,1,6,1,7,1)
+  row(12,1,0,9,-6,-9,6)  -- 12  9n-9j-6l+6r>=0
+  infer(12,1,8,1,9,1)
+  also(12,11,-1)
+  round { discharge(7,12) }
+}
+
+journey distance_budget {
+  -- columns: tokens, blocks, statements, lets, a, b
+  row(1,2,0,-14,-9,-10,-3)  -- 1  a=14tokens+9blocks+10statements+3lets
+  more(1,1,0,0)
+  row(2,2,0,-2,-16,-8,0)  -- 2  b=2tokens+16blocks+8statements
+  more(2,0,1,0)
+  row(3,2,0,-16,-25,-18,-3)  -- 3  a+b=16tokens+25blocks+18statements+3lets
+  more(3,1,1,0)
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}

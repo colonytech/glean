@@ -1,0 +1,439 @@
+/-!
+Free terms for sequence, list, and block operations. At a cons, runs
+uses the output of its head as the entry to its tail. Induction
+hypotheses use that same intermediate state. A name such as w is an
+arbitrary variable, and each repeated function name in a journey
+denotes the same function throughout the sequent.
+-/
+journey back_back_seq {
+  -- split the reversed binary constructor and apply both child hypotheses
+  -- given back(back(a))=a
+  -- given back(back(b))=b
+  -- show  seq(back(back(a)),back(back(b)))=seq(a,b)
+  node(1,7,0,0)  -- a
+  node(2,8,1,0)  -- back(a)
+  node(3,8,2,0)  -- back(back(a))
+  node(4,9,0,0)  -- b
+  node(5,8,4,0)  -- back(b)
+  node(6,8,5,0)  -- back(back(b))
+  node(7,10,3,6)  -- seq(back(back(a)),back(back(b)))
+  node(8,10,1,4)  -- seq(a,b)
+  equation(1,1,3,1,0,0)
+  equation(2,1,6,4,0,0)
+  equation(3,5,7,8,1,2)
+  round { conclude(8,2,3,7,8) }
+}
+
+journey back_back_unary {
+  -- when, let, lend and given preserve their parameters
+  -- given back(back(a))=a
+  -- show  wrap(parameters,back(back(a)))=wrap(parameters,a)
+  node(1,7,0,0)  -- a
+  node(2,8,1,0)  -- back(a)
+  node(3,8,2,0)  -- back(back(a))
+  node(4,9,0,0)  -- parameters
+  node(5,10,4,3)  -- wrap(parameters,back(back(a)))
+  node(6,10,4,1)  -- wrap(parameters,a)
+  equation(1,1,3,1,0,0)
+  equation(2,2,4,4,0,0)
+  equation(3,5,5,6,2,1)
+  round { conclude(6,1,3,5,6) }
+}
+
+journey back_back_direction {
+  -- each and once also reverse a direction bit
+  -- given back(back(a))=a
+  -- given toggle(toggle(d))=d
+  -- show  wrap(pair(toggle(toggle(d)),params),back(back(a)))=wrap(pair(d,params),a)
+  node(1,7,0,0)  -- a
+  node(2,8,1,0)  -- back(a)
+  node(3,8,2,0)  -- back(back(a))
+  node(4,9,0,0)  -- d
+  node(5,10,4,0)  -- toggle(d)
+  node(6,10,5,0)  -- toggle(toggle(d))
+  node(7,11,0,0)  -- params
+  node(8,1,6,7)  -- pair(toggle(toggle(d)),params)
+  node(9,12,8,3)  -- wrap(pair(toggle(toggle(d)),params),back(back(a)))
+  node(10,1,4,7)  -- pair(d,params)
+  node(11,12,10,1)  -- wrap(pair(d,params),a)
+  equation(1,1,3,1,0,0)
+  equation(2,1,6,4,0,0)
+  equation(3,2,7,7,0,0)
+  equation(4,5,8,10,2,3)
+  equation(5,5,9,11,4,1)
+  round { conclude(11,2,5,9,11) }
+}
+
+journey back_back_trade {
+  -- trade swaps the moduli twice
+  -- given reverse(pair(m,n))=pair(n,m)
+  -- given reverse(pair(n,m))=pair(m,n)
+  -- show  trade(reverse(reverse(pair(m,n))),args)=trade(pair(m,n),args)
+  node(1,7,0,0)  -- m
+  node(2,8,0,0)  -- n
+  node(3,1,1,2)  -- pair(m,n)
+  node(4,9,3,0)  -- reverse(pair(m,n))
+  node(5,1,2,1)  -- pair(n,m)
+  node(6,9,5,0)  -- reverse(pair(n,m))
+  node(7,9,4,0)  -- reverse(reverse(pair(m,n)))
+  node(8,10,0,0)  -- args
+  node(9,11,7,8)  -- trade(reverse(reverse(pair(m,n))),args)
+  node(10,11,3,8)  -- trade(pair(m,n),args)
+  equation(1,1,4,5,0,0)
+  equation(2,1,6,3,0,0)
+  equation(3,5,7,6,1,0)
+  equation(4,4,7,3,3,2)
+  equation(5,2,8,8,0,0)
+  equation(6,5,9,10,4,5)
+  round { conclude(10,2,6,9,10) }
+}
+
+journey runs_append_empty {
+  -- empty list acts as the identity
+  -- given empty(w)=w
+  -- show  runs(tail,empty(w))=runs(tail,w)
+  node(1,7,0,0)  -- w
+  node(2,8,1,0)  -- empty(w)
+  node(3,9,0,0)  -- tail
+  node(4,10,3,2)  -- runs(tail,empty(w))
+  node(5,10,3,1)  -- runs(tail,w)
+  equation(1,1,2,1,0,0)
+  equation(2,2,3,3,0,0)
+  equation(3,5,4,5,2,1)
+  round { conclude(5,1,3,4,5) }
+}
+
+journey runs_append_cons {
+  -- reduce each cons at the actual entry before using the tail hypothesis
+  -- given runs(cons(s,append(t,u)),w)=runs(append(t,u),run(s,w))
+  -- given runs(cons(s,t),w)=runs(t,run(s,w))
+  -- given runs(append(t,u),run(s,w))=runs(u,runs(t,run(s,w)))
+  -- show  runs(cons(s,append(t,u)),w)=runs(u,runs(cons(s,t),w))
+  node(1,7,0,0)  -- s
+  node(2,8,0,0)  -- t
+  node(3,9,0,0)  -- u
+  node(4,10,2,3)  -- append(t,u)
+  node(5,11,1,4)  -- cons(s,append(t,u))
+  node(6,12,0,0)  -- w
+  node(7,13,5,6)  -- runs(cons(s,append(t,u)),w)
+  node(8,14,1,6)  -- run(s,w)
+  node(9,13,4,8)  -- runs(append(t,u),run(s,w))
+  node(10,11,1,2)  -- cons(s,t)
+  node(11,13,10,6)  -- runs(cons(s,t),w)
+  node(12,13,2,8)  -- runs(t,run(s,w))
+  node(13,13,3,12)  -- runs(u,runs(t,run(s,w)))
+  node(14,13,3,11)  -- runs(u,runs(cons(s,t),w))
+  equation(1,1,7,9,0,0)
+  equation(2,1,11,12,0,0)
+  equation(3,1,9,13,0,0)
+  equation(4,4,7,13,1,3)
+  equation(5,2,3,3,0,0)
+  equation(6,3,12,11,2,0)
+  equation(7,5,13,14,5,6)
+  equation(8,4,7,14,4,7)
+  round { conclude(14,3,8,7,14) }
+}
+
+journey run_flat_sequence {
+  -- the append rule composes the flattened left child before the right
+  -- given run(a,w)=runs(flat(a),w)
+  -- given run(b,run(a,w))=runs(flat(b),run(a,w))
+  -- given runs(append(flat(a),flat(b)),w)=runs(flat(b),runs(flat(a),w))
+  -- show  run(b,run(a,w))=runs(append(flat(a),flat(b)),w)
+  node(1,7,0,0)  -- a
+  node(2,8,0,0)  -- w
+  node(3,9,1,2)  -- run(a,w)
+  node(4,10,1,0)  -- flat(a)
+  node(5,11,4,2)  -- runs(flat(a),w)
+  node(6,12,0,0)  -- b
+  node(7,9,6,3)  -- run(b,run(a,w))
+  node(8,10,6,0)  -- flat(b)
+  node(9,11,8,3)  -- runs(flat(b),run(a,w))
+  node(10,13,4,8)  -- append(flat(a),flat(b))
+  node(11,11,10,2)  -- runs(append(flat(a),flat(b)),w)
+  node(12,11,8,5)  -- runs(flat(b),runs(flat(a),w))
+  equation(1,1,3,5,0,0)
+  equation(2,1,7,9,0,0)
+  equation(3,1,11,12,0,0)
+  equation(4,2,8,8,0,0)
+  equation(5,5,9,12,4,1)
+  equation(6,3,12,11,3,0)
+  equation(7,4,9,11,5,6)
+  equation(8,4,7,11,2,7)
+  round { conclude(12,3,8,7,11) }
+}
+
+journey flat_back_sequence {
+  -- concatenation reverses the order of the two children
+  -- given flat(back(x))=revmap(flat(x))
+  -- given flat(back(y))=revmap(flat(y))
+  -- given revmap(append(flat(x),flat(y)))=append(revmap(flat(y)),revmap(flat(x)))
+  -- show  append(flat(back(y)),flat(back(x)))=revmap(append(flat(x),flat(y)))
+  node(1,7,0,0)  -- x
+  node(2,8,1,0)  -- back(x)
+  node(3,9,2,0)  -- flat(back(x))
+  node(4,9,1,0)  -- flat(x)
+  node(5,10,4,0)  -- revmap(flat(x))
+  node(6,11,0,0)  -- y
+  node(7,8,6,0)  -- back(y)
+  node(8,9,7,0)  -- flat(back(y))
+  node(9,9,6,0)  -- flat(y)
+  node(10,10,9,0)  -- revmap(flat(y))
+  node(11,12,4,9)  -- append(flat(x),flat(y))
+  node(12,10,11,0)  -- revmap(append(flat(x),flat(y)))
+  node(13,12,10,5)  -- append(revmap(flat(y)),revmap(flat(x)))
+  node(14,12,8,3)  -- append(flat(back(y)),flat(back(x)))
+  equation(1,1,3,5,0,0)
+  equation(2,1,8,10,0,0)
+  equation(3,1,12,13,0,0)
+  equation(4,5,14,13,2,1)
+  equation(5,3,13,12,3,0)
+  equation(6,4,14,12,4,5)
+  round { conclude(14,3,6,14,12) }
+}
+
+journey run_all_cons {
+  -- all builds a sequence, then runs evaluates its head
+  -- given run(all(t),run(h,w))=runs(t,run(h,w))
+  -- given runs(cons(h,t),w)=runs(t,run(h,w))
+  -- show  run(all(t),run(h,w))=runs(cons(h,t),w)
+  node(1,7,0,0)  -- t
+  node(2,8,1,0)  -- all(t)
+  node(3,9,0,0)  -- h
+  node(4,10,0,0)  -- w
+  node(5,11,3,4)  -- run(h,w)
+  node(6,11,2,5)  -- run(all(t),run(h,w))
+  node(7,12,1,5)  -- runs(t,run(h,w))
+  node(8,13,3,1)  -- cons(h,t)
+  node(9,12,8,4)  -- runs(cons(h,t),w)
+  equation(1,1,6,7,0,0)
+  equation(2,1,9,7,0,0)
+  equation(3,3,7,9,2,0)
+  equation(4,4,6,9,1,3)
+  round { conclude(9,2,4,6,9) }
+}
+
+journey back_all_cons {
+  -- back of a sequence runs the inverse of the head last
+  -- given run(back(all(t)),w)=runs(revmap(t),w)
+  -- given runs(revmap(cons(h,t)),w)=run(back(h),runs(revmap(t),w))
+  -- show  run(back(h),run(back(all(t)),w))=runs(revmap(cons(h,t)),w)
+  node(1,7,0,0)  -- t
+  node(2,8,1,0)  -- all(t)
+  node(3,9,2,0)  -- back(all(t))
+  node(4,10,0,0)  -- w
+  node(5,11,3,4)  -- run(back(all(t)),w)
+  node(6,12,1,0)  -- revmap(t)
+  node(7,13,6,4)  -- runs(revmap(t),w)
+  node(8,14,0,0)  -- h
+  node(9,15,8,1)  -- cons(h,t)
+  node(10,12,9,0)  -- revmap(cons(h,t))
+  node(11,13,10,4)  -- runs(revmap(cons(h,t)),w)
+  node(12,9,8,0)  -- back(h)
+  node(13,11,12,7)  -- run(back(h),runs(revmap(t),w))
+  node(14,11,12,5)  -- run(back(h),run(back(all(t)),w))
+  equation(1,1,5,7,0,0)
+  equation(2,1,11,13,0,0)
+  equation(3,2,12,12,0,0)
+  equation(4,5,14,13,3,1)
+  equation(5,3,13,11,2,0)
+  equation(6,4,14,11,4,5)
+  round { conclude(14,2,6,14,11) }
+}
+
+journey runs_keeps_cons {
+  -- the observed register is outside both write sets
+  -- given read(runs(t,run(h,w)))=read(run(h,w))
+  -- given read(run(h,w))=read(w)
+  -- show  read(runs(t,run(h,w)))=read(w)
+  node(1,7,0,0)  -- t
+  node(2,8,0,0)  -- h
+  node(3,9,0,0)  -- w
+  node(4,10,2,3)  -- run(h,w)
+  node(5,11,1,4)  -- runs(t,run(h,w))
+  node(6,12,5,0)  -- read(runs(t,run(h,w)))
+  node(7,12,4,0)  -- read(run(h,w))
+  node(8,12,3,0)  -- read(w)
+  equation(1,1,6,7,0,0)
+  equation(2,1,7,8,0,0)
+  equation(3,4,6,8,1,2)
+  round { conclude(8,2,3,6,8) }
+}
+
+journey put_agree_miss {
+  -- a shared write outside the observed coordinate preserves agreement
+  -- given old(other)=old(w)
+  -- show  cell(old(other))=cell(old(w))
+  node(1,7,0,0)  -- other
+  node(2,8,1,0)  -- old(other)
+  node(3,9,0,0)  -- w
+  node(4,8,3,0)  -- old(w)
+  node(5,10,2,0)  -- cell(old(other))
+  node(6,10,4,0)  -- cell(old(w))
+  equation(1,1,2,4,0,0)
+  equation(2,5,5,6,1,0)
+  round { conclude(6,1,2,5,6) }
+}
+
+journey agreement_two_steps {
+  -- projection to the whole read and write set, including the join
+  -- given proj(x)=proj(y)
+  -- given proj(f(x))=localf(proj(x))
+  -- given proj(f(y))=localf(proj(y))
+  -- given proj(g(f(x)))=localg(proj(f(x)))
+  -- given proj(g(f(y)))=localg(proj(f(y)))
+  -- show  proj(g(f(x)))=proj(g(f(y)))
+  node(1,7,0,0)  -- x
+  node(2,8,1,0)  -- proj(x)
+  node(3,9,0,0)  -- y
+  node(4,8,3,0)  -- proj(y)
+  node(5,10,1,0)  -- f(x)
+  node(6,8,5,0)  -- proj(f(x))
+  node(7,11,2,0)  -- localf(proj(x))
+  node(8,10,3,0)  -- f(y)
+  node(9,8,8,0)  -- proj(f(y))
+  node(10,11,4,0)  -- localf(proj(y))
+  node(11,12,5,0)  -- g(f(x))
+  node(12,8,11,0)  -- proj(g(f(x)))
+  node(13,13,6,0)  -- localg(proj(f(x)))
+  node(14,12,8,0)  -- g(f(y))
+  node(15,8,14,0)  -- proj(g(f(y)))
+  node(16,13,9,0)  -- localg(proj(f(y)))
+  equation(1,1,2,4,0,0)
+  equation(2,1,6,7,0,0)
+  equation(3,1,9,10,0,0)
+  equation(4,1,12,13,0,0)
+  equation(5,1,15,16,0,0)
+  equation(6,5,7,10,1,0)
+  equation(7,3,10,9,3,0)
+  equation(8,4,7,9,6,7)
+  equation(9,4,6,9,2,8)
+  equation(10,5,13,16,9,0)
+  equation(11,3,16,15,5,0)
+  equation(12,4,13,15,10,11)
+  equation(13,4,12,15,4,12)
+  round { conclude(16,5,13,12,15) }
+}
+
+journey strung_recompose {
+  -- the cut at k and the cut of the remainder reassemble the flattened program
+  -- given program=append(prefix,tail)
+  -- given tail=append(middle,last)
+  -- given last=revmap(prefix)
+  -- show  program=append(prefix,append(middle,revmap(prefix)))
+  node(1,7,0,0)  -- program
+  node(2,8,0,0)  -- prefix
+  node(3,9,0,0)  -- tail
+  node(4,10,2,3)  -- append(prefix,tail)
+  node(5,11,0,0)  -- middle
+  node(6,12,0,0)  -- last
+  node(7,10,5,6)  -- append(middle,last)
+  node(8,13,2,0)  -- revmap(prefix)
+  node(9,10,5,8)  -- append(middle,revmap(prefix))
+  node(10,10,2,9)  -- append(prefix,append(middle,revmap(prefix)))
+  equation(1,1,1,4,0,0)
+  equation(2,1,3,7,0,0)
+  equation(3,1,6,8,0,0)
+  equation(4,2,2,2,0,0)
+  equation(5,2,5,5,0,0)
+  equation(6,5,7,9,5,3)
+  equation(7,4,3,9,2,6)
+  equation(8,5,4,10,4,7)
+  equation(9,4,1,10,1,8)
+  round { conclude(10,3,9,1,10) }
+}
+
+journey strung_marked {
+  -- the answer preserves the entire braid projection, so the inverse sees the original projection
+  -- given project(answer(braid(w)))=project(braid(w))
+  -- given read(inverse(answer(braid(w))))=localrun(project(answer(braid(w))))
+  -- given read(inverse(braid(w)))=localrun(project(braid(w)))
+  -- given inverse(braid(w))=w
+  -- show  read(inverse(answer(braid(w))))=read(w)
+  node(1,7,0,0)  -- w
+  node(2,8,1,0)  -- braid(w)
+  node(3,9,2,0)  -- answer(braid(w))
+  node(4,10,3,0)  -- project(answer(braid(w)))
+  node(5,10,2,0)  -- project(braid(w))
+  node(6,11,3,0)  -- inverse(answer(braid(w)))
+  node(7,12,6,0)  -- read(inverse(answer(braid(w))))
+  node(8,13,4,0)  -- localrun(project(answer(braid(w))))
+  node(9,11,2,0)  -- inverse(braid(w))
+  node(10,12,9,0)  -- read(inverse(braid(w)))
+  node(11,13,5,0)  -- localrun(project(braid(w)))
+  node(12,12,1,0)  -- read(w)
+  equation(1,1,4,5,0,0)
+  equation(2,1,7,8,0,0)
+  equation(3,1,10,11,0,0)
+  equation(4,1,9,1,0,0)
+  equation(5,5,8,11,1,0)
+  equation(6,3,11,10,3,0)
+  equation(7,5,10,12,4,0)
+  equation(8,4,11,12,6,7)
+  equation(9,4,8,12,5,8)
+  equation(10,4,7,12,2,9)
+  round { conclude(12,4,10,7,12) }
+}
+
+journey strung_unmarked {
+  -- the name lies outside all three write sets
+  -- given read(inverse(answer(braid(w))))=read(answer(braid(w)))
+  -- given read(answer(braid(w)))=read(braid(w))
+  -- given read(braid(w))=read(w)
+  -- show  read(inverse(answer(braid(w))))=read(w)
+  node(1,7,0,0)  -- w
+  node(2,8,1,0)  -- braid(w)
+  node(3,9,2,0)  -- answer(braid(w))
+  node(4,10,3,0)  -- inverse(answer(braid(w)))
+  node(5,11,4,0)  -- read(inverse(answer(braid(w))))
+  node(6,11,3,0)  -- read(answer(braid(w)))
+  node(7,11,2,0)  -- read(braid(w))
+  node(8,11,1,0)  -- read(w)
+  equation(1,1,5,6,0,0)
+  equation(2,1,6,7,0,0)
+  equation(3,1,7,8,0,0)
+  equation(4,4,6,8,2,3)
+  equation(5,4,5,8,1,4)
+  round { conclude(8,3,5,5,8) }
+}
+
+journey strung_zero {
+  -- zero at each lent coordinate follows from restoring its register
+  -- given field(run(w))=field(w)
+  -- given at(field(w),k)=zero
+  -- show  at(field(run(w)),k)=zero
+  node(1,7,0,0)  -- w
+  node(2,8,1,0)  -- run(w)
+  node(3,9,2,0)  -- field(run(w))
+  node(4,9,1,0)  -- field(w)
+  node(5,10,0,0)  -- k
+  node(6,11,4,5)  -- at(field(w),k)
+  node(7,12,0,0)  -- zero
+  node(8,11,3,5)  -- at(field(run(w)),k)
+  equation(1,1,3,4,0,0)
+  equation(2,1,6,7,0,0)
+  equation(3,2,5,5,0,0)
+  equation(4,5,8,6,1,3)
+  equation(5,4,8,7,4,2)
+  round { conclude(8,2,5,8,7) }
+}
+
+journey question_kept {
+  -- the inverse writes outside the answer register. a loan leaves execution unchanged
+  -- given step(w)=inverse(answer(braid(w)))
+  -- given read(inverse(answer(braid(w))))=read(answer(braid(w)))
+  -- show  read(step(w))=read(answer(braid(w)))
+  node(1,7,0,0)  -- w
+  node(2,8,1,0)  -- step(w)
+  node(3,9,1,0)  -- braid(w)
+  node(4,10,3,0)  -- answer(braid(w))
+  node(5,11,4,0)  -- inverse(answer(braid(w)))
+  node(6,12,5,0)  -- read(inverse(answer(braid(w))))
+  node(7,12,4,0)  -- read(answer(braid(w)))
+  node(8,12,2,0)  -- read(step(w))
+  equation(1,1,2,5,0,0)
+  equation(2,1,6,7,0,0)
+  equation(3,5,8,6,1,0)
+  equation(4,4,8,7,3,2)
+  round { conclude(8,2,4,8,7) }
+}

@@ -1,0 +1,475 @@
+journey returns_skip {
+  -- skip is the identity at every world
+  -- show  w=w
+  node(1,7,0,0)  -- 1  w
+  equation(1,2,1,1,0,0)
+  round { conclude(1,0,1,1,1) }
+}
+
+journey returns_act {
+  -- at a fixed address, x is the selected cell and rest is its complement
+  -- value_still is the operand stability obligation of the checker
+  -- given operand(pair(act(x,e),rest))=e
+  -- given back(act(x,e),e)=x
+  -- show  pair(back(left(pair(act(x,e),rest)),operand(pair(act(x,e),rest))),right(pair(act(x,e),rest)))=pair(x,rest)
+  node(1,7,0,0)  -- 1  x
+  node(2,8,0,0)  -- 2  e
+  node(3,9,1,2)  -- 3  act(x,e)
+  node(4,10,0,0)  -- 4  rest
+  node(5,1,3,4)  -- 5  pair(act(x,e),rest)
+  node(6,11,5,0)  -- 6  operand(pair(act(x,e),rest))
+  node(7,12,3,2)  -- 7  back(act(x,e),e)
+  node(8,2,5,0)  -- 8  left(pair(act(x,e),rest))
+  node(9,12,8,6)  -- 9  back(left(pair(act(x,e),rest)),operand(pair(act(x,e),rest)))
+  node(10,3,5,0)  -- 10  right(pair(act(x,e),rest))
+  node(11,1,9,10)  -- 11  pair(back(left(pair(act(x,e),rest)),operand(pair(act(x,e),rest))),right(pair(act(x,e),rest)))
+  node(12,1,1,4)  -- 12  pair(x,rest)
+  equation(1,1,6,2,0,0)
+  equation(2,1,7,1,0,0)
+  equation(3,6,8,3,0,0)
+  equation(4,5,9,7,3,1)
+  equation(5,4,9,1,4,2)
+  equation(6,7,10,4,0,0)
+  equation(7,5,11,12,5,6)
+  round { conclude(12,2,7,11,12) }
+}
+
+journey returns_swap_same {
+  -- coincident addresses read the same cell and write its value
+  -- show  pair(left(pair(x,rest)),right(pair(x,rest)))=pair(x,rest)
+  node(1,7,0,0)  -- 1  x
+  node(2,8,0,0)  -- 2  rest
+  node(3,1,1,2)  -- 3  pair(x,rest)
+  node(4,2,3,0)  -- 4  left(pair(x,rest))
+  node(5,3,3,0)  -- 5  right(pair(x,rest))
+  node(6,1,4,5)  -- 6  pair(left(pair(x,rest)),right(pair(x,rest)))
+  equation(1,6,4,1,0,0)
+  equation(2,7,5,2,0,0)
+  equation(3,5,6,3,1,2)
+  round { conclude(6,0,3,6,3) }
+}
+
+journey returns_swap_distinct {
+  -- retain the complement pointwise while exchanging the two selected cells
+  -- show  pair(right(pair(y,x)),left(pair(y,x)))=pair(x,y)
+  node(1,7,0,0)  -- 1  y
+  node(2,8,0,0)  -- 2  x
+  node(3,1,1,2)  -- 3  pair(y,x)
+  node(4,3,3,0)  -- 4  right(pair(y,x))
+  node(5,2,3,0)  -- 5  left(pair(y,x))
+  node(6,1,4,5)  -- 6  pair(right(pair(y,x)),left(pair(y,x)))
+  node(7,1,2,1)  -- 7  pair(x,y)
+  equation(1,7,4,2,0,0)
+  equation(2,6,5,1,0,0)
+  equation(3,5,6,7,1,2)
+  round { conclude(7,0,3,6,7) }
+}
+
+journey returns_trade {
+  -- each value is its Euclidean quotient and remainder pair
+  -- after exchange the quotients stay put and the remainders cross
+  -- show  pair(pair(left(pair(qx,ry)),right(pair(qy,rx))),pair(left(pair(qy,rx)),right(pair(qx,ry))))=pair(pair(qx,rx),pair(qy,ry))
+  node(1,7,0,0)  -- 1  qx
+  node(2,8,0,0)  -- 2  ry
+  node(3,1,1,2)  -- 3  pair(qx,ry)
+  node(4,2,3,0)  -- 4  left(pair(qx,ry))
+  node(5,9,0,0)  -- 5  qy
+  node(6,10,0,0)  -- 6  rx
+  node(7,1,5,6)  -- 7  pair(qy,rx)
+  node(8,3,7,0)  -- 8  right(pair(qy,rx))
+  node(9,1,4,8)  -- 9  pair(left(pair(qx,ry)),right(pair(qy,rx)))
+  node(10,2,7,0)  -- 10  left(pair(qy,rx))
+  node(11,3,3,0)  -- 11  right(pair(qx,ry))
+  node(12,1,10,11)  -- 12  pair(left(pair(qy,rx)),right(pair(qx,ry)))
+  node(13,1,9,12)  -- 13  pair(pair(left(pair(qx,ry)),right(pair(qy,rx))),pair(left(pair(qy,rx)),right(pair(qx,ry))))
+  node(14,1,1,6)  -- 14  pair(qx,rx)
+  node(15,1,5,2)  -- 15  pair(qy,ry)
+  node(16,1,14,15)  -- 16  pair(pair(qx,rx),pair(qy,ry))
+  equation(1,6,4,1,0,0)
+  equation(2,7,8,6,0,0)
+  equation(3,5,9,14,1,2)
+  equation(4,6,10,5,0,0)
+  equation(5,7,11,2,0,0)
+  equation(6,5,12,15,4,5)
+  equation(7,5,13,16,3,6)
+  round { conclude(16,0,7,13,16) }
+}
+
+journey returns_seq {
+  -- first and second induction hypotheses, applied at their actual entry states
+  -- given back_first(first(w))=w
+  -- given back_second(second(first(w)))=first(w)
+  -- show  back_first(back_second(second(first(w))))=w
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  first(w)
+  node(3,9,2,0)  -- 3  back_first(first(w))
+  node(4,10,2,0)  -- 4  second(first(w))
+  node(5,11,4,0)  -- 5  back_second(second(first(w)))
+  node(6,9,5,0)  -- 6  back_first(back_second(second(first(w))))
+  equation(1,1,3,1,0,0)
+  equation(2,1,5,2,0,0)
+  equation(3,5,6,3,2,0)
+  equation(4,4,6,1,3,1)
+  round { conclude(6,2,4,6,1) }
+}
+
+journey returns_when_true {
+  -- disjoint reads keep the guard true at the end of the body
+  -- given guard(w)=yes
+  -- given guard(run(w))=yes
+  -- given back(run(w))=w
+  -- show  choose(guard(choose(guard(w),pair(run(w),w))),pair(back(choose(guard(w),pair(run(w),w))),choose(guard(w),pair(run(w),w))))=w
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  guard(w)
+  node(3,5,0,0)  -- 3  yes
+  node(4,9,1,0)  -- 4  run(w)
+  node(5,8,4,0)  -- 5  guard(run(w))
+  node(6,10,4,0)  -- 6  back(run(w))
+  node(7,1,4,1)  -- 7  pair(run(w),w)
+  node(8,4,2,7)  -- 8  choose(guard(w),pair(run(w),w))
+  node(9,8,8,0)  -- 9  guard(choose(guard(w),pair(run(w),w)))
+  node(10,10,8,0)  -- 10  back(choose(guard(w),pair(run(w),w)))
+  node(11,1,10,8)  -- 11  pair(back(choose(guard(w),pair(run(w),w))),choose(guard(w),pair(run(w),w)))
+  node(12,4,9,11)  -- 12  choose(guard(choose(guard(w),pair(run(w),w))),pair(back(choose(guard(w),pair(run(w),w))),choose(guard(w),pair(run(w),w))))
+  node(13,4,3,7)  -- 13  choose(yes,pair(run(w),w))
+  node(14,1,1,4)  -- 14  pair(w,run(w))
+  node(15,4,3,14)  -- 15  choose(yes,pair(w,run(w)))
+  equation(1,1,2,3,0,0)
+  equation(2,1,5,3,0,0)
+  equation(3,1,6,1,0,0)
+  equation(4,2,7,7,0,0)
+  equation(5,5,8,13,1,4)
+  equation(6,8,13,4,0,0)
+  equation(7,4,8,4,5,6)
+  equation(8,5,9,5,7,0)
+  equation(9,4,9,3,8,2)
+  equation(10,5,10,6,7,0)
+  equation(11,4,10,1,10,3)
+  equation(12,5,11,14,11,7)
+  equation(13,5,12,15,9,12)
+  equation(14,8,15,1,0,0)
+  equation(15,4,12,1,13,14)
+  round { conclude(15,3,15,12,1) }
+}
+
+journey returns_when_false {
+  -- given guard(w)=no
+  -- show  choose(guard(choose(guard(w),pair(run(w),w))),pair(back(choose(guard(w),pair(run(w),w))),choose(guard(w),pair(run(w),w))))=w
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  guard(w)
+  node(3,6,0,0)  -- 3  no
+  node(4,9,1,0)  -- 4  run(w)
+  node(5,1,4,1)  -- 5  pair(run(w),w)
+  node(6,4,2,5)  -- 6  choose(guard(w),pair(run(w),w))
+  node(7,8,6,0)  -- 7  guard(choose(guard(w),pair(run(w),w)))
+  node(8,10,6,0)  -- 8  back(choose(guard(w),pair(run(w),w)))
+  node(9,1,8,6)  -- 9  pair(back(choose(guard(w),pair(run(w),w))),choose(guard(w),pair(run(w),w)))
+  node(10,4,7,9)  -- 10  choose(guard(choose(guard(w),pair(run(w),w))),pair(back(choose(guard(w),pair(run(w),w))),choose(guard(w),pair(run(w),w))))
+  node(11,4,3,5)  -- 11  choose(no,pair(run(w),w))
+  node(12,10,1,0)  -- 12  back(w)
+  node(13,1,12,1)  -- 13  pair(back(w),w)
+  node(14,4,3,13)  -- 14  choose(no,pair(back(w),w))
+  equation(1,1,2,3,0,0)
+  equation(2,2,5,5,0,0)
+  equation(3,5,6,11,1,2)
+  equation(4,9,11,1,0,0)
+  equation(5,4,6,1,3,4)
+  equation(6,5,7,2,5,0)
+  equation(7,4,7,3,6,1)
+  equation(8,5,8,12,5,0)
+  equation(9,5,9,13,8,5)
+  equation(10,5,10,14,7,9)
+  equation(11,9,14,1,0,0)
+  equation(12,4,10,1,10,11)
+  round { conclude(14,1,12,10,1) }
+}
+
+journey returns_let {
+  -- the expression reads only cells the body leaves fixed
+  -- given value(run(value(w),w))=value(w)
+  -- given back(value(w),run(value(w),w))=w
+  -- show  back(value(run(value(w),w)),run(value(w),w))=w
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  value(w)
+  node(3,9,2,1)  -- 3  run(value(w),w)
+  node(4,8,3,0)  -- 4  value(run(value(w),w))
+  node(5,10,2,3)  -- 5  back(value(w),run(value(w),w))
+  node(6,10,4,3)  -- 6  back(value(run(value(w),w)),run(value(w),w))
+  equation(1,1,4,2,0,0)
+  equation(2,1,5,1,0,0)
+  equation(3,2,3,3,0,0)
+  equation(4,5,6,5,1,3)
+  equation(5,4,6,1,4,2)
+  round { conclude(6,2,5,6,1) }
+}
+
+journey returns_each_zero {
+  -- both orders of the empty sequence are the identity
+  -- show  w=w
+  node(1,7,0,0)  -- 1  w
+  equation(1,2,1,1,0,0)
+  round { conclude(1,0,1,1,1) }
+}
+
+journey returns_each_ascending {
+  -- reverse the last action first, then the shorter prefix
+  -- given rewind(prefix(w))=w
+  -- given undo(last(prefix(w)))=prefix(w)
+  -- show  rewind(undo(last(prefix(w))))=w
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  prefix(w)
+  node(3,9,2,0)  -- 3  rewind(prefix(w))
+  node(4,10,2,0)  -- 4  last(prefix(w))
+  node(5,11,4,0)  -- 5  undo(last(prefix(w)))
+  node(6,9,5,0)  -- 6  rewind(undo(last(prefix(w))))
+  equation(1,1,3,1,0,0)
+  equation(2,1,5,2,0,0)
+  equation(3,5,6,3,2,0)
+  equation(4,4,6,1,3,1)
+  round { conclude(6,2,4,6,1) }
+}
+
+journey returns_each_descending {
+  -- reverse the shorter suffix first, then the first action
+  -- given undo(first(w))=w
+  -- given rewind(suffix(first(w)))=first(w)
+  -- show  undo(rewind(suffix(first(w))))=w
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  first(w)
+  node(3,9,2,0)  -- 3  undo(first(w))
+  node(4,10,2,0)  -- 4  suffix(first(w))
+  node(5,11,4,0)  -- 5  rewind(suffix(first(w)))
+  node(6,9,5,0)  -- 6  undo(rewind(suffix(first(w))))
+  equation(1,1,3,1,0,0)
+  equation(2,1,5,2,0,0)
+  equation(3,5,6,3,2,0)
+  equation(4,4,6,1,3,1)
+  round { conclude(6,2,4,6,1) }
+}
+
+journey returns_each_limit {
+  -- induction for stability of the count over an arbitrary prefix
+  -- given limit(step(prefix(w)))=limit(prefix(w))
+  -- given limit(prefix(w))=limit(w)
+  -- show  limit(step(prefix(w)))=limit(w)
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  prefix(w)
+  node(3,9,2,0)  -- 3  step(prefix(w))
+  node(4,10,3,0)  -- 4  limit(step(prefix(w)))
+  node(5,10,2,0)  -- 5  limit(prefix(w))
+  node(6,10,1,0)  -- 6  limit(w)
+  equation(1,1,4,5,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,4,4,6,1,2)
+  round { conclude(6,2,3,4,6) }
+}
+
+journey returns_once_forward_hit {
+  -- a fresh stamp has been set to now. the body leaves that cell untouched
+  -- given is_now(now)=yes
+  -- given back(run(rest))=rest
+  -- show  choose(is_now(left(pair(now,run(rest)))),pair(pair(before,back(right(pair(now,run(rest))))),pair(now,run(rest))))=pair(before,rest)
+  node(1,7,0,0)  -- 1  now
+  node(2,8,1,0)  -- 2  is_now(now)
+  node(3,5,0,0)  -- 3  yes
+  node(4,9,0,0)  -- 4  rest
+  node(5,10,4,0)  -- 5  run(rest)
+  node(6,11,5,0)  -- 6  back(run(rest))
+  node(7,1,1,5)  -- 7  pair(now,run(rest))
+  node(8,2,7,0)  -- 8  left(pair(now,run(rest)))
+  node(9,8,8,0)  -- 9  is_now(left(pair(now,run(rest))))
+  node(10,12,0,0)  -- 10  before
+  node(11,3,7,0)  -- 11  right(pair(now,run(rest)))
+  node(12,11,11,0)  -- 12  back(right(pair(now,run(rest))))
+  node(13,1,10,12)  -- 13  pair(before,back(right(pair(now,run(rest)))))
+  node(14,1,13,7)  -- 14  pair(pair(before,back(right(pair(now,run(rest))))),pair(now,run(rest)))
+  node(15,4,9,14)  -- 15  choose(is_now(left(pair(now,run(rest)))),pair(pair(before,back(right(pair(now,run(rest))))),pair(now,run(rest))))
+  node(16,1,10,4)  -- 16  pair(before,rest)
+  node(17,1,16,7)  -- 17  pair(pair(before,rest),pair(now,run(rest)))
+  node(18,4,3,17)  -- 18  choose(yes,pair(pair(before,rest),pair(now,run(rest))))
+  equation(1,1,2,3,0,0)
+  equation(2,1,6,4,0,0)
+  equation(3,6,8,1,0,0)
+  equation(4,5,9,2,3,0)
+  equation(5,4,9,3,4,1)
+  equation(6,7,11,5,0,0)
+  equation(7,5,12,6,6,0)
+  equation(8,4,12,4,7,2)
+  equation(9,2,10,10,0,0)
+  equation(10,5,13,16,9,8)
+  equation(11,2,7,7,0,0)
+  equation(12,5,14,17,10,11)
+  equation(13,5,15,18,5,12)
+  equation(14,8,18,16,0,0)
+  equation(15,4,15,16,13,14)
+  round { conclude(18,2,15,15,16) }
+}
+
+journey returns_once_forward_miss {
+  -- freshness excludes a reverse strike when the forward guard misses
+  -- given is_now(stamp)=no
+  -- show  choose(is_now(left(pair(stamp,rest))),pair(pair(before,back(right(pair(stamp,rest)))),pair(stamp,rest)))=pair(stamp,rest)
+  node(1,7,0,0)  -- 1  stamp
+  node(2,8,1,0)  -- 2  is_now(stamp)
+  node(3,6,0,0)  -- 3  no
+  node(4,9,0,0)  -- 4  rest
+  node(5,1,1,4)  -- 5  pair(stamp,rest)
+  node(6,2,5,0)  -- 6  left(pair(stamp,rest))
+  node(7,8,6,0)  -- 7  is_now(left(pair(stamp,rest)))
+  node(8,10,0,0)  -- 8  before
+  node(9,3,5,0)  -- 9  right(pair(stamp,rest))
+  node(10,11,9,0)  -- 10  back(right(pair(stamp,rest)))
+  node(11,1,8,10)  -- 11  pair(before,back(right(pair(stamp,rest))))
+  node(12,1,11,5)  -- 12  pair(pair(before,back(right(pair(stamp,rest)))),pair(stamp,rest))
+  node(13,4,7,12)  -- 13  choose(is_now(left(pair(stamp,rest))),pair(pair(before,back(right(pair(stamp,rest)))),pair(stamp,rest)))
+  node(14,11,4,0)  -- 14  back(rest)
+  node(15,1,8,14)  -- 15  pair(before,back(rest))
+  node(16,1,15,5)  -- 16  pair(pair(before,back(rest)),pair(stamp,rest))
+  node(17,4,3,16)  -- 17  choose(no,pair(pair(before,back(rest)),pair(stamp,rest)))
+  equation(1,1,2,3,0,0)
+  equation(2,6,6,1,0,0)
+  equation(3,5,7,2,2,0)
+  equation(4,4,7,3,3,1)
+  equation(5,7,9,4,0,0)
+  equation(6,5,10,14,5,0)
+  equation(7,2,8,8,0,0)
+  equation(8,5,11,15,7,6)
+  equation(9,2,5,5,0,0)
+  equation(10,5,12,16,8,9)
+  equation(11,5,13,17,4,10)
+  equation(12,9,17,5,0,0)
+  equation(13,4,13,5,11,12)
+  round { conclude(17,1,13,13,5) }
+}
+
+journey returns_once_reverse_hit {
+  -- reverse soundness requires the forward guard after restoring before
+  -- given fires(pair(before,run(rest)))=yes
+  -- given back(run(rest))=rest
+  -- show  choose(fires(pair(before,run(rest))),pair(pair(now,back(right(pair(before,run(rest))))),pair(before,run(rest))))=pair(now,rest)
+  node(1,7,0,0)  -- 1  before
+  node(2,8,0,0)  -- 2  rest
+  node(3,9,2,0)  -- 3  run(rest)
+  node(4,1,1,3)  -- 4  pair(before,run(rest))
+  node(5,10,4,0)  -- 5  fires(pair(before,run(rest)))
+  node(6,5,0,0)  -- 6  yes
+  node(7,11,3,0)  -- 7  back(run(rest))
+  node(8,12,0,0)  -- 8  now
+  node(9,3,4,0)  -- 9  right(pair(before,run(rest)))
+  node(10,11,9,0)  -- 10  back(right(pair(before,run(rest))))
+  node(11,1,8,10)  -- 11  pair(now,back(right(pair(before,run(rest)))))
+  node(12,1,11,4)  -- 12  pair(pair(now,back(right(pair(before,run(rest))))),pair(before,run(rest)))
+  node(13,4,5,12)  -- 13  choose(fires(pair(before,run(rest))),pair(pair(now,back(right(pair(before,run(rest))))),pair(before,run(rest))))
+  node(14,1,8,2)  -- 14  pair(now,rest)
+  node(15,1,14,4)  -- 15  pair(pair(now,rest),pair(before,run(rest)))
+  node(16,4,6,15)  -- 16  choose(yes,pair(pair(now,rest),pair(before,run(rest))))
+  equation(1,1,5,6,0,0)
+  equation(2,1,7,2,0,0)
+  equation(3,7,9,3,0,0)
+  equation(4,5,10,7,3,0)
+  equation(5,4,10,2,4,2)
+  equation(6,2,8,8,0,0)
+  equation(7,5,11,14,6,5)
+  equation(8,2,4,4,0,0)
+  equation(9,5,12,15,7,8)
+  equation(10,5,13,16,1,9)
+  equation(11,8,16,14,0,0)
+  equation(12,4,13,14,10,11)
+  round { conclude(16,2,12,13,14) }
+}
+
+journey returns_once_reverse_miss {
+  -- the opposite guard is false by the reverse soundness clause
+  -- given fires(w)=no
+  -- show  choose(fires(w),pair(strike(w),w))=w
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  fires(w)
+  node(3,6,0,0)  -- 3  no
+  node(4,9,1,0)  -- 4  strike(w)
+  node(5,1,4,1)  -- 5  pair(strike(w),w)
+  node(6,4,2,5)  -- 6  choose(fires(w),pair(strike(w),w))
+  node(7,4,3,5)  -- 7  choose(no,pair(strike(w),w))
+  equation(1,1,2,3,0,0)
+  equation(2,2,5,5,0,0)
+  equation(3,5,6,7,1,2)
+  equation(4,9,7,1,0,0)
+  equation(5,4,6,1,3,4)
+  round { conclude(7,1,5,6,1) }
+}
+
+journey returns_given {
+  -- prove equality of the lookup environment from argument and handed-view stability
+  -- given args(run(w))=args(w)
+  -- given handed(run(w))=handed(w)
+  -- given back(look(args(w),handed(w)),run(w))=w
+  -- show  back(look(args(run(w)),handed(run(w))),run(w))=w
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  run(w)
+  node(3,9,2,0)  -- 3  args(run(w))
+  node(4,9,1,0)  -- 4  args(w)
+  node(5,10,2,0)  -- 5  handed(run(w))
+  node(6,10,1,0)  -- 6  handed(w)
+  node(7,11,4,6)  -- 7  look(args(w),handed(w))
+  node(8,12,7,2)  -- 8  back(look(args(w),handed(w)),run(w))
+  node(9,11,3,5)  -- 9  look(args(run(w)),handed(run(w)))
+  node(10,12,9,2)  -- 10  back(look(args(run(w)),handed(run(w))),run(w))
+  equation(1,1,3,4,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,1,8,1,0,0)
+  equation(4,5,9,7,1,2)
+  equation(5,2,2,2,0,0)
+  equation(6,5,10,8,4,5)
+  equation(7,4,10,1,6,3)
+  round { conclude(10,3,7,10,1) }
+}
+
+journey returns_lend {
+  -- lending executes the body in the same world, including its borrowed cells
+  -- given lend(w)=run(w)
+  -- given back_lend(run(w))=back(run(w))
+  -- given back(run(w))=w
+  -- show  back_lend(lend(w))=w
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  lend(w)
+  node(3,9,1,0)  -- 3  run(w)
+  node(4,10,3,0)  -- 4  back_lend(run(w))
+  node(5,11,3,0)  -- 5  back(run(w))
+  node(6,10,2,0)  -- 6  back_lend(lend(w))
+  equation(1,1,2,3,0,0)
+  equation(2,1,4,5,0,0)
+  equation(3,1,5,1,0,0)
+  equation(4,5,6,4,1,0)
+  equation(5,4,4,1,2,3)
+  equation(6,4,6,1,4,5)
+  round { conclude(6,3,6,6,1) }
+}
+
+journey returns_lend_strung {
+  -- a reading that leaves braid inputs fixed commutes with the inverse braid
+  -- given unbraid(read(braid(w)))=read(unbraid(braid(w)))
+  -- given unbraid(braid(w))=w
+  -- given loan(read(w))=loan(w)
+  -- given loan(w)=zero
+  -- show  loan(unbraid(read(braid(w))))=zero
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  braid(w)
+  node(3,9,2,0)  -- 3  read(braid(w))
+  node(4,10,3,0)  -- 4  unbraid(read(braid(w)))
+  node(5,10,2,0)  -- 5  unbraid(braid(w))
+  node(6,9,5,0)  -- 6  read(unbraid(braid(w)))
+  node(7,9,1,0)  -- 7  read(w)
+  node(8,11,7,0)  -- 8  loan(read(w))
+  node(9,11,1,0)  -- 9  loan(w)
+  node(10,12,0,0)  -- 10  zero
+  node(11,11,4,0)  -- 11  loan(unbraid(read(braid(w))))
+  equation(1,1,4,6,0,0)
+  equation(2,1,5,1,0,0)
+  equation(3,1,8,9,0,0)
+  equation(4,1,9,10,0,0)
+  equation(5,5,6,7,2,0)
+  equation(6,4,4,7,1,5)
+  equation(7,5,11,8,6,0)
+  equation(8,4,8,10,3,4)
+  equation(9,4,11,10,7,8)
+  round { conclude(11,4,9,11,10) }
+}

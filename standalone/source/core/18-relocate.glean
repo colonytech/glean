@@ -4,6 +4,31 @@ part vmwords of native {
   let a = libhead[4]
   let b = libhead[2]
   when (count[1] == 0) {
+    -- mode conflict is an argument error, independent of the source.
+    code[(b + 185)] ^= (branch[3] | (((a + 4053) - (b + 185)) & 67108863))
+    code[(a + 4053)] ^= ((movimm[0] | (2 << 5)) | 4)  -- mov x4,#2
+    code[(a + 4054)] ^= ((address[0] | ((4058 - 4054) << 5)) | 1)  -- adr x1,mode_error
+    code[(a + 4055)] ^= ((movimm[0] | (70 << 5)) | 2)  -- mov x2,#70
+    code[(a + 4056)] ^= (branch[2] | ((275 - 4056) & 67108863))  -- bl ve_write
+    code[(a + 4057)] ^= (branch[3] | ((271 - 4057) & 67108863))  -- b ve_exit
+    code[(a + 4058)] ^= 1635200301  -- '--wa'
+    code[(a + 4059)] ^= 1684368236  -- 'lked'
+    code[(a + 4060)] ^= 1684955424  -- ' and'
+    code[(a + 4061)] ^= 1663905056  -- ' --c'
+    code[(a + 4062)] ^= 1684366447  -- 'oded'
+    code[(a + 4063)] ^= 1701994784  -- ' are'
+    code[(a + 4064)] ^= 1870099488  -- ' two'
+    code[(a + 4065)] ^= 2036430624  -- ' way'
+    code[(a + 4066)] ^= 1718558835  -- 's of'
+    code[(a + 4067)] ^= 1768907808  -- ' doi'
+    code[(a + 4068)] ^= 1629513582  -- 'ng a'
+    code[(a + 4069)] ^= 2002873376  -- ' law'
+    code[(a + 4070)] ^= 1851858988  -- ', an'
+    code[(a + 4071)] ^= 543236196  -- 'd a '
+    code[(a + 4072)] ^= 544109938  -- 'run '
+    code[(a + 4073)] ^= 1701536116  -- 'take'
+    code[(a + 4074)] ^= 1852776563  -- 's on'
+    code[(a + 4075)] ^= 2661  -- 'e\n'
     code[(b + 158)] ^= (branch[4] | ((((a + 4493) - (b + 158)) & 524287) << 5))  -- b.ne the other words
     code[(a + 4493)] ^= (((load[0] | (1 << 10)) | (1 << 5)) | 9)  -- ldr x9,[x1,#8]
     code[(a + 4494)] ^= ((address[0] | (((4499 - 4494) & 524287) << 5)) | 10)  -- adr x10,the word --said
@@ -67,11 +92,11 @@ part vmcode of native {
   do vmp28
   do vmp29
   do vmwords
-  -- return to the same static pass for both execution modes.
+  -- the reader checks the program here. both image modes run the compiler from entry.
   when (count[1] == 0) {
     let a = libhead[4]
     code[(a + 4608)] ^= (((load[0] | (31 << 10)) | (28 << 5)) | 9)
-    code[(a + 4609)] ^= (((addimm[0] | (7 << 10)) | (9 << 5)) | 31)
+    code[(a + 4609)] ^= (((addimm[0] | (6 << 10)) | (9 << 5)) | 31)
     code[(a + 4610)] ^= (branch[5] | (((344 - 4610) & 524287) << 5))
     code[(a + 4611)] ^= ((((pair[1] | (32 << 15)) | (20 << 10)) | (28 << 5)) | 19)
     code[(a + 4612)] ^= ((((pair[1] | (34 << 15)) | (22 << 10)) | (28 << 5)) | 21)

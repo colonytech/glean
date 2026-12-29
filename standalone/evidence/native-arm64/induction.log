@@ -1,0 +1,18 @@
+failure modes: ['base', 'successor', 'hypothesis', 'fold argument', 'premature hypothesis', 'missing projection premise', 'missing read premise', 'empty list']
+0 [] match all three paths
+base
+1 ['induction_times_add'] match all three paths
+successor
+1 ['induction_times_add'] match all three paths
+hypothesis
+1 ['induction_times_add'] match all three paths
+fold argument
+1 ['induction_runs_append'] match all three paths
+premature hypothesis
+1 ['induction_times_add'] match all three paths
+missing projection premise
+1 ['induction_sight'] match all three paths
+missing read premise
+1 ['induction_sight_reads'] match all three paths
+empty list
+1 ['induction_packet_no_loss'] match all three paths

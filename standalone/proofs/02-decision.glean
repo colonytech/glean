@@ -1,0 +1,165 @@
+journey decision_checked_required {
+  -- columns: parse, scope, effects
+  row(1,1,0,1,0,0,0)  -- 1  parse>=0
+  row(2,1,0,0,1,0,0)  -- 2  scope>=0
+  row(3,1,0,0,0,1,0)  -- 3  effects>=0
+  row(4,2,0,1,1,1,0)  -- 4  parse+scope+effects=0
+  row(5,1,0,-1,0,0,0)  -- 5  parse<=0
+  infer(5,1,2,1,3,1)
+  also(5,4,-1)
+  row(6,1,0,0,-1,0,0)  -- 6  scope<=0
+  infer(6,1,1,1,3,1)
+  also(6,4,-1)
+  row(7,1,0,0,0,-1,0)  -- 7  effects<=0
+  infer(7,1,1,1,2,1)
+  also(7,4,-1)
+  round { discharge(4,7) }
+}
+
+journey decision_checked_sufficient {
+  -- columns: parse, scope, effects
+  row(1,2,0,1,0,0,0)  -- 1  parse=0
+  row(2,2,0,0,1,0,0)  -- 2  scope=0
+  row(3,2,0,0,0,1,0)  -- 3  effects=0
+  row(4,2,0,1,1,1,0)  -- 4  parse+scope+effects=0
+  infer(4,1,1,1,2,1)
+  also(4,3,1)
+  round { discharge(3,4) }
+}
+
+journey decision_executable_required {
+  -- columns: static, binding, arity
+  -- executing with at least one journey
+  row(1,1,0,1,0,0,0)  -- 1  static>=0
+  row(2,1,0,0,1,0,0)  -- 2  binding>=0
+  row(3,1,0,0,0,1,0)  -- 3  arity>=0
+  row(4,2,0,1,1,1,0)  -- 4  static+binding+arity=0
+  row(5,1,0,-1,0,0,0)  -- 5  static<=0
+  infer(5,1,2,1,3,1)
+  also(5,4,-1)
+  row(6,1,0,0,-1,0,0)  -- 6  binding<=0
+  infer(6,1,1,1,3,1)
+  also(6,4,-1)
+  row(7,1,0,0,0,-1,0)  -- 7  arity<=0
+  infer(7,1,1,1,2,1)
+  also(7,4,-1)
+  round { discharge(4,7) }
+}
+
+journey decision_executable_missing {
+  -- columns: static, binding, arity
+  -- executing with zero journeys
+  row(1,1,0,1,0,0,0)  -- 1  static>=0
+  row(2,1,0,0,1,0,0)  -- 2  binding>=0
+  row(3,1,0,0,0,1,0)  -- 3  arity>=0
+  row(4,1,0,1,1,1,0)  -- 4  static+binding+arity+1>0
+  infer(4,1,1,1,2,1)
+  also(4,3,1)
+  round { discharge(3,4) }
+}
+
+journey decision_executable_sufficient {
+  -- columns: static, binding, arity
+  row(1,2,0,1,0,0,0)  -- 1  static=0
+  row(2,2,0,0,1,0,0)  -- 2  binding=0
+  row(3,2,0,0,0,1,0)  -- 3  arity=0
+  row(4,2,0,1,1,1,0)  -- 4  static+binding+arity=0
+  infer(4,1,1,1,2,1)
+  also(4,3,1)
+  round { discharge(3,4) }
+}
+
+journey decision_no_bypass {
+  -- columns: static, extra
+  row(1,1,-1,1,0,0,0)  -- 1  0<static
+  row(2,1,0,0,1,0,0)  -- 2  0<=extra
+  row(3,1,-1,1,1,0,0)  -- 3  static+extra>0
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey decision_visible_error {
+  -- columns: before, after, errors
+  row(1,2,0,-1,1,-1,0)  -- 1  after=before+errors
+  row(2,2,0,-1,1,0,0)  -- 2  after=before
+  row(3,2,0,0,0,1,0)  -- 3  errors=0
+  infer(3,1,2,1,1,-1)
+  round { discharge(2,3) }
+}
+
+journey decision_visible_clean {
+  -- columns: before, after, errors
+  row(1,2,0,-1,1,-1,0)  -- 1  after=before+errors
+  row(2,2,0,0,0,1,0)  -- 2  errors=0
+  row(3,2,0,-1,1,0,0)  -- 3  after=before
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey decision_earlier_only {
+  -- columns: boundary, first, last
+  row(1,1,0,-1,1,0,0)  -- 1  first>=boundary
+  row(2,1,-1,1,-1,0,0)  -- 2  first<boundary
+  row(3,1,0,-1,0,1,0)  -- 3  boundary<=last
+  row(4,1,-1,0,0,0,0)  -- 4  1<=0
+  infer(4,1,1,1,2,1)
+  round { discharge(3,4) }
+}
+
+journey decision_space {
+  -- columns: i, n, gap
+  row(1,1,-1,0,0,1,0)  -- 1  gap>0
+  row(2,1,-1,0,0,1,0)  -- 2  i+n<i+n+gap
+  infer(2,1,1,1,0,0)
+  round { discharge(1,2) }
+}
+
+journey decision_stride {
+  -- columns: n, q, stride
+  -- q=floor((n+67108863)/67108864), stride=max(1,q)
+  row(1,1,0,-1,67108864,0,0)  -- 1  n+67108863<67108864q+67108864
+  row(2,1,-1,0,0,1,0)  -- 2  stride>=1
+  row(3,1,0,0,-1,1,0)  -- 3  stride>=q
+  row(4,1,0,-1,0,67108864,0)  -- 4  n<=67108864stride
+  infer(4,1,1,1,3,67108864)
+  row(5,1,-67108864,0,0,67108864,0)  -- 5  67108864<=67108864stride
+  infer(5,1,2,67108864,0,0)
+  round { discharge(3,5) }
+}
+
+journey decision_scaled {
+  -- columns: stride, twice, width
+  row(1,2,0,-2,1,0,0)  -- 1  twice=2stride
+  row(2,2,0,-67108864,0,1,0)  -- 2  width=67108864stride
+  row(3,2,0,0,4294967296,-128,0)  -- 3  4294967296twice=128width
+  infer(3,1,1,4294967296,2,-128)
+  round { discharge(2,3) }
+}
+
+journey decision_branch_taken {
+  -- columns: pc, dest, skip
+  row(1,2,1,1,-1,1,0)  -- 1  skip=dest-pc-1
+  row(2,2,1,1,-1,1,0)  -- 2  pc+1+skip=dest
+  infer(2,1,1,1,0,0)
+  round { discharge(1,2) }
+}
+
+journey decision_branch_next {
+  -- columns: pc, next
+  row(1,2,-2,-1,1,0,0)  -- 1  next=pc+2
+  row(2,2,2,1,-1,0,0)  -- 2  pc+2=next
+  infer(2,1,1,-1,0,0)
+  round { discharge(1,2) }
+}
+
+journey decision_address {
+  -- columns: pc, dest, q
+  -- q is the floor of 4*(dest-pc)/4
+  row(1,1,0,-4,4,-4,0)  -- 1  4q<=4dest-4pc
+  row(2,1,3,4,-4,4,0)  -- 2  4dest-4pc<4q+4
+  row(3,1,0,-1,1,-1,0)  -- 3  pc+q<=dest
+  infer(3,4,1,1,0,0)
+  row(4,1,0,1,-1,1,0)  -- 4  pc+q>=dest
+  infer(4,4,2,1,0,0)
+  round { discharge(2,4) }
+}

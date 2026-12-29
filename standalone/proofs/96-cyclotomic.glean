@@ -1,0 +1,60 @@
+/-!
+The two root pairs use (x,y) = (a,c) and (d,b).
+An even sum supplies an integer s. The difference has the
+integer half d = s-x, so the reconstructed components s-d
+and s+d are x and y. Conversely a root lift supplies both
+even sums because each is twice an integer.
+-/
+journey root_even_pair {
+  -- columns x,y,s,d
+  row(1,2,0,1,1,-2,0)
+  row(2,2,0,1,0,-1,1)
+  row(3,2,0,-1,1,0,-2)
+  infer(3,1,1,1,2,-2)
+  row(4,2,0,-1,0,1,-1)
+  infer(4,1,2,-1,0,0)
+  row(5,2,0,0,-1,1,1)
+  infer(5,1,2,1,1,-1)
+  round { discharge(2,5) }
+}
+
+journey root_double_pair {
+  -- columns x,y,t=x+y,u=y-x
+  row(1,2,0,1,1,-1,0)
+  row(2,2,0,-1,1,0,-1)
+  row(3,2,0,-2,0,1,-1)
+  infer(3,1,2,1,1,-1)
+  row(4,2,0,0,-2,1,1)
+  infer(4,1,1,-1,2,-1)
+  round { discharge(2,4) }
+}
+
+-- A positive even weight has a positive half.
+journey root_positive_half {
+  row(1,1,-1,1,0,0,0)
+  row(2,2,0,1,-2,0,0)
+  row(3,1,-1,0,1,0,0)
+  infer(3,2,1,1,2,-1)
+  round { discharge(2,3) }
+}
+
+-- Weight recursion for a gate of fixed norm G. The zero step
+-- has power 1. For a successor, P denotes the prior power.
+-- Setting G to 2 also covers each lifted likelihood coordinate.
+journey root_weight_zero {
+  formula(1,1,0,0) witness(1,1,1)
+  formula(2,0,1,0) witness(2,0,1)
+  formula(3,4,1,2) witness(3,1,1)
+  round { polynomial(3,3,1) }
+}
+
+journey root_weight_successor {
+  formula(1,1,0,0) witness(1,1,1)
+  formula(2,1,1,0) witness(2,16,1)
+  formula(3,1,2,0) witness(3,256,1)
+  formula(4,4,1,2) witness(4,17,1)
+  formula(5,4,4,3) witness(5,273,1)
+  formula(6,4,3,2) witness(6,272,1)
+  formula(7,4,1,6) witness(7,273,1)
+  round { polynomial(7,5,7) }
+}

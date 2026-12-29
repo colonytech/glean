@@ -1,0 +1,311 @@
+journey depth_row_major {
+  -- columns: previous, total, i, extent
+  row(1,1,-1,-1,1,0,0)  -- 1  previous<total
+  row(2,1,-1,0,0,-1,1)  -- 2  i<extent
+  row(3,1,0,0,0,0,1)  -- 3  0<=extent
+  row(4,1,0,0,0,0,-1)  -- 4  previous*extent+extent<=total*extent
+  term(4,1,4,-1)
+  term(4,2,4,1)
+  combine(4,1,1,3)
+  row(5,1,-1,0,0,-1,0)  -- 5  previous*extent+i<total*extent
+  term(5,1,4,-1)
+  term(5,2,4,1)
+  infer(5,1,4,1,2,1)
+  round { discharge(3,5) }
+}
+
+journey layout_no_alias {
+  -- columns: stride, a, b, i, j, u, v
+  row(1,1,-1,0,-1,1,0)  -- 1  a<b
+  row(2,1,0,1,0,0,0)  -- 2  i*u+u<=stride
+  more(2,0,-1,0)
+  term(2,4,6,-1)
+  row(3,1,-1,0,0,0,0)  -- 3  0<u
+  more(3,0,1,0)
+  row(4,1,0,1,0,0,0)  -- 4  0<=stride
+  row(5,1,0,0,0,0,0)  -- 5  0<=j
+  more(5,1,0,0)
+  row(6,1,0,0,0,0,0)  -- 6  0<=v
+  more(6,0,0,1)
+  row(7,1,0,-1,0,0,0)  -- 7  stride*a+stride<=stride*b
+  term(7,1,2,-1)
+  term(7,1,3,1)
+  combine(7,1,1,4)
+  row(8,1,0,0,0,0,0)  -- 8  j*v>=0
+  term(8,5,7,1)
+  combine(8,1,5,6)
+  row(9,1,-1,0,0,0,0)  -- 9  stride*a+i*u<stride*b
+  term(9,1,2,-1)
+  term(9,1,3,1)
+  term(9,4,6,-1)
+  infer(9,1,7,1,2,1)
+  also(9,3,1)
+  row(10,1,-1,0,0,0,0)  -- 10  stride*a+i*u<stride*b+j*v
+  term(10,1,2,-1)
+  term(10,1,3,1)
+  term(10,4,6,-1)
+  term(10,5,7,1)
+  infer(10,1,9,1,8,1)
+  round { discharge(6,10) }
+}
+
+journey frames_accesses {
+  -- columns: total, base, width, n, k, byte
+  row(1,1,-1,0,0,1,0)  -- 1  0<width
+  row(2,1,0,1,-1,0,0)  -- 2  base+n*width<=total
+  term(2,3,4,-1)
+  row(3,1,-1,0,0,0,1)  -- 3  k<n
+  more(3,-1,0,0)
+  row(4,1,-1,0,0,1,0)  -- 4  byte<width
+  more(4,0,-1,0)
+  row(5,1,0,0,0,1,0)  -- 5  width>=0
+  infer(5,1,1,1,0,0)
+  row(6,1,0,0,0,-1,0)  -- 6  k*width+width<=n*width
+  term(6,3,4,1)
+  term(6,3,5,-1)
+  combine(6,1,3,5)
+  row(7,1,-1,1,-1,0,0)  -- 7  base+k*width+byte<total
+  more(7,0,-1,0)
+  term(7,3,5,-1)
+  infer(7,1,6,1,2,1)
+  also(7,4,1)
+  round { discharge(4,7) }
+}
+
+journey frames_scanner_prefix {
+  -- columns: pos, i, cursor, name, bytes, width
+  row(1,1,-4,-1,-15,1,0)  -- 1  pos+15i+4<=cursor
+  row(2,1,-1,0,0,0,0)  -- 2  1<=width
+  more(2,0,1,0)
+  row(3,1,0,0,0,0,1)  -- 3  name>=0
+  row(4,1,0,1,-1,0,0)  -- 4  i<=pos
+  row(5,1,0,0,0,0,0)  -- 5  bytes>=0
+  more(5,1,0,0)
+  row(6,1,0,0,0,0,0)  -- 6  bytes*width>=bytes
+  more(6,-1,0,0)
+  term(6,5,6,1)
+  combine(6,1,2,5)
+  row(7,1,-4,-1,-15,1,1)  -- 7  pos+bytes+1+15i+15+4<=cursor+16+name+bytes*width
+  more(7,-1,0,0)
+  term(7,5,6,1)
+  infer(7,1,1,1,6,1)
+  also(7,3,1)
+  row(8,1,0,1,-1,0,0)  -- 8  i+1<=pos+bytes+1
+  more(8,1,0,0)
+  infer(8,1,4,1,5,1)
+  round { discharge(5,8) }
+}
+
+journey span_forward {
+  -- columns: total, base, width, n, q
+  -- q = floor((total-base)/width)
+  row(1,1,-1,0,0,1,0)  -- 1  width>0
+  row(2,1,0,1,-1,0,0)  -- 2  base<=total
+  row(3,1,0,0,0,0,-1)  -- 3  n<=q
+  more(3,1,0,0)
+  row(4,1,0,1,-1,0,0)  -- 4  q*width<=total-base
+  term(4,3,5,-1)
+  row(5,1,0,0,0,1,0)  -- 5  width>=0
+  infer(5,1,1,1,0,0)
+  row(6,1,0,0,0,0,0)  -- 6  n*width<=q*width
+  term(6,3,4,-1)
+  term(6,3,5,1)
+  combine(6,1,3,5)
+  row(7,1,0,1,-1,0,0)  -- 7  base+n*width<=total
+  term(7,3,4,-1)
+  infer(7,1,4,1,6,1)
+  round { discharge(4,7) }
+}
+
+journey span_reverse_base {
+  -- columns: total, base, width, n
+  row(1,1,-1,0,0,1,0)  -- 1  width>0
+  row(2,1,0,0,0,0,1)  -- 2  n>=0
+  row(3,1,0,1,-1,0,0)  -- 3  base+n*width<=total
+  term(3,3,4,-1)
+  row(4,1,0,0,0,1,0)  -- 4  width>=0
+  infer(4,1,1,1,0,0)
+  row(5,1,0,0,0,0,0)  -- 5  n*width>=0
+  term(5,3,4,1)
+  combine(5,1,2,4)
+  row(6,1,0,1,-1,0,0)  -- 6  base<=total
+  infer(6,1,3,1,5,1)
+  round { discharge(3,6) }
+}
+
+journey span_reverse_count {
+  -- columns: total, base, width, n, q
+  -- contradiction if n exceeds floor((total-base)/width)
+  row(1,1,-1,0,0,1,0)  -- 1  width>0
+  row(2,1,0,1,-1,0,0)  -- 2  base+n*width<=total
+  term(2,3,4,-1)
+  row(3,1,-1,-1,1,1,0)  -- 3  total-base<q*width+width
+  term(3,3,5,1)
+  row(4,1,-1,0,0,0,1)  -- 4  n>q
+  more(4,-1,0,0)
+  row(5,1,0,0,0,1,0)  -- 5  width>=0
+  infer(5,1,1,1,0,0)
+  row(6,1,0,0,0,-1,0)  -- 6  q*width+width<=n*width
+  term(6,3,4,1)
+  term(6,3,5,-1)
+  combine(6,1,4,5)
+  row(7,1,-1,0,0,0,0)  -- 7  0>0
+  infer(7,1,2,1,3,1)
+  also(7,6,1)
+  round { discharge(4,7) }
+}
+
+journey malformed_length {
+  -- columns: total, base, width, n, q
+  row(1,1,-1,0,0,1,0)  -- 1  width>0
+  row(2,1,-1,-1,1,0,0)  -- 2  total<base+n*width
+  term(2,3,4,1)
+  row(3,1,0,0,0,0,-1)  -- 3  n<=q
+  more(3,1,0,0)
+  row(4,1,0,1,-1,0,0)  -- 4  q*width<=total-base
+  term(4,3,5,-1)
+  row(5,1,0,0,0,1,0)  -- 5  width>=0
+  infer(5,1,1,1,0,0)
+  row(6,1,0,0,0,0,0)  -- 6  n*width<=q*width
+  term(6,3,4,-1)
+  term(6,3,5,1)
+  combine(6,1,3,5)
+  row(7,1,-1,0,0,0,0)  -- 7  0>0
+  infer(7,1,2,1,4,1)
+  also(7,6,1)
+  round { discharge(4,7) }
+}
+
+journey addresses_relocation_lower {
+  -- columns: lane, i, before, q
+  -- q=floor((lane*before+i)/before), excluded lower case
+  row(1,1,-1,0,0,1,0)  -- 1  before>0
+  row(2,1,0,0,1,0,0)  -- 2  i>=0
+  row(3,1,-1,0,-1,1,0)  -- 3  i<before
+  row(4,1,-1,0,-1,1,0)  -- 4  lane*before+i<q*before+before
+  term(4,1,3,-1)
+  term(4,3,4,1)
+  row(5,1,-1,1,0,0,-1)  -- 5  q<lane
+  row(6,1,0,0,0,1,0)  -- 6  before>=0
+  infer(6,1,1,1,0,0)
+  row(7,1,0,0,0,-1,0)  -- 7  q*before+before<=lane*before
+  term(7,1,3,1)
+  term(7,3,4,-1)
+  combine(7,1,5,6)
+  row(8,1,-1,0,0,0,0)  -- 8  0>0
+  infer(8,1,2,1,4,1)
+  also(8,7,1)
+  round { discharge(5,8) }
+}
+
+journey addresses_relocation_upper {
+  -- columns: lane, i, before, q
+  row(1,1,-1,0,0,1,0)  -- 1  before>0
+  row(2,1,0,0,1,0,0)  -- 2  i>=0
+  row(3,1,-1,0,-1,1,0)  -- 3  i<before
+  row(4,1,0,0,1,0,0)  -- 4  q*before<=lane*before+i
+  term(4,1,3,1)
+  term(4,3,4,-1)
+  row(5,1,-1,-1,0,0,1)  -- 5  q>lane
+  row(6,1,0,0,0,1,0)  -- 6  before>=0
+  infer(6,1,1,1,0,0)
+  row(7,1,0,0,0,-1,0)  -- 7  lane*before+before<=q*before
+  term(7,1,3,-1)
+  term(7,3,4,1)
+  combine(7,1,5,6)
+  row(8,1,-1,0,0,0,0)  -- 8  0>0
+  infer(8,1,3,1,4,1)
+  also(8,7,1)
+  round { discharge(5,8) }
+}
+
+journey addresses_relocation_positive {
+  -- columns: lane, i, before, after, q
+  row(1,2,0,-1,0,0,0)  -- 1  q=lane
+  more(1,1,0,0)
+  row(2,1,0,0,0,1,0)  -- 2  before>=0
+  row(3,1,0,0,0,0,1)  -- 3  after>=0
+  row(4,2,0,0,0,0,0)  -- 4  q*before=lane*before
+  term(4,1,3,-1)
+  term(4,3,5,1)
+  combine(4,1,1,2)
+  row(5,2,0,0,0,0,0)  -- 5  q*after=lane*after
+  term(5,1,4,-1)
+  term(5,4,5,1)
+  combine(5,1,1,3)
+  row(6,2,0,0,0,0,0)  -- 6  lane*before+i+q*after-q*before=lane*after+i
+  term(6,1,3,1)
+  term(6,1,4,-1)
+  term(6,3,5,-1)
+  term(6,4,5,1)
+  infer(6,1,5,1,4,-1)
+  round { discharge(3,6) }
+}
+
+journey addresses_relocation_negative {
+  -- columns: lane, i, before, after, q
+  row(1,2,0,-1,0,0,0)  -- 1  q=lane
+  more(1,1,0,0)
+  row(2,1,0,0,0,1,0)  -- 2  before>=0
+  row(3,1,0,0,0,0,-1)  -- 3  after<=0
+  row(4,2,0,0,0,0,0)  -- 4  q*before=lane*before
+  term(4,1,3,-1)
+  term(4,3,5,1)
+  combine(4,1,1,2)
+  row(5,2,0,0,0,0,0)  -- 5  lane*after=q*after
+  term(5,1,4,1)
+  term(5,4,5,-1)
+  combine(5,1,1,3)
+  row(6,2,0,0,0,0,0)  -- 6  lane*before+i+q*after-q*before=lane*after+i
+  term(6,1,3,1)
+  term(6,1,4,-1)
+  term(6,3,5,-1)
+  term(6,4,5,1)
+  infer(6,1,5,-1,4,-1)
+  round { discharge(3,6) }
+}
+
+journey safety_push_digit {
+  -- columns: x, d, b, y, hi, lo
+  row(1,1,4294967295,-1,0,0,0)  -- 1  x<4294967296
+  row(2,1,-1,0,-1,1,0)  -- 2  d<b
+  row(3,1,16,0,0,-1,0)  -- 3  b<=16
+  row(4,1,0,0,0,1,0)  -- 4  b>=0
+  row(5,2,0,0,-1,0,1)  -- 5  y=x*b+d
+  term(5,1,3,-1)
+  row(6,1,0,0,0,0,1)  -- 6  4294967296hi<=y
+  more(6,-4294967296,0,0)
+  row(7,2,0,0,0,0,-1)  -- 7  lo=y-4294967296hi
+  more(7,4294967296,1,0)
+  row(8,1,0,0,0,4294967295,0)  -- 8  x*b+b<=4294967296b
+  term(8,1,3,-1)
+  combine(8,1,1,4)
+  row(9,1,-1,0,0,4294967296,-1)  -- 9  y<4294967296b
+  infer(9,1,8,1,2,1)
+  also(9,5,-1)
+  row(10,1,68719476735,0,0,0,-1)  -- 10  y<68719476736
+  infer(10,1,9,1,3,4294967296)
+  row(11,1,-1,0,0,1,0)  -- 11  hi<b
+  more(11,-1,0,0)
+  infer(11,4294967296,9,1,6,1)
+  row(12,1,0,0,0,0,0)  -- 12  lo>=0
+  more(12,0,1,0)
+  infer(12,1,6,1,7,1)
+  row(13,2,0,0,-1,0,0)  -- 13  4294967296hi+lo=x*b+d
+  more(13,4294967296,1,0)
+  term(13,1,3,-1)
+  infer(13,1,7,1,5,1)
+  round { discharge(7,13) }
+}
+
+journey safety_propagate {
+  -- columns: high, x, b, d, carry, rest
+  row(1,2,0,0,0,0,-1)  -- 1  rest=x*b+d-4294967296carry
+  more(1,4294967296,1,0)
+  term(1,2,3,-1)
+  row(2,2,0,0,0,0,1)  -- 2  4294967296high*b+x*b+d=4294967296high*b+4294967296carry+rest
+  more(2,-4294967296,-1,0)
+  term(2,2,3,1)
+  infer(2,1,1,-1,0,0)
+  round { discharge(1,2) }
+}

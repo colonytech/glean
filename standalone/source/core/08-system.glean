@@ -221,6 +221,30 @@ part enter of native {
 }
 
 part leave of native {
+  -- --coded uses a fresh code lane. finish writing the linked image, change
+  -- its pages to read and execute, and enter it with the bound command.
+  code[(pc[0] + 0)] ^= ((movimm[0] | (3 << 5)) | 17)  -- mov x17,#3
+  code[(pc[0] + 1)] ^= ((((muladd[0] | (29 << 16)) | (19 << 10)) | (17 << 5)) | 17)  -- madd x17,x17,x29,x19
+  code[(pc[0] + 2)] ^= (((load[0] | (1 << 10)) | (17 << 5)) | 12)  -- ldr x12,[x17,#8]
+  code[(pc[0] + 3)] ^= (((addimm[0] | (6 << 10)) | (12 << 5)) | 31)  -- cmp x12,#6
+  code[(pc[0] + 4)] ^= (branch[4] | ((20 - 4) << 5))  -- b.ne leave
+  code[(pc[0] + 5)] ^= ((((addreg[0] | (2 << 10)) | (29 << 16)) | (31 << 5)) | 9)  -- lsl x9,x29,#2
+  code[(pc[0] + 6)] ^= (((memory[0] | (9 << 16)) | (19 << 5)) | 9)  -- ldr x9,[x19,x9]
+  code[(pc[0] + 7)] ^= ((cb[3] | 9) | ((20 - 7) << 5))  -- cbnz x9,leave
+  code[(pc[0] + 8)] ^= (((addreg[0] | (29 << 16)) | (19 << 5)) | 9)  -- add x9,x19,x29
+  code[(pc[0] + 9)] ^= (((memory[0] | (29 << 16)) | (9 << 5)) | 1)  -- ldr x1,[x9,x29]
+  code[(pc[0] + 10)] ^= (((addreg[1] | (29 << 16)) | (1 << 5)) | 31)  -- cmp x1,x29
+  code[(pc[0] + 11)] ^= (branch[1] | (((20 + 23) - 11) << 5))  -- b.hi too_large
+  code[(pc[0] + 12)] ^= (((bitreg[0] | (9 << 16)) | (31 << 5)) | 0)  -- mov x0,x9
+  code[(pc[0] + 13)] ^= ((movimm[0] | (5 << 5)) | 2)  -- mov x2,#5
+  code[(pc[0] + 14)] ^= ((movimm[0] | (74 << 5)) | 16)  -- mov x16,#74
+  code[(pc[0] + 15)] ^= system[0]  -- svc #0x80
+  code[(pc[0] + 16)] ^= (branch[5] | (((20 + 23) - 16) << 5))  -- b.cs image_error
+  code[(pc[0] + 17)] ^= (((bitreg[0] | (17 << 16)) | (31 << 5)) | 1)  -- mov x1,x17
+  code[(pc[0] + 18)] ^= (((addimm[1] | (1024 << 10)) | (9 << 5)) | 9)  -- add x9,x9,#1024
+  code[(pc[0] + 19)] ^= (system[2] | (9 << 5))  -- br x9
+  pc[0] += 20
+
   code[(pc[0] + 0)] ^= ((((addreg[0] | (2 << 10)) | (29 << 16)) | (31 << 5)) | 9)
   code[(pc[0] + 1)] ^= (((memory[0] | (9 << 16)) | (19 << 5)) | 9)
   code[(pc[0] + 2)] ^= ((cb[3] | 9) | (((31 - 2) & 524287) << 5))
@@ -229,11 +253,11 @@ part leave of native {
   code[(pc[0] + 5)] ^= (((bitreg[0] | (29 << 16)) | (31 << 5)) | 11)
   code[(pc[0] + 6)] ^= (((addreg[1] | (11 << 16)) | (10 << 5)) | 31)
   code[(pc[0] + 7)] ^= (branch[1] | (((23 - 7) & 524287) << 5))
-  code[(pc[0] + 8)] ^= (((addreg[0] | (11 << 16)) | (19 << 5)) | 9)
+  code[(pc[0] + 8)] ^= (branch[3] | ((31 + 489) - 8))  -- prepare the output port
   code[(pc[0] + 9)] ^= ((cb[0] | 10) | (((27 - 9) & 524287) << 5))
   code[(pc[0] + 10)] ^= ((movimm[0] | (1 << 5)) | 0)
   code[(pc[0] + 11)] ^= (((bitreg[0] | (9 << 16)) | (31 << 5)) | 1)
-  code[(pc[0] + 12)] ^= (((bitreg[0] | (10 << 16)) | (31 << 5)) | 2)
+  code[(pc[0] + 12)] ^= (branch[3] | ((31 + 504) - 12))  -- bound the next write
   code[(pc[0] + 13)] ^= ((movimm[0] | (4 << 5)) | 16)
   code[(pc[0] + 14)] ^= system[0]
   code[(pc[0] + 15)] ^= (branch[5] | (((20 - 15) & 524287) << 5))
@@ -246,9 +270,11 @@ part leave of native {
   code[(pc[0] + 22)] ^= (branch[3] | ((25 - 22) & 67108863))
   code[(pc[0] + 23)] ^= (((addimm[1] | (12 << 10)) | (22 << 5)) | 9)
   code[(pc[0] + 24)] ^= (system[2] | (9 << 5))
-  code[(pc[0] + 25)] ^= (((addimm[1] | (92 << 10)) | (22 << 5)) | 9)
+  -- x10 counts the outstanding product. source commands return
+  -- the transfer receipt on standard error in either case.
+  code[(pc[0] + 25)] ^= (branch[3] | ((31 + 423) - 25))
   code[(pc[0] + 26)] ^= (system[2] | (9 << 5))
-  code[(pc[0] + 27)] ^= (movimm[0] | 0)
+  code[(pc[0] + 27)] ^= (branch[3] | ((31 + 423) - 27))
   code[(pc[0] + 28)] ^= ((movimm[0] | (1 << 5)) | 16)
   code[(pc[0] + 29)] ^= system[0]
   code[(pc[0] + 30)] ^= (branch[3] | ((30 - 30) & 67108863))

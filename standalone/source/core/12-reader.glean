@@ -188,6 +188,11 @@ part rddata of native {
     let e = (b + (w * q))
     rdptr[0] ^= e
     rdst[6] += q
+    -- GSD1. the row starts at one in each member. the separator
+    -- advances the scanner, and does not change the byte account.
+    rdst[13] += 1
+    rdst[14] <-> line[i]
+    rdst[14] += 1
     each j < (16 + n) {
       code[(rdst[2] >> 2)] ^= (feed[(p + j)] << ((rdst[2] & 3) * 8))
       rdst[2] += 1
@@ -198,6 +203,7 @@ part rddata of native {
       code[(rdst[2] >> 2)] ^= (c << ((rdst[2] & 3) * 8))
       rdst[2] += 1
       when (count[1] != 4) {
+        rdst[14] += (c == 10)
         rdpos[0] += 1
         let a = rdpos[0]
         rdc[a] ^= c
@@ -221,6 +227,7 @@ part rddata of native {
     }
     when (((count[1] != 4) & (q > 0)) & (feed[(e - w)] != 10)) {
       rdpos[0] += 1
+      rdst[14] += 1
       rdc[rdpos[0]] ^= 10
       do rdstep
     }
@@ -341,6 +348,11 @@ part rdmain of native {
       fail[0] += (5 * (((u | d) == 0) & s))
     }
   }
+  when (((e == 0) & (rdst[3] == 0)) & (rdst[5] == 1)) {
+    let y = ((n + (rdst[6] * b)) - (rdst[6] * r))
+    fail[0] += (20 * (rdst[2] != y))
+  }
+  fail[0] += count[18]
   when (fail[0] == 0) {
     size[0] ^= rdst[2]
   }

@@ -1,0 +1,303 @@
+journey bootstrap_finite_decision_state {
+  -- columns: q, capped
+  -- upper branch of min(q,7), lower branch leaves q intact
+  row(1,1,-7,1,0,0,0)  -- 1  q>=7
+  row(2,2,-7,0,1,0,0)  -- 2  capped=7
+  row(3,1,-7,1,0,0,0)  -- 3  q>6
+  infer(3,1,1,1,0,0)
+  row(4,1,-7,0,1,0,0)  -- 4  capped>6
+  infer(4,1,2,1,0,0)
+  round { discharge(2,4) }
+}
+
+journey bootstrap_finite_decision_width {
+  -- columns: width, capped
+  row(1,1,-9,1,0,0,0)  -- 1  width>=9
+  row(2,2,-9,0,1,0,0)  -- 2  capped=9
+  row(3,1,-9,1,0,0,0)  -- 3  width>8
+  infer(3,1,1,1,0,0)
+  row(4,1,-8,1,0,0,0)  -- 4  width>7
+  infer(4,1,1,1,0,0)
+  row(5,1,-9,1,0,0,0)  -- 5  width+1>9
+  infer(5,1,1,1,0,0)
+  row(6,1,-9,0,1,0,0)  -- 6  capped>8
+  infer(6,1,2,1,0,0)
+  row(7,1,-8,0,1,0,0)  -- 7  capped>7
+  infer(7,1,2,1,0,0)
+  row(8,1,-9,0,1,0,0)  -- 8  capped+1>9
+  infer(8,1,2,1,0,0)
+  round { discharge(2,8) }
+}
+
+journey bootstrap_open_digit_low {
+  -- columns: byte
+  row(1,1,-48,1,0,0,0)  -- 1  48<=byte
+  row(2,1,47,-1,0,0,0)  -- 2  byte<48
+  row(3,1,-1,0,0,0,0)  -- 3  0>0
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey bootstrap_open_digit_high {
+  -- columns: byte
+  row(1,1,57,-1,0,0,0)  -- 1  byte<=57
+  row(2,1,-58,1,0,0,0)  -- 2  57<byte
+  row(3,1,-1,0,0,0,0)  -- 3  0>0
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey bootstrap_word_value_step {
+  -- columns: word, digit, previous, reduced, q, k, next
+  -- inductive congruence witness, next is remainder of reduced*10+digit
+  row(1,2,0,0,0,1,-1)  -- 1  previous=reduced+q*word
+  term(1,1,5,-1)
+  row(2,2,0,0,-1,0,-10)  -- 2  next=10reduced+digit-k*word
+  more(2,0,0,1)
+  term(2,1,6,1)
+  row(3,2,0,0,1,10,0)  -- 3  10previous+digit=next+10q*word+k*word
+  more(3,0,0,-1)
+  term(3,1,5,-10)
+  term(3,1,6,-1)
+  infer(3,1,1,10,2,-1)
+  round { discharge(2,3) }
+}
+
+journey bootstrap_alphabet_digit {
+  -- columns: c, symbol
+  row(1,1,-48,1,0,0,0)  -- 1  48<=c
+  row(2,1,57,-1,0,0,0)  -- 2  c<=57
+  row(3,2,48,-1,1,0,0)  -- 3  symbol=c-48
+  row(4,1,0,0,1,0,0)  -- 4  symbol>=0
+  infer(4,1,1,1,3,1)
+  row(5,1,9,0,-1,0,0)  -- 5  symbol<10
+  infer(5,1,2,1,3,-1)
+  row(6,1,35,0,-1,0,0)  -- 6  symbol<36
+  infer(6,1,5,1,0,0)
+  round { discharge(3,6) }
+}
+
+journey bootstrap_alphabet_letter {
+  -- columns: c, symbol
+  row(1,1,-97,1,0,0,0)  -- 1  97<=c
+  row(2,1,122,-1,0,0,0)  -- 2  c<=122
+  row(3,2,87,-1,1,0,0)  -- 3  symbol=c-87
+  row(4,1,-10,0,1,0,0)  -- 4  symbol>=10
+  infer(4,1,1,1,3,1)
+  row(5,1,35,0,-1,0,0)  -- 5  symbol<36
+  infer(5,1,2,1,3,-1)
+  round { discharge(3,5) }
+}
+
+journey bootstrap_alphabet_cross {
+  -- columns: a, b, left, right
+  row(1,1,-48,1,0,0,0)  -- 1  48<=a
+  row(2,1,57,-1,0,0,0)  -- 2  a<=57
+  row(3,1,-97,0,1,0,0)  -- 3  97<=b
+  row(4,1,122,0,-1,0,0)  -- 4  b<=122
+  row(5,2,48,-1,0,1,0)  -- 5  left=a-48
+  row(6,2,87,0,-1,0,1)  -- 6  right=b-87
+  row(7,1,9,0,0,-1,0)  -- 7  left<10
+  infer(7,1,2,1,5,-1)
+  row(8,1,-10,0,0,0,1)  -- 8  right>=10
+  infer(8,1,3,1,6,1)
+  row(9,1,-1,0,0,-1,1)  -- 9  left<right
+  infer(9,1,7,1,8,1)
+  row(10,1,-1,-1,1,0,0)  -- 10  a<b
+  infer(10,1,2,1,3,1)
+  round { discharge(6,10) }
+}
+
+journey bootstrap_alphabet_equal {
+  -- columns: a, b, offset, left, right
+  row(1,2,0,-1,0,1,1)  -- 1  left=a-offset
+  row(2,2,0,0,-1,1,0)  -- 2  right=b-offset
+  more(2,1,0,0)
+  row(3,2,0,0,0,0,1)  -- 3  left=right
+  more(3,-1,0,0)
+  row(4,2,0,1,-1,0,0)  -- 4  a=b
+  infer(4,1,3,1,1,-1)
+  also(4,2,1)
+  round { discharge(3,4) }
+}
+
+journey bootstrap_alphabet_same {
+  -- columns: a, b, offset, left, right
+  row(1,2,0,-1,0,1,1)  -- 1  left=a-offset
+  row(2,2,0,0,-1,1,0)  -- 2  right=b-offset
+  more(2,1,0,0)
+  row(3,2,0,1,-1,0,0)  -- 3  a=b
+  row(4,2,0,0,0,0,1)  -- 4  left=right
+  more(4,-1,0,0)
+  infer(4,1,1,1,2,-1)
+  also(4,3,1)
+  round { discharge(3,4) }
+}
+
+journey bootstrap_six_limit {
+  -- columns: x, q
+  -- q=floor(x/64)
+  row(1,1,0,1,0,0,0)  -- 1  0<=x
+  row(2,1,35,-1,0,0,0)  -- 2  x<36
+  row(3,1,0,1,-64,0,0)  -- 3  64q<=x
+  row(4,1,63,-1,64,0,0)  -- 4  x<64q+64
+  row(5,1,0,0,-1,0,0)  -- 5  q<=0
+  infer(5,64,2,1,3,1)
+  row(6,1,0,0,1,0,0)  -- 6  q>=0
+  infer(6,64,1,1,4,1)
+  row(7,2,0,0,1,0,0)  -- 7  q=0
+  combine(7,2,6,5)
+  round { discharge(4,7) }
+}
+
+journey bootstrap_six_bit {
+  -- columns: x, y, q, r, a, b
+  -- equal low bits give a difference twice the quotient difference
+  row(1,2,0,-1,0,2,0)  -- 1  a=x-2q
+  more(1,1,0,0)
+  row(2,2,0,0,-1,0,2)  -- 2  b=y-2r
+  more(2,0,1,0)
+  row(3,2,0,0,0,0,0)  -- 3  a=b
+  more(3,1,-1,0)
+  row(4,2,0,1,-1,-2,2)  -- 4  x-y=2q-2r
+  infer(4,1,3,1,1,-1)
+  also(4,2,1)
+  round { discharge(3,4) }
+}
+
+journey bootstrap_six {
+  -- columns: d0, d1, d2, d3, d4, d5, d6
+  -- di = floor(x/2^i)-floor(y/2^i), one relation per shared bit
+  row(1,2,0,1,-2,0,0)  -- 1  d0=2d1
+  row(2,2,0,0,1,-2,0)  -- 2  d1=2d2
+  row(3,2,0,0,0,1,-2)  -- 3  d2=2d3
+  row(4,2,0,0,0,0,1)  -- 4  d3=2d4
+  more(4,-2,0,0)
+  row(5,2,0,0,0,0,0)  -- 5  d4=2d5
+  more(5,1,-2,0)
+  row(6,2,0,0,0,0,0)  -- 6  d5=2d6
+  more(6,0,1,-2)
+  row(7,2,0,0,0,0,0)  -- 7  d6=0
+  more(7,0,0,1)
+  row(8,2,0,0,0,0,0)  -- 8  d4=0
+  more(8,1,0,0)
+  infer(8,1,5,1,6,2)
+  also(8,7,4)
+  row(9,2,0,0,0,1,0)  -- 9  d2=0
+  infer(9,1,3,1,4,2)
+  also(9,8,4)
+  row(10,2,0,1,0,0,0)  -- 10  d0=0
+  infer(10,1,1,1,2,2)
+  also(10,9,4)
+  round { discharge(7,10) }
+}
+
+journey bootstrap_learns {
+  -- columns: old, stamp
+  row(1,1,0,1,0,0,0)  -- 1  old>=0
+  row(2,1,-1,-1,1,0,0)  -- 2  old<stamp
+  row(3,1,-1,0,1,0,0)  -- 3  stamp>0
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey bootstrap_exact_insert_fresh {
+  -- columns: old, stamp
+  row(1,1,-1,-1,1,0,0)  -- 1  old<stamp
+  row(2,2,0,1,-1,0,0)  -- 2  old=stamp
+  row(3,1,-1,0,0,0,0)  -- 3  0>0
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey bootstrap_exact_insert_unique {
+  -- columns: i, j, slot
+  row(1,2,0,1,0,-1,0)  -- 1  i=slot
+  row(2,2,0,0,1,-1,0)  -- 2  j=slot
+  row(3,2,0,1,-1,0,0)  -- 3  i=j
+  infer(3,1,1,1,2,-1)
+  round { discharge(2,3) }
+}
+
+journey bootstrap_terminal_step {
+  -- columns: a, b, i, j
+  row(1,1,0,0,0,1,0)  -- 1  0<=i
+  row(2,1,0,0,0,0,1)  -- 2  0<=j
+  row(3,1,1,0,0,-1,0)  -- 3  i<2
+  row(4,1,1,0,0,0,-1)  -- 4  j<2
+  row(5,2,0,2,-2,1,-1)  -- 5  2a+i=2b+j
+  row(6,1,0,1,-1,0,0)  -- 6  a>=b
+  infer(6,2,2,1,3,1)
+  also(6,5,1)
+  row(7,1,0,-1,1,0,0)  -- 7  a<=b
+  infer(7,2,1,1,4,1)
+  also(7,5,-1)
+  row(8,2,0,1,-1,0,0)  -- 8  a=b
+  combine(8,2,6,7)
+  row(9,2,0,0,0,1,-1)  -- 9  i=j
+  infer(9,1,5,1,8,-2)
+  round { discharge(5,9) }
+}
+
+journey bootstrap_split_codes {
+  -- columns: id, initial, short
+  row(1,1,72057594037927940,0,0,-1,0)  -- 1  short<72057594037927936
+  row(2,1,0,1,0,0,0)  -- 2  id>=0
+  row(3,1,0,0,1,0,0)  -- 3  initial>=0
+  row(4,1,72057594037927940,256,1,-1,0)  -- 4  short<72057594037927936+256id+initial
+  infer(4,1,1,1,2,256)
+  also(4,3,1)
+  round { discharge(3,4) }
+}
+
+journey bootstrap_equal_ids {
+  -- columns: a, b, i, j
+  row(1,1,0,0,0,1,0)  -- 1  0<=i
+  row(2,1,0,0,0,0,1)  -- 2  0<=j
+  row(3,1,255,0,0,-1,0)  -- 3  i<256
+  row(4,1,255,0,0,0,-1)  -- 4  j<256
+  row(5,2,0,256,-256,1,-1)  -- 5  256a+i=256b+j
+  row(6,1,0,1,-1,0,0)  -- 6  a>=b
+  infer(6,256,2,1,3,1)
+  also(6,5,1)
+  row(7,1,0,-1,1,0,0)  -- 7  a<=b
+  infer(7,256,1,1,4,1)
+  also(7,5,-1)
+  row(8,2,0,1,-1,0,0)  -- 8  a=b
+  combine(8,2,6,7)
+  row(9,2,0,0,0,1,-1)  -- 9  i=j
+  infer(9,1,5,1,8,-256)
+  round { discharge(5,9) }
+}
+
+journey bootstrap_address_space {
+  -- columns: bytes, pos, node, bit
+  row(1,1,-1,1,-1,0,0)  -- 1  pos<bytes
+  row(2,1,0,6,0,-1,0)  -- 2  node<=6bytes
+  row(3,1,1,0,0,0,-1)  -- 3  bit<2
+  row(4,1,0,1,0,0,0)  -- 4  bytes>=0
+  row(5,1,13,15,0,-2,-1)  -- 5  bytes+2+2node+bit<16bytes+16
+  infer(5,1,2,2,3,1)
+  also(5,4,3)
+  row(6,1,13,9,-1,0,0)  -- 6  7bytes+pos+2<16bytes+16
+  infer(6,1,1,1,4,8)
+  round { discharge(4,6) }
+}
+
+journey bootstrap_no_merge_less {
+  -- columns: a, b, before, after
+  row(1,1,-1,-1,1,0,0)  -- 1  a<b
+  row(2,2,0,1,-1,-1,1)  -- 2  after=before+b-a
+  row(3,1,-1,0,0,-1,1)  -- 3  before<after
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey bootstrap_no_merge_more {
+  -- columns: a, b, before, after
+  row(1,1,-1,1,-1,0,0)  -- 1  a>b
+  row(2,2,0,1,-1,-1,1)  -- 2  after=before+b-a
+  row(3,1,-1,0,0,1,-1)  -- 3  before>after
+  infer(3,1,1,1,2,-1)
+  round { discharge(2,3) }
+}

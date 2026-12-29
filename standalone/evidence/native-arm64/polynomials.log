@@ -1,0 +1,9 @@
+failure modes under review different_conclusion missing_term future_node cross_lane extra_copy bad_exponent unbounded
+intact [0, 0, 0] digits_restore: 48 instructions, seen f969fcee633aaa66, returned
+different_conclusion [1, 1, 1] digits_restore: 48 instructions, seen 822f9e79294244c3, LOST
+missing_term [1, 1, 1] digits_restore: 47 instructions, seen 38a2ea5e35cead26, LOST
+future_node [1, 1, 1] digits_restore: 48 instructions, seen 056d902226ef56be, LOST
+cross_lane [1, 1, 1] digits_restore: 48 instructions, seen 0b18a02824ad3394, LOST
+extra_copy [1, 1, 1] digits_restore: 49 instructions, seen 4f8635184dc52cc9, LOST
+bad_exponent [1, 1, 1] digits_restore: 48 instructions, seen 7a1f4948e1cce844, LOST
+unbounded [1, 1, 1] digits_restore: 48 instructions, seen 0b5c46e448a5f6e1, LOST

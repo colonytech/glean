@@ -1,0 +1,642 @@
+journey put_same {
+  -- observe the changed register at the changed address
+  -- show  choose(yes,pair(choose(yes,pair(v,old)),other))=v
+  node(1,5,0,0)  -- 1  yes
+  node(2,7,0,0)  -- 2  v
+  node(3,8,0,0)  -- 3  old
+  node(4,1,2,3)  -- 4  pair(v,old)
+  node(5,4,1,4)  -- 5  choose(yes,pair(v,old))
+  node(6,9,0,0)  -- 6  other
+  node(7,1,5,6)  -- 7  pair(choose(yes,pair(v,old)),other)
+  node(8,4,1,7)  -- 8  choose(yes,pair(choose(yes,pair(v,old)),other))
+  node(9,1,2,6)  -- 9  pair(v,other)
+  node(10,4,1,9)  -- 10  choose(yes,pair(v,other))
+  equation(1,8,5,2,0,0)
+  equation(2,2,6,6,0,0)
+  equation(3,5,7,9,1,2)
+  equation(4,2,1,1,0,0)
+  equation(5,5,8,10,4,3)
+  equation(6,8,10,2,0,0)
+  equation(7,4,8,2,5,6)
+  round { conclude(10,0,7,8,2) }
+}
+
+journey put_other {
+  -- observe a different register
+  -- show  choose(no,pair(choose(same_index,pair(v,old)),other))=other
+  node(1,6,0,0)  -- 1  no
+  node(2,7,0,0)  -- 2  same_index
+  node(3,8,0,0)  -- 3  v
+  node(4,9,0,0)  -- 4  old
+  node(5,1,3,4)  -- 5  pair(v,old)
+  node(6,4,2,5)  -- 6  choose(same_index,pair(v,old))
+  node(7,10,0,0)  -- 7  other
+  node(8,1,6,7)  -- 8  pair(choose(same_index,pair(v,old)),other)
+  node(9,4,1,8)  -- 9  choose(no,pair(choose(same_index,pair(v,old)),other))
+  equation(1,9,9,7,0,0)
+  round { conclude(9,0,1,9,7) }
+}
+
+journey put_near {
+  -- same register, different index
+  -- show  choose(yes,pair(choose(no,pair(v,old)),other))=old
+  node(1,5,0,0)  -- 1  yes
+  node(2,6,0,0)  -- 2  no
+  node(3,7,0,0)  -- 3  v
+  node(4,8,0,0)  -- 4  old
+  node(5,1,3,4)  -- 5  pair(v,old)
+  node(6,4,2,5)  -- 6  choose(no,pair(v,old))
+  node(7,9,0,0)  -- 7  other
+  node(8,1,6,7)  -- 8  pair(choose(no,pair(v,old)),other)
+  node(9,4,1,8)  -- 9  choose(yes,pair(choose(no,pair(v,old)),other))
+  node(10,1,4,7)  -- 10  pair(old,other)
+  node(11,4,1,10)  -- 11  choose(yes,pair(old,other))
+  equation(1,9,6,4,0,0)
+  equation(2,2,7,7,0,0)
+  equation(3,5,8,10,1,2)
+  equation(4,2,1,1,0,0)
+  equation(5,5,9,11,4,3)
+  equation(6,8,11,4,0,0)
+  equation(7,4,9,4,5,6)
+  round { conclude(11,0,7,9,4) }
+}
+
+journey put_put_hit {
+  -- show  choose(yes,pair(v,choose(yes,pair(u,w))))=choose(yes,pair(v,w))
+  node(1,5,0,0)  -- 1  yes
+  node(2,7,0,0)  -- 2  v
+  node(3,8,0,0)  -- 3  u
+  node(4,9,0,0)  -- 4  w
+  node(5,1,3,4)  -- 5  pair(u,w)
+  node(6,4,1,5)  -- 6  choose(yes,pair(u,w))
+  node(7,1,2,6)  -- 7  pair(v,choose(yes,pair(u,w)))
+  node(8,4,1,7)  -- 8  choose(yes,pair(v,choose(yes,pair(u,w))))
+  node(9,1,2,4)  -- 9  pair(v,w)
+  node(10,4,1,9)  -- 10  choose(yes,pair(v,w))
+  node(11,1,2,3)  -- 11  pair(v,u)
+  node(12,4,1,11)  -- 12  choose(yes,pair(v,u))
+  equation(1,8,6,3,0,0)
+  equation(2,2,2,2,0,0)
+  equation(3,5,7,11,2,1)
+  equation(4,2,1,1,0,0)
+  equation(5,5,8,12,4,3)
+  equation(6,8,12,2,0,0)
+  equation(7,4,8,2,5,6)
+  equation(8,8,10,2,0,0)
+  equation(9,3,2,10,8,0)
+  equation(10,4,8,10,7,9)
+  round { conclude(12,0,10,8,10) }
+}
+
+journey put_put_miss {
+  -- show  choose(no,pair(v,choose(no,pair(u,w))))=choose(no,pair(v,w))
+  node(1,6,0,0)  -- 1  no
+  node(2,7,0,0)  -- 2  v
+  node(3,8,0,0)  -- 3  u
+  node(4,9,0,0)  -- 4  w
+  node(5,1,3,4)  -- 5  pair(u,w)
+  node(6,4,1,5)  -- 6  choose(no,pair(u,w))
+  node(7,1,2,6)  -- 7  pair(v,choose(no,pair(u,w)))
+  node(8,4,1,7)  -- 8  choose(no,pair(v,choose(no,pair(u,w))))
+  node(9,1,2,4)  -- 9  pair(v,w)
+  node(10,4,1,9)  -- 10  choose(no,pair(v,w))
+  equation(1,9,6,4,0,0)
+  equation(2,2,2,2,0,0)
+  equation(3,5,7,9,2,1)
+  equation(4,2,1,1,0,0)
+  equation(5,5,8,10,4,3)
+  equation(6,9,10,4,0,0)
+  equation(7,4,8,4,5,6)
+  equation(8,3,4,10,6,0)
+  equation(9,4,8,10,7,8)
+  round { conclude(10,0,9,8,10) }
+}
+
+journey put_back_hit {
+  -- show  choose(yes,pair(old,old))=old
+  node(1,5,0,0)  -- 1  yes
+  node(2,7,0,0)  -- 2  old
+  node(3,1,2,2)  -- 3  pair(old,old)
+  node(4,4,1,3)  -- 4  choose(yes,pair(old,old))
+  equation(1,8,4,2,0,0)
+  round { conclude(4,0,1,4,2) }
+}
+
+journey put_back_miss {
+  -- show  choose(no,pair(changed,old))=old
+  node(1,6,0,0)  -- 1  no
+  node(2,7,0,0)  -- 2  changed
+  node(3,8,0,0)  -- 3  old
+  node(4,1,2,3)  -- 4  pair(changed,old)
+  node(5,4,1,4)  -- 5  choose(no,pair(changed,old))
+  equation(1,9,5,3,0,0)
+  round { conclude(5,0,1,5,3) }
+}
+
+journey put_comm_first {
+  -- show  choose(no,pair(v,choose(yes,pair(u,w))))=choose(yes,pair(u,choose(no,pair(v,w))))
+  node(1,6,0,0)  -- 1  no
+  node(2,7,0,0)  -- 2  v
+  node(3,5,0,0)  -- 3  yes
+  node(4,8,0,0)  -- 4  u
+  node(5,9,0,0)  -- 5  w
+  node(6,1,4,5)  -- 6  pair(u,w)
+  node(7,4,3,6)  -- 7  choose(yes,pair(u,w))
+  node(8,1,2,7)  -- 8  pair(v,choose(yes,pair(u,w)))
+  node(9,4,1,8)  -- 9  choose(no,pair(v,choose(yes,pair(u,w))))
+  node(10,1,2,5)  -- 10  pair(v,w)
+  node(11,4,1,10)  -- 11  choose(no,pair(v,w))
+  node(12,1,4,11)  -- 12  pair(u,choose(no,pair(v,w)))
+  node(13,4,3,12)  -- 13  choose(yes,pair(u,choose(no,pair(v,w))))
+  node(14,1,2,4)  -- 14  pair(v,u)
+  node(15,4,1,14)  -- 15  choose(no,pair(v,u))
+  equation(1,8,7,4,0,0)
+  equation(2,2,2,2,0,0)
+  equation(3,5,8,14,2,1)
+  equation(4,2,1,1,0,0)
+  equation(5,5,9,15,4,3)
+  equation(6,9,15,4,0,0)
+  equation(7,4,9,4,5,6)
+  equation(8,9,11,5,0,0)
+  equation(9,2,4,4,0,0)
+  equation(10,5,12,6,9,8)
+  equation(11,2,3,3,0,0)
+  equation(12,5,13,7,11,10)
+  equation(13,4,13,4,12,1)
+  equation(14,3,4,13,13,0)
+  equation(15,4,9,13,7,14)
+  round { conclude(15,0,15,9,13) }
+}
+
+journey put_comm_second {
+  -- show  choose(yes,pair(v,choose(no,pair(u,w))))=choose(no,pair(u,choose(yes,pair(v,w))))
+  node(1,5,0,0)  -- 1  yes
+  node(2,7,0,0)  -- 2  v
+  node(3,6,0,0)  -- 3  no
+  node(4,8,0,0)  -- 4  u
+  node(5,9,0,0)  -- 5  w
+  node(6,1,4,5)  -- 6  pair(u,w)
+  node(7,4,3,6)  -- 7  choose(no,pair(u,w))
+  node(8,1,2,7)  -- 8  pair(v,choose(no,pair(u,w)))
+  node(9,4,1,8)  -- 9  choose(yes,pair(v,choose(no,pair(u,w))))
+  node(10,1,2,5)  -- 10  pair(v,w)
+  node(11,4,1,10)  -- 11  choose(yes,pair(v,w))
+  node(12,1,4,11)  -- 12  pair(u,choose(yes,pair(v,w)))
+  node(13,4,3,12)  -- 13  choose(no,pair(u,choose(yes,pair(v,w))))
+  node(14,1,4,2)  -- 14  pair(u,v)
+  node(15,4,3,14)  -- 15  choose(no,pair(u,v))
+  equation(1,9,7,5,0,0)
+  equation(2,2,2,2,0,0)
+  equation(3,5,8,10,2,1)
+  equation(4,2,1,1,0,0)
+  equation(5,5,9,11,4,3)
+  equation(6,8,11,2,0,0)
+  equation(7,4,9,2,5,6)
+  equation(8,2,4,4,0,0)
+  equation(9,5,12,14,8,6)
+  equation(10,2,3,3,0,0)
+  equation(11,5,13,15,10,9)
+  equation(12,9,15,2,0,0)
+  equation(13,4,13,2,11,12)
+  equation(14,3,2,13,13,0)
+  equation(15,4,9,13,7,14)
+  round { conclude(15,0,15,9,13) }
+}
+
+journey put_comm_other {
+  -- show  choose(no,pair(v,choose(no,pair(u,w))))=choose(no,pair(u,choose(no,pair(v,w))))
+  node(1,6,0,0)  -- 1  no
+  node(2,7,0,0)  -- 2  v
+  node(3,8,0,0)  -- 3  u
+  node(4,9,0,0)  -- 4  w
+  node(5,1,3,4)  -- 5  pair(u,w)
+  node(6,4,1,5)  -- 6  choose(no,pair(u,w))
+  node(7,1,2,6)  -- 7  pair(v,choose(no,pair(u,w)))
+  node(8,4,1,7)  -- 8  choose(no,pair(v,choose(no,pair(u,w))))
+  node(9,1,2,4)  -- 9  pair(v,w)
+  node(10,4,1,9)  -- 10  choose(no,pair(v,w))
+  node(11,1,3,10)  -- 11  pair(u,choose(no,pair(v,w)))
+  node(12,4,1,11)  -- 12  choose(no,pair(u,choose(no,pair(v,w))))
+  equation(1,9,6,4,0,0)
+  equation(2,2,2,2,0,0)
+  equation(3,5,7,9,2,1)
+  equation(4,2,1,1,0,0)
+  equation(5,5,8,10,4,3)
+  equation(6,9,10,4,0,0)
+  equation(7,4,8,4,5,6)
+  equation(8,2,3,3,0,0)
+  equation(9,5,11,5,8,6)
+  equation(10,2,1,1,0,0)
+  equation(11,5,12,6,10,9)
+  equation(12,4,12,4,11,1)
+  equation(13,3,4,12,12,0)
+  equation(14,4,8,12,7,13)
+  round { conclude(12,0,14,8,12) }
+}
+
+journey val_same_num {
+  -- show  num=num
+  node(1,7,0,0)  -- 1  num
+  equation(1,2,1,1,0,0)
+  round { conclude(1,0,1,1,1) }
+}
+
+journey val_same_var {
+  -- given names2(key)=names(key)
+  -- show  lookup(names2(key))=lookup(names(key))
+  node(1,7,0,0)  -- 1  key
+  node(2,8,1,0)  -- 2  names2(key)
+  node(3,9,1,0)  -- 3  names(key)
+  node(4,10,2,0)  -- 4  lookup(names2(key))
+  node(5,10,3,0)  -- 5  lookup(names(key))
+  equation(1,1,2,3,0,0)
+  equation(2,5,4,5,1,0)
+  round { conclude(5,1,2,4,5) }
+}
+
+journey val_same_at {
+  -- pointwise register premise and argument-list induction hypothesis
+  -- given world2(reg)=world(reg)
+  -- given indexes(w2)=indexes(w)
+  -- show  read(world2(reg),indexes(w2))=read(world(reg),indexes(w))
+  node(1,7,0,0)  -- 1  reg
+  node(2,8,1,0)  -- 2  world2(reg)
+  node(3,9,1,0)  -- 3  world(reg)
+  node(4,10,0,0)  -- 4  w2
+  node(5,11,4,0)  -- 5  indexes(w2)
+  node(6,12,0,0)  -- 6  w
+  node(7,11,6,0)  -- 7  indexes(w)
+  node(8,13,2,5)  -- 8  read(world2(reg),indexes(w2))
+  node(9,13,3,7)  -- 9  read(world(reg),indexes(w))
+  equation(1,1,2,3,0,0)
+  equation(2,1,5,7,0,0)
+  equation(3,5,8,9,1,2)
+  round { conclude(9,2,3,8,9) }
+}
+
+journey val_same_seen {
+  -- given tables2(table)=tables(table)
+  -- given indexes(w2)=indexes(w)
+  -- show  read(tables2(table),indexes(w2))=read(tables(table),indexes(w))
+  node(1,7,0,0)  -- 1  table
+  node(2,8,1,0)  -- 2  tables2(table)
+  node(3,9,1,0)  -- 3  tables(table)
+  node(4,10,0,0)  -- 4  w2
+  node(5,11,4,0)  -- 5  indexes(w2)
+  node(6,12,0,0)  -- 6  w
+  node(7,11,6,0)  -- 7  indexes(w)
+  node(8,13,2,5)  -- 8  read(tables2(table),indexes(w2))
+  node(9,13,3,7)  -- 9  read(tables(table),indexes(w))
+  equation(1,1,2,3,0,0)
+  equation(2,1,5,7,0,0)
+  equation(3,5,8,9,1,2)
+  round { conclude(9,2,3,8,9) }
+}
+
+journey vals_same_empty {
+  -- show  nil=nil
+  node(1,7,0,0)  -- 1  nil
+  equation(1,2,1,1,0,0)
+  round { conclude(1,0,1,1,1) }
+}
+
+journey vals_same_cons {
+  -- given head(w2)=head(w)
+  -- given tail(w2)=tail(w)
+  -- show  pair(head(w2),tail(w2))=pair(head(w),tail(w))
+  node(1,7,0,0)  -- 1  w2
+  node(2,8,1,0)  -- 2  head(w2)
+  node(3,9,0,0)  -- 3  w
+  node(4,8,3,0)  -- 4  head(w)
+  node(5,10,1,0)  -- 5  tail(w2)
+  node(6,10,3,0)  -- 6  tail(w)
+  node(7,1,2,5)  -- 7  pair(head(w2),tail(w2))
+  node(8,1,4,6)  -- 8  pair(head(w),tail(w))
+  equation(1,1,2,4,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,5,7,8,1,2)
+  round { conclude(8,2,3,7,8) }
+}
+
+journey differ_vals_head {
+  -- equality of address lists forces equality of their literal heads
+  -- given pair(a,x)=pair(b,y)
+  -- show  left(pair(a,x))=b
+  node(1,7,0,0)  -- 1  a
+  node(2,8,0,0)  -- 2  x
+  node(3,1,1,2)  -- 3  pair(a,x)
+  node(4,9,0,0)  -- 4  b
+  node(5,10,0,0)  -- 5  y
+  node(6,1,4,5)  -- 6  pair(b,y)
+  node(7,2,3,0)  -- 7  left(pair(a,x))
+  node(8,2,6,0)  -- 8  left(pair(b,y))
+  equation(1,1,3,6,0,0)
+  equation(2,5,7,8,1,0)
+  equation(3,6,8,4,0,0)
+  equation(4,4,7,4,2,3)
+  round { conclude(8,1,4,7,4) }
+}
+
+journey differ_vals_tail {
+  -- equality forces equality of the tails, contradicting any later mismatch
+  -- given pair(a,x)=pair(b,y)
+  -- show  right(pair(a,x))=y
+  node(1,7,0,0)  -- 1  a
+  node(2,8,0,0)  -- 2  x
+  node(3,1,1,2)  -- 3  pair(a,x)
+  node(4,9,0,0)  -- 4  b
+  node(5,10,0,0)  -- 5  y
+  node(6,1,4,5)  -- 6  pair(b,y)
+  node(7,3,3,0)  -- 7  right(pair(a,x))
+  node(8,3,6,0)  -- 8  right(pair(b,y))
+  equation(1,1,3,6,0,0)
+  equation(2,5,7,8,1,0)
+  equation(3,7,8,5,0,0)
+  equation(4,4,7,5,2,3)
+  round { conclude(8,1,4,7,5) }
+}
+
+journey val_clear_register {
+  -- induction fixes the address list. the register name differs
+  -- given index(updated)=index(w)
+  -- show  choose(no,pair(value,read(reg,index(updated))))=read(reg,index(w))
+  node(1,7,0,0)  -- 1  updated
+  node(2,8,1,0)  -- 2  index(updated)
+  node(3,9,0,0)  -- 3  w
+  node(4,8,3,0)  -- 4  index(w)
+  node(5,6,0,0)  -- 5  no
+  node(6,10,0,0)  -- 6  value
+  node(7,11,0,0)  -- 7  reg
+  node(8,12,7,2)  -- 8  read(reg,index(updated))
+  node(9,1,6,8)  -- 9  pair(value,read(reg,index(updated)))
+  node(10,4,5,9)  -- 10  choose(no,pair(value,read(reg,index(updated))))
+  node(11,12,7,4)  -- 11  read(reg,index(w))
+  node(12,1,6,11)  -- 12  pair(value,read(reg,index(w)))
+  node(13,4,5,12)  -- 13  choose(no,pair(value,read(reg,index(w))))
+  equation(1,1,2,4,0,0)
+  equation(2,2,7,7,0,0)
+  equation(3,5,8,11,2,1)
+  equation(4,2,6,6,0,0)
+  equation(5,5,9,12,4,3)
+  equation(6,2,5,5,0,0)
+  equation(7,5,10,13,6,5)
+  equation(8,9,13,11,0,0)
+  equation(9,4,10,11,7,8)
+  round { conclude(13,1,9,10,11) }
+}
+
+journey val_clear_coordinate {
+  -- differ_vals excludes equality of the destination and read addresses
+  -- given index(updated)=index(w)
+  -- given same(index(w))=no
+  -- show  choose(same(index(updated)),pair(value,read(reg,index(updated))))=read(reg,index(w))
+  node(1,7,0,0)  -- 1  updated
+  node(2,8,1,0)  -- 2  index(updated)
+  node(3,9,0,0)  -- 3  w
+  node(4,8,3,0)  -- 4  index(w)
+  node(5,10,4,0)  -- 5  same(index(w))
+  node(6,6,0,0)  -- 6  no
+  node(7,10,2,0)  -- 7  same(index(updated))
+  node(8,11,0,0)  -- 8  value
+  node(9,12,0,0)  -- 9  reg
+  node(10,13,9,2)  -- 10  read(reg,index(updated))
+  node(11,1,8,10)  -- 11  pair(value,read(reg,index(updated)))
+  node(12,4,7,11)  -- 12  choose(same(index(updated)),pair(value,read(reg,index(updated))))
+  node(13,13,9,4)  -- 13  read(reg,index(w))
+  node(14,1,8,13)  -- 14  pair(value,read(reg,index(w)))
+  node(15,4,6,14)  -- 15  choose(no,pair(value,read(reg,index(w))))
+  equation(1,1,2,4,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,5,7,5,1,0)
+  equation(4,4,7,6,3,2)
+  equation(5,2,9,9,0,0)
+  equation(6,5,10,13,5,1)
+  equation(7,2,8,8,0,0)
+  equation(8,5,11,14,7,6)
+  equation(9,5,12,15,4,8)
+  equation(10,9,15,13,0,0)
+  equation(11,4,12,13,9,10)
+  round { conclude(15,2,11,12,13) }
+}
+
+journey val_clear_seen {
+  -- given index(updated)=index(w)
+  -- show  lookup(table,index(updated))=lookup(table,index(w))
+  node(1,7,0,0)  -- 1  updated
+  node(2,8,1,0)  -- 2  index(updated)
+  node(3,9,0,0)  -- 3  w
+  node(4,8,3,0)  -- 4  index(w)
+  node(5,10,0,0)  -- 5  table
+  node(6,11,5,2)  -- 6  lookup(table,index(updated))
+  node(7,11,5,4)  -- 7  lookup(table,index(w))
+  equation(1,1,2,4,0,0)
+  equation(2,2,5,5,0,0)
+  equation(3,5,6,7,2,1)
+  round { conclude(7,1,3,6,7) }
+}
+
+journey vals_clear_cons {
+  -- given head(updated)=head(w)
+  -- given tail(updated)=tail(w)
+  -- show  pair(head(updated),tail(updated))=pair(head(w),tail(w))
+  node(1,7,0,0)  -- 1  updated
+  node(2,8,1,0)  -- 2  head(updated)
+  node(3,9,0,0)  -- 3  w
+  node(4,8,3,0)  -- 4  head(w)
+  node(5,10,1,0)  -- 5  tail(updated)
+  node(6,10,3,0)  -- 6  tail(w)
+  node(7,1,2,5)  -- 7  pair(head(updated),tail(updated))
+  node(8,1,4,6)  -- 8  pair(head(w),tail(w))
+  equation(1,1,2,4,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,5,7,8,1,2)
+  round { conclude(8,2,3,7,8) }
+}
+
+journey val_run_at {
+  -- the selected register is outside writes, and so are the index reads
+  -- given read_reg(run(w))=read_reg(w)
+  -- given index(run(w))=index(w)
+  -- show  read(read_reg(run(w)),index(run(w)))=read(read_reg(w),index(w))
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  run(w)
+  node(3,9,2,0)  -- 3  read_reg(run(w))
+  node(4,9,1,0)  -- 4  read_reg(w)
+  node(5,10,2,0)  -- 5  index(run(w))
+  node(6,10,1,0)  -- 6  index(w)
+  node(7,11,3,5)  -- 7  read(read_reg(run(w)),index(run(w)))
+  node(8,11,4,6)  -- 8  read(read_reg(w),index(w))
+  equation(1,1,3,4,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,5,7,8,1,2)
+  round { conclude(8,2,3,7,8) }
+}
+
+journey val_run_seen {
+  -- given index(run(w))=index(w)
+  -- show  lookup(table,index(run(w)))=lookup(table,index(w))
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  run(w)
+  node(3,9,2,0)  -- 3  index(run(w))
+  node(4,9,1,0)  -- 4  index(w)
+  node(5,10,0,0)  -- 5  table
+  node(6,11,5,3)  -- 6  lookup(table,index(run(w)))
+  node(7,11,5,4)  -- 7  lookup(table,index(w))
+  equation(1,1,3,4,0,0)
+  equation(2,2,5,5,0,0)
+  equation(3,5,6,7,2,1)
+  round { conclude(7,1,3,6,7) }
+}
+
+journey vals_run_cons {
+  -- given head(run(w))=head(w)
+  -- given tail(run(w))=tail(w)
+  -- show  pair(head(run(w)),tail(run(w)))=pair(head(w),tail(w))
+  node(1,7,0,0)  -- 1  w
+  node(2,8,1,0)  -- 2  run(w)
+  node(3,9,2,0)  -- 3  head(run(w))
+  node(4,9,1,0)  -- 4  head(w)
+  node(5,10,2,0)  -- 5  tail(run(w))
+  node(6,10,1,0)  -- 6  tail(w)
+  node(7,1,3,5)  -- 7  pair(head(run(w)),tail(run(w)))
+  node(8,1,4,6)  -- 8  pair(head(w),tail(w))
+  equation(1,1,3,4,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,5,7,8,1,2)
+  round { conclude(8,2,3,7,8) }
+}
+
+journey val_put_other {
+  -- given index(updated)=index(w)
+  -- show  choose(no,pair(new,select(reg,index(updated))))=select(reg,index(w))
+  node(1,7,0,0)  -- 1  updated
+  node(2,8,1,0)  -- 2  index(updated)
+  node(3,9,0,0)  -- 3  w
+  node(4,8,3,0)  -- 4  index(w)
+  node(5,6,0,0)  -- 5  no
+  node(6,10,0,0)  -- 6  new
+  node(7,11,0,0)  -- 7  reg
+  node(8,12,7,2)  -- 8  select(reg,index(updated))
+  node(9,1,6,8)  -- 9  pair(new,select(reg,index(updated)))
+  node(10,4,5,9)  -- 10  choose(no,pair(new,select(reg,index(updated))))
+  node(11,12,7,4)  -- 11  select(reg,index(w))
+  node(12,1,6,11)  -- 12  pair(new,select(reg,index(w)))
+  node(13,4,5,12)  -- 13  choose(no,pair(new,select(reg,index(w))))
+  equation(1,1,2,4,0,0)
+  equation(2,2,7,7,0,0)
+  equation(3,5,8,11,2,1)
+  equation(4,2,6,6,0,0)
+  equation(5,5,9,12,4,3)
+  equation(6,2,5,5,0,0)
+  equation(7,5,10,13,6,5)
+  equation(8,9,13,11,0,0)
+  equation(9,4,10,11,7,8)
+  round { conclude(13,1,9,10,11) }
+}
+
+journey vals_put_cons {
+  -- given head(updated)=head(w)
+  -- given tail(updated)=tail(w)
+  -- show  pair(head(updated),tail(updated))=pair(head(w),tail(w))
+  node(1,7,0,0)  -- 1  updated
+  node(2,8,1,0)  -- 2  head(updated)
+  node(3,9,0,0)  -- 3  w
+  node(4,8,3,0)  -- 4  head(w)
+  node(5,10,1,0)  -- 5  tail(updated)
+  node(6,10,3,0)  -- 6  tail(w)
+  node(7,1,2,5)  -- 7  pair(head(updated),tail(updated))
+  node(8,1,4,6)  -- 8  pair(head(w),tail(w))
+  equation(1,1,2,4,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,5,7,8,1,2)
+  round { conclude(8,2,3,7,8) }
+}
+
+journey puts_same_bound {
+  -- show  choose(yes,pair(value,old2))=choose(yes,pair(value,old))
+  node(1,5,0,0)  -- 1  yes
+  node(2,7,0,0)  -- 2  value
+  node(3,8,0,0)  -- 3  old2
+  node(4,1,2,3)  -- 4  pair(value,old2)
+  node(5,4,1,4)  -- 5  choose(yes,pair(value,old2))
+  node(6,9,0,0)  -- 6  old
+  node(7,1,2,6)  -- 7  pair(value,old)
+  node(8,4,1,7)  -- 8  choose(yes,pair(value,old))
+  equation(1,8,5,2,0,0)
+  equation(2,8,8,2,0,0)
+  equation(3,3,2,8,2,0)
+  equation(4,4,5,8,1,3)
+  round { conclude(8,0,4,5,8) }
+}
+
+journey puts_same_free {
+  -- given old2=old
+  -- show  choose(no,pair(value,old2))=choose(no,pair(value,old))
+  node(1,7,0,0)  -- 1  old2
+  node(2,8,0,0)  -- 2  old
+  node(3,6,0,0)  -- 3  no
+  node(4,9,0,0)  -- 4  value
+  node(5,1,4,1)  -- 5  pair(value,old2)
+  node(6,4,3,5)  -- 6  choose(no,pair(value,old2))
+  node(7,1,4,2)  -- 7  pair(value,old)
+  node(8,4,3,7)  -- 8  choose(no,pair(value,old))
+  equation(1,1,1,2,0,0)
+  equation(2,2,4,4,0,0)
+  equation(3,5,5,7,2,1)
+  equation(4,2,3,3,0,0)
+  equation(5,5,6,8,4,3)
+  equation(6,9,8,2,0,0)
+  equation(7,4,6,2,5,6)
+  equation(8,3,2,8,6,0)
+  equation(9,4,6,8,7,8)
+  round { conclude(8,1,9,6,8) }
+}
+
+journey now_same_clocked {
+  -- the clock is an expression over its world, bound index names and tables
+  -- given readset(w2)=readset(w)
+  -- given bindings(r2)=bindings(r)
+  -- given lookups(t2)=lookups(t)
+  -- show  clock(readset(w2),pair(bindings(r2),lookups(t2)))=clock(readset(w),pair(bindings(r),lookups(t)))
+  node(1,7,0,0)  -- 1  w2
+  node(2,8,1,0)  -- 2  readset(w2)
+  node(3,9,0,0)  -- 3  w
+  node(4,8,3,0)  -- 4  readset(w)
+  node(5,10,0,0)  -- 5  r2
+  node(6,11,5,0)  -- 6  bindings(r2)
+  node(7,12,0,0)  -- 7  r
+  node(8,11,7,0)  -- 8  bindings(r)
+  node(9,13,0,0)  -- 9  t2
+  node(10,14,9,0)  -- 10  lookups(t2)
+  node(11,15,0,0)  -- 11  t
+  node(12,14,11,0)  -- 12  lookups(t)
+  node(13,1,6,10)  -- 13  pair(bindings(r2),lookups(t2))
+  node(14,16,2,13)  -- 14  clock(readset(w2),pair(bindings(r2),lookups(t2)))
+  node(15,1,8,12)  -- 15  pair(bindings(r),lookups(t))
+  node(16,16,4,15)  -- 16  clock(readset(w),pair(bindings(r),lookups(t)))
+  equation(1,1,2,4,0,0)
+  equation(2,1,6,8,0,0)
+  equation(3,1,10,12,0,0)
+  equation(4,5,13,15,2,3)
+  equation(5,5,14,16,1,4)
+  round { conclude(16,3,5,14,16) }
+}
+
+journey now_same_unclocked {
+  -- show  choose(no,pair(clock(w2),before))=choose(no,pair(clock(w),before))
+  node(1,6,0,0)  -- 1  no
+  node(2,7,0,0)  -- 2  w2
+  node(3,8,2,0)  -- 3  clock(w2)
+  node(4,9,0,0)  -- 4  before
+  node(5,1,3,4)  -- 5  pair(clock(w2),before)
+  node(6,4,1,5)  -- 6  choose(no,pair(clock(w2),before))
+  node(7,10,0,0)  -- 7  w
+  node(8,8,7,0)  -- 8  clock(w)
+  node(9,1,8,4)  -- 9  pair(clock(w),before)
+  node(10,4,1,9)  -- 10  choose(no,pair(clock(w),before))
+  equation(1,9,6,4,0,0)
+  equation(2,9,10,4,0,0)
+  equation(3,3,4,10,2,0)
+  equation(4,4,6,10,1,3)
+  round { conclude(10,0,4,6,10) }
+}

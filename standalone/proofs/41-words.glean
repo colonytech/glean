@@ -1,0 +1,586 @@
+/-!
+For each word, B denotes the radix. The value B itself is symbolic,
+so a carry beyond 64 bits never enters a signed register. In the first
+step t is the wrapped result and in the second step r is the wrapped
+result after the incoming bit. Split the two steps by wrap status. A
+double wrap is impossible. The comparison checks derive the outgoing
+flags from the first operand and the two wrapped results.
+-/
+journey coeff_add_00 {
+  -- columns a, b, i, t, r, B
+  -- first wrap 0, second wrap 0
+  row(1,1,0,1,0,0,0)  -- a>=0
+  row(2,1,-1,-1,0,0,0)  -- a<B
+  more(2,0,1,0)
+  row(3,1,0,0,1,0,0)  -- b>=0
+  row(4,1,-1,0,-1,0,0)  -- b<B
+  more(4,0,1,0)
+  row(5,1,0,0,0,1,0)  -- i>=0
+  row(6,1,1,0,0,-1,0)  -- i<=1
+  row(7,1,0,0,0,0,1)  -- t>=0
+  row(8,1,-1,0,0,0,-1)  -- t<B
+  more(8,0,1,0)
+  row(9,1,0,0,0,0,0)  -- r>=0
+  more(9,1,0,0)
+  row(10,1,-1,0,0,0,0)  -- r<B
+  more(10,-1,1,0)
+  row(11,2,0,-1,-1,0,1)  -- t=a+b
+  row(12,2,0,0,0,-1,-1)  -- r=t+i
+  more(12,1,0,0)
+  row(13,1,0,-1,0,0,1)  -- t>=a
+  infer(13,1,3,1,11,1)
+  row(14,2,0,-1,-1,-1,0)  -- r=a+b+i
+  more(14,1,0,0)
+  infer(14,1,11,1,12,1)
+  round { discharge(12,14) }
+}
+
+journey coeff_add_01 {
+  -- columns a, b, i, t, r, B
+  -- first wrap 0, second wrap 1
+  row(1,1,0,1,0,0,0)  -- a>=0
+  row(2,1,-1,-1,0,0,0)  -- a<B
+  more(2,0,1,0)
+  row(3,1,0,0,1,0,0)  -- b>=0
+  row(4,1,-1,0,-1,0,0)  -- b<B
+  more(4,0,1,0)
+  row(5,1,0,0,0,1,0)  -- i>=0
+  row(6,1,1,0,0,-1,0)  -- i<=1
+  row(7,1,0,0,0,0,1)  -- t>=0
+  row(8,1,-1,0,0,0,-1)  -- t<B
+  more(8,0,1,0)
+  row(9,1,0,0,0,0,0)  -- r>=0
+  more(9,1,0,0)
+  row(10,1,-1,0,0,0,0)  -- r<B
+  more(10,-1,1,0)
+  row(11,2,0,-1,-1,0,1)  -- t=a+b
+  row(12,2,0,0,0,-1,-1)  -- r=t+i-B
+  more(12,1,1,0)
+  row(13,1,0,-1,0,0,1)  -- t>=a
+  infer(13,1,3,1,11,1)
+  row(14,1,1,0,0,0,1)  -- t>=B-1
+  more(14,0,-1,0)
+  infer(14,1,9,1,6,1)
+  also(14,12,-1)
+  row(15,2,0,-1,-1,-1,0)  -- r+B=a+b+i
+  more(15,1,1,0)
+  infer(15,1,11,1,12,1)
+  round { discharge(12,15) }
+}
+
+journey coeff_add_10 {
+  -- columns a, b, i, t, r, B
+  -- first wrap 1, second wrap 0
+  row(1,1,0,1,0,0,0)  -- a>=0
+  row(2,1,-1,-1,0,0,0)  -- a<B
+  more(2,0,1,0)
+  row(3,1,0,0,1,0,0)  -- b>=0
+  row(4,1,-1,0,-1,0,0)  -- b<B
+  more(4,0,1,0)
+  row(5,1,0,0,0,1,0)  -- i>=0
+  row(6,1,1,0,0,-1,0)  -- i<=1
+  row(7,1,0,0,0,0,1)  -- t>=0
+  row(8,1,-1,0,0,0,-1)  -- t<B
+  more(8,0,1,0)
+  row(9,1,0,0,0,0,0)  -- r>=0
+  more(9,1,0,0)
+  row(10,1,-1,0,0,0,0)  -- r<B
+  more(10,-1,1,0)
+  row(11,2,0,-1,-1,0,1)  -- t=a+b-B
+  more(11,0,1,0)
+  row(12,2,0,0,0,-1,-1)  -- r=t+i
+  more(12,1,0,0)
+  row(13,1,-1,1,0,0,-1)  -- t<a
+  infer(13,1,4,1,11,-1)
+  row(14,2,0,-1,-1,-1,0)  -- r+B=a+b+i
+  more(14,1,1,0)
+  infer(14,1,11,1,12,1)
+  round { discharge(12,14) }
+}
+
+journey coeff_add_11 {
+  -- columns a, b, i, t, r, B
+  -- first wrap 1, second wrap 1
+  row(1,1,0,1,0,0,0)  -- a>=0
+  row(2,1,-1,-1,0,0,0)  -- a<B
+  more(2,0,1,0)
+  row(3,1,0,0,1,0,0)  -- b>=0
+  row(4,1,-1,0,-1,0,0)  -- b<B
+  more(4,0,1,0)
+  row(5,1,0,0,0,1,0)  -- i>=0
+  row(6,1,1,0,0,-1,0)  -- i<=1
+  row(7,1,0,0,0,0,1)  -- t>=0
+  row(8,1,-1,0,0,0,-1)  -- t<B
+  more(8,0,1,0)
+  row(9,1,0,0,0,0,0)  -- r>=0
+  more(9,1,0,0)
+  row(10,1,-1,0,0,0,0)  -- r<B
+  more(10,-1,1,0)
+  row(11,2,0,-1,-1,0,1)  -- t=a+b-B
+  more(11,0,1,0)
+  row(12,2,0,0,0,-1,-1)  -- r=t+i-B
+  more(12,1,1,0)
+  row(13,1,-1,1,0,0,-1)  -- t<a
+  infer(13,1,4,1,11,-1)
+  row(14,1,1,0,0,0,1)  -- t>=B-1
+  more(14,0,-1,0)
+  infer(14,1,9,1,6,1)
+  also(14,12,-1)
+  row(15,1,-1,0,0,0,0)  -- 0>0
+  infer(15,1,2,1,13,1)
+  also(15,14,1)
+  round { discharge(12,15) }
+}
+
+journey coeff_subtract_00 {
+  -- columns a, b, i, t, r, B
+  -- first wrap 0, second wrap 0
+  row(1,1,0,1,0,0,0)  -- a>=0
+  row(2,1,-1,-1,0,0,0)  -- a<B
+  more(2,0,1,0)
+  row(3,1,0,0,1,0,0)  -- b>=0
+  row(4,1,-1,0,-1,0,0)  -- b<B
+  more(4,0,1,0)
+  row(5,1,0,0,0,1,0)  -- i>=0
+  row(6,1,1,0,0,-1,0)  -- i<=1
+  row(7,1,0,0,0,0,1)  -- t>=0
+  row(8,1,-1,0,0,0,-1)  -- t<B
+  more(8,0,1,0)
+  row(9,1,0,0,0,0,0)  -- r>=0
+  more(9,1,0,0)
+  row(10,1,-1,0,0,0,0)  -- r<B
+  more(10,-1,1,0)
+  row(11,2,0,-1,1,0,1)  -- t=a-b
+  row(12,2,0,0,0,1,-1)  -- r=t-i
+  more(12,1,0,0)
+  row(13,1,0,1,-1,0,0)  -- a>=b
+  infer(13,1,7,1,11,-1)
+  row(14,1,0,0,0,-1,1)  -- t>=i
+  infer(14,1,9,1,12,-1)
+  row(15,2,0,1,-1,-1,0)  -- a=b+i+r
+  more(15,-1,0,0)
+  infer(15,1,11,-1,12,-1)
+  round { discharge(12,15) }
+}
+
+journey coeff_subtract_01 {
+  -- columns a, b, i, t, r, B
+  -- first wrap 0, second wrap 1
+  row(1,1,0,1,0,0,0)  -- a>=0
+  row(2,1,-1,-1,0,0,0)  -- a<B
+  more(2,0,1,0)
+  row(3,1,0,0,1,0,0)  -- b>=0
+  row(4,1,-1,0,-1,0,0)  -- b<B
+  more(4,0,1,0)
+  row(5,1,0,0,0,1,0)  -- i>=0
+  row(6,1,1,0,0,-1,0)  -- i<=1
+  row(7,1,0,0,0,0,1)  -- t>=0
+  row(8,1,-1,0,0,0,-1)  -- t<B
+  more(8,0,1,0)
+  row(9,1,0,0,0,0,0)  -- r>=0
+  more(9,1,0,0)
+  row(10,1,-1,0,0,0,0)  -- r<B
+  more(10,-1,1,0)
+  row(11,2,0,-1,1,0,1)  -- t=a-b
+  row(12,2,0,0,0,1,-1)  -- r=t-i+B
+  more(12,1,-1,0)
+  row(13,1,0,1,-1,0,0)  -- a>=b
+  infer(13,1,7,1,11,-1)
+  row(14,1,-1,0,0,1,-1)  -- t<i
+  infer(14,1,10,1,12,1)
+  row(15,2,0,1,-1,-1,0)  -- a+B=b+i+r
+  more(15,-1,1,0)
+  infer(15,1,11,-1,12,-1)
+  round { discharge(12,15) }
+}
+
+journey coeff_subtract_10 {
+  -- columns a, b, i, t, r, B
+  -- first wrap 1, second wrap 0
+  row(1,1,0,1,0,0,0)  -- a>=0
+  row(2,1,-1,-1,0,0,0)  -- a<B
+  more(2,0,1,0)
+  row(3,1,0,0,1,0,0)  -- b>=0
+  row(4,1,-1,0,-1,0,0)  -- b<B
+  more(4,0,1,0)
+  row(5,1,0,0,0,1,0)  -- i>=0
+  row(6,1,1,0,0,-1,0)  -- i<=1
+  row(7,1,0,0,0,0,1)  -- t>=0
+  row(8,1,-1,0,0,0,-1)  -- t<B
+  more(8,0,1,0)
+  row(9,1,0,0,0,0,0)  -- r>=0
+  more(9,1,0,0)
+  row(10,1,-1,0,0,0,0)  -- r<B
+  more(10,-1,1,0)
+  row(11,2,0,-1,1,0,1)  -- t=a-b+B
+  more(11,0,-1,0)
+  row(12,2,0,0,0,1,-1)  -- r=t-i
+  more(12,1,0,0)
+  row(13,1,-1,-1,1,0,0)  -- a<b
+  infer(13,1,8,1,11,1)
+  row(14,1,0,0,0,-1,1)  -- t>=i
+  infer(14,1,9,1,12,-1)
+  row(15,2,0,1,-1,-1,0)  -- a+B=b+i+r
+  more(15,-1,1,0)
+  infer(15,1,11,-1,12,-1)
+  round { discharge(12,15) }
+}
+
+journey coeff_subtract_11 {
+  -- columns a, b, i, t, r, B
+  -- first wrap 1, second wrap 1
+  row(1,1,0,1,0,0,0)  -- a>=0
+  row(2,1,-1,-1,0,0,0)  -- a<B
+  more(2,0,1,0)
+  row(3,1,0,0,1,0,0)  -- b>=0
+  row(4,1,-1,0,-1,0,0)  -- b<B
+  more(4,0,1,0)
+  row(5,1,0,0,0,1,0)  -- i>=0
+  row(6,1,1,0,0,-1,0)  -- i<=1
+  row(7,1,0,0,0,0,1)  -- t>=0
+  row(8,1,-1,0,0,0,-1)  -- t<B
+  more(8,0,1,0)
+  row(9,1,0,0,0,0,0)  -- r>=0
+  more(9,1,0,0)
+  row(10,1,-1,0,0,0,0)  -- r<B
+  more(10,-1,1,0)
+  row(11,2,0,-1,1,0,1)  -- t=a-b+B
+  more(11,0,-1,0)
+  row(12,2,0,0,0,1,-1)  -- r=t-i+B
+  more(12,1,-1,0)
+  row(13,1,-1,-1,1,0,0)  -- a<b
+  infer(13,1,8,1,11,1)
+  row(14,1,-1,0,0,1,-1)  -- t<i
+  infer(14,1,10,1,12,1)
+  row(15,1,-1,0,0,0,1)  -- t>=1
+  infer(15,1,1,1,4,1)
+  also(15,11,1)
+  row(16,1,-1,0,0,0,0)  -- 0>0
+  infer(16,1,15,1,14,1)
+  also(16,6,1)
+  round { discharge(12,16) }
+}
+
+journey coeff_add_second_wrap {
+  -- columns i, B, t, r
+  -- the incoming carry is at most one, B is at least two
+  row(1,1,1,-1,0,0,0)  -- i<=1
+  row(2,1,-2,0,1,0,0)  -- B>=2
+  row(3,2,0,-1,1,-1,1)  -- r=t+i-B
+  row(4,1,-1,0,0,1,-1)  -- r<t
+  infer(4,1,1,1,2,1)
+  also(4,3,-1)
+  round { discharge(3,4) }
+}
+
+journey coeff_add_second_clear {
+  -- columns i, B, t, r
+  -- an unwrapped second step cannot decrease t
+  row(1,1,0,1,0,0,0)  -- i>=0
+  row(2,2,0,-1,0,-1,1)  -- r=t+i
+  row(3,1,0,0,0,-1,1)  -- r>=t
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey coeff_carry_scan_0 {
+  -- columns P, B, X, S, a, d, i
+  -- P is the radix power. X is the previous input sum or difference and a is the next digit sum or difference.
+  row(1,2,0,0,0,-1,1)  -- S+P*i=X
+  term(1,1,7,1)
+  row(2,2,0,0,0,0,0)  -- d=a+i
+  more(2,-1,1,-1)
+  row(3,2,0,0,0,0,0)  -- P*d=P*a+P*i
+  term(3,1,5,-1)
+  term(3,1,6,1)
+  term(3,1,7,-1)
+  combine(3,3,2,1)
+  row(4,2,0,0,0,-1,1)  -- S+P*d=X+P*a
+  term(4,1,5,-1)
+  term(4,1,6,1)
+  infer(4,1,1,1,3,1)
+  round { discharge(2,4) }
+}
+
+journey coeff_carry_scan_1 {
+  -- columns P, B, X, S, a, d, i
+  -- P is the radix power. X is the previous input sum or difference and a is the next digit sum or difference.
+  row(1,2,0,0,0,-1,1)  -- S+P*i=X
+  term(1,1,7,1)
+  row(2,2,0,0,1,0,0)  -- d+B=a+i
+  more(2,-1,1,-1)
+  row(3,2,0,0,0,0,0)  -- P*d+P*B=P*a+P*i
+  term(3,1,2,1)
+  term(3,1,5,-1)
+  term(3,1,6,1)
+  term(3,1,7,-1)
+  combine(3,3,2,1)
+  row(4,2,0,0,0,-1,1)  -- S+P*d+P*B=X+P*a
+  term(4,1,2,1)
+  term(4,1,5,-1)
+  term(4,1,6,1)
+  infer(4,1,1,1,3,1)
+  round { discharge(2,4) }
+}
+
+journey coeff_borrow_scan_0 {
+  -- columns P, B, X, S, a, d, i
+  -- P is the radix power. X is the previous input sum or difference and a is the next digit sum or difference.
+  row(1,2,0,0,0,1,-1)  -- X+P*i=S
+  term(1,1,7,1)
+  row(2,2,0,0,0,0,0)  -- a=d+i
+  more(2,1,-1,-1)
+  row(3,2,0,0,0,0,0)  -- P*a=P*d+P*i
+  term(3,1,5,1)
+  term(3,1,6,-1)
+  term(3,1,7,-1)
+  combine(3,3,2,1)
+  row(4,2,0,0,0,1,-1)  -- X+P*a=S+P*d
+  term(4,1,5,1)
+  term(4,1,6,-1)
+  infer(4,1,1,1,3,1)
+  round { discharge(2,4) }
+}
+
+journey coeff_borrow_scan_1 {
+  -- columns P, B, X, S, a, d, i
+  -- P is the radix power. X is the previous input sum or difference and a is the next digit sum or difference.
+  row(1,2,0,0,0,1,-1)  -- X+P*i=S
+  term(1,1,7,1)
+  row(2,2,0,0,1,0,0)  -- a+B=d+i
+  more(2,1,-1,-1)
+  row(3,2,0,0,0,0,0)  -- P*a+P*B=P*d+P*i
+  term(3,1,2,1)
+  term(3,1,5,1)
+  term(3,1,6,-1)
+  term(3,1,7,-1)
+  combine(3,3,2,1)
+  row(4,2,0,0,0,1,-1)  -- X+P*a+P*B=S+P*d
+  term(4,1,2,1)
+  term(4,1,5,1)
+  term(4,1,6,-1)
+  infer(4,1,1,1,3,1)
+  round { discharge(2,4) }
+}
+
+journey coeff_prefix_bound {
+  -- columns P, B, L, d
+  -- L is the lower prefix. d is a digit.
+  row(1,1,-1,1,0,-1,0)  -- L<P
+  row(2,1,-1,0,1,0,-1)  -- d<B
+  row(3,1,0,1,0,0,0)  -- P>=0
+  row(4,1,0,-1,0,0,0)  -- P*d+P<=P*B
+  term(4,1,2,1)
+  term(4,1,4,-1)
+  combine(4,1,2,3)
+  row(5,1,-1,0,0,-1,0)  -- L+P*d<P*B
+  term(5,1,2,1)
+  term(5,1,4,-1)
+  infer(5,1,1,1,4,1)
+  round { discharge(3,5) }
+}
+
+journey coeff_prefix_floor {
+  -- columns P, L, d
+  -- the top digit of a nonempty normalized prefix is positive
+  row(1,1,-1,0,0,1,0)  -- d>=1
+  row(2,1,0,1,0,0,0)  -- P>=0
+  row(3,1,0,0,1,0,0)  -- L>=0
+  row(4,1,0,-1,0,0,0)  -- P*d>=P
+  term(4,1,3,1)
+  combine(4,1,1,2)
+  row(5,1,0,-1,1,0,0)  -- L+P*d>=P
+  term(5,1,3,1)
+  infer(5,1,3,1,4,1)
+  round { discharge(3,5) }
+}
+
+journey coeff_order_high {
+  -- columns P, x, y, l, r
+  -- higher unequal digits dominate all lower positions
+  row(1,1,-1,0,-1,1,0)  -- x<y
+  row(2,1,0,1,0,0,0)  -- P>=0
+  row(3,1,-1,1,0,0,-1)  -- l<P
+  row(4,1,0,0,0,0,0)  -- r>=0
+  more(4,1,0,0)
+  row(5,1,0,-1,0,0,0)  -- P*x+P<=P*y
+  term(5,1,2,-1)
+  term(5,1,3,1)
+  combine(5,1,1,2)
+  row(6,1,-1,0,0,0,-1)  -- l+P*x<r+P*y
+  more(6,1,0,0)
+  term(6,1,2,-1)
+  term(6,1,3,1)
+  infer(6,1,3,1,4,1)
+  also(6,5,1)
+  round { discharge(4,6) }
+}
+
+journey coeff_order_equal {
+  -- columns P, x, y, l, r
+  -- equal top digits leave the lower order unchanged
+  row(1,2,0,0,1,-1,0)  -- x=y
+  row(2,2,0,0,0,0,0)  -- P*x=P*y
+  term(2,1,2,1)
+  term(2,1,3,-1)
+  combine(2,3,1,1)
+  row(3,2,0,0,0,0,0)  -- l+P*x-(r+P*y)=l-r
+  term(3,1,2,1)
+  term(3,1,3,-1)
+  infer(3,1,2,1,0,0)
+  round { discharge(1,3) }
+}
+
+journey coeff_carry {
+  -- columns P, S, X
+  -- carry makes X reach the radix power
+  row(1,2,0,1,1,-1,0)  -- S+P=X
+  row(2,1,0,0,1,0,0)  -- S>=0
+  row(3,1,0,-1,0,1,0)  -- X>=P
+  infer(3,1,2,1,1,-1)
+  round { discharge(2,3) }
+}
+
+journey coeff_no_carry {
+  -- columns P, S, X
+  -- an uncarried prefix fits strictly inside the radix power
+  row(1,2,0,0,1,-1,0)  -- S=X
+  row(2,1,-1,1,-1,0,0)  -- S<P
+  row(3,1,-1,1,0,-1,0)  -- X<P
+  infer(3,1,2,1,1,1)
+  round { discharge(2,3) }
+}
+
+journey coeff_borrow {
+  -- columns P, D, X, Y
+  -- borrowing forces X below Y
+  row(1,2,0,1,-1,1,-1)  -- X+P=Y+D
+  row(2,1,-1,1,-1,0,0)  -- D<P
+  row(3,1,-1,0,0,-1,1)  -- X<Y
+  infer(3,1,2,1,1,-1)
+  round { discharge(2,3) }
+}
+
+journey coeff_no_borrow {
+  -- columns P, D, X, Y
+  -- without borrow the retained difference is nonnegative
+  row(1,2,0,0,-1,1,-1)  -- X=Y+D
+  row(2,1,0,0,1,0,0)  -- D>=0
+  row(3,1,0,0,0,1,-1)  -- X>=Y
+  infer(3,1,1,1,2,1)
+  row(4,2,0,0,1,-1,1)  -- D=X-Y
+  infer(4,1,1,-1,0,0)
+  round { discharge(2,4) }
+}
+
+journey coeff_scan_position {
+  -- columns position, width, B
+  -- the next slot stays representable
+  row(1,1,-1,-1,1,0,0)  -- position<width
+  row(2,1,-1,0,-1,1,0)  -- width<B
+  row(3,1,-1,-1,1,0,0)  -- position+1<=width
+  infer(3,1,1,1,0,0)
+  row(4,1,-2,-1,0,1,0)  -- position+1<B
+  infer(4,1,1,1,2,1)
+  round { discharge(2,4) }
+}
+
+journey coeff_scan_count {
+  -- columns seen, n, B, flag
+  -- one visited digit increases the counter by at most one
+  row(1,1,-2,-1,-1,1,0)  -- seen+n+1<B
+  row(2,1,1,0,0,0,-1)  -- flag<=1
+  row(3,1,-1,-1,-1,1,-1)  -- seen+flag+n<B
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey coeff_count_high {
+  -- columns width, B, low
+  -- a wrapped extra word yields a high count of one
+  row(1,1,-1,-1,1,0,0)  -- width<B
+  row(2,2,-1,-1,1,1,0)  -- low=width+1-B
+  row(3,1,0,0,0,1,0)  -- low>=0
+  row(4,1,-2,0,1,0,0)  -- B>=2
+  row(5,1,-1,1,0,-1,0)  -- low<width
+  infer(5,1,4,1,2,-1)
+  row(6,2,-1,-1,1,1,0)  -- low+B=width+1
+  infer(6,1,2,1,0,0)
+  round { discharge(4,6) }
+}
+
+journey coeff_append_digits {
+  -- columns P, prefix, word, low, more
+  -- both list decoding and prefix extension add the same high digit
+  row(1,2,0,0,1,0,-1)  -- prefix=low
+  row(2,2,0,0,0,0,-1)  -- more=low+P*word
+  more(2,1,0,0)
+  term(2,1,3,-1)
+  row(3,2,0,0,-1,0,0)  -- more=prefix+P*word
+  more(3,1,0,0)
+  term(3,1,3,-1)
+  infer(3,1,2,1,1,-1)
+  round { discharge(2,3) }
+}
+
+journey coeff_pad_zero {
+  -- columns P, prefix, high, extended
+  -- zero padding preserves the value
+  row(1,2,0,0,0,1,0)  -- high=0
+  row(2,2,0,0,-1,0,1)  -- extended=prefix+P*high
+  term(2,1,3,-1)
+  row(3,2,0,0,0,0,0)  -- P*high=0
+  term(3,1,3,1)
+  combine(3,3,1,1)
+  row(4,2,0,0,-1,0,1)  -- extended=prefix
+  infer(4,1,2,1,3,1)
+  round { discharge(2,4) }
+}
+
+journey coeff_zero_difference {
+  -- columns m, d
+  -- an equal pair of magnitudes cancels exactly
+  row(1,2,0,0,1,0,0)  -- d=m-m
+  row(2,2,0,0,1,0,0)  -- d=0
+  infer(2,1,1,1,0,0)
+  round { discharge(1,2) }
+}
+
+journey coeff_retained_floor {
+  -- columns P, x, y
+  -- a span selected by the larger length already reaches its floor
+  row(1,1,0,-1,1,0,0)  -- P<=x
+  row(2,1,0,0,0,1,0)  -- y>=0
+  row(3,1,0,-1,1,1,0)  -- P<=x+y
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey coeff_escape_bound {
+  -- columns P, B, x, y
+  -- the sum of two bounded magnitudes gains at most one word
+  row(1,1,-1,1,0,-1,0)  -- x<P
+  row(2,1,-1,1,0,0,-1)  -- y<P
+  row(3,1,-2,0,1,0,0)  -- B>=2
+  row(4,1,0,1,0,0,0)  -- P>=0
+  row(5,1,0,-2,0,0,0)  -- 2*P<=B*P
+  term(5,1,2,1)
+  combine(5,1,3,4)
+  row(6,1,-1,0,0,-1,-1)  -- x+y<B*P
+  term(6,1,2,1)
+  infer(6,1,1,1,2,1)
+  also(6,5,1)
+  round { discharge(4,6) }
+}
+
+journey coeff_length_exclusion {
+  -- columns floor, value, ceiling
+  -- disjoint radix intervals cannot contain a common encoded magnitude
+  row(1,1,0,-1,1,0,0)  -- value>=floor
+  row(2,1,-1,0,-1,1,0)  -- value<ceiling
+  row(3,1,0,1,0,-1,0)  -- ceiling<=floor
+  row(4,1,-1,0,0,0,0)  -- 0>0
+  infer(4,1,1,1,2,1)
+  also(4,3,1)
+  round { discharge(3,4) }
+}

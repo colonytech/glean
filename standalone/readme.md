@@ -1,83 +1,86 @@
 # glean
 
-`bin/glean` compiles a file, source directory or embedded library into a standalone arm64 executable for macos. the [53 source files](source) contain 40 compiler modules, 12 library files and one table of arm64 instructions and data. glean packs these files, compiles its core and links the table into a `Mach-O` executable. the operating system provides the loader, system library and signing tool.
+glean compiles its 52 source files into a single `macOS arm64` command. the [driver](source/core/19-driver.glean) checks the source, emits the instructions and writes the executable. the command includes up, air, water, qbit, pbit, liquidlight and softpoint. the compiler and the programs it makes run with an empty environment.
 
-the [arm64 package for the mac](https://git.colony.technology/glean/releases/download/binary-08659d8/glean-macos-arm64-08659d8.zip) contains these sources and three locally signed commands. see `install.md` in the archive for the optional `Lean 4.35.0` setup. from a repository checkout, run `make self` at the root to build `.build/native/glean`. the commands below use the extracted package.
+## build the compiler
 
-## what runs in the binary
+from the repository root, run the following commands on an arm64 mac.
 
-`--seal` describes the world. `--said` prints the checked laws and journeys. `--law` and `--whole` emit `C`. `--code` gives the machine listing. `--source` writes the product to standard output and a `GSD1` transfer record to standard error. `--graph` reads a graph and computes each result from its evidence. `--laws` calls the compiler and compares each journey with three builds of the emitted `C`. install the command line tools and link `Lean` to run the full suite, including diagnostic checks.
+```sh
+make reproduce
+g="$PWD/.build/native/glean"
+env -i "$g" --check standalone/source
+env -i "$g" --library
+env -i "$g" --run standalone/checks/joined.glean --coded
+```
 
-the [target table](source/binary/arm64.glean) holds 43,904 words. it includes the compiled graph reader, source transport, law engine, code generator and proof interface. the [translation kit](https://git.colony.technology/glean/releases/download/binary-08659d8/glean-target-arm64.zip) regenerates the table from the repository's `C` and `Lean` build products. the [linker](source/core/18-target.glean) checks the row format and relocates the suffix after the compiler code. a self-build reads the table directly.
+the [joined program](checks/joined.glean) calls all seven libraries. the journey `composed` returns the trace `095a01b193b6a6ef`. the command prints the executable law count and the final machine report separately.
 
-`--check`, `--compile`, native journeys and the self-build work with an empty environment. `--json`, `--batch`, `--compile-batch`, `--session`, `--worker` and `.lean` input use the `Lean` runtime. the archive includes the checked modules. to enable those commands, run `bin/link-lean` with the path to a stock `Lean 4.35.0` installation.
+`make self` starts with the [compressed native image](bootstrap/glean-macos-arm64.gz). the [build recipe](native.mk) expands and signs it locally. each compiler checks, packs and builds the sources. three passes let a changed emitter take effect before the final two builds are compared. the packed input, unsigned images and signed commands must agree. the new compiler checks the source again and runs [orbit](checks/orbit.glean) before installation in `.build/native`. `make reproduce` also compares the result with the bootstrap image.
 
-## compile and run
+to build a source change with an existing compiler, run `make self SEED=/absolute/path/to/glean`. the seed runs as a program. the new image is assembled from the [sources](source) with the [arm64 emitter](source/core/10-arm64.glean) and [image writer](source/core/09-image.glean). the build uses the system tools for file operations, signing and comparison. all compilation runs in glean.
 
-start in this directory. the compiler writes the unsigned image to standard output. keep its diagnostics on standard error and check the exit status before signing.
+## compile an application
 
 ```sh
 set -eu
 umask 077
+g="$PWD/.build/native/glean"
 work=$(mktemp -d)
-env -i bin/glean --compile checks/orbit.glean > "$work/orbit"
-chmod 700 "$work/orbit"
-codesign -s - --timestamp=none -i org.glean.orbit "$work/orbit"
-codesign --verify --strict "$work/orbit"
-env -i "$work/orbit" cycle
+env -i "$g" --compile standalone/checks/joined.glean > "$work/joined"
+chmod 700 "$work/joined"
+codesign -s - --timestamp=none -i org.glean.joined "$work/joined"
+codesign --verify --strict "$work/joined"
+(cd "$work" && env -i ./joined composed)
 ```
 
-[orbit](checks/orbit.glean) calls mutually recursive functions, remaps a part, uses local bindings and repeats a law with a computed count. expect `cycle: 24 instructions, seen 70b4457f68c418b3, returned`. the executable needs neither the source nor the compiler. omit the journey name to run every journey.
+each executable contains its laws and journeys. supply journey names to select them in declaration order. omit the names to run them all. a failed round reports `LOST` and returns a failure status. for device input and output, use `--light`, `--sound` and `--touch`.
 
-try `--compile checks/joined.glean` to use up, air, water, pbit, qbit, liquidlight and softpoint together. its journey is `composed` and its trace is `095a01b193b6a6ef`. use `--compile @qbit` to build one library's journeys or `--library qbit` to read its source.
+for a quantum program, run `env -i "$g" --run examples/quantum.glean phase crossed --coded`. replace the input to `--compile` above with `examples/quantum.glean` and run the resulting command with the same journey names. the traces must agree.
 
-the generated program accepts `--touch input`, `--light film` and `--sound tape`. the input supplies planes. choose new output paths in existing directories. an interrupted write may leave an incomplete file. a failed round or return gives a nonzero exit. a compilation refusal gives status 15 and an empty output stream.
+## inspect a program
 
-## check a program
+| command | output |
+| --- | --- |
+| `--check` | a silent success or a refusal with status 15 |
+| `--seal` | a description of each world |
+| `--law` | checked steps and inverses |
+| `--said` | worlds, laws and journeys |
+| `--ir` | [token records](checks/records.md) |
+| `--compile`, `--whole` | an unsigned executable image |
+| `--code` | image details and an optional output file |
+| `--source --pack` | a source frame for the compiler |
+| `--json`, `--batch` | decisions on source files |
+| `--compile-batch` | one image per input in a fresh directory |
+| `--session` | checked revisions with undo and redo |
+| `--server`, `--worker` | full-document language server requests |
 
-`bin/glean --check checks/orbit.glean` checks declarations and reversible effects without executing a journey. a single path also works. success is silent. a refused program returns status 15. a library of laws can pass this check without declaring any journeys.
-
-`--compile` and both run modes also require executable bindings and concrete storage. for example, the reference accepts an unbound variable in an expression at the static stage. execution needs a value for that variable. [the comparison](checks/decisions.md) explains which decisions the tests cover.
-
-## check the result
-
-```sh
-bin/glean --run checks/orbit.glean --walked
-bin/glean --run checks/orbit.glean --coded
-bin/glean --ir checks/orbit.glean > "$work/orbit.ir"
-bin/certify
-```
-
-walked mode visits the steps of the law. coded mode emits machine instructions for the law. compare the journey name, instruction count, trace and return in both runs. `--compile` emits distinct forward and reverse instruction sequences for each block and branches for expression sites. the program carries its own native helpers, resolved token records, links and journey names. [the grammar and lowering notes](checks/grammar.md) describe the supported programs and limits.
-
-run `bin/unrestricted` to check the type 0 productions. the [grammar record](evidence/binary/unrestricted.out) gives the trace and the altered rules.
-
-[the certificate](checks/regular.md) checks seven regular languages and compares the scanner and reader with their specifications. [the record checks](checks/records.md) also compare token fields to source. unbounded nested expressions and nested comments require matching storage. the [proof](proof/model.lean) shows why no finite automaton can recognize the full unbounded source language.
-
-to check glean itself, run `env -i bin/glean --check source` from the extracted folder. exit status 0 means the check passed. the rebuild below checks the same sources with the new compiler.
+use `--help` for arguments. the native commands accept glean source. the [reference toolchain](../readme.md#reference-toolchain) retains the previous interfaces for `C` output and `Lean` documents.
 
 ## rebuild the compiler
 
+run the following commands from the repository root after `make self`. the only compiler here is the executable just built.
+
 ```sh
 set -eu
 umask 077
 work=$(mktemp -d)
-env -i bin/glean --check source
-env -i bin/glean --source --pack source > "$work/source.gsf"
-env -i bin/glean --build-self aarch64-apple-darwin < "$work/source.gsf" > "$work/a"
-cp "$work/a" "$work/glean"
+g="$PWD/.build/native/glean"
+env -i "$g" --source --pack standalone/source > "$work/source.gsf"
+env -i "$g" --build-self aarch64-apple-darwin < "$work/source.gsf" > "$work/image"
+cmp .build/native/glean.image "$work/image"
+cp "$work/image" "$work/glean"
 chmod 700 "$work/glean"
 codesign -s - --timestamp=none -i org.glean.bootstrap "$work/glean"
 codesign --verify --strict "$work/glean"
-cmp bin/glean "$work/glean"
-env -i "$work/glean" --check source
-env -i "$work/glean" --source --pack source > "$work/again.gsf"
-cmp "$work/source.gsf" "$work/again.gsf"
-env -i "$work/glean" --build-self aarch64-apple-darwin < "$work/again.gsf" > "$work/b"
-cmp "$work/a" "$work/b"
-env -i "$work/glean" --compile checks/orbit.glean > "$work/application"
+cmp "$g" "$work/glean"
+env -i "$work/glean" --check standalone/source
 ```
 
-compare the unsigned images across systems. the [checkpoint](checkpoint.md) gives the image sizes and the [port adapter](bootstrap/emit.glean) for the independent build. [verification records](evidence/readme.md) cover execution, refusal, code changes, source omissions and the proof boundaries.
+## verify the result
 
-the [license](license) and [notice](notice) retain the upstream attribution.
+`make verify` runs the [native graph](native.json), compares each library export with the source files and compares the walked, coded and standalone results. `make holders` replays the [independent vectors](checks/vectors) for 102 gates and 416 multiword answers. a separate set of seven controls checks that changing an expected word loses the round in each mode.
+
+`make proofs` runs the [proof program](proofs). the names of the returned journeys must match the declarations in source order. the [coverage record](proofs.md) maps its checks to the original declarations. [the checkpoint](checkpoint.md) records the executable sizes and the independent build through the reversible ports. [the grammar](checks/grammar.md) describes the language accepted by the application compiler.
+
+[license](license) · [notice](notice)

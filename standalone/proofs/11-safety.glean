@@ -1,0 +1,229 @@
+journey safety_slots_step {
+  -- columns: position, child, offset, width, next
+  row(1,1,-1,-1,-1,1,0)  -- 1  position+1+child<=offset
+  row(2,1,0,0,0,0,1)  -- 2  width>=0
+  row(3,2,-1,0,0,-1,-1)  -- 3  next=offset+1+width
+  more(3,1,0,0)
+  row(4,1,-1,-1,-1,0,0)  -- 4  position+1+child<=next
+  more(4,1,0,0)
+  infer(4,1,1,1,2,1)
+  also(4,3,1)
+  round { discharge(3,4) }
+}
+
+journey safety_inline_range_forward {
+  -- columns: lower, upper, offset, k, child
+  row(1,1,0,-1,0,1,0)  -- 1  lower<=offset
+  row(2,1,-1,0,1,-1,0)  -- 2  offset+1+child<=upper
+  more(2,-1,0,0)
+  row(3,1,0,0,0,0,-1)  -- 3  k<=child
+  more(3,1,0,0)
+  row(4,1,0,0,0,0,1)  -- 4  k>=0
+  row(5,1,0,-1,0,1,1)  -- 5  lower<=offset+k
+  infer(5,1,1,1,4,1)
+  row(6,1,-1,0,1,-1,-1)  -- 6  offset+k<upper
+  infer(6,1,2,1,3,1)
+  round { discharge(4,6) }
+}
+
+journey safety_inline_range_reject_lower {
+  -- columns: lower, offset, k, child
+  row(1,1,-1,1,-1,0,-1)  -- 1  offset+1+child<=lower
+  row(2,1,0,0,0,-1,1)  -- 2  k<=child
+  row(3,1,0,-1,1,1,0)  -- 3  lower<=offset+k
+  row(4,1,-1,0,0,0,0)  -- 4  0>0
+  infer(4,1,1,1,2,1)
+  also(4,3,1)
+  round { discharge(3,4) }
+}
+
+journey safety_inline_range_reject_upper {
+  -- columns: upper, offset, k
+  row(1,1,0,-1,1,0,0)  -- 1  upper<=offset
+  row(2,1,0,0,0,1,0)  -- 2  k>=0
+  row(3,1,-1,1,-1,-1,0)  -- 3  offset+k<upper
+  row(4,1,-1,0,0,0,0)  -- 4  0>0
+  infer(4,1,1,1,2,1)
+  also(4,3,1)
+  round { discharge(3,4) }
+}
+
+journey safety_innermost {
+  -- columns: old, new, extent
+  row(1,1,0,0,1,0,0)  -- 1  new>=0
+  row(2,2,0,0,-1,1,0)  -- 2  extent=old+new-old
+  row(3,1,0,0,1,0,0)  -- 3  old+new>=old
+  infer(3,1,1,1,0,0)
+  row(4,2,0,0,-1,1,0)  -- 4  extent=new
+  infer(4,1,2,1,0,0)
+  round { discharge(2,4) }
+}
+
+journey safety_symbolic {
+  -- columns: fields, i, j
+  row(1,2,0,0,1,-1,0)  -- 1  fields+i+1=fields+j+1
+  row(2,2,0,0,1,-1,0)  -- 2  i=j
+  infer(2,1,1,1,0,0)
+  round { discharge(1,2) }
+}
+
+journey safety_separate_ids {
+  -- columns: fields, slot, i
+  row(1,1,0,1,-1,0,0)  -- 1  slot<=fields
+  row(2,1,0,0,0,1,0)  -- 2  i>=0
+  row(3,1,0,1,-1,1,0)  -- 3  slot<fields+i+1
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey safety_loan_scope {
+  -- columns: before, within, delta
+  row(1,2,0,1,-1,1,0)  -- 1  delta=within-before
+  row(2,2,0,1,-1,1,0)  -- 2  before+delta=within
+  infer(2,1,1,1,0,0)
+  row(3,2,0,-1,1,-1,0)  -- 3  within-delta=before
+  infer(3,1,1,-1,0,0)
+  round { discharge(1,3) }
+}
+
+journey safety_loan_limit {
+  -- columns: n, code, k
+  row(1,1,0,1,0,0,0)  -- 1  n>=0
+  row(2,2,-1,-1,1,0,0)  -- 2  code=n+1
+  row(3,1,1,0,-1,1,0)  -- 3  k>=code-1
+  row(4,1,-1,0,1,0,0)  -- 4  code>0
+  infer(4,1,1,1,2,1)
+  row(5,1,0,-1,0,1,0)  -- 5  k>=n
+  infer(5,1,2,1,3,1)
+  round { discharge(3,5) }
+}
+
+journey safety_loan_limit_reverse {
+  -- columns: n, code, k
+  row(1,2,-1,-1,1,0,0)  -- 1  code=n+1
+  row(2,1,0,-1,0,1,0)  -- 2  k>=n
+  row(3,1,1,0,-1,1,0)  -- 3  k>=code-1
+  infer(3,1,1,-1,2,1)
+  round { discharge(2,3) }
+}
+
+journey safety_push_digit_remainder {
+  -- columns: y, q, r
+  row(1,1,0,1,-4294967296,0,0)  -- 1  4294967296q<=y
+  row(2,1,4294967295,-1,4294967296,0,0)  -- 2  y<4294967296q+4294967296
+  row(3,2,0,-1,4294967296,1,0)  -- 3  r=y-4294967296q
+  row(4,1,0,0,0,1,0)  -- 4  r>=0
+  infer(4,1,1,1,3,1)
+  row(5,1,4294967295,0,0,-1,0)  -- 5  r<4294967296
+  infer(5,1,2,1,3,-1)
+  row(6,2,0,-1,4294967296,1,0)  -- 6  4294967296q+r=y
+  infer(6,1,3,1,0,0)
+  round { discharge(3,6) }
+}
+
+journey safety_fits_digits_exponent {
+  -- columns: n, q
+  -- q=floor((n+7)/8)
+  row(1,1,0,-1,8,0,0)  -- 1  n+7<8q+8
+  row(2,1,0,-1,8,0,0)  -- 2  n<=8q
+  infer(2,1,1,1,0,0)
+  round { discharge(1,2) }
+}
+
+journey safety_no_final_carry {
+  -- columns: v, digits, capacity, q
+  -- digits=16^n, capacity=limb^ceil(n/8), q=floor(v/capacity)
+  row(1,1,-1,-1,1,0,0)  -- 1  v<digits
+  row(2,1,0,0,-1,1,0)  -- 2  digits<=capacity
+  row(3,1,0,0,0,1,0)  -- 3  capacity>=0
+  row(4,1,0,1,0,0,0)  -- 4  q*capacity<=v
+  term(4,3,4,-1)
+  row(5,1,-1,0,0,0,1)  -- 5  q>0
+  row(6,1,0,0,0,-1,0)  -- 6  q*capacity>=capacity
+  term(6,3,4,1)
+  combine(6,1,3,5)
+  row(7,1,-1,0,0,1,0)  -- 7  q*capacity<capacity
+  term(7,3,4,-1)
+  infer(7,1,1,1,2,1)
+  also(7,4,1)
+  row(8,1,-1,0,0,0,0)  -- 8  0>0
+  infer(8,1,6,1,7,1)
+  round { discharge(5,8) }
+}
+
+journey safety_compare_step_order {
+  -- columns: x, y, a, b
+  row(1,1,-1,-1,1,0,0)  -- 1  x<y
+  row(2,1,4294967295,0,0,-1,0)  -- 2  a<4294967296
+  row(3,1,0,0,0,0,1)  -- 3  b>=0
+  row(4,1,-1,-4294967296,4294967296,-1,1)  -- 4  4294967296x+a<4294967296y+b
+  infer(4,1,1,4294967296,2,1)
+  also(4,3,1)
+  round { discharge(3,4) }
+}
+
+journey safety_compare_step_same {
+  -- columns: x, y, a, b
+  row(1,2,0,1,-1,0,0)  -- 1  x=y
+  row(2,1,-1,0,0,-1,1)  -- 2  a<b
+  row(3,1,-1,-4294967296,4294967296,-1,1)  -- 3  4294967296x+a<4294967296y+b
+  infer(3,1,1,-4294967296,2,1)
+  round { discharge(2,3) }
+}
+
+journey safety_compare_step_equal {
+  -- columns: x, y, a, b
+  row(1,1,0,0,0,1,0)  -- 1  a>=0
+  row(2,1,0,0,0,0,1)  -- 2  b>=0
+  row(3,1,4294967295,0,0,-1,0)  -- 3  a<4294967296
+  row(4,1,4294967295,0,0,0,-1)  -- 4  b<4294967296
+  row(5,2,0,4294967296,-4294967296,1,-1)  -- 5  4294967296x+a=4294967296y+b
+  row(6,1,0,1,-1,0,0)  -- 6  x>=y
+  infer(6,4294967296,2,1,3,1)
+  also(6,5,1)
+  row(7,1,0,-1,1,0,0)  -- 7  x<=y
+  infer(7,4294967296,1,1,4,1)
+  also(7,5,-1)
+  row(8,2,0,1,-1,0,0)  -- 8  x=y
+  combine(8,2,6,7)
+  row(9,2,0,0,0,1,-1)  -- 9  a=b
+  infer(9,1,5,1,8,-4294967296)
+  round { discharge(5,9) }
+}
+
+journey safety_compare_step_rollback {
+  -- columns: misses, smaller, increment, less, m, s
+  row(1,2,0,-1,0,-1,0)  -- 1  m=misses+increment
+  more(1,1,0,0)
+  row(2,2,0,0,-1,0,-1)  -- 2  s=smaller+less
+  more(2,0,1,0)
+  row(3,2,0,-1,0,-1,0)  -- 3  m-increment=misses
+  more(3,1,0,0)
+  infer(3,1,1,1,0,0)
+  row(4,2,0,0,-1,0,-1)  -- 4  s-less=smaller
+  more(4,0,1,0)
+  infer(4,1,2,1,0,0)
+  round { discharge(2,4) }
+}
+
+journey safety_no_word_alias {
+  -- columns: n, mod, q, r
+  -- mod arbitrary positive, including 2^64
+  row(1,1,-1,0,1,0,0)  -- 1  mod>0
+  row(2,2,0,-1,0,0,1)  -- 2  r=n-q*mod
+  term(2,2,3,1)
+  row(3,1,0,0,0,0,1)  -- 3  r>=0
+  row(4,1,-1,0,1,0,-1)  -- 4  r<mod
+  row(5,1,-1,0,1,0,0)  -- 5  n+mod>n
+  infer(5,1,1,1,0,0)
+  row(6,2,0,1,0,0,-1)  -- 6  n+mod=q*mod+mod+r
+  term(6,2,3,-1)
+  infer(6,1,2,-1,0,0)
+  row(7,1,0,1,0,0,0)  -- 7  q*mod+mod<=n+mod
+  term(7,2,3,-1)
+  infer(7,1,2,-1,3,1)
+  row(8,1,-1,-1,1,0,0)  -- 8  n+mod<q*mod+2mod
+  term(8,2,3,1)
+  infer(8,1,2,1,4,1)
+  round { discharge(4,8) }
+}

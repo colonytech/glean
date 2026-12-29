@@ -1,0 +1,1337 @@
+/- append to law/quantum/index.glean. the expected digits use exact integer arithmetic. -/
+
+journey held1_1 {
+  sized(0)
+  advances()
+  advances()
+  round { checked(0, 2, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  back advances()
+  back advances()
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+  round { checked(2, 0, 0) }
+}
+
+journey held1_2 {
+  sized(2)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 8012673730594369500)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 2) }
+  round { checked(1, 0 - 8012673730594369499, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 2) }
+  round { checked(1, 0 - 8012673730594369500, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+}
+
+journey held1_3 {
+  sized(2)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  advances()
+  round { checked(0, 0, 3) }
+  round { checked(1, 0, 3) }
+  round { checked(2, 1, 3) }
+  round { checked(3, 0, 3) }
+  round { checked(4, 0, 3) }
+  back advances()
+  round { checked(0, 0 - 1, 2) }
+  round { checked(1, 0 - 1, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  round { checked(4, 0, 2) }
+}
+
+journey held1_4 {
+  sized(5)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 0 - 1)
+  loaded(4, 0 - 1)
+  advances()
+  round { checked(0, 0, 6) }
+  round { checked(1, 0, 6) }
+  round { checked(2, 0, 6) }
+  round { checked(3, 0, 6) }
+  round { checked(4, 0, 6) }
+  round { checked(5, 1, 6) }
+  round { checked(6, 0, 6) }
+  round { checked(7, 0, 6) }
+  back advances()
+  round { checked(0, 0 - 1, 5) }
+  round { checked(1, 0 - 1, 5) }
+  round { checked(2, 0 - 1, 5) }
+  round { checked(3, 0 - 1, 5) }
+  round { checked(4, 0 - 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  round { checked(7, 0, 5) }
+}
+
+journey held2_1 {
+  sized(0)
+  advances()
+  round { checked(0, 1, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  back advances()
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+  round { checked(2, 0, 0) }
+}
+
+journey held2_2 {
+  sized(4)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 0 - 1)
+  advances()
+  round { checked(0, 0, 5) }
+  round { checked(1, 0, 5) }
+  round { checked(2, 0, 5) }
+  round { checked(3, 0, 5) }
+  round { checked(4, 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  back advances()
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 1, 4) }
+  round { checked(2, 0 - 1, 4) }
+  round { checked(3, 0 - 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  round { checked(6, 0, 4) }
+}
+
+journey held2_3 {
+  sized(4)
+  loaded(0, 0 - 1)
+  loaded(2, 0 - 9223372036854775807 - 1)
+  loaded(3, 9223372036854775807)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 4) }
+  round { checked(1, 1, 4) }
+  round { checked(2, 0 - 9223372036854775807 - 1, 4) }
+  round { checked(3, 9223372036854775807, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0, 4) }
+  round { checked(2, 0 - 9223372036854775807 - 1, 4) }
+  round { checked(3, 9223372036854775807, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+}
+
+journey held2_4 {
+  sized(5)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 0 - 9223372036854775807 - 1)
+  loaded(4, 34370)
+  advances()
+  round { checked(0, 0, 5) }
+  round { checked(1, 0, 5) }
+  round { checked(2, 0, 5) }
+  round { checked(3, 0 - 9223372036854775807, 5) }
+  round { checked(4, 34370, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  back advances()
+  round { checked(0, 0 - 1, 5) }
+  round { checked(1, 0 - 1, 5) }
+  round { checked(2, 0 - 1, 5) }
+  round { checked(3, 0 - 9223372036854775807 - 1, 5) }
+  round { checked(4, 34370, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+}
+
+journey held3_1 {
+  sized(4)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 0 - 1)
+  advances()
+  round { checked(0, 0, 5) }
+  round { checked(1, 0, 5) }
+  round { checked(2, 0, 5) }
+  round { checked(3, 0, 5) }
+  round { checked(4, 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  back advances()
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 1, 4) }
+  round { checked(2, 0 - 1, 4) }
+  round { checked(3, 0 - 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  round { checked(6, 0, 4) }
+}
+
+journey held3_2 {
+  sized(4)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 0 - 1)
+  advances()
+  round { checked(0, 0, 5) }
+  round { checked(1, 0, 5) }
+  round { checked(2, 0, 5) }
+  round { checked(3, 0, 5) }
+  round { checked(4, 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  back advances()
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 1, 4) }
+  round { checked(2, 0 - 1, 4) }
+  round { checked(3, 0 - 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  round { checked(6, 0, 4) }
+}
+
+journey held3_3 {
+  sized(2)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  advances()
+  round { checked(0, 0, 3) }
+  round { checked(1, 0, 3) }
+  round { checked(2, 1, 3) }
+  round { checked(3, 0, 3) }
+  round { checked(4, 0, 3) }
+  back advances()
+  round { checked(0, 0 - 1, 2) }
+  round { checked(1, 0 - 1, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  round { checked(4, 0, 2) }
+}
+
+journey held3_4 {
+  sized(0)
+  advances()
+  advances()
+  round { checked(0, 2, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  back advances()
+  back advances()
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+  round { checked(2, 0, 0) }
+}
+
+journey held4_1 {
+  sized(2)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 3)
+  advances()
+  round { checked(0, 0, 2) }
+  round { checked(1, 0 - 2, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  back advances()
+  round { checked(0, 0 - 1, 2) }
+  round { checked(1, 0 - 3, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+}
+
+journey held4_2 {
+  sized(4)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 1)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 4) }
+  round { checked(1, 0, 4) }
+  round { checked(2, 0, 4) }
+  round { checked(3, 2, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 1, 4) }
+  round { checked(2, 0 - 1, 4) }
+  round { checked(3, 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+}
+
+journey held4_3 {
+  sized(5)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 0 - 1)
+  loaded(4, 0 - 1)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 6) }
+  round { checked(1, 0, 6) }
+  round { checked(2, 0, 6) }
+  round { checked(3, 0, 6) }
+  round { checked(4, 0, 6) }
+  round { checked(5, 1, 6) }
+  round { checked(6, 0, 6) }
+  round { checked(7, 0, 6) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 5) }
+  round { checked(1, 0 - 1, 5) }
+  round { checked(2, 0 - 1, 5) }
+  round { checked(3, 0 - 1, 5) }
+  round { checked(4, 0 - 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  round { checked(7, 0, 5) }
+}
+
+journey held4_4 {
+  sized(1)
+  loaded(0, 0 - 1)
+  advances()
+  advances()
+  round { checked(0, 1, 2) }
+  round { checked(1, 1, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  round { checked(3, 0, 1) }
+}
+
+journey held5_1 {
+  sized(0)
+  advances()
+  round { checked(0, 1, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  back advances()
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+  round { checked(2, 0, 0) }
+}
+
+journey held5_2 {
+  sized(5)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 0 - 1)
+  loaded(4, 0 - 2)
+  advances()
+  round { checked(0, 0, 5) }
+  round { checked(1, 0, 5) }
+  round { checked(2, 0, 5) }
+  round { checked(3, 0, 5) }
+  round { checked(4, 0 - 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  back advances()
+  round { checked(0, 0 - 1, 5) }
+  round { checked(1, 0 - 1, 5) }
+  round { checked(2, 0 - 1, 5) }
+  round { checked(3, 0 - 1, 5) }
+  round { checked(4, 0 - 2, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+}
+
+journey held5_3 {
+  sized(1)
+  loaded(0, 0 - 1)
+  advances()
+  advances()
+  round { checked(0, 1, 2) }
+  round { checked(1, 1, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  round { checked(3, 0, 1) }
+}
+
+journey held5_4 {
+  sized(2)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 9223372036854775807 - 1)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 2) }
+  round { checked(1, 0 - 9223372036854775807, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 2) }
+  round { checked(1, 0 - 9223372036854775807 - 1, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+}
+
+journey held6_1 {
+  sized(4)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 4662710618098872091)
+  advances()
+  advances()
+  round { checked(0, 1, 4) }
+  round { checked(1, 0, 4) }
+  round { checked(2, 0, 4) }
+  round { checked(3, 4662710618098872092, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 1, 4) }
+  round { checked(2, 0 - 1, 4) }
+  round { checked(3, 4662710618098872091, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+}
+
+journey held6_2 {
+  sized(4)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 7303954531646075387)
+  loaded(3, 1)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 4) }
+  round { checked(1, 0, 4) }
+  round { checked(2, 7303954531646075388, 4) }
+  round { checked(3, 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 1, 4) }
+  round { checked(2, 7303954531646075387, 4) }
+  round { checked(3, 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+}
+
+journey held6_3 {
+  sized(1)
+  loaded(0, 0 - 1)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 2) }
+  round { checked(1, 1, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  round { checked(3, 0, 1) }
+}
+
+journey held6_4 {
+  sized(3)
+  loaded(0, 0 - 1)
+  loaded(2, 9223372036854775807)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 3) }
+  round { checked(1, 1, 3) }
+  round { checked(2, 9223372036854775807, 3) }
+  round { checked(3, 0, 3) }
+  round { checked(4, 0, 3) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 3) }
+  round { checked(1, 0, 3) }
+  round { checked(2, 9223372036854775807, 3) }
+  round { checked(3, 0, 3) }
+  round { checked(4, 0, 3) }
+}
+
+journey held7_1 {
+  sized(0)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 3, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+  round { checked(2, 0, 0) }
+}
+
+journey held7_2 {
+  sized(5)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 0 - 1)
+  loaded(4, 3312537464)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 5) }
+  round { checked(1, 0, 5) }
+  round { checked(2, 0, 5) }
+  round { checked(3, 0, 5) }
+  round { checked(4, 3312537465, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 5) }
+  round { checked(1, 0 - 1, 5) }
+  round { checked(2, 0 - 1, 5) }
+  round { checked(3, 0 - 1, 5) }
+  round { checked(4, 3312537464, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+}
+
+journey held7_3 {
+  sized(2)
+  loaded(0, 0 - 1)
+  loaded(1, 45722818075082)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 2) }
+  round { checked(1, 45722818075083, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 2) }
+  round { checked(1, 45722818075082, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+}
+
+journey held7_4 {
+  sized(3)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 4) }
+  round { checked(1, 0, 4) }
+  round { checked(2, 0, 4) }
+  round { checked(3, 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 3) }
+  round { checked(1, 0 - 1, 3) }
+  round { checked(2, 0 - 1, 3) }
+  round { checked(3, 0, 3) }
+  round { checked(4, 0, 3) }
+  round { checked(5, 0, 3) }
+}
+
+journey held8_1 {
+  sized(2)
+  loaded(1, 0 - 4358012901811356162)
+  advances()
+  advances()
+  round { checked(0, 2, 2) }
+  round { checked(1, 0 - 4358012901811356162, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  back advances()
+  back advances()
+  round { checked(0, 0, 2) }
+  round { checked(1, 0 - 4358012901811356162, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+}
+
+journey held8_2 {
+  sized(1)
+  loaded(0, 0 - 106302230422459321)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 0 - 106302230422459318, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 106302230422459321, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+}
+
+journey held8_3 {
+  sized(4)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 9223372036854775807 - 1)
+  loaded(3, 0 - 1)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 4) }
+  round { checked(1, 0, 4) }
+  round { checked(2, 0 - 9223372036854775807, 4) }
+  round { checked(3, 0 - 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 1, 4) }
+  round { checked(2, 0 - 9223372036854775807 - 1, 4) }
+  round { checked(3, 0 - 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+}
+
+journey held8_4 {
+  sized(4)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 7177573330755414123)
+  loaded(2, 1)
+  loaded(3, 0 - 1)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 4) }
+  round { checked(1, 0 - 7177573330755414122, 4) }
+  round { checked(2, 1, 4) }
+  round { checked(3, 0 - 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 7177573330755414123, 4) }
+  round { checked(2, 1, 4) }
+  round { checked(3, 0 - 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+}
+
+journey held9_1 {
+  sized(5)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(3, 0 - 9223372036854775807 - 1)
+  loaded(4, 1)
+  advances()
+  round { checked(0, 0, 5) }
+  round { checked(1, 0, 5) }
+  round { checked(2, 1, 5) }
+  round { checked(3, 0 - 9223372036854775807 - 1, 5) }
+  round { checked(4, 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  back advances()
+  round { checked(0, 0 - 1, 5) }
+  round { checked(1, 0 - 1, 5) }
+  round { checked(2, 0, 5) }
+  round { checked(3, 0 - 9223372036854775807 - 1, 5) }
+  round { checked(4, 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+}
+
+journey held9_2 {
+  sized(1)
+  loaded(0, 0 - 1)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 2) }
+  round { checked(1, 1, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  round { checked(3, 0, 1) }
+}
+
+journey held9_3 {
+  sized(2)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 9223372036854775807 - 1)
+  advances()
+  round { checked(0, 0, 2) }
+  round { checked(1, 0 - 9223372036854775807, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  back advances()
+  round { checked(0, 0 - 1, 2) }
+  round { checked(1, 0 - 9223372036854775807 - 1, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+}
+
+journey held9_4 {
+  sized(5)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 0 - 1)
+  loaded(4, 94461472121904)
+  advances()
+  round { checked(0, 0, 5) }
+  round { checked(1, 0, 5) }
+  round { checked(2, 0, 5) }
+  round { checked(3, 0, 5) }
+  round { checked(4, 94461472121905, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  back advances()
+  round { checked(0, 0 - 1, 5) }
+  round { checked(1, 0 - 1, 5) }
+  round { checked(2, 0 - 1, 5) }
+  round { checked(3, 0 - 1, 5) }
+  round { checked(4, 94461472121904, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+}
+
+journey held10_1 {
+  sized(5)
+  loaded(1, 7392209415619453030)
+  loaded(2, 0 - 1)
+  loaded(3, 0 - 9223372036854775807 - 1)
+  loaded(4, 1)
+  advances()
+  advances()
+  round { checked(0, 2, 5) }
+  round { checked(1, 7392209415619453030, 5) }
+  round { checked(2, 0 - 1, 5) }
+  round { checked(3, 0 - 9223372036854775807 - 1, 5) }
+  round { checked(4, 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  back advances()
+  back advances()
+  round { checked(0, 0, 5) }
+  round { checked(1, 7392209415619453030, 5) }
+  round { checked(2, 0 - 1, 5) }
+  round { checked(3, 0 - 9223372036854775807 - 1, 5) }
+  round { checked(4, 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+}
+
+journey held10_2 {
+  sized(3)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 4) }
+  round { checked(1, 0, 4) }
+  round { checked(2, 0, 4) }
+  round { checked(3, 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 3) }
+  round { checked(1, 0 - 1, 3) }
+  round { checked(2, 0 - 1, 3) }
+  round { checked(3, 0, 3) }
+  round { checked(4, 0, 3) }
+  round { checked(5, 0, 3) }
+}
+
+journey held10_3 {
+  sized(4)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 2)
+  loaded(2, 0 - 1)
+  loaded(3, 9211932647961696413)
+  advances()
+  advances()
+  round { checked(0, 1, 4) }
+  round { checked(1, 0 - 1, 4) }
+  round { checked(2, 0 - 1, 4) }
+  round { checked(3, 9211932647961696413, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 2, 4) }
+  round { checked(2, 0 - 1, 4) }
+  round { checked(3, 9211932647961696413, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+}
+
+journey held10_4 {
+  sized(0)
+  advances()
+  advances()
+  round { checked(0, 2, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  back advances()
+  back advances()
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+  round { checked(2, 0, 0) }
+}
+
+journey held11_1 {
+  sized(4)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 0 - 1)
+  advances()
+  advances()
+  round { checked(0, 1, 5) }
+  round { checked(1, 0, 5) }
+  round { checked(2, 0, 5) }
+  round { checked(3, 0, 5) }
+  round { checked(4, 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 1, 4) }
+  round { checked(2, 0 - 1, 4) }
+  round { checked(3, 0 - 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  round { checked(6, 0, 4) }
+}
+
+journey held11_2 {
+  sized(3)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  advances()
+  round { checked(0, 0, 4) }
+  round { checked(1, 0, 4) }
+  round { checked(2, 0, 4) }
+  round { checked(3, 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  back advances()
+  round { checked(0, 0 - 1, 3) }
+  round { checked(1, 0 - 1, 3) }
+  round { checked(2, 0 - 1, 3) }
+  round { checked(3, 0, 3) }
+  round { checked(4, 0, 3) }
+  round { checked(5, 0, 3) }
+}
+
+journey held11_3 {
+  sized(3)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 9223372036854775807 - 1)
+  loaded(2, 0 - 2798479187723401359)
+  advances()
+  advances()
+  round { checked(0, 1, 3) }
+  round { checked(1, 0 - 9223372036854775807, 3) }
+  round { checked(2, 0 - 2798479187723401359, 3) }
+  round { checked(3, 0, 3) }
+  round { checked(4, 0, 3) }
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 3) }
+  round { checked(1, 0 - 9223372036854775807 - 1, 3) }
+  round { checked(2, 0 - 2798479187723401359, 3) }
+  round { checked(3, 0, 3) }
+  round { checked(4, 0, 3) }
+}
+
+journey held11_4 {
+  sized(3)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  advances()
+  round { checked(0, 0, 4) }
+  round { checked(1, 0, 4) }
+  round { checked(2, 0, 4) }
+  round { checked(3, 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  back advances()
+  round { checked(0, 0 - 1, 3) }
+  round { checked(1, 0 - 1, 3) }
+  round { checked(2, 0 - 1, 3) }
+  round { checked(3, 0, 3) }
+  round { checked(4, 0, 3) }
+  round { checked(5, 0, 3) }
+}
+
+journey held12_1 {
+  sized(5)
+  loaded(0, 0 - 9223372036854775807 - 1)
+  loaded(2, 0 - 3)
+  loaded(3, 1)
+  loaded(4, 9223372036854775807)
+  advances()
+  round { checked(0, 0 - 9223372036854775807, 5) }
+  round { checked(1, 0, 5) }
+  round { checked(2, 0 - 3, 5) }
+  round { checked(3, 1, 5) }
+  round { checked(4, 9223372036854775807, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  back advances()
+  round { checked(0, 0 - 9223372036854775807 - 1, 5) }
+  round { checked(1, 0, 5) }
+  round { checked(2, 0 - 3, 5) }
+  round { checked(3, 1, 5) }
+  round { checked(4, 9223372036854775807, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+}
+
+journey held12_2 {
+  sized(4)
+  loaded(0, 3361606157029462851)
+  loaded(2, 1)
+  loaded(3, 0 - 9223372036854775807 - 1)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 3361606157029462854, 4) }
+  round { checked(1, 0, 4) }
+  round { checked(2, 1, 4) }
+  round { checked(3, 0 - 9223372036854775807 - 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 3361606157029462851, 4) }
+  round { checked(1, 0, 4) }
+  round { checked(2, 1, 4) }
+  round { checked(3, 0 - 9223372036854775807 - 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+}
+
+journey held12_3 {
+  sized(0)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 3, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+  round { checked(2, 0, 0) }
+}
+
+journey held12_4 {
+  sized(3)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 12)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 3) }
+  round { checked(1, 0, 3) }
+  round { checked(2, 13, 3) }
+  round { checked(3, 0, 3) }
+  round { checked(4, 0, 3) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 3) }
+  round { checked(1, 0 - 1, 3) }
+  round { checked(2, 12, 3) }
+  round { checked(3, 0, 3) }
+  round { checked(4, 0, 3) }
+}
+
+journey held13_1 {
+  sized(5)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 7217944023984508843)
+  loaded(2, 0 - 9223372036854775807 - 1)
+  loaded(3, 8765987004188095030)
+  loaded(4, 1)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 5) }
+  round { checked(1, 0 - 7217944023984508842, 5) }
+  round { checked(2, 0 - 9223372036854775807 - 1, 5) }
+  round { checked(3, 8765987004188095030, 5) }
+  round { checked(4, 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 5) }
+  round { checked(1, 0 - 7217944023984508843, 5) }
+  round { checked(2, 0 - 9223372036854775807 - 1, 5) }
+  round { checked(3, 8765987004188095030, 5) }
+  round { checked(4, 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+}
+
+journey held13_2 {
+  sized(0)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 3, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+  round { checked(2, 0, 0) }
+}
+
+journey held13_3 {
+  sized(3)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  advances()
+  round { checked(0, 0, 4) }
+  round { checked(1, 0, 4) }
+  round { checked(2, 0, 4) }
+  round { checked(3, 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  back advances()
+  round { checked(0, 0 - 1, 3) }
+  round { checked(1, 0 - 1, 3) }
+  round { checked(2, 0 - 1, 3) }
+  round { checked(3, 0, 3) }
+  round { checked(4, 0, 3) }
+  round { checked(5, 0, 3) }
+}
+
+journey held13_4 {
+  sized(0)
+  advances()
+  advances()
+  round { checked(0, 2, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  back advances()
+  back advances()
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+  round { checked(2, 0, 0) }
+}
+
+journey held14_1 {
+  sized(2)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  advances()
+  round { checked(0, 0, 3) }
+  round { checked(1, 0, 3) }
+  round { checked(2, 1, 3) }
+  round { checked(3, 0, 3) }
+  round { checked(4, 0, 3) }
+  back advances()
+  round { checked(0, 0 - 1, 2) }
+  round { checked(1, 0 - 1, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  round { checked(4, 0, 2) }
+}
+
+journey held14_2 {
+  sized(0)
+  advances()
+  advances()
+  round { checked(0, 2, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  back advances()
+  back advances()
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+  round { checked(2, 0, 0) }
+}
+
+journey held14_3 {
+  sized(2)
+  loaded(0, 1)
+  loaded(1, 9223372036854775807)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 4, 2) }
+  round { checked(1, 9223372036854775807, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 1, 2) }
+  round { checked(1, 9223372036854775807, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+}
+
+journey held14_4 {
+  sized(0)
+  advances()
+  round { checked(0, 1, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  back advances()
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+  round { checked(2, 0, 0) }
+}
+
+journey held15_1 {
+  sized(4)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 0 - 1)
+  advances()
+  round { checked(0, 0, 5) }
+  round { checked(1, 0, 5) }
+  round { checked(2, 0, 5) }
+  round { checked(3, 0, 5) }
+  round { checked(4, 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  back advances()
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 1, 4) }
+  round { checked(2, 0 - 1, 4) }
+  round { checked(3, 0 - 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  round { checked(6, 0, 4) }
+}
+
+journey held15_2 {
+  sized(2)
+  loaded(0, 3359892274499983586)
+  loaded(1, 56798853887)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 3359892274499983589, 2) }
+  round { checked(1, 56798853887, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 3359892274499983586, 2) }
+  round { checked(1, 56798853887, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+}
+
+journey held15_3 {
+  sized(1)
+  loaded(0, 0 - 1)
+  advances()
+  advances()
+  round { checked(0, 1, 2) }
+  round { checked(1, 1, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  round { checked(3, 0, 1) }
+}
+
+journey held15_4 {
+  sized(2)
+  loaded(0, 0 - 1)
+  loaded(1, 2149698882195232743)
+  advances()
+  round { checked(0, 0, 2) }
+  round { checked(1, 2149698882195232744, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+  back advances()
+  round { checked(0, 0 - 1, 2) }
+  round { checked(1, 2149698882195232743, 2) }
+  round { checked(2, 0, 2) }
+  round { checked(3, 0, 2) }
+}
+
+journey held16_1 {
+  sized(0)
+  advances()
+  advances()
+  round { checked(0, 2, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  back advances()
+  back advances()
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+  round { checked(2, 0, 0) }
+}
+
+journey held16_2 {
+  sized(0)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 3, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+  round { checked(2, 0, 0) }
+}
+
+journey held16_3 {
+  sized(4)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 0 - 1)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 5) }
+  round { checked(1, 0, 5) }
+  round { checked(2, 0, 5) }
+  round { checked(3, 0, 5) }
+  round { checked(4, 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 4) }
+  round { checked(1, 0 - 1, 4) }
+  round { checked(2, 0 - 1, 4) }
+  round { checked(3, 0 - 1, 4) }
+  round { checked(4, 0, 4) }
+  round { checked(5, 0, 4) }
+  round { checked(6, 0, 4) }
+}
+
+journey held16_4 {
+  sized(5)
+  loaded(0, 0 - 1)
+  loaded(1, 0 - 1)
+  loaded(2, 0 - 1)
+  loaded(3, 0 - 1)
+  loaded(4, 0 - 1)
+  advances()
+  advances()
+  advances()
+  round { checked(0, 2, 6) }
+  round { checked(1, 0, 6) }
+  round { checked(2, 0, 6) }
+  round { checked(3, 0, 6) }
+  round { checked(4, 0, 6) }
+  round { checked(5, 1, 6) }
+  round { checked(6, 0, 6) }
+  round { checked(7, 0, 6) }
+  back advances()
+  back advances()
+  back advances()
+  round { checked(0, 0 - 1, 5) }
+  round { checked(1, 0 - 1, 5) }
+  round { checked(2, 0 - 1, 5) }
+  round { checked(3, 0 - 1, 5) }
+  round { checked(4, 0 - 1, 5) }
+  round { checked(5, 0, 5) }
+  round { checked(6, 0, 5) }
+  round { checked(7, 0, 5) }
+}

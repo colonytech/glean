@@ -1,0 +1,259 @@
+/-!
+For a path ending in a new instruction, the prefix and the instruction
+have independent inverse hypotheses. For a cut, the suffix retains
+the original source positions. The reverse traverses the suffix first.
+-/
+journey move_select_frame {
+  -- the selected coordinate follows the destination
+  -- given particle(move(w))=b
+  -- show  frame(first(particle(move(w))))=frame(first(b))
+  node(1,7,0,0)  -- w
+  node(2,8,1,0)  -- move(w)
+  node(3,9,2,0)  -- particle(move(w))
+  node(4,10,0,0)  -- b
+  node(5,11,3,0)  -- first(particle(move(w)))
+  node(6,12,5,0)  -- frame(first(particle(move(w))))
+  node(7,11,4,0)  -- first(b)
+  node(8,12,7,0)  -- frame(first(b))
+  equation(1,1,3,4,0,0)
+  equation(2,5,5,7,1,0)
+  equation(3,5,6,8,2,0)
+  round { conclude(8,1,3,6,8) }
+}
+
+journey path_rewind_step {
+  -- the earlier move supplies the starting state for the rest
+  -- given rewind(advance(move(s)))=move(s)
+  -- given back(move(s))=s
+  -- show  back(rewind(advance(move(s))))=s
+  node(1,7,0,0)  -- s
+  node(2,8,1,0)  -- move(s)
+  node(3,9,2,0)  -- advance(move(s))
+  node(4,10,3,0)  -- rewind(advance(move(s)))
+  node(5,11,2,0)  -- back(move(s))
+  node(6,11,4,0)  -- back(rewind(advance(move(s))))
+  equation(1,1,4,2,0,0)
+  equation(2,1,5,1,0,0)
+  equation(3,5,6,5,1,0)
+  equation(4,4,6,1,3,2)
+  round { conclude(6,2,4,6,1) }
+}
+
+journey path_preserves_confinement {
+  -- both parts preserve confinement where they start
+  -- given confined(s)=yes
+  -- given confined(first(s))=confined(s)
+  -- given confined(tail(first(s)))=confined(first(s))
+  -- show  confined(tail(first(s)))=yes
+  node(1,7,0,0)  -- s
+  node(2,8,1,0)  -- confined(s)
+  node(3,5,0,0)  -- yes
+  node(4,9,1,0)  -- first(s)
+  node(5,8,4,0)  -- confined(first(s))
+  node(6,10,4,0)  -- tail(first(s))
+  node(7,8,6,0)  -- confined(tail(first(s)))
+  equation(1,1,2,3,0,0)
+  equation(2,1,5,2,0,0)
+  equation(3,1,7,5,0,0)
+  equation(4,4,5,3,2,1)
+  equation(5,4,7,3,3,4)
+  round { conclude(7,3,5,7,3) }
+}
+
+journey word_remove_last {
+  -- remove the final instruction to recover the complete prefix state
+  -- given back(last(prefix(s)))=prefix(s)
+  -- given forward(s)=last(prefix(s))
+  -- show  back(forward(s))=prefix(s)
+  node(1,7,0,0)  -- s
+  node(2,8,1,0)  -- prefix(s)
+  node(3,9,2,0)  -- last(prefix(s))
+  node(4,10,3,0)  -- back(last(prefix(s)))
+  node(5,11,1,0)  -- forward(s)
+  node(6,10,5,0)  -- back(forward(s))
+  equation(1,1,4,2,0,0)
+  equation(2,1,5,3,0,0)
+  equation(3,5,6,4,2,0)
+  equation(4,4,6,2,3,1)
+  round { conclude(6,2,4,6,2) }
+}
+
+journey word_reverse_order {
+  -- composition reverses in opposite order and cancels both parts
+  -- given reverse(end)=earlierBack(lastBack(end))
+  -- given end=last(prefix(s))
+  -- given lastBack(last(prefix(s)))=prefix(s)
+  -- given earlierBack(prefix(s))=s
+  -- show  reverse(end)=s
+  node(1,7,0,0)  -- end
+  node(2,8,1,0)  -- reverse(end)
+  node(3,9,1,0)  -- lastBack(end)
+  node(4,10,3,0)  -- earlierBack(lastBack(end))
+  node(5,11,0,0)  -- s
+  node(6,12,5,0)  -- prefix(s)
+  node(7,13,6,0)  -- last(prefix(s))
+  node(8,9,7,0)  -- lastBack(last(prefix(s)))
+  node(9,10,6,0)  -- earlierBack(prefix(s))
+  equation(1,1,2,4,0,0)
+  equation(2,1,1,7,0,0)
+  equation(3,1,8,6,0,0)
+  equation(4,1,9,5,0,0)
+  equation(5,5,3,8,2,0)
+  equation(6,4,3,6,5,3)
+  equation(7,5,4,9,6,0)
+  equation(8,4,4,5,7,4)
+  equation(9,4,2,5,1,8)
+  round { conclude(9,4,9,2,5) }
+}
+
+journey word_forward_order {
+  -- forward after reverse cancels the prefix before the last step
+  -- given start=earlierBack(lastBack(w))
+  -- given prefix(earlierBack(lastBack(w)))=lastBack(w)
+  -- given last(lastBack(w))=w
+  -- show  last(prefix(start))=w
+  node(1,7,0,0)  -- start
+  node(2,8,0,0)  -- w
+  node(3,9,2,0)  -- lastBack(w)
+  node(4,10,3,0)  -- earlierBack(lastBack(w))
+  node(5,11,4,0)  -- prefix(earlierBack(lastBack(w)))
+  node(6,12,3,0)  -- last(lastBack(w))
+  node(7,11,1,0)  -- prefix(start)
+  node(8,12,7,0)  -- last(prefix(start))
+  equation(1,1,1,4,0,0)
+  equation(2,1,5,3,0,0)
+  equation(3,1,6,2,0,0)
+  equation(4,5,7,5,1,0)
+  equation(5,4,7,3,4,2)
+  equation(6,5,8,6,5,0)
+  equation(7,4,8,2,6,3)
+  round { conclude(8,3,7,8,2) }
+}
+
+journey word_cut_forward_step {
+  -- append one instruction to a suffix, preserving its source slot
+  -- given whole(s)=suffix(prefix(s))
+  -- given extended(s)=last(whole(s))
+  -- given extendedSuffix(prefix(s))=last(suffix(prefix(s)))
+  -- show  extended(s)=extendedSuffix(prefix(s))
+  node(1,7,0,0)  -- s
+  node(2,8,1,0)  -- whole(s)
+  node(3,9,1,0)  -- prefix(s)
+  node(4,10,3,0)  -- suffix(prefix(s))
+  node(5,11,1,0)  -- extended(s)
+  node(6,12,2,0)  -- last(whole(s))
+  node(7,13,3,0)  -- extendedSuffix(prefix(s))
+  node(8,12,4,0)  -- last(suffix(prefix(s)))
+  equation(1,1,2,4,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,1,7,8,0,0)
+  equation(4,5,6,8,1,0)
+  equation(5,3,8,7,3,0)
+  equation(6,4,6,7,4,5)
+  equation(7,4,5,7,2,6)
+  round { conclude(8,3,7,5,7) }
+}
+
+journey word_cut_backward_step {
+  -- the last reverse step precedes reversal of the original suffix
+  -- given backExtended(w)=backWhole(lastBack(w))
+  -- given backWhole(lastBack(w))=backPrefix(backSuffix(lastBack(w)))
+  -- given backExtendedSuffix(w)=backSuffix(lastBack(w))
+  -- show  backExtended(w)=backPrefix(backExtendedSuffix(w))
+  node(1,7,0,0)  -- w
+  node(2,8,1,0)  -- backExtended(w)
+  node(3,9,1,0)  -- lastBack(w)
+  node(4,10,3,0)  -- backWhole(lastBack(w))
+  node(5,11,3,0)  -- backSuffix(lastBack(w))
+  node(6,12,5,0)  -- backPrefix(backSuffix(lastBack(w)))
+  node(7,13,1,0)  -- backExtendedSuffix(w)
+  node(8,12,7,0)  -- backPrefix(backExtendedSuffix(w))
+  equation(1,1,2,4,0,0)
+  equation(2,1,4,6,0,0)
+  equation(3,1,7,5,0,0)
+  equation(4,4,2,6,1,2)
+  equation(5,3,5,7,3,0)
+  equation(6,5,6,8,5,0)
+  equation(7,4,2,8,4,6)
+  round { conclude(8,3,7,2,8) }
+}
+
+journey word_resume {
+  -- only the suffix is undone
+  -- given whole(s)=suffix(prefix(s))
+  -- given backSuffix(suffix(prefix(s)))=prefix(s)
+  -- show  backSuffix(whole(s))=prefix(s)
+  node(1,7,0,0)  -- s
+  node(2,8,1,0)  -- whole(s)
+  node(3,9,1,0)  -- prefix(s)
+  node(4,10,3,0)  -- suffix(prefix(s))
+  node(5,11,4,0)  -- backSuffix(suffix(prefix(s)))
+  node(6,11,2,0)  -- backSuffix(whole(s))
+  equation(1,1,2,4,0,0)
+  equation(2,1,5,3,0,0)
+  equation(3,5,6,5,1,0)
+  equation(4,4,6,3,3,2)
+  round { conclude(6,2,4,6,3) }
+}
+
+journey address_prefix_step {
+  -- the source and its restriction coincide at both selected positions
+  -- given prefix(i)=source(i)
+  -- given prefix(previous(i))=source(previous(i))
+  -- show  move(prefix(previous(i)),prefix(i))=move(source(previous(i)),source(i))
+  node(1,7,0,0)  -- i
+  node(2,8,1,0)  -- prefix(i)
+  node(3,9,1,0)  -- source(i)
+  node(4,10,1,0)  -- previous(i)
+  node(5,8,4,0)  -- prefix(previous(i))
+  node(6,9,4,0)  -- source(previous(i))
+  node(7,11,5,2)  -- move(prefix(previous(i)),prefix(i))
+  node(8,11,6,3)  -- move(source(previous(i)),source(i))
+  equation(1,1,2,3,0,0)
+  equation(2,1,5,6,0,0)
+  equation(3,5,7,8,2,1)
+  round { conclude(8,2,3,7,8) }
+}
+
+journey address_last_step {
+  -- a successor has the required predecessor
+  -- given previous(succ(n))=n
+  -- show  move(source(previous(succ(n))),source(succ(n)))=move(source(n),source(succ(n)))
+  node(1,7,0,0)  -- n
+  node(2,8,1,0)  -- succ(n)
+  node(3,9,2,0)  -- previous(succ(n))
+  node(4,10,3,0)  -- source(previous(succ(n)))
+  node(5,10,2,0)  -- source(succ(n))
+  node(6,11,4,5)  -- move(source(previous(succ(n))),source(succ(n)))
+  node(7,10,1,0)  -- source(n)
+  node(8,11,7,5)  -- move(source(n),source(succ(n)))
+  equation(1,1,3,1,0,0)
+  equation(2,5,4,7,1,0)
+  equation(3,2,5,5,0,0)
+  equation(4,5,6,8,2,3)
+  round { conclude(8,1,4,6,8) }
+}
+
+journey address_follows_step {
+  -- the previous destination is the initial particle of the last move
+  -- given particle(prefix(s))=previous
+  -- given particle(move(particle(prefix(s)),next))=next
+  -- show  particle(move(previous,next))=next
+  node(1,7,0,0)  -- s
+  node(2,8,1,0)  -- prefix(s)
+  node(3,9,2,0)  -- particle(prefix(s))
+  node(4,10,0,0)  -- previous
+  node(5,11,0,0)  -- next
+  node(6,12,3,5)  -- move(particle(prefix(s)),next)
+  node(7,9,6,0)  -- particle(move(particle(prefix(s)),next))
+  node(8,12,4,5)  -- move(previous,next)
+  node(9,9,8,0)  -- particle(move(previous,next))
+  equation(1,1,3,4,0,0)
+  equation(2,1,7,5,0,0)
+  equation(3,3,4,3,1,0)
+  equation(4,2,5,5,0,0)
+  equation(5,5,8,6,3,4)
+  equation(6,5,9,7,5,0)
+  equation(7,4,9,5,6,2)
+  round { conclude(9,2,7,9,5) }
+}

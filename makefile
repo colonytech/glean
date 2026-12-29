@@ -1,3 +1,31 @@
+# macOS arm64 builds glean directly. retain the portable reference suite.
+ifeq ($(shell uname -sm),Darwin arm64)
+GLEAN_REFERENCE ?= 0
+else
+GLEAN_REFERENCE ?= 1
+endif
+ifeq ($(GLEAN_REFERENCE),0)
+include standalone/native.mk
+
+.PHONY: kit reference
+kit: reproduce
+	@set -eu; umask 077; export COPYFILE_DISABLE=1; \
+	d=$$(mktemp -d "$(NATIVE)/kit.XXXXXXXX"); trap 'rm -rf "$$d"' EXIT; \
+	k="$$d/glean-native"; mkdir -p "$$k/standalone/evidence" "$$k/standalone/bootstrap"; \
+	cp "$(APP)" "$$k/glean"; cp standalone/license standalone/notice "$$k"; \
+	printf '%s\n' 'include standalone/native.mk' > "$$k/makefile"; \
+	cp standalone/native.mk standalone/native.json standalone/proofs.md standalone/obligations.json "$$k/standalone"; \
+	cp "$(IMAGE)" "$$k/standalone/bootstrap"; cp standalone/evidence/held--coded.out "$$k/standalone/evidence"; \
+	find standalone/source standalone/proofs standalone/checks examples law/quantum -type f -name '*.glean' -print > "$$d/files"; \
+	tar -cf "$$d/source" -T "$$d/files"; tar -xf "$$d/source" -C "$$k"; \
+	(cd "$$k" && env -i ./glean --check standalone/source && env -i ./glean --run standalone/checks/joined.glean --coded); \
+	tar -czf "$$d/kit.tar.gz" -C "$$d" glean-native; mv "$$d/kit.tar.gz" "$(NATIVE)/glean-native.tar.gz"; \
+	echo "$(NATIVE)/glean-native.tar.gz"
+
+reference:
+	@$(MAKE) GLEAN_REFERENCE=1 verify
+else
+export GLEAN_REFERENCE
 .PHONY: all tools build laws machine words alone stack library rules ports code quantum limbs graph verify bench install
 CC ?= cc
 T = .build/tools
@@ -181,3 +209,4 @@ unrestricted: self
 	  chmod 700 "$$d/unrestricted"; codesign -s - --timestamp=none -i org.glean.grammar "$$d/unrestricted"; \
 	  codesign --verify --strict "$$d/unrestricted"; env -i "$$d/unrestricted" > "$$d/native"; \
 	  cmp "$$d/native" "$$d/walked"; grep '^certify_unrestricted: .*returned$$' "$$d/native"
+endif

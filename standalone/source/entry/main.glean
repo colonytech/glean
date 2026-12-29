@@ -21,13 +21,22 @@ part akwendb of native {
   }
 }
 
--- the launcher uses count[21] to dispatch the law suite.
+-- dispatch the command and keep its input intact.
 part askmain of native {
   do akwend
+  when (count[21] == 5) {
+    do ngmain
+  }
   when (count[21] == 6) {
     do aklaws
   }
-  fail[0] += (count[21] != 6)
+  when ((count[21] == 7) | (count[21] == 8)) {
+    do nkbatch
+  }
+  when ((count[21] == 9) | (count[21] == 10)) {
+    do nkbuild
+  }
+  fail[0] += ((count[21] < 5) | (count[21] > 10))
   do akwendb
 }
 

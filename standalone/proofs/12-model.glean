@@ -1,0 +1,533 @@
+journey model_rank_bounds_step {
+  -- columns: i, j, ri, rj, q, next
+  row(1,1,0,0,0,-1,1)  -- 1  ri<=rj
+  row(2,1,0,-1,1,1,-1)  -- 2  rj-ri<=j-i
+  row(3,1,0,0,0,0,0)  -- 3  0<=q
+  more(3,1,0,0)
+  row(4,1,1,0,0,0,0)  -- 4  q<=1
+  more(4,-1,0,0)
+  row(5,2,0,0,0,0,-1)  -- 5  next=rj+q
+  more(5,-1,1,0)
+  row(6,1,0,0,0,-1,0)  -- 6  ri<=next
+  more(6,0,1,0)
+  infer(6,1,1,1,3,1)
+  also(6,5,1)
+  row(7,1,1,-1,1,1,0)  -- 7  next-ri<=j+1-i
+  more(7,0,-1,0)
+  infer(7,1,2,1,4,1)
+  also(7,5,-1)
+  round { discharge(5,7) }
+}
+
+journey model_block_boundaries {
+  -- columns: b, n, rank, enter, lets, end, next
+  row(1,2,-6,-1,-5,0,1)  -- 1  enter=b+6+5n
+  row(2,2,0,0,0,-5,-1)  -- 2  lets=enter+5rank
+  more(2,1,0,0)
+  row(3,2,0,0,-5,2,0)  -- 3  end=lets+5n-2rank
+  more(3,-1,1,0)
+  row(4,2,-9,-1,-10,-3,0)  -- 4  next=b+9+10n+3rank
+  more(4,0,0,1)
+  row(5,2,6,1,5,0,-1)  -- 5  b+5+5n+1=enter
+  infer(5,1,1,-1,0,0)
+  row(6,2,-6,-1,-10,-3,0)  -- 6  end=b+6+10n+3rank
+  more(6,0,1,0)
+  infer(6,1,1,1,2,1)
+  also(6,3,1)
+  row(7,2,3,0,0,0,0)  -- 7  end+3=next
+  more(7,0,1,-1)
+  infer(7,1,6,1,4,-1)
+  round { discharge(4,7) }
+}
+
+journey model_adjacent_forward {
+  -- columns: b, j, current, next
+  row(1,2,-5,-1,-5,1,0)  -- 1  current=b+5+5j
+  row(2,2,-10,-1,-5,0,1)  -- 2  next=b+5+5j+5
+  row(3,2,-5,0,0,-1,1)  -- 3  next=current+5
+  infer(3,1,2,1,1,-1)
+  round { discharge(2,3) }
+}
+
+journey model_adjacent_restore {
+  -- columns: enter, rank, q, next, current, assigned
+  row(1,2,0,0,-1,-1,1)  -- 1  next=rank+q
+  row(2,2,0,-1,-5,0,0)  -- 2  current=enter+5rank
+  more(2,1,0,0)
+  row(3,2,0,-1,0,0,-5)  -- 3  assigned=enter+5next
+  more(3,0,1,0)
+  row(4,2,0,0,0,-5,0)  -- 4  assigned=current+5q
+  more(4,-1,1,0)
+  infer(4,1,3,1,2,-1)
+  also(4,1,5)
+  round { discharge(3,4) }
+}
+
+journey model_adjacent_reverse {
+  -- columns: lets, width, bindings, q, cursor, u
+  -- width=n-j, bindings=rank(n)-rank(j)
+  row(1,1,0,0,0,0,1)  -- 1  0<=q
+  row(2,1,1,0,0,0,-1)  -- 2  q<=1
+  row(3,1,0,0,0,1,-1)  -- 3  q<=bindings
+  row(4,1,-1,0,1,-1,1)  -- 4  bindings-q<=width-1
+  row(5,2,0,-1,-5,2,0)  -- 5  cursor=lets+5width-2bindings
+  more(5,1,0,0)
+  row(6,2,5,-1,-5,2,-2)  -- 6  u=lets+5width-5-2bindings+2q
+  more(6,0,1,0)
+  row(7,1,-1,0,1,0,0)  -- 7  0<=width-1
+  infer(7,1,3,1,4,1)
+  row(8,1,-5,0,5,-2,2)  -- 8  0<=5width-5-2bindings+2q
+  infer(8,1,4,2,7,3)
+  row(9,1,2,0,0,0,-2)  -- 9  5-2q>=3
+  infer(9,1,2,2,0,0)
+  row(10,2,5,0,0,0,-2)  -- 10  u+5-2q=cursor
+  more(10,-1,1,0)
+  infer(10,1,6,1,5,-1)
+  round { discharge(6,10) }
+}
+
+journey model_destinations {
+  -- columns: q, u, restore, v
+  row(1,2,-1,1,0,0,0)  -- 1  q=1
+  row(2,1,0,0,1,0,0)  -- 2  u>=0
+  row(3,1,0,0,0,1,0)  -- 3  restore>=0
+  row(4,2,0,0,-1,0,1)  -- 4  v=u-u*q+restore*q
+  term(4,1,2,1)
+  term(4,1,3,-1)
+  row(5,2,0,0,-1,0,0)  -- 5  u*q=u
+  term(5,1,2,1)
+  combine(5,1,1,2)
+  row(6,2,0,0,0,-1,0)  -- 6  restore*q=restore
+  term(6,1,3,1)
+  combine(6,1,1,3)
+  row(7,2,0,0,0,-1,1)  -- 7  v=restore
+  infer(7,1,4,1,5,-1)
+  also(7,6,1)
+  round { discharge(4,7) }
+}
+
+journey model_nonbinding {
+  -- columns: q, u, restore, v
+  row(1,2,0,1,0,0,0)  -- 1  q=0
+  row(2,1,0,0,1,0,0)  -- 2  u>=0
+  row(3,1,0,0,0,1,0)  -- 3  restore>=0
+  row(4,2,0,0,-1,0,1)  -- 4  v=u-u*q+restore*q
+  term(4,1,2,1)
+  term(4,1,3,-1)
+  row(5,2,0,0,0,0,0)  -- 5  u*q=0
+  term(5,1,2,1)
+  combine(5,1,1,2)
+  row(6,2,0,0,0,0,0)  -- 6  restore*q=0
+  term(6,1,3,1)
+  combine(6,1,1,3)
+  row(7,2,0,0,-1,0,1)  -- 7  v=u
+  infer(7,1,4,1,5,-1)
+  also(7,6,1)
+  round { discharge(4,7) }
+}
+
+journey model_slots_forward {
+  -- columns: b, j, n, forward, enter
+  row(1,1,0,0,1,0,0)  -- 1  j>=0
+  row(2,1,-1,0,-1,1,0)  -- 2  j<n
+  row(3,2,-5,-1,-5,0,1)  -- 3  forward=b+5+5j
+  row(4,2,-6,-1,0,-5,0)  -- 4  enter=b+6+5n
+  more(4,1,0,0)
+  row(5,1,-5,-1,0,0,1)  -- 5  b+5<=forward
+  infer(5,1,1,5,3,1)
+  row(6,1,-6,0,0,0,-1)  -- 6  forward+5<enter
+  more(6,1,0,0)
+  infer(6,1,2,5,3,-1)
+  also(6,4,1)
+  round { discharge(4,6) }
+}
+
+journey model_slots_restore {
+  -- columns: enter, rank, total, restore, lets
+  row(1,1,0,0,1,0,0)  -- 1  rank>=0
+  row(2,1,-1,0,-1,1,0)  -- 2  rank<total
+  row(3,2,0,-1,-5,0,1)  -- 3  restore=enter+5rank
+  row(4,2,0,-1,0,-5,0)  -- 4  lets=enter+5total
+  more(4,1,0,0)
+  row(5,1,0,-1,0,0,1)  -- 5  enter<=restore
+  infer(5,1,1,5,3,1)
+  row(6,1,-5,0,0,0,-1)  -- 6  restore+5<=lets
+  more(6,1,0,0)
+  infer(6,1,2,5,3,-1)
+  also(6,4,1)
+  round { discharge(4,6) }
+}
+
+journey model_slots_reverse {
+  -- columns: n, j, rank, q, u, end
+  row(1,1,0,0,1,-1,0)  -- 1  rank<=j
+  row(2,1,1,0,0,0,-1)  -- 2  q<=1
+  row(3,2,5,0,5,-2,-2)  -- 3  u=end-5j-5+2rank+2q
+  more(3,1,-1,0)
+  row(4,1,0,0,1,0,0)  -- 4  j>=0
+  row(5,1,-3,0,-3,0,0)  -- 5  u+3+3j<=end
+  more(5,-1,1,0)
+  infer(5,1,1,2,2,2)
+  also(5,3,-1)
+  row(6,1,-3,0,0,0,0)  -- 6  u+3<=end
+  more(6,-1,1,0)
+  infer(6,1,5,1,4,3)
+  round { discharge(4,6) }
+}
+
+journey model_nonoverlap_forward {
+  -- columns: b, i, j, first, second
+  row(1,1,-1,0,-1,1,0)  -- 1  i<j
+  row(2,2,-5,-1,-5,0,1)  -- 2  first=b+5+5i
+  row(3,2,-5,-1,0,-5,0)  -- 3  second=b+5+5j
+  more(3,1,0,0)
+  row(4,1,-5,0,0,0,-1)  -- 4  first+5<=second
+  more(4,1,0,0)
+  infer(4,1,1,5,2,-1)
+  also(4,3,1)
+  round { discharge(3,4) }
+}
+
+journey model_nonoverlap_reverse {
+  -- columns: i, j, ri, rj, qi, ui, uj
+  row(1,1,-1,-1,1,1,-1)  -- 1  rj-ri-qi<=j-i-1
+  more(1,1,0,0)
+  row(2,1,-1,-1,1,0,0)  -- 2  i<j
+  row(3,2,0,5,-5,-2,2)  -- 3  ui=uj+5j-5i+2ri-2rj+2qi
+  more(3,-2,1,-1)
+  row(4,1,-5,0,0,0,0)  -- 4  uj+5<=ui
+  more(4,0,1,-1)
+  infer(4,1,1,2,2,3)
+  also(4,3,1)
+  round { discharge(3,4) }
+}
+
+journey model_scope {
+  -- columns: initial, rn, rj, q, before, after
+  row(1,1,0,0,1,-1,-1)  -- 1  rj+q<=rn
+  row(2,1,0,0,0,0,1)  -- 2  q>=0
+  row(3,2,0,-1,0,-1,0)  -- 3  before=initial+rn-rn+rj
+  more(3,1,0,0)
+  row(4,2,0,-1,0,-1,-1)  -- 4  after=initial+rn-rn+rj+q
+  more(4,0,1,0)
+  row(5,1,0,0,1,-1,0)  -- 5  rn-rj>=0
+  infer(5,1,1,1,2,1)
+  row(6,2,0,-1,0,-1,-1)  -- 6  after=initial+rj+q
+  more(6,0,1,0)
+  infer(6,1,4,1,0,0)
+  row(7,2,0,0,0,0,-1)  -- 7  after-q=before
+  more(7,-1,1,0)
+  infer(7,1,4,1,3,-1)
+  row(8,2,0,-1,0,-1,0)  -- 8  before=initial+rj
+  more(8,1,0,0)
+  infer(8,1,3,1,0,0)
+  round { discharge(4,8) }
+}
+
+journey model_word_bound {
+  -- columns: a, b, c, d, word
+  row(1,1,255,-1,0,0,0)  -- 1  a<256
+  row(2,1,255,0,-1,0,0)  -- 2  b<256
+  row(3,1,255,0,0,-1,0)  -- 3  c<256
+  row(4,1,255,0,0,0,-1)  -- 4  d<256
+  row(5,2,0,-1,-256,-65536,-16777216)  -- 5  word=a+256b+65536c+16777216d
+  more(5,1,0,0)
+  row(6,1,65535,-1,-256,0,0)  -- 6  a+256b<65536
+  infer(6,1,1,1,2,256)
+  row(7,1,4294967295,-1,-256,-65536,-16777216)  -- 7  a+256b+65536c+16777216d<4294967296
+  infer(7,1,6,1,3,65536)
+  also(7,4,16777216)
+  row(8,1,4294967295,0,0,0,0)  -- 8  word<4294967296
+  more(8,-1,0,0)
+  infer(8,1,7,1,5,-1)
+  round { discharge(5,8) }
+}
+
+journey model_row_offset {
+  -- columns: i, k, n
+  row(1,1,-1,-1,0,1,0)  -- 1  i<n
+  row(2,1,39,0,-1,0,0)  -- 2  k<40
+  row(3,1,-1,-40,-1,40,0)  -- 3  40i+k<40n
+  infer(3,1,1,40,2,1)
+  round { discharge(2,3) }
+}
+
+journey model_row_index {
+  -- columns: p, n, i, k
+  row(1,1,-1,-1,40,0,0)  -- 1  p<40n
+  row(2,1,0,1,0,-40,0)  -- 2  40i<=p
+  row(3,1,39,-1,0,40,0)  -- 3  p<40i+40
+  row(4,2,0,-1,0,40,1)  -- 4  k=p-40i
+  row(5,1,-1,0,1,-1,0)  -- 5  i<n
+  infer(5,40,1,1,2,1)
+  row(6,1,0,0,0,0,1)  -- 6  k>=0
+  infer(6,1,2,1,4,1)
+  row(7,1,39,0,0,0,-1)  -- 7  k<40
+  infer(7,1,3,1,4,-1)
+  row(8,2,0,-1,0,40,1)  -- 8  40i+k=p
+  infer(8,1,4,1,0,0)
+  round { discharge(4,8) }
+}
+
+journey model_fits_forward {
+  -- columns: base, count, capacity, q
+  row(1,1,0,0,-1,0,1)  -- 1  count<=q
+  row(2,1,0,-1,0,1,-10)  -- 2  10q<=capacity-base
+  row(3,1,0,-1,-10,1,0)  -- 3  base+10count<=capacity
+  infer(3,1,1,10,2,1)
+  round { discharge(2,3) }
+}
+
+journey model_fits_reverse {
+  -- columns: base, count, capacity, q
+  row(1,1,0,-1,-10,1,0)  -- 1  base+10count<=capacity
+  row(2,1,9,1,0,-1,10)  -- 2  capacity-base<10q+10
+  row(3,1,0,0,1,0,0)  -- 3  count>=0
+  row(4,1,0,-1,0,1,0)  -- 4  base<=capacity
+  infer(4,1,1,1,3,10)
+  row(5,1,0,0,-1,0,1)  -- 5  count<=q
+  infer(5,10,1,1,2,1)
+  round { discharge(3,5) }
+}
+
+journey model_layout {
+  -- columns: a, i, n, site, trace
+  row(1,1,-1,0,1,0,0)  -- 1  1<=i
+  row(2,1,0,0,-1,1,0)  -- 2  i<=n
+  row(3,2,-4122,-1,-2,0,1)  -- 3  site=a+4122+2i
+  row(4,2,-4124,-1,0,-2,0)  -- 4  trace=a+4124+2n
+  more(4,1,0,0)
+  row(5,1,-1,0,1,0,0)  -- 5  i-1>=0
+  infer(5,1,1,1,0,0)
+  row(6,2,-4122,-1,-2,0,1)  -- 6  site=a+4124+2i-2
+  infer(6,1,3,1,0,0)
+  row(7,2,-4122,-1,-2,0,1)  -- 7  site+2=a+4122+2i+2
+  infer(7,1,3,1,0,0)
+  row(8,1,-2,0,0,0,-1)  -- 8  site+1<trace
+  more(8,1,0,0)
+  infer(8,1,2,2,3,-1)
+  also(8,4,1)
+  row(9,2,4124,1,0,2,0)  -- 9  a+4122+2n+2=trace
+  more(9,-1,0,0)
+  infer(9,1,4,-1,0,0)
+  round { discharge(4,9) }
+}
+
+journey model_unique_site {
+  -- columns: a, n, p, q, i, k
+  row(1,1,-4124,-1,0,1,0)  -- 1  a+4124<=p
+  row(2,1,4123,1,2,-1,0)  -- 2  p<a+4124+2n
+  row(3,1,-4124,-1,0,1,-2)  -- 3  2q<=p-a-4124
+  row(4,1,4125,1,0,-1,2)  -- 4  p-a-4124<2q+2
+  row(5,2,-1,0,0,0,-1)  -- 5  i=q+1
+  more(5,1,0,0)
+  row(6,2,4122,1,0,-1,0)  -- 6  k=p-a-4122-2i
+  more(6,2,1,0)
+  row(7,1,0,0,0,0,1)  -- 7  q>=0
+  infer(7,2,1,1,4,1)
+  row(8,1,-1,0,0,0,0)  -- 8  i>=1
+  more(8,1,0,0)
+  infer(8,1,7,1,5,1)
+  row(9,1,-1,0,1,0,-1)  -- 9  q<n
+  infer(9,2,2,1,3,1)
+  row(10,1,0,0,1,0,0)  -- 10  i<=n
+  more(10,-1,0,0)
+  infer(10,1,9,1,5,-1)
+  row(11,1,0,0,0,0,0)  -- 11  k>=0
+  more(11,0,1,0)
+  infer(11,1,3,1,5,-2)
+  also(11,6,1)
+  row(12,1,1,0,0,0,0)  -- 12  k<=1
+  more(12,0,-1,0)
+  infer(12,1,4,1,5,2)
+  also(12,6,-1)
+  round { discharge(6,12) }
+}
+
+journey model_unique_site_single {
+  -- columns: i, j, k, l
+  row(1,1,0,0,0,1,0)  -- 1  0<=k
+  row(2,1,1,0,0,-1,0)  -- 2  k<2
+  row(3,1,0,0,0,0,1)  -- 3  0<=l
+  row(4,1,1,0,0,0,-1)  -- 4  l<2
+  row(5,2,0,2,-2,1,-1)  -- 5  2i+k=2j+l
+  row(6,1,0,1,-1,0,0)  -- 6  i>=j
+  infer(6,2,2,1,3,1)
+  also(6,5,1)
+  row(7,1,0,-1,1,0,0)  -- 7  i<=j
+  infer(7,2,1,1,4,1)
+  also(7,5,-1)
+  row(8,2,0,1,-1,0,0)  -- 8  i=j
+  combine(8,2,6,7)
+  round { discharge(5,8) }
+}
+
+journey model_op_bits {
+  -- columns: d, op, q, r
+  row(1,1,0,1,0,0,0)  -- 1  0<=d
+  row(2,1,67108863,-1,0,0,0)  -- 2  d<67108864
+  row(3,2,-335544320,-1,1,0,0)  -- 3  op=335544320+d
+  row(4,1,0,0,1,-67108864,0)  -- 4  67108864q<=op
+  row(5,1,67108863,0,-1,67108864,0)  -- 5  op<67108864q+67108864
+  row(6,2,0,0,-1,67108864,1)  -- 6  r=op-67108864q
+  row(7,1,5,0,0,-1,0)  -- 7  q<=5
+  infer(7,67108864,2,1,3,-1)
+  also(7,4,1)
+  row(8,1,-5,0,0,1,0)  -- 8  q>=5
+  infer(8,67108864,1,1,3,1)
+  also(8,5,1)
+  row(9,2,-5,0,0,1,0)  -- 9  q=5
+  combine(9,2,8,7)
+  row(10,2,0,-1,0,0,1)  -- 10  r=d
+  infer(10,1,6,1,3,1)
+  also(10,9,-67108864)
+  round { discharge(6,10) }
+}
+
+journey model_branch_forward {
+  -- columns: pc, dest, bits
+  row(1,1,0,-1,1,0,0)  -- 1  pc<=dest
+  row(2,1,33554431,1,-1,0,0)  -- 2  dest<pc+33554432
+  row(3,2,0,1,-1,1,0)  -- 3  bits=dest-pc
+  row(4,1,0,0,0,1,0)  -- 4  bits>=0
+  infer(4,1,1,1,3,1)
+  row(5,1,33554431,0,0,-1,0)  -- 5  bits<33554432
+  infer(5,1,2,1,3,-1)
+  row(6,2,0,1,-1,1,0)  -- 6  pc+bits=dest
+  infer(6,1,3,1,0,0)
+  round { discharge(3,6) }
+}
+
+journey model_branch_backward {
+  -- columns: pc, dest, bits
+  row(1,1,-1,1,-1,0,0)  -- 1  pc>dest
+  row(2,1,33554432,-1,1,0,0)  -- 2  pc<=dest+33554432
+  row(3,2,-67108864,1,-1,1,0)  -- 3  bits=dest-pc+67108864
+  row(4,1,-33554432,0,0,1,0)  -- 4  bits>=33554432
+  infer(4,1,2,1,3,1)
+  row(5,1,67108863,0,0,-1,0)  -- 5  bits<67108864
+  infer(5,1,1,1,3,-1)
+  row(6,2,-67108864,1,-1,1,0)  -- 6  pc+bits-67108864=dest
+  infer(6,1,3,1,0,0)
+  round { discharge(3,6) }
+}
+
+journey model_target {
+  -- columns: a, i, n, offset, pc
+  row(1,1,0,0,-1,1,0)  -- 1  i<=n
+  row(2,1,4123,0,0,0,-1)  -- 2  offset<4124
+  row(3,1,33550308,0,0,-2,0)  -- 3  4124+2n<=33554432
+  row(4,2,-4122,-1,-2,0,0)  -- 4  pc=a+4122+2i
+  more(4,1,0,0)
+  row(5,1,0,0,0,0,1)  -- 5  offset>=0
+  row(6,1,0,0,1,0,0)  -- 6  i>=0
+  row(7,1,33554432,1,0,0,0)  -- 7  pc<=a+33554432
+  more(7,-1,0,0)
+  infer(7,1,1,2,3,1)
+  also(7,4,-1)
+  row(8,1,33554432,1,0,0,1)  -- 8  pc<=a+offset+33554432
+  more(8,-1,0,0)
+  infer(8,1,5,1,7,1)
+  row(9,1,33554431,-1,0,0,-1)  -- 9  a+offset<pc+33554432
+  more(9,1,0,0)
+  infer(9,1,2,1,4,1)
+  also(9,6,2)
+  round { discharge(6,9) }
+}
+
+journey model_address {
+  -- columns: h, rd, op, q
+  row(1,1,0,1,0,0,0)  -- 1  0<=h
+  row(2,1,262143,-1,0,0,0)  -- 2  h<262144
+  row(3,1,0,0,1,0,0)  -- 3  0<=rd
+  row(4,1,31,0,-1,0,0)  -- 4  rd<32
+  row(5,2,-268435456,-32,-1,1,0)  -- 5  op=268435456+32h+rd
+  row(6,1,0,0,0,1,-32)  -- 6  32q<=op
+  row(7,1,31,0,0,-1,32)  -- 7  op<32q+32
+  row(8,1,-8388608,-1,0,0,1)  -- 8  q>=8388608+h
+  infer(8,32,3,1,5,1)
+  also(8,7,1)
+  row(9,1,8388608,1,0,0,-1)  -- 9  q<=8388608+h
+  infer(9,32,4,1,5,-1)
+  also(9,6,1)
+  row(10,2,-8388608,-1,0,0,1)  -- 10  q=8388608+h
+  combine(10,2,8,9)
+  row(11,2,0,0,-1,1,-32)  -- 11  op-32q=rd
+  infer(11,1,5,1,10,-32)
+  row(12,2,-8388608,-1,0,0,1)  -- 12  q-8388608=h
+  infer(12,1,10,1,0,0)
+  row(13,1,-268435456,0,0,1,0)  -- 13  op>=268435456
+  infer(13,1,1,32,3,1)
+  also(13,5,1)
+  row(14,1,285212671,0,0,-1,0)  -- 14  op<285212672
+  infer(14,1,2,32,4,1)
+  also(14,5,-1)
+  round { discharge(7,14) }
+}
+
+journey model_site_address {
+  -- columns: a, pc, i, delta
+  row(1,1,0,0,1,0,0)  -- 1  0<=pc
+  row(2,1,4122,0,-1,0,0)  -- 2  pc<=4122
+  row(3,2,-4122,0,1,0,1)  -- 3  delta=4122-pc
+  row(4,1,0,0,0,0,1)  -- 4  delta>=0
+  infer(4,1,2,1,3,1)
+  row(5,1,262143,0,0,0,-1)  -- 5  delta<262144
+  infer(5,1,1,1,3,-1)
+  row(6,2,-4122,0,1,0,1)  -- 6  a+pc+delta+2i=a+4122+2i
+  infer(6,1,3,1,0,0)
+  round { discharge(3,6) }
+}
+
+journey model_relocate {
+  -- columns: a, c, dest, delta
+  row(1,1,-2,0,-1,1,0)  -- 1  c+2<=dest
+  row(2,1,4123,0,0,-1,0)  -- 2  dest<4124
+  row(3,1,0,0,1,0,0)  -- 3  c>=0
+  row(4,2,2,0,1,-1,1)  -- 4  delta=dest-c-2
+  row(5,1,0,0,0,0,1)  -- 5  delta>=0
+  infer(5,1,1,1,4,1)
+  row(6,1,262142,0,0,0,-1)  -- 6  delta+1<262144
+  infer(6,1,2,1,3,1)
+  also(6,4,-1)
+  row(7,2,2,0,1,-1,1)  -- 7  a+c+1+delta+1=a+dest
+  infer(7,1,4,1,0,0)
+  round { discharge(4,7) }
+}
+
+journey model_stop {
+  -- columns: i, m, pos, n
+  row(1,1,-1,-1,1,0,0)  -- 1  i<m
+  row(2,1,1,0,-1,0,1)  -- 2  m<=n+1
+  row(3,1,33550308,0,0,0,-2)  -- 3  4124+2n<=33554432
+  row(4,1,-1,-1,0,1,0)  -- 4  i<pos
+  row(5,1,-1,0,1,-1,0)  -- 5  pos<m
+  row(6,1,0,1,0,0,0)  -- 6  i>=0
+  row(7,1,4294967295,0,-1,0,0)  -- 7  m<4294967296
+  infer(7,2,2,2,3,1)
+  row(8,1,-1,0,0,1,0)  -- 8  pos>=1
+  infer(8,1,4,1,6,1)
+  row(9,1,0,0,0,-1,1)  -- 9  pos<=n
+  infer(9,1,2,1,5,1)
+  row(10,1,-1,-1,0,1,0)  -- 10  m-pos<m-i
+  infer(10,1,4,1,0,0)
+  round { discharge(6,10) }
+}
+
+journey model_matched_forward {
+  -- columns: i, j, before, after
+  row(1,2,0,-1,1,-1,1)  -- 1  after=before+i-j
+  row(2,2,0,0,0,-1,1)  -- 2  after=before
+  row(3,2,0,1,-1,0,0)  -- 3  i=j
+  infer(3,1,2,1,1,-1)
+  round { discharge(2,3) }
+}
+
+journey model_matched_reverse {
+  -- columns: i, j, before, after
+  row(1,2,0,-1,1,-1,1)  -- 1  after=before+i-j
+  row(2,2,0,1,-1,0,0)  -- 2  i=j
+  row(3,2,0,0,0,-1,1)  -- 3  after=before
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}

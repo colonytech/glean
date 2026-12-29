@@ -1,0 +1,14 @@
+/- append to law/quantum/division.glean. one expected digit differs by one. -/
+
+journey held1_1 {
+  places_source(0, 1)
+  sizes(1, 2508940357)
+  divides_words()
+  round { read_division(1, 2508940357, 1, 1, 0) }
+  round { read_division_digit(0, 1, 1) }
+  round { read_division_digit(1, 0, 0) }
+  back divides_words()
+  round { read_division(1, 2508940357, 0, 0, 0) }
+  round { read_division_digit(0, 1, 0) }
+  round { read_division_digit(1, 0, 0) }
+}

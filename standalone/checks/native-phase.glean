@@ -1,0 +1,252 @@
+/-- exact three-site native phase proof. check every amplitude, including
+the six zeros of each bell state. the reverse path uses the same two gates. -/
+journey native_phase {
+  spans(3)
+  sited(1, 0, 1)
+  sited(2, 0, 2)
+  shaped(0, 2, 1)
+  given(0, 0, 0, 1, 0, 0, 0)
+  given(0, 1, 1, 1, 0, 0, 0)
+  given(0, 2, 2, 0, 0, 1, 0)
+  given(0, 3, 3, 0, 0, -1, 0)
+  shaped(1, 1, 25)
+  given(1, 0, 0, 3, 0, 0, 0)
+  given(1, 0, 1, -4, 0, 0, 0)
+  given(1, 1, 0, 4, 0, 0, 0)
+  given(1, 1, 1, 3, 0, 0, 0)
+  round { sound(0) sound(1) }
+  lays(3, 0, 0, 1, 0, 0, 0)
+  lays(3, 6, 0, 1, 0, 0, 0)
+  weighed(0, 2)
+  -- entry_bell
+  round {
+    each i < 8 { holds(3, i, 0, (i == 0) | (i == 6), 0, 0, 0) }
+    whole() clean(0, 2)
+  }
+  acts(0)
+  -- controlled_phase
+  round {
+    each i < 8 { holds(3, i, 0, i == 0, 0, i == 6, 0) }
+    whole() clean(0, 2)
+  }
+  acts(1)
+  -- exact_mix
+  round {
+    each i < 8 { holds(3, i, 0, 3 * (i == 0) + 4 * (i == 1), 0, 3 * (i == 6) + 4 * (i == 7), 0) }
+    whole() clean(0, 50)
+  }
+  back acts(1)
+  -- exact_unmix
+  round {
+    each i < 8 { holds(3, i, 0, i == 0, 0, i == 6, 0) }
+    whole() clean(0, 2)
+  }
+  back acts(0)
+  -- exact_restore
+  round {
+    each i < 8 { holds(3, i, 0, (i == 0) | (i == 6), 0, 0, 0) }
+    whole() clean(0, 2)
+  }
+}
+
+/-- site 1 starts at 2^32. its low and high words encode 2^64+2. -/
+law check_site_pair() of quantum {
+  off[1] += site[4294967296] != 2
+  off[1] += site[4294967297] != 1
+}
+
+/-- a table entry declared in two additions and the same entry declared
+in one addition. compare all four coordinates of both output amplitudes,
+the complete weight and the support after reversal. -/
+journey native_split_entry {
+  spans(8)
+  shaped(0, 1, 25)
+  given(0, 0, 0, 1, 0, 0, 0)
+  given(0, 0, 0, 2, 0, 0, 0)
+  given(0, 0, 1, -4, 0, 0, 0)
+  given(0, 1, 0, 4, 0, 0, 0)
+  given(0, 1, 1, 3, 0, 0, 0)
+  round { sound(0) }
+  lays(0, 0, 0, 1, 0, 0, 0)
+  weighed(0, 1)
+  acts(0)
+  round {
+    holds(1, 0, 0, 3, 0, 0, 0)
+    holds(1, 1, 0, 4, 0, 0, 0)
+    whole() clean(0, 25)
+  }
+  back acts(0)
+  round {
+    holds(1, 0, 0, 1, 0, 0, 0)
+    holds(1, 1, 0, 0, 0, 0, 0)
+    whole() clean(0, 1)
+  }
+  back given(0, 0, 0, 2, 0, 0, 0)
+  back given(0, 0, 0, 1, 0, 0, 0)
+  given(0, 0, 0, 3, 0, 0, 0)
+  round { sound(0) }
+  acts(0)
+  round {
+    holds(1, 0, 0, 3, 0, 0, 0)
+    holds(1, 1, 0, 4, 0, 0, 0)
+    whole() clean(0, 25)
+  }
+  back acts(0)
+  round {
+    holds(1, 0, 0, 1, 0, 0, 0)
+    holds(1, 1, 0, 0, 0, 0, 0)
+    whole() clean(0, 1)
+  }
+}
+
+/-- a second site at 2^64+2. check its two words and every amplitude. -/
+journey native_wide_site {
+  spans(65)
+  sited(1, 0, 2) sited(1, 1, 1)
+  shaped(0, 1, 2)
+  given(0, 0, 0, 1, 0, 0, 0)
+  given(0, 0, 1, 1, 0, 0, 0)
+  given(0, 1, 0, 1, 0, 0, 0)
+  given(0, 1, 1, -1, 0, 0, 0)
+  shaped(2, 2, 1)
+  each c < 4 { given(2, c ^ ((c & 1) << 1), c, 1, 0, 0, 0) }
+  round { sound(0) sound(2) }
+  lays(0, 0, 0, 1, 0, 0, 0) weighed(0, 1)
+  acts(0) acts(2)
+  round {
+    check_site_pair()
+    each i < 4 { holds(2, i, 0, (i == 0) | (i == 3), 0, 0, 0) }
+    whole() clean(0, 2)
+  }
+}
+
+/- the plus state and a second site initially at zero. the real coefficient
+   of address c is read into reading[c] for the two partial traces.
+   holds checks all four coefficients before this reduction to real entries. -/
+law sample_plus(c) of quantum {
+  let k = 2
+  do names
+  when entry[hand[0]] != 0 {
+    let x = entry[hand[0]] - 1
+    reading[c] ^= w[spot(x, 0)]
+  }
+  undo names
+}
+
+/- the system is the low bit and the record is the high bit. sum over
+   the other bit in each entry. all products are zero or one. -/
+law trace_plus(copied) of quantum {
+  each i < 2 {
+    each j < 2 {
+      let system = reading[i] * reading[j] + reading[i + 2] * reading[j + 2]
+      let record = reading[2 * i] * reading[2 * j] + reading[2 * i + 1] * reading[2 * j + 1]
+      off[0] += system != (copied ? (i == j) : 1)
+      off[1] += record != (copied ? (i == j) : (2 * ((i == 0) & (j == 0))))
+    }
+  }
+}
+
+journey native_plus_record {
+  spans(2)
+  sited(1, 0, 1)
+  shaped(0, 2, 1)
+  given(0, 0, 0, 1, 0, 0, 0)
+  given(0, 3, 1, 1, 0, 0, 0)
+  given(0, 2, 2, 1, 0, 0, 0)
+  given(0, 1, 3, 1, 0, 0, 0)
+  round { sound(0) }
+  lays(2, 0, 0, 1, 0, 0, 0)
+  lays(2, 1, 0, 1, 0, 0, 0)
+  weighed(0, 2)
+  round {
+    each i < 4 { holds(2, i, 0, i < 2, 0, 0, 0) }
+    whole() clean(0, 2)
+  }
+  acts(0)
+  round {
+    each i < 4 { holds(2, i, 0, (i == 0) | (i == 3), 0, 0, 0) }
+    each i < 4 { sample_plus(i) }
+    trace_plus(1)
+    each i < 4 { back sample_plus(3 - i) }
+    whole() clean(0, 2)
+  }
+  back acts(0)
+  round {
+    each i < 4 { holds(2, i, 0, i < 2, 0, 0, 0) }
+    each i < 4 { sample_plus(i) }
+    trace_plus(0)
+    each i < 4 { back sample_plus(3 - i) }
+    whole() clean(0, 2)
+  }
+}
+
+/- the active rotation and its transpose. every non-real coefficient
+   must vanish. sound checks each row against every row of its own table,
+   so the two calls give the two orders of multiplication. -/
+law rotation_adjoint() of quantum {
+  off[1] += (norm[0] != 25) | (norm[1] != 25)
+  off[1] += (arity[0] != 1) | (arity[1] != 1)
+  each r < 2 {
+    each c < 2 {
+      let a = cell_of(place_of[0], r, c)
+      let b = cell_of(place_of[1], c, r)
+      off[0] += m[a] != m[b]
+      each j < 3 { off[0] += (m[a + j + 1] | m[b + j + 1]) != 0 }
+    }
+  }
+}
+
+journey native_rotation_certificate {
+  spans(8)
+  shaped(0, 1, 25)
+  given(0, 0, 0, 3, 0, 0, 0)
+  given(0, 0, 1, -4, 0, 0, 0)
+  given(0, 1, 0, 4, 0, 0, 0)
+  given(0, 1, 1, 3, 0, 0, 0)
+  lays(0, 0, 0, 1, 0, 0, 0)
+  weighed(0, 1)
+  shaped(1, 1, 25)
+  given(1, 0, 0, 3, 0, 0, 0)
+  given(1, 0, 1, 4, 0, 0, 0)
+  given(1, 1, 0, -4, 0, 0, 0)
+  given(1, 1, 1, 3, 0, 0, 0)
+  round { rotation_adjoint() sound(0) sound(1) whole() clean(0, 1) }
+}
+
+/- four eighth turns change the sign of the second branch. the next
+   split cancels the first address. each exact division by the root of
+   two halves both the numerator of the likelihood and the weight. -/
+journey native_ring_ease {
+  spans(8)
+  shaped(0, 1, 2)
+  given(0, 0, 0, 1, 0, 0, 0)
+  given(0, 0, 1, 1, 0, 0, 0)
+  given(0, 1, 0, 1, 0, 0, 0)
+  given(0, 1, 1, -1, 0, 0, 0)
+  shaped(1, 1, 1)
+  given(1, 0, 0, 1, 0, 0, 0)
+  given(1, 1, 1, 0, 1, 0, 0)
+  round { sound(0) sound(1) }
+  lays(0, 0, 0, 1, 0, 0, 0)
+  weighed(0, 1)
+  acts(0)
+  4 times { acts(1) }
+  acts(0)
+  round {
+    holds(1, 0, 0, 0, 0, 0, 0) holds(1, 1, 0, 2, 0, 0, 0)
+    weighs(1, 0, 0, 0, 0) weighs(1, 1, 0, 4, 0)
+    whole() clean(0, 4)
+  }
+  eases()
+  round {
+    holds(1, 0, 0, 0, 0, 0, 0) holds(1, 1, 0, 0, 1, 0, -1)
+    weighs(1, 0, 0, 0, 0) weighs(1, 1, 0, 2, 0)
+    whole() clean(0, 2)
+  }
+  eases()
+  round {
+    holds(1, 0, 0, 0, 0, 0, 0) holds(1, 1, 0, 1, 0, 0, 0)
+    weighs(1, 0, 0, 0, 0) weighs(1, 1, 0, 1, 0)
+    whole() clean(0, 1)
+  }
+}

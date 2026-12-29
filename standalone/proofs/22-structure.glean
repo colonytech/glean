@@ -1,0 +1,248 @@
+/-!
+Structural cases for the return rules. A membership variable denotes
+one arbitrary name. Equalities for a child refer to the induction
+hypothesis at the actual entry world of that child. Truth tables range
+over every valuation of those variables, including the empty sets.
+
+Act tags 0..3 mean add, subtract, flip and turn. Expression tags 0..3
+mean literal, bound name, register and table. The last two forms have
+an argument list. Extents are classified as absent, one, two or other.
+-/
+world structure_cases closed where
+  registers
+    violations[i < 1] : i64
+  fns
+    pick(x,i) = (x >> i) & 1
+    implies(p,q) = !p || q
+    inverse(o) = o < 2 ? 1-o : o
+    ex_equal(x,y,h,t) = x == y && h && (x < 2 || t)
+    list_equal(x,y,h,t) = x == y && (!x || (h && t))
+    keeps(ok,fit,sound,after) = !(ok && fit && sound) || after
+    included(r,w,a) = (!(r || w)) || a
+    reversed_reads(i,j,m,n) = i || j || n || m
+    split(c,a,b) = c ? a : b
+
+law reverse_actions() of structure_cases {
+  each op < 4 {
+    violations[0] += inverse(op) < 0 || inverse(op) >= 4
+    violations[0] += inverse(inverse(op)) != op
+  }
+  each direction < 2 {
+    -- the second pass reverses each/once a second time
+    violations[0] += (!(!direction)) != direction
+  }
+}
+
+law expression_equality() of structure_cases {
+  each x < 4 {
+    each y < 4 {
+      each v < 4 {
+        let same_head = pick(v,0)
+        let same_args = pick(v,1)
+        let accepted = ex_equal(x,y,same_head,same_args)
+        violations[0] += accepted && (x != y || !same_head || (x >= 2 && !same_args))
+        violations[0] += !ex_equal(x,x,1,1)
+      }
+    }
+  }
+}
+
+law expression_list_equality() of structure_cases {
+  each v < 16 {
+    let x = pick(v,0)
+    let y = pick(v,1)
+    let head = pick(v,2)
+    let tail = pick(v,3)
+    violations[0] += list_equal(x,y,head,tail) && (x != y || (x && (!head || !tail)))
+    violations[0] += !list_equal(x,x,1,1)
+  }
+}
+
+law cursor_fields() of structure_cases {
+  each extent < 4 {
+    each v < 32 {
+      let one_index = pick(v,0)
+      let machine_word = pick(v,1)
+      let inside = pick(v,2)
+      let has_cursor = pick(v,3)
+      let bytes_fit = pick(v,4)
+      let cursor = one_index && machine_word && (extent == 1 || extent == 2)
+      let nested_field = one_index && machine_word && extent == 0
+      let fits_all = has_cursor && bytes_fit && (!inside || cursor || nested_field)
+      violations[0] += fits_all && (!bytes_fit || (inside && (!one_index || extent == 3)))
+    }
+  }
+}
+
+law reverse_footprint() of structure_cases {
+  each v < 64 {
+    let a = pick(v,0)
+    let b = pick(v,1)
+    let m = pick(v,2)
+    let n = pick(v,3)
+    let left_back = pick(v,4)
+    let right_back = pick(v,5)
+    let ih = (left_back == a) && (right_back == b)
+    -- sequence, a parent with a child, and exchange of the two moduli
+    violations[0] += ih && ((right_back || left_back) != (a || b))
+    violations[0] += ih && ((m || n || left_back) != (m || n || a))
+    violations[0] += reversed_reads(a,b,m,n) != (a || b || m || n)
+  }
+}
+
+law preserve_clocks() of structure_cases {
+  each v < 64 {
+    let left_writes = pick(v,0)
+    let right_writes = pick(v,1)
+    let stamp = pick(v,2)
+    let reads = pick(v,3)
+    let left_still = pick(v,4)
+    let right_still = pick(v,5)
+    let left_ih = !left_still || !(left_writes && reads)
+    let right_ih = !right_still || !(right_writes && reads)
+    let sequence = left_still && right_still
+    let once_still = left_still && !(stamp && reads)
+    violations[0] += sequence && left_ih && right_ih && reads && (left_writes || right_writes)
+    violations[0] += once_still && left_ih && reads && (stamp || left_writes)
+    -- act, swap and trade check each write directly
+    let primitive = !(left_writes && reads) && !(right_writes && reads)
+    violations[0] += primitive && reads && (left_writes || right_writes)
+  }
+}
+
+law join_agreement() of structure_cases {
+  each v < 64 {
+    let first_reads = pick(v,0)
+    let first_writes = pick(v,1)
+    let next_reads = pick(v,2)
+    let next_writes = pick(v,3)
+    let in_set = pick(v,4)
+    let equal_in = pick(v,5)
+    let covered_all = included(first_reads || next_reads,first_writes || next_writes,in_set)
+    let pair_agrees = !in_set || equal_in
+    let required = first_reads || first_writes || next_reads || next_writes
+    violations[0] += covered_all && pair_agrees && required && !equal_in
+  }
+  each v < 32 {
+    let term = pick(v,0)
+    let start = pick(v,1)
+    let bridge = pick(v,2)
+    let finish = pick(v,3)
+    let equal_child = pick(v,4)
+    -- both orders of composition and either conditional branch
+    let chain = implies(start,bridge) && implies(bridge,finish)
+    violations[0] += chain && start && !finish
+    violations[0] += implies(start,equal_child) && start && !split(term,equal_child,start)
+  }
+}
+
+law sound_partition() of structure_cases {
+  each v < 16 {
+    let h = pick(v,0)
+    let t = pick(v,1)
+    let rest = pick(v,2)
+    let in_tail = pick(v,3)
+    -- the last two predicates are evaluated after the preceding steps
+    violations[0] += (h && (t && rest)) != ((h && t) && rest)
+    violations[0] += (1 && rest) != rest
+    violations[0] += h && t && !split(in_tail,t,h)
+    violations[0] += h && !((h && 1) && (1 && h))
+  }
+}
+
+law answer_frame() of structure_cases {
+  each v < 64 {
+    let read_by_braid = pick(v,0)
+    let written_by_braid = pick(v,1)
+    let written_by_inverse = pick(v,2)
+    let written_by_answer = pick(v,3)
+    let wire = pick(v,4)
+    let read_by_inverse = pick(v,5)
+    let marked = read_by_braid || written_by_braid
+    let separate = !(written_by_answer && (marked || wire))
+    let inverse_sets = (written_by_braid == written_by_inverse) && (read_by_braid == read_by_inverse)
+    let ready = separate && inverse_sets
+    -- every marked name agrees just before the inverse
+    violations[0] += ready && marked && written_by_answer
+    violations[0] += ready && !marked && (written_by_braid || written_by_inverse || read_by_inverse)
+    violations[0] += ready && written_by_answer && written_by_inverse
+    violations[0] += ready && wire && written_by_answer
+  }
+}
+
+law sound_composition() of structure_cases {
+  -- two successive parts, including a prefix followed by the last
+  -- iteration or the first iteration followed by the suffix
+  each v < 512 {
+    let start = pick(v,0)
+    let middle = pick(v,1)
+    let end_fit = pick(v,2)
+    let left1 = pick(v,3)
+    let left2 = pick(v,4)
+    let sound1 = pick(v,5)
+    let sound2 = pick(v,6)
+    let ok1 = pick(v,7)
+    let ok2 = pick(v,8)
+    let ih1 = implies(ok1 && start && left1,sound1)
+    let ih2 = implies(ok2 && middle && left2,sound2)
+    let step1 = keeps(ok1,start,sound1,middle)
+    let step2 = keeps(ok2,middle,sound2,end_fit)
+    let ready = start && ok1 && ok2 && left1 && left2 && ih1 && ih2 && step1 && step2
+    violations[0] += ready && (!sound1 || !sound2 || !end_fit)
+  }
+}
+
+law sound_loan() of structure_cases {
+  each v < 128 {
+    let initial_zero = pick(v,0)
+    let final_zero = pick(v,1)
+    let strung = pick(v,2)
+    let ok = pick(v,3)
+    let fit = pick(v,4)
+    let left = pick(v,5)
+    let sound = pick(v,6)
+    let checked_left = initial_zero && left && (strung || final_zero)
+    let ih = implies(ok && fit && left,sound)
+    let restores = implies(ok && fit && initial_zero && strung && sound,final_zero)
+    let checked_sound = initial_zero && sound && final_zero
+    violations[0] += ok && fit && checked_left && ih && restores && !checked_sound
+  }
+}
+
+law lift_return() of structure_cases {
+  each v < 32 {
+    let ok = pick(v,0)
+    let fit = pick(v,1)
+    let left = pick(v,2)
+    let sound = pick(v,3)
+    let returned = pick(v,4)
+    let sufficient = implies(ok && fit && left,sound)
+    let inverse_ok = implies(ok && fit && sound,returned)
+    violations[0] += ok && fit && left && sufficient && inverse_ok && !returned
+  }
+}
+
+law restore_slot() of structure_cases {
+  -- missing key, missing slot, and final full-text comparison
+  each v < 8 {
+    let candidate = pick(v,0)
+    let present = pick(v,1)
+    let exact = pick(v,2)
+    let restored = split(candidate,split(present,split(exact,1,0),0),0)
+    violations[0] += restored && !exact
+  }
+}
+
+journey reverse_action_cases { round { reverse_actions() } }
+journey same_expression_cases { round { expression_equality() } }
+journey same_argument_cases { round { expression_list_equality() } }
+journey cursor_bound_cases { round { cursor_fields() } }
+journey reverse_read_write_sets { round { reverse_footprint() } }
+journey still_reads_cases { round { preserve_clocks() } }
+journey agreement_composition { round { join_agreement() } }
+journey flat_sound_cases { round { sound_partition() } }
+journey question_separation { round { answer_frame() } }
+journey all_rounds_implication { round { sound_composition() } }
+journey left_sound_borrow { round { sound_loan() } }
+journey left_sound_return { round { lift_return() } }
+journey editor_exact_text { round { restore_slot() } }

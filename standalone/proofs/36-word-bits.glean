@@ -1,0 +1,78 @@
+/-!
+Each word position is checked with the single bit at that position.
+Mask, extraction, fixed shifts and recomposition below take every output
+bit from a distinct input position. The independent truth tables cover
+the carry and trim predicates, including equality at a zero prefix.
+-/
+world word_bits closed where
+  registers
+    wrong[i < 1] : i64
+  fns
+    place(i) = shll(1,i)
+    takebit(x,i) = shrl(x,i) & 1
+    low(x) = x & 4294967295
+    high(x) = shrl(x,32) & 4294967295
+    join(lo,hi) = lo | shll(hi,32)
+    marked(mask,i) = (mask >> i) & 1
+    used(n) = n == 0 ? 0 : 1
+
+law word_halves() of word_bits {
+  wrong[0] += place(32) != 4294967296 || place(32) <= 0
+  wrong[0] += 32+32 != 64 || high(place(32)) != 1 || low(place(32)) != 0
+  each i < 64 {
+    let bit = place(i)
+    wrong[0] += (i < 32 && (low(bit) != bit || high(bit) != 0))
+    wrong[0] += (i >= 32 && (low(bit) != 0 || high(bit) != place(i-32)))
+    wrong[0] += join(low(bit),high(bit)) != bit
+    wrong[0] += shrl(bit,63) != (i == 63)
+    wrong[0] += (bit & 1) != (i == 0)
+    each k < 64 { wrong[0] += takebit(bit,k) != (i == k) }
+    each b < 2 {
+      wrong[0] += shll(b,i) != (b == 0 ? 0 : bit)
+      wrong[0] += takebit(shll(b,i),i) != b
+    }
+  }
+}
+
+law trim_step() of word_bits {
+  each earlier < 2 {
+    each digit < 2 {
+      -- earlier is the nonzero predicate of the whole previous prefix.
+      let next = earlier + used(digit)
+      let append = used(next)
+      wrong[0] += (next == 0) != (earlier == 0 && digit == 0)
+      wrong[0] += append != (earlier || digit) || append > 1
+      wrong[0] += used(digit) != digit
+    }
+  }
+  each mask < 16 {
+    let top = marked(mask,3) ? 4 : (marked(mask,2) ? 3 : (marked(mask,1) ? 2 : marked(mask,0)))
+    wrong[0] += (top == 0) != (mask == 0)
+    when top != 0 { wrong[0] += marked(mask,top-1) != 1 }
+    each k < 4 { wrong[0] += (k >= top && marked(mask,k) != 0) }
+  }
+}
+
+law column_carries() of word_bits {
+  each mask < 8 {
+    let a = marked(mask,0)
+    let b = marked(mask,1)
+    let c = marked(mask,2)
+    wrong[0] += a > 1 || a+b > 2 || a+b+c > 3
+    let total = a+b+c
+    let lowbit = total & 1
+    let carry = total >> 1
+    let mid = lowbit-c
+    wrong[0] += lowbit+2*carry != total
+    wrong[0] += carry != ((a & b) | ((a | b) & c))
+    wrong[0] += ((mid-b) & 1) != a || (mid < b) != carry
+    -- a preceding low-order borrow and the current two high bits
+    -- completely determine the ordering of a sum and its addend.
+    let borrow = lowbit < (b+c)
+    wrong[0] += borrow != carry
+  }
+}
+
+journey limb_word_halves { round { word_halves() } }
+journey limb_trim_step { round { trim_step() } }
+journey limb_column_carries { round { column_carries() } }

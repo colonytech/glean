@@ -3,7 +3,7 @@ part refubeg of native {
   let a = libhead[3]
   code[(a + 0)] ^= ((movimm[0] | (3 << 5)) | 10)  -- mov x10,#3
   code[(a + 1)] ^= ((((muladd[0] | (29 << 16)) | (19 << 10)) | (10 << 5)) | 10)  -- madd x10,x10,x29,x19
-  code[(a + 2)] ^= ((load[0] | (10 << 5)) | 11)  -- ldr x11,[x10]
+  code[(a + 2)] ^= (branch[3] | (473 - 2))  -- b rp_port
   code[(a + 3)] ^= (((load[0] | (2 << 10)) | (10 << 5)) | 25)  -- ldr x25,[x10,#16]
   code[(a + 4)] ^= (((load[0] | (1 << 10)) | (10 << 5)) | 10)  -- ldr x10,[x10,#8]
   code[(a + 5)] ^= (((addimm[0] | (2 << 10)) | (10 << 5)) | 31)  -- cmp x10,#2
@@ -211,7 +211,7 @@ part refubeg of native {
   code[(a + 177)] ^= ((((pair[0] | (2 << 15)) | (14 << 10)) | (31 << 5)) | 13)  -- stp x13,x14,[sp,#16]
   code[(a + 178)] ^= ((((pair[0] | (4 << 15)) | (16 << 10)) | (31 << 5)) | 15)  -- stp x15,x16,[sp,#32]
   code[(a + 179)] ^= ((((pair[0] | (6 << 15)) | (20 << 10)) | (31 << 5)) | 17)  -- stp x17,x20,[sp,#48]
-  code[(a + 180)] ^= ((((pair[0] | (8 << 15)) | (20 << 10)) | (31 << 5)) | 31)  -- stp xzr,x20,[sp,#64]
+  code[(a + 180)] ^= (branch[3] | (447 - 180))  -- b rp_balance
   code[(a + 181)] ^= ((cb[0] | 25) | (((191 - 181) & 524287) << 5))  -- cbz x25,rp_local
   code[(a + 182)] ^= (((addreg[0] | (27 << 16)) | (16 << 5)) | 0)  -- add x0,x16,x27
   code[(a + 183)] ^= ((addreg[0] | (25 << 16)) | 0)  -- add x0,x0,x25
@@ -242,7 +242,7 @@ part refubeg of native {
   code[(a + 205)] ^= (((address[0] | (2 << 29)) | (86 << 5)) | 23)  -- adr x23,rp_reasons
   code[(a + 206)] ^= ((load[0] | (31 << 5)) | 9)  -- ldr x9,[sp]
   -- rp_choose
-  code[(a + 207)] ^= (((addimm[0] | (1 << 10)) | (9 << 5)) | 9)  -- subs x9,x9,#1
+  code[(a + 207)] ^= (branch[3] | (454 - 207))  -- b rp_select
   code[(a + 208)] ^= (branch[6] | (((212 - 208) & 524287) << 5))  -- b.eq rp_reason
   -- rp_skip
   code[(a + 209)] ^= (((memory[11] | (1 << 12)) | (23 << 5)) | 2)  -- ldrb w2,[x23],#1
@@ -283,7 +283,7 @@ part refusal of native {
   code[(a + 235)] ^= ((addreg[1] | (2 << 5)) | 2)  -- subs x2,x2,x0
   code[(a + 236)] ^= (branch[4] | (((226 - 236) & 524287) << 5))  -- b.ne rp_write
   -- rp_exit
-  code[(a + 237)] ^= ((movimm[0] | (1 << 5)) | 0)  -- mov x0,#1
+  code[(a + 237)] ^= (branch[3] | (459 - 237))  -- b rp_status
   code[(a + 238)] ^= ((movimm[0] | (1 << 5)) | 16)  -- mov x16,#1
   code[(a + 239)] ^= system[0]  -- svc #0x80
   code[(a + 240)] ^= (branch[3] | ((237 - 240) & 67108863))  -- b rp_exit
@@ -479,5 +479,100 @@ part refusal of native {
   do far
   origin[30] ^= (libhead[22] + 60)
   origin[29] ^= (a + 420)
-  pc[0] += 423
+  -- rp_return. a complete source product has field 6 and column 0.
+  -- x10 still holds the unsent bytes, including after a short write.
+  code[(a + 423)] ^= ((movimm[0] | (3 << 5)) | 8)  -- mov x8,#3
+  code[(a + 424)] ^= ((((muladd[0] | (29 << 16)) | (19 << 10)) | (8 << 5)) | 8)  -- count
+  code[(a + 425)] ^= (((load[0] | (1 << 10)) | (8 << 5)) | 9)  -- command
+  code[(a + 426)] ^= (((addimm[2] | (2 << 10)) | (9 << 5)) | 9)  -- sub x9,x9,#2
+  code[(a + 427)] ^= (((addimm[0] | (2 << 10)) | (9 << 5)) | 31)  -- cmp x9,#2
+  code[(a + 428)] ^= (branch[1] | ((443 - 428) << 5))  -- b.hi rp_other
+  code[(a + 429)] ^= ((movimm[0] | (71 << 5)) | 7)  -- mov x7,#71
+  code[(a + 430)] ^= ((((muladd[0] | (29 << 16)) | (19 << 10)) | (7 << 5)) | 7)  -- rdst
+  code[(a + 431)] ^= ((load[0] | (8 << 5)) | 11)  -- frame bytes
+  code[(a + 432)] ^= (movimm[0] | 25)  -- use the actual read count
+  code[(a + 433)] ^= ((movimm[0] | (6 << 5)) | 12)  -- terminal field
+  code[(a + 434)] ^= (((load[0] | (13 << 10)) | (7 << 5)) | 13)  -- members
+  code[(a + 435)] ^= (((load[0] | (14 << 10)) | (7 << 5)) | 14)  -- row
+  code[(a + 436)] ^= (movimm[0] | 15)  -- column
+  code[(a + 437)] ^= (((bitreg[0] | (11 << 16)) | (31 << 5)) | 16)  -- frame
+  code[(a + 438)] ^= (((load[0] | (6 << 10)) | (7 << 5)) | 17)  -- payload
+  code[(a + 439)] ^= (((load[0] | (2 << 10)) | (7 << 5)) | 20)  -- staged
+  code[(a + 440)] ^= (((load[0] | (19 << 10)) | (8 << 5)) | 28)  -- reads
+  code[(a + 441)] ^= (movimm[0] | 27)  -- no pending byte
+  code[(a + 442)] ^= (branch[3] | (466 - 442))  -- b rp_sent
+  -- rp_other. keep the ordinary exit path for every other command.
+  code[(a + 443)] ^= (((addimm[1] | (92 << 10)) | (22 << 5)) | 9)
+  code[(a + 444)] ^= ((cb[3] | 10) | ((((26 - 31) - 444) & 524287) << 5))
+  code[(a + 445)] ^= (movimm[0] | 0)
+  code[(a + 446)] ^= (branch[3] | (((28 - 31) - 446) & 67108863))
+  -- rp_balance. an input refusal discards the entire product.
+  code[(a + 447)] ^= ((cb[0] | 9) | ((451 - 447) << 5))
+  code[(a + 448)] ^= (((addimm[0] | (16 << 10)) | (9 << 5)) | 31)
+  code[(a + 449)] ^= (branch[6] | ((451 - 449) << 5))
+  code[(a + 450)] ^= (((bitreg[0] | (20 << 16)) | (31 << 5)) | 10)
+  code[(a + 451)] ^= (((addreg[3] | (10 << 16)) | (20 << 5)) | 0)  -- retained
+  code[(a + 452)] ^= ((((pair[0] | (8 << 15)) | (10 << 10)) | (31 << 5)) | 0)
+  code[(a + 453)] ^= (branch[3] | ((181 - 453) & 67108863))
+  -- rp_select. reason zero is the successful return.
+  code[(a + 454)] ^= ((cb[0] | 9) | ((457 - 454) << 5))
+  code[(a + 455)] ^= (((addimm[0] | (1 << 10)) | (9 << 5)) | 9)
+  code[(a + 456)] ^= (branch[3] | ((208 - 456) & 67108863))
+  code[(a + 457)] ^= ((address[0] | ((463 - 457) << 5)) | 23)
+  code[(a + 458)] ^= (branch[3] | ((212 - 458) & 67108863))
+  -- rp_status. a failed transfer or an incomplete receipt exits 1.
+  code[(a + 459)] ^= ((load[0] | (31 << 5)) | 9)
+  code[(a + 460)] ^= (((bitreg[0] | (9 << 16)) | (2 << 5)) | 9)
+  code[(a + 461)] ^= ((addimm[0] | (9 << 5)) | 31)
+  code[(a + 462)] ^= (branch[3] | (481 - 462))
+  code[(a + 463)] ^= (((114 | (101 << 8)) | (116 << 16)) | (117 << 24))  -- retu
+  code[(a + 464)] ^= (((114 | (110 << 8)) | (101 << 16)) | (100 << 24))  -- rned
+  -- the next word is the zero terminator.
+  -- rp_sent. a nonzero remainder is a write fault.
+  code[(a + 466)] ^= (((load[0] | (18 << 10)) | (8 << 5)) | 9)  -- port status
+  code[(a + 467)] ^= ((cb[3] | 9) | ((483 - 467) << 5))
+  code[(a + 468)] ^= ((cb[0] | 10) | (((175 - 468) & 524287) << 5))
+  code[(a + 469)] ^= ((movimm[0] | (16 << 5)) | 9)
+  code[(a + 470)] ^= (branch[3] | ((175 - 470) & 67108863))
+  -- rp_port. the local adapter records faults before delivery.
+  code[(a + 473)] ^= ((load[0] | (10 << 5)) | 11)
+  code[(a + 474)] ^= (((load[0] | (1 << 10)) | (10 << 5)) | 8)
+  code[(a + 475)] ^= (((addimm[2] | (2 << 10)) | (8 << 5)) | 8)
+  code[(a + 476)] ^= (((addimm[0] | (2 << 10)) | (8 << 5)) | 31)
+  code[(a + 477)] ^= (branch[1] | (((3 - 477) & 524287) << 5))
+  code[(a + 478)] ^= (((load[0] | (18 << 10)) | (10 << 5)) | 8)
+  code[(a + 479)] ^= ((cb[0] | 8) | (((3 - 479) & 524287) << 5))
+  code[(a + 480)] ^= (branch[3] | (487 - 480))
+  code[(a + 481)] ^= (((choose[0] | (31 << 16)) | (31 << 5)) | 0)  -- cset x0,ne
+  code[(a + 482)] ^= (branch[3] | ((238 - 482) & 67108863))
+  -- a root failure before the header has field 0.
+  code[(a + 483)] ^= ((addimm[0] | (11 << 5)) | 31)
+  code[(a + 484)] ^= (((choose[0] | (31 << 16)) | (31 << 5)) | 12)
+  code[(a + 485)] ^= (((bitreg[0] | (20 << 16)) | (31 << 5)) | 10)
+  code[(a + 486)] ^= (branch[3] | ((175 - 486) & 67108863))
+  code[(a + 487)] ^= (movimm[0] | 10)
+  code[(a + 488)] ^= (branch[3] | ((423 - 488) & 67108863))
+  -- source products use the same page bound in either direction.
+  -- block SIGPIPE for this transfer so a closed reader leaves a
+  -- write refusal and the exact count of bytes retained by the peer.
+  code[(a + 489)] ^= ((movimm[0] | (3 << 5)) | 8)
+  code[(a + 490)] ^= ((((muladd[0] | (29 << 16)) | (19 << 10)) | (8 << 5)) | 8)
+  code[(a + 491)] ^= (((load[0] | (1 << 10)) | (8 << 5)) | 8)
+  code[(a + 492)] ^= (((addimm[2] | (2 << 10)) | (8 << 5)) | 8)
+  code[(a + 493)] ^= (((addimm[0] | (2 << 10)) | (8 << 5)) | 31)
+  code[(a + 494)] ^= (((bitreg[0] | (10 << 16)) | (31 << 5)) | 8)
+  code[(a + 495)] ^= (branch[1] | ((502 - 495) << 5))
+  code[(a + 496)] ^= ((movimm[0] | (1 << 5)) | 0)  -- SIG_BLOCK
+  code[(a + 497)] ^= ((address[0] | ((507 - 497) << 5)) | 1)  -- pointer to signal set
+  code[(a + 498)] ^= (movimm[0] | 2)
+  code[(a + 499)] ^= ((movimm[0] | (48 << 5)) | 16)  -- sigprocmask
+  code[(a + 500)] ^= system[0]
+  code[(a + 501)] ^= ((movimm[0] | (4096 << 5)) | 8)
+  code[(a + 502)] ^= (((addreg[0] | (11 << 16)) | (19 << 5)) | 9)
+  code[(a + 503)] ^= (branch[3] | (((9 - 31) - 503) & 67108863))
+  code[(a + 504)] ^= (((addreg[1] | (8 << 16)) | (10 << 5)) | 31)
+  code[(a + 505)] ^= ((((choose[1] | (3 << 12)) | (8 << 16)) | (10 << 5)) | 2)
+  code[(a + 506)] ^= (branch[3] | (((13 - 31) - 506) & 67108863))
+  code[(a + 507)] ^= 4096  -- SIGPIPE, bit 12
+  pc[0] += 508
 }

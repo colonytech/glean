@@ -1,6 +1,6 @@
-# binary compiler · 29 december 2026
+# reference binary · 29 december 2026
 
-the [checkpoint](../checkpoint.md) identifies the image and all 53 source files. the [translation run](binary/translation.log) reproduced both source modules, the instruction table and the entry offsets.
+the [previous checkpoint](https://github.com/colonytech/glean/blob/9c99ad2/standalone/checkpoint.md) identifies the image and all 53 source files. see [the native checkpoint](../checkpoint.md) for the 52-file compiler. the [translation run](binary/translation.log) reproduced both source modules, the instruction table and the entry offsets.
 
 | check | observation | record |
 | --- | --- | --- |

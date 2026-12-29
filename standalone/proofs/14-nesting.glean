@@ -1,0 +1,255 @@
+journey qbit_join_split_zero {
+  -- at depth zero the sole address is unit
+  -- show  at_unit=at_unit
+  node(1,7,0,0)  -- 1  at_unit
+  equation(1,2,1,1,0,0)
+  round { conclude(1,0,1,1,1) }
+}
+
+journey qbit_join_split_step {
+  -- two restrictions of an arbitrary function to its low and high branches
+  -- given join(split(lo))=lo
+  -- given join(split(hi))=hi
+  -- show  pair(join(left(pair(split(lo),split(hi)))),join(right(pair(split(lo),split(hi)))))=pair(lo,hi)
+  node(1,7,0,0)  -- 1  lo
+  node(2,8,1,0)  -- 2  split(lo)
+  node(3,9,2,0)  -- 3  join(split(lo))
+  node(4,10,0,0)  -- 4  hi
+  node(5,8,4,0)  -- 5  split(hi)
+  node(6,9,5,0)  -- 6  join(split(hi))
+  node(7,1,2,5)  -- 7  pair(split(lo),split(hi))
+  node(8,2,7,0)  -- 8  left(pair(split(lo),split(hi)))
+  node(9,9,8,0)  -- 9  join(left(pair(split(lo),split(hi))))
+  node(10,3,7,0)  -- 10  right(pair(split(lo),split(hi)))
+  node(11,9,10,0)  -- 11  join(right(pair(split(lo),split(hi))))
+  node(12,1,9,11)  -- 12  pair(join(left(pair(split(lo),split(hi)))),join(right(pair(split(lo),split(hi)))))
+  node(13,1,1,4)  -- 13  pair(lo,hi)
+  equation(1,1,3,1,0,0)
+  equation(2,1,6,4,0,0)
+  equation(3,6,8,2,0,0)
+  equation(4,5,9,3,3,0)
+  equation(5,4,9,1,4,1)
+  equation(6,7,10,5,0,0)
+  equation(7,5,11,6,6,0)
+  equation(8,4,11,4,7,2)
+  equation(9,5,12,13,5,8)
+  round { conclude(13,2,9,12,13) }
+}
+
+journey qbit_split_join_step {
+  -- an arbitrary tree at depth n+1 is a pair of trees at depth n
+  -- given split(join(lo))=lo
+  -- given split(join(hi))=hi
+  -- show  pair(split(left(pair(join(lo),join(hi)))),split(right(pair(join(lo),join(hi)))))=pair(lo,hi)
+  node(1,7,0,0)  -- 1  lo
+  node(2,8,1,0)  -- 2  join(lo)
+  node(3,9,2,0)  -- 3  split(join(lo))
+  node(4,10,0,0)  -- 4  hi
+  node(5,8,4,0)  -- 5  join(hi)
+  node(6,9,5,0)  -- 6  split(join(hi))
+  node(7,1,2,5)  -- 7  pair(join(lo),join(hi))
+  node(8,2,7,0)  -- 8  left(pair(join(lo),join(hi)))
+  node(9,9,8,0)  -- 9  split(left(pair(join(lo),join(hi))))
+  node(10,3,7,0)  -- 10  right(pair(join(lo),join(hi)))
+  node(11,9,10,0)  -- 11  split(right(pair(join(lo),join(hi))))
+  node(12,1,9,11)  -- 12  pair(split(left(pair(join(lo),join(hi)))),split(right(pair(join(lo),join(hi)))))
+  node(13,1,1,4)  -- 13  pair(lo,hi)
+  equation(1,1,3,1,0,0)
+  equation(2,1,6,4,0,0)
+  equation(3,6,8,2,0,0)
+  equation(4,5,9,3,3,0)
+  equation(5,4,9,1,4,1)
+  equation(6,7,10,5,0,0)
+  equation(7,5,11,6,6,0)
+  equation(8,4,11,4,7,2)
+  equation(9,5,12,13,5,8)
+  round { conclude(13,2,9,12,13) }
+}
+
+journey qbit_evolve {
+  -- given gate(t)=split(g(join(t)))
+  -- given join(split(g(join(t))))=g(join(t))
+  -- show  join(gate(t))=g(join(t))
+  node(1,7,0,0)  -- 1  t
+  node(2,8,1,0)  -- 2  gate(t)
+  node(3,9,1,0)  -- 3  join(t)
+  node(4,10,3,0)  -- 4  g(join(t))
+  node(5,11,4,0)  -- 5  split(g(join(t)))
+  node(6,9,5,0)  -- 6  join(split(g(join(t))))
+  node(7,9,2,0)  -- 7  join(gate(t))
+  equation(1,1,2,5,0,0)
+  equation(2,1,6,4,0,0)
+  equation(3,5,7,6,1,0)
+  equation(4,4,7,4,3,2)
+  round { conclude(7,2,4,7,4) }
+}
+
+journey qbit_rewind {
+  -- given join(split(g(join(t))))=g(join(t))
+  -- given inv(g(join(t)))=join(t)
+  -- given split(join(t))=t
+  -- show  split(inv(join(split(g(join(t))))))=t
+  node(1,7,0,0)  -- 1  t
+  node(2,8,1,0)  -- 2  join(t)
+  node(3,9,2,0)  -- 3  g(join(t))
+  node(4,10,3,0)  -- 4  split(g(join(t)))
+  node(5,8,4,0)  -- 5  join(split(g(join(t))))
+  node(6,11,3,0)  -- 6  inv(g(join(t)))
+  node(7,10,2,0)  -- 7  split(join(t))
+  node(8,11,5,0)  -- 8  inv(join(split(g(join(t)))))
+  node(9,10,8,0)  -- 9  split(inv(join(split(g(join(t))))))
+  equation(1,1,5,3,0,0)
+  equation(2,1,6,2,0,0)
+  equation(3,1,7,1,0,0)
+  equation(4,5,8,6,1,0)
+  equation(5,4,8,2,4,2)
+  equation(6,5,9,7,5,0)
+  equation(7,4,9,1,6,3)
+  round { conclude(9,3,7,9,1) }
+}
+
+journey protocol_nest_step {
+  -- the induction hypotheses at the two restricted address families
+  -- given undo_lo(run_lo(lo))=lo
+  -- given undo_hi(run_hi(hi))=hi
+  -- show  pair(undo_lo(left(pair(run_lo(lo),run_hi(hi)))),undo_hi(right(pair(run_lo(lo),run_hi(hi)))))=pair(lo,hi)
+  node(1,7,0,0)  -- 1  lo
+  node(2,8,1,0)  -- 2  run_lo(lo)
+  node(3,9,2,0)  -- 3  undo_lo(run_lo(lo))
+  node(4,10,0,0)  -- 4  hi
+  node(5,11,4,0)  -- 5  run_hi(hi)
+  node(6,12,5,0)  -- 6  undo_hi(run_hi(hi))
+  node(7,1,2,5)  -- 7  pair(run_lo(lo),run_hi(hi))
+  node(8,2,7,0)  -- 8  left(pair(run_lo(lo),run_hi(hi)))
+  node(9,9,8,0)  -- 9  undo_lo(left(pair(run_lo(lo),run_hi(hi))))
+  node(10,3,7,0)  -- 10  right(pair(run_lo(lo),run_hi(hi)))
+  node(11,12,10,0)  -- 11  undo_hi(right(pair(run_lo(lo),run_hi(hi))))
+  node(12,1,9,11)  -- 12  pair(undo_lo(left(pair(run_lo(lo),run_hi(hi)))),undo_hi(right(pair(run_lo(lo),run_hi(hi)))))
+  node(13,1,1,4)  -- 13  pair(lo,hi)
+  equation(1,1,3,1,0,0)
+  equation(2,1,6,4,0,0)
+  equation(3,6,8,2,0,0)
+  equation(4,5,9,3,3,0)
+  equation(5,4,9,1,4,1)
+  equation(6,7,10,5,0,0)
+  equation(7,5,11,6,6,0)
+  equation(8,4,11,4,7,2)
+  equation(9,5,12,13,5,8)
+  round { conclude(13,2,9,12,13) }
+}
+
+journey qbit_matrix_recovery {
+  -- given join_outer(split_outer(rows))=rows
+  -- given join_inner(split_inner(row))=row
+  -- given get(rows,x)=split_inner(row)
+  -- show  join_inner(get(join_outer(split_outer(rows)),x))=row
+  node(1,7,0,0)  -- 1  rows
+  node(2,8,1,0)  -- 2  split_outer(rows)
+  node(3,9,2,0)  -- 3  join_outer(split_outer(rows))
+  node(4,10,0,0)  -- 4  row
+  node(5,11,4,0)  -- 5  split_inner(row)
+  node(6,12,5,0)  -- 6  join_inner(split_inner(row))
+  node(7,13,0,0)  -- 7  x
+  node(8,14,1,7)  -- 8  get(rows,x)
+  node(9,14,3,7)  -- 9  get(join_outer(split_outer(rows)),x)
+  node(10,12,9,0)  -- 10  join_inner(get(join_outer(split_outer(rows)),x))
+  equation(1,1,3,1,0,0)
+  equation(2,1,6,4,0,0)
+  equation(3,1,8,5,0,0)
+  equation(4,2,7,7,0,0)
+  equation(5,5,9,8,1,4)
+  equation(6,4,9,5,5,3)
+  equation(7,5,10,6,6,0)
+  equation(8,4,10,4,7,2)
+  round { conclude(10,3,8,10,4) }
+}
+
+journey qbit_matrix_roundtrip {
+  -- given split_outer(join_outer(rows))=rows
+  -- given split_inner(join_inner(row))=row
+  -- given get(rows,x)=join_inner(row)
+  -- show  split_inner(get(split_outer(join_outer(rows)),x))=row
+  node(1,7,0,0)  -- 1  rows
+  node(2,8,1,0)  -- 2  join_outer(rows)
+  node(3,9,2,0)  -- 3  split_outer(join_outer(rows))
+  node(4,10,0,0)  -- 4  row
+  node(5,11,4,0)  -- 5  join_inner(row)
+  node(6,12,5,0)  -- 6  split_inner(join_inner(row))
+  node(7,13,0,0)  -- 7  x
+  node(8,14,1,7)  -- 8  get(rows,x)
+  node(9,14,3,7)  -- 9  get(split_outer(join_outer(rows)),x)
+  node(10,12,9,0)  -- 10  split_inner(get(split_outer(join_outer(rows)),x))
+  equation(1,1,3,1,0,0)
+  equation(2,1,6,4,0,0)
+  equation(3,1,8,5,0,0)
+  equation(4,2,7,7,0,0)
+  equation(5,5,9,8,1,4)
+  equation(6,4,9,5,5,3)
+  equation(7,5,10,6,6,0)
+  equation(8,4,10,4,7,2)
+  round { conclude(10,3,8,10,4) }
+}
+
+journey protocol_sight_zero {
+  -- show  observe(entry)=observe(entry)
+  node(1,7,0,0)  -- 1  entry
+  node(2,8,1,0)  -- 2  observe(entry)
+  equation(1,2,2,2,0,0)
+  round { conclude(2,0,1,2,2) }
+}
+
+journey protocol_sight_step {
+  -- given observe(run(prev))=step_q(observe(prev))
+  -- given observe(prev)=seen
+  -- show  observe(run(prev))=step_q(seen)
+  node(1,7,0,0)  -- 1  prev
+  node(2,8,1,0)  -- 2  run(prev)
+  node(3,9,2,0)  -- 3  observe(run(prev))
+  node(4,9,1,0)  -- 4  observe(prev)
+  node(5,10,4,0)  -- 5  step_q(observe(prev))
+  node(6,11,0,0)  -- 6  seen
+  node(7,10,6,0)  -- 7  step_q(seen)
+  equation(1,1,3,5,0,0)
+  equation(2,1,4,6,0,0)
+  equation(3,5,5,7,2,0)
+  equation(4,4,3,7,1,3)
+  round { conclude(7,2,4,3,7) }
+}
+
+journey protocol_sight_reads {
+  -- given read(later)=read_q(observe(later))
+  -- given observe(later)=seen
+  -- show  read(later)=read_q(seen)
+  node(1,7,0,0)  -- 1  later
+  node(2,8,1,0)  -- 2  read(later)
+  node(3,9,1,0)  -- 3  observe(later)
+  node(4,10,3,0)  -- 4  read_q(observe(later))
+  node(5,11,0,0)  -- 5  seen
+  node(6,10,5,0)  -- 6  read_q(seen)
+  equation(1,1,2,4,0,0)
+  equation(2,1,3,5,0,0)
+  equation(3,5,4,6,2,0)
+  equation(4,4,2,6,1,3)
+  round { conclude(6,2,4,2,6) }
+}
+
+journey protocol_rung_step {
+  -- given next(entry)=rung(rung(entry))
+  -- given rung(rung(entry))=walk(rung(entry))
+  -- given rung(entry)=walk(entry)
+  -- show  next(entry)=walk(walk(entry))
+  node(1,7,0,0)  -- 1  entry
+  node(2,8,1,0)  -- 2  next(entry)
+  node(3,9,1,0)  -- 3  rung(entry)
+  node(4,9,3,0)  -- 4  rung(rung(entry))
+  node(5,10,3,0)  -- 5  walk(rung(entry))
+  node(6,10,1,0)  -- 6  walk(entry)
+  node(7,10,6,0)  -- 7  walk(walk(entry))
+  equation(1,1,2,4,0,0)
+  equation(2,1,4,5,0,0)
+  equation(3,1,3,6,0,0)
+  equation(4,5,5,7,3,0)
+  equation(5,4,4,7,2,4)
+  equation(6,4,2,7,1,5)
+  round { conclude(7,3,6,2,7) }
+}

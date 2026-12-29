@@ -1,0 +1,165 @@
+journey worlds_order_locals_forward {
+  -- columns: count, decl, use
+  row(1,1,-1,0,-1,1,0)  -- 1  decl<use
+  row(2,1,-1,0,-1,1,0)  -- 2  count+decl<count+use
+  infer(2,1,1,1,0,0)
+  round { discharge(1,2) }
+}
+
+journey worlds_order_locals_reverse {
+  -- columns: count, decl, use
+  row(1,1,-1,0,-1,1,0)  -- 1  count+decl<count+use
+  row(2,1,-1,0,-1,1,0)  -- 2  decl<use
+  infer(2,1,1,1,0,0)
+  round { discharge(1,2) }
+}
+
+journey worlds_order_local_import {
+  -- columns: count, decl, use
+  row(1,1,0,0,1,0,0)  -- 1  decl>=0
+  row(2,1,-1,1,0,-1,0)  -- 2  use<count
+  row(3,1,-1,1,1,-1,0)  -- 3  use<count+decl
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey worlds_order_import_local {
+  -- columns: count, decl, use
+  row(1,1,0,0,0,1,0)  -- 1  use>=0
+  row(2,1,-1,1,-1,0,0)  -- 2  decl<count
+  row(3,1,-1,1,-1,1,0)  -- 3  decl<count+use
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+journey worlds_arguments_empty {
+  -- columns: n
+  row(1,1,-1,1,0,0,0)  -- 1  n>=1
+  row(2,1,-2,2,0,0,0)  -- 2  1<2n
+  infer(2,1,1,2,0,0)
+  round { discharge(1,2) }
+}
+
+journey worlds_arguments_equal {
+  -- columns: expected, actual, slots
+  row(1,2,0,2,-2,0,0)  -- 1  2expected=2actual
+  row(2,1,0,0,-1,1,0)  -- 2  actual<=slots
+  row(3,2,0,-1,1,0,0)  -- 3  actual=expected
+  infer(3,2,1,-1,0,0)
+  row(4,1,0,-1,0,1,0)  -- 4  expected<=slots
+  infer(4,1,2,1,3,1)
+  round { discharge(2,4) }
+}
+
+journey worlds_arguments_reverse {
+  -- columns: expected, actual, slots
+  row(1,2,0,1,-1,0,0)  -- 1  expected=actual
+  row(2,1,0,-1,0,1,0)  -- 2  expected<=slots
+  row(3,2,0,2,-2,0,0)  -- 3  2expected=2actual
+  infer(3,1,1,2,0,0)
+  row(4,1,0,0,-1,1,0)  -- 4  actual<=slots
+  infer(4,1,1,1,2,1)
+  round { discharge(2,4) }
+}
+
+journey worlds_ends_at_zero_forward {
+  -- columns: lower
+  row(1,1,-1,-1,0,0,0)  -- 1  0<0-lower
+  row(2,1,-1,-1,0,0,0)  -- 2  lower<0
+  infer(2,1,1,1,0,0)
+  round { discharge(1,2) }
+}
+
+journey worlds_ends_at_zero_reverse {
+  -- columns: lower
+  row(1,1,-1,-1,0,0,0)  -- 1  lower<0
+  row(2,1,-1,-1,0,0,0)  -- 2  0<0-lower
+  infer(2,1,1,1,0,0)
+  round { discharge(1,2) }
+}
+
+journey worlds_representation_forward {
+  -- columns: m, capacity
+  row(1,1,-1,1,0,0,0)  -- 1  m>0
+  row(2,1,-1,0,1,0,0)  -- 2  capacity>0
+  row(3,1,0,-1,1,0,0)  -- 3  m-1<=capacity-1
+  row(4,1,-1,1,0,0,0)  -- 4  m-1>=0
+  infer(4,1,1,1,0,0)
+  row(5,1,-1,0,1,0,0)  -- 5  capacity-1>=0
+  infer(5,1,2,1,0,0)
+  row(6,1,0,-1,1,0,0)  -- 6  m<=capacity
+  infer(6,1,3,1,0,0)
+  round { discharge(3,6) }
+}
+
+journey worlds_representation_reverse {
+  -- columns: m, capacity
+  row(1,1,-1,1,0,0,0)  -- 1  m>0
+  row(2,1,-1,0,1,0,0)  -- 2  capacity>0
+  row(3,1,0,-1,1,0,0)  -- 3  m<=capacity
+  row(4,1,-1,1,0,0,0)  -- 4  m-1>=0
+  infer(4,1,1,1,0,0)
+  row(5,1,-1,0,1,0,0)  -- 5  capacity-1>=0
+  infer(5,1,2,1,0,0)
+  row(6,1,0,-1,1,0,0)  -- 6  m-1<=capacity-1
+  infer(6,1,3,1,0,0)
+  round { discharge(3,6) }
+}
+
+journey worlds_address_lt_step {
+  -- columns: prev, radix, digit, cap
+  row(1,1,-1,-1,0,0,1)  -- 1  prev<cap
+  row(2,1,-1,0,1,-1,0)  -- 2  digit<radix
+  row(3,1,-1,0,1,0,0)  -- 3  radix>0
+  row(4,1,0,0,1,0,0)  -- 4  radix>=0
+  infer(4,1,3,1,0,0)
+  row(5,1,0,0,-1,0,0)  -- 5  prev*radix+radix<=cap*radix
+  term(5,1,2,-1)
+  term(5,2,4,1)
+  combine(5,1,1,4)
+  row(6,1,-1,0,0,-1,0)  -- 6  prev*radix+digit<cap*radix
+  term(6,1,2,-1)
+  term(6,2,4,1)
+  infer(6,1,2,1,5,1)
+  round { discharge(3,6) }
+}
+
+journey worlds_decode_axis_lower {
+  -- columns: prev, radix, digit, q
+  row(1,1,-1,0,1,0,0)  -- 1  radix>0
+  row(2,1,0,0,0,1,0)  -- 2  digit>=0
+  row(3,1,-1,0,1,-1,0)  -- 3  prev*radix+digit<q*radix+radix
+  term(3,1,2,-1)
+  term(3,2,4,1)
+  row(4,1,-1,1,0,0,-1)  -- 4  q<prev
+  row(5,1,0,0,1,0,0)  -- 5  radix>=0
+  infer(5,1,1,1,0,0)
+  row(6,1,0,0,-1,0,0)  -- 6  q*radix+radix<=prev*radix
+  term(6,1,2,1)
+  term(6,2,4,-1)
+  combine(6,1,4,5)
+  row(7,1,-1,0,0,0,0)  -- 7  0>0
+  infer(7,1,2,1,3,1)
+  also(7,6,1)
+  round { discharge(4,7) }
+}
+
+journey worlds_decode_axis_upper {
+  -- columns: prev, radix, digit, q
+  row(1,1,-1,0,1,0,0)  -- 1  radix>0
+  row(2,1,-1,0,1,-1,0)  -- 2  digit<radix
+  row(3,1,0,0,0,1,0)  -- 3  q*radix<=prev*radix+digit
+  term(3,1,2,1)
+  term(3,2,4,-1)
+  row(4,1,-1,-1,0,0,1)  -- 4  q>prev
+  row(5,1,0,0,1,0,0)  -- 5  radix>=0
+  infer(5,1,1,1,0,0)
+  row(6,1,0,0,-1,0,0)  -- 6  prev*radix+radix<=q*radix
+  term(6,1,2,-1)
+  term(6,2,4,1)
+  combine(6,1,4,5)
+  row(7,1,-1,0,0,0,0)  -- 7  0>0
+  infer(7,1,2,1,3,1)
+  also(7,6,1)
+  round { discharge(4,7) }
+}

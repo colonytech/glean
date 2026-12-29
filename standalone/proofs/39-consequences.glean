@@ -1,0 +1,688 @@
+journey basis_packet_successor {
+  -- given append(cons(head,take(u)),drop(u)) = cons(head,append(take(u),drop(u)))
+  -- given append(take(u),drop(u)) = u
+  -- show  append(cons(head,take(u)),drop(u)) = cons(head,u)
+  node(1,7,0,0)  -- head
+  node(2,8,0,0)  -- u
+  node(3,9,2,0)  -- take(u)
+  node(4,10,1,3)  -- cons(head,take(u))
+  node(5,11,2,0)  -- drop(u)
+  node(6,12,4,5)  -- append(cons(head,take(u)),drop(u))
+  node(7,12,3,5)  -- append(take(u),drop(u))
+  node(8,10,1,7)  -- cons(head,append(take(u),drop(u)))
+  node(9,10,1,2)  -- cons(head,u)
+  equation(1,1,6,8,0,0)
+  equation(2,1,7,2,0,0)
+  equation(3,2,1,1,0,0)
+  equation(4,5,8,9,3,2)
+  equation(5,4,6,9,1,4)
+  round { conclude(9,2,5,6,9) }
+}
+
+journey basis_packet_zero {
+  -- given take(u) = nil
+  -- given drop(u) = u
+  -- given append(nil,u) = u
+  -- show  append(take(u),drop(u)) = u
+  node(1,7,0,0)  -- u
+  node(2,8,1,0)  -- take(u)
+  node(3,9,0,0)  -- nil
+  node(4,10,1,0)  -- drop(u)
+  node(5,11,3,1)  -- append(nil,u)
+  node(6,11,2,4)  -- append(take(u),drop(u))
+  node(7,11,3,4)  -- append(nil,drop(u))
+  equation(1,1,2,3,0,0)
+  equation(2,1,4,1,0,0)
+  equation(3,1,5,1,0,0)
+  equation(4,2,4,4,0,0)
+  equation(5,5,6,7,1,4)
+  equation(6,2,3,3,0,0)
+  equation(7,5,7,5,6,2)
+  equation(8,4,6,5,5,7)
+  equation(9,4,6,1,8,3)
+  round { conclude(7,3,9,6,1) }
+}
+
+journey basis_unique_bank {
+  -- given u = from_bank(bank_i)
+  -- given bank_i = bank_j
+  -- given from_bank(bank_j) = v
+  -- show  u = v
+  node(1,7,0,0)  -- u
+  node(2,8,0,0)  -- bank_i
+  node(3,9,2,0)  -- from_bank(bank_i)
+  node(4,10,0,0)  -- bank_j
+  node(5,9,4,0)  -- from_bank(bank_j)
+  node(6,11,0,0)  -- v
+  equation(1,1,1,3,0,0)
+  equation(2,1,2,4,0,0)
+  equation(3,1,5,6,0,0)
+  equation(4,5,3,5,2,0)
+  equation(5,4,1,5,1,4)
+  equation(6,4,1,6,5,3)
+  round { conclude(6,3,6,1,6) }
+}
+
+journey basis_reverse_exchange {
+  -- given undo_x(lift_x(lift_y(lift_x(u)))) = lift_y(lift_x(u))
+  -- given undo_y(lift_y(lift_x(u))) = lift_x(u)
+  -- given undo_x(lift_x(u)) = u
+  -- show  undo_x(undo_y(undo_x(lift_x(lift_y(lift_x(u)))))) = u
+  node(1,7,0,0)  -- u
+  node(2,8,1,0)  -- lift_x(u)
+  node(3,9,2,0)  -- lift_y(lift_x(u))
+  node(4,8,3,0)  -- lift_x(lift_y(lift_x(u)))
+  node(5,10,4,0)  -- undo_x(lift_x(lift_y(lift_x(u))))
+  node(6,11,3,0)  -- undo_y(lift_y(lift_x(u)))
+  node(7,10,2,0)  -- undo_x(lift_x(u))
+  node(8,11,5,0)  -- undo_y(undo_x(lift_x(lift_y(lift_x(u)))))
+  node(9,10,8,0)  -- undo_x(undo_y(undo_x(lift_x(lift_y(lift_x(u))))))
+  node(10,10,6,0)  -- undo_x(undo_y(lift_y(lift_x(u))))
+  equation(1,1,5,3,0,0)
+  equation(2,1,6,2,0,0)
+  equation(3,1,7,1,0,0)
+  equation(4,5,8,6,1,0)
+  equation(5,5,9,10,4,0)
+  equation(6,5,10,7,2,0)
+  equation(7,4,9,7,5,6)
+  equation(8,4,9,1,7,3)
+  round { conclude(10,3,8,9,1) }
+}
+
+journey basis_schedule {
+  -- given first(append(prior,cons(model,cons(proof,rest)))) = append(prior,take_two(cons(model,cons(proof,rest))))
+  -- given take_two(cons(model,cons(proof,rest))) = cons(model,cons(proof,nil))
+  -- show  first(append(prior,cons(model,cons(proof,rest)))) = append(prior,cons(model,cons(proof,nil)))
+  node(1,7,0,0)  -- prior
+  node(2,8,0,0)  -- model
+  node(3,9,0,0)  -- proof
+  node(4,10,0,0)  -- rest
+  node(5,11,3,4)  -- cons(proof,rest)
+  node(6,11,2,5)  -- cons(model,cons(proof,rest))
+  node(7,12,1,6)  -- append(prior,cons(model,cons(proof,rest)))
+  node(8,13,7,0)  -- first(append(prior,cons(model,cons(proof,rest))))
+  node(9,14,6,0)  -- take_two(cons(model,cons(proof,rest)))
+  node(10,12,1,9)  -- append(prior,take_two(cons(model,cons(proof,rest))))
+  node(11,15,0,0)  -- nil
+  node(12,11,3,11)  -- cons(proof,nil)
+  node(13,11,2,12)  -- cons(model,cons(proof,nil))
+  node(14,12,1,13)  -- append(prior,cons(model,cons(proof,nil)))
+  equation(1,1,8,10,0,0)
+  equation(2,1,9,13,0,0)
+  equation(3,2,1,1,0,0)
+  equation(4,5,10,14,3,2)
+  equation(5,4,8,14,1,4)
+  round { conclude(14,2,5,8,14) }
+}
+
+journey basis_frame_magic {
+  -- given take8(cons(byte8,cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))))) = cons(byte8,take7(cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))))
+  -- given take7(cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))) = cons(byte7,take6(cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))))
+  -- given take6(cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))) = cons(byte6,take5(cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))
+  -- given take5(cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))) = cons(byte5,take4(cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))
+  -- given take4(cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))) = cons(byte4,take3(cons(byte3,cons(byte2,cons(byte1,rest)))))
+  -- given take3(cons(byte3,cons(byte2,cons(byte1,rest)))) = cons(byte3,take2(cons(byte2,cons(byte1,rest))))
+  -- given take2(cons(byte2,cons(byte1,rest))) = cons(byte2,take1(cons(byte1,rest)))
+  -- given take1(cons(byte1,rest)) = cons(byte1,take0(rest))
+  -- given take0(rest) = empty
+  -- show  take8(cons(byte8,cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))))) = cons(byte8,cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,empty))))))))
+  node(1,7,0,0)  -- byte8
+  node(2,8,0,0)  -- byte7
+  node(3,9,0,0)  -- byte6
+  node(4,10,0,0)  -- byte5
+  node(5,11,0,0)  -- byte4
+  node(6,12,0,0)  -- byte3
+  node(7,13,0,0)  -- byte2
+  node(8,14,0,0)  -- byte1
+  node(9,15,0,0)  -- rest
+  node(10,16,8,9)  -- cons(byte1,rest)
+  node(11,16,7,10)  -- cons(byte2,cons(byte1,rest))
+  node(12,16,6,11)  -- cons(byte3,cons(byte2,cons(byte1,rest)))
+  node(13,16,5,12)  -- cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))
+  node(14,16,4,13)  -- cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))
+  node(15,16,3,14)  -- cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))
+  node(16,16,2,15)  -- cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))
+  node(17,16,1,16)  -- cons(byte8,cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))))
+  node(18,17,17,0)  -- take8(cons(byte8,cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))))
+  node(19,18,16,0)  -- take7(cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))))
+  node(20,16,1,19)  -- cons(byte8,take7(cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))))
+  node(21,19,15,0)  -- take6(cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))
+  node(22,16,2,21)  -- cons(byte7,take6(cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))))
+  node(23,20,14,0)  -- take5(cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))
+  node(24,16,3,23)  -- cons(byte6,take5(cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))
+  node(25,21,13,0)  -- take4(cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))
+  node(26,16,4,25)  -- cons(byte5,take4(cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))
+  node(27,22,12,0)  -- take3(cons(byte3,cons(byte2,cons(byte1,rest))))
+  node(28,16,5,27)  -- cons(byte4,take3(cons(byte3,cons(byte2,cons(byte1,rest)))))
+  node(29,23,11,0)  -- take2(cons(byte2,cons(byte1,rest)))
+  node(30,16,6,29)  -- cons(byte3,take2(cons(byte2,cons(byte1,rest))))
+  node(31,24,10,0)  -- take1(cons(byte1,rest))
+  node(32,16,7,31)  -- cons(byte2,take1(cons(byte1,rest)))
+  node(33,25,9,0)  -- take0(rest)
+  node(34,16,8,33)  -- cons(byte1,take0(rest))
+  node(35,26,0,0)  -- empty
+  node(36,16,1,22)  -- cons(byte8,cons(byte7,take6(cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))))
+  node(37,16,2,24)  -- cons(byte7,cons(byte6,take5(cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))))
+  node(38,16,1,37)  -- cons(byte8,cons(byte7,cons(byte6,take5(cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))))
+  node(39,16,3,26)  -- cons(byte6,cons(byte5,take4(cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))
+  node(40,16,2,39)  -- cons(byte7,cons(byte6,cons(byte5,take4(cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))))
+  node(41,16,1,40)  -- cons(byte8,cons(byte7,cons(byte6,cons(byte5,take4(cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))))
+  node(42,16,4,28)  -- cons(byte5,cons(byte4,take3(cons(byte3,cons(byte2,cons(byte1,rest))))))
+  node(43,16,3,42)  -- cons(byte6,cons(byte5,cons(byte4,take3(cons(byte3,cons(byte2,cons(byte1,rest)))))))
+  node(44,16,2,43)  -- cons(byte7,cons(byte6,cons(byte5,cons(byte4,take3(cons(byte3,cons(byte2,cons(byte1,rest))))))))
+  node(45,16,1,44)  -- cons(byte8,cons(byte7,cons(byte6,cons(byte5,cons(byte4,take3(cons(byte3,cons(byte2,cons(byte1,rest)))))))))
+  node(46,16,5,30)  -- cons(byte4,cons(byte3,take2(cons(byte2,cons(byte1,rest)))))
+  node(47,16,4,46)  -- cons(byte5,cons(byte4,cons(byte3,take2(cons(byte2,cons(byte1,rest))))))
+  node(48,16,3,47)  -- cons(byte6,cons(byte5,cons(byte4,cons(byte3,take2(cons(byte2,cons(byte1,rest)))))))
+  node(49,16,2,48)  -- cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,take2(cons(byte2,cons(byte1,rest))))))))
+  node(50,16,1,49)  -- cons(byte8,cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,take2(cons(byte2,cons(byte1,rest)))))))))
+  node(51,16,6,32)  -- cons(byte3,cons(byte2,take1(cons(byte1,rest))))
+  node(52,16,5,51)  -- cons(byte4,cons(byte3,cons(byte2,take1(cons(byte1,rest)))))
+  node(53,16,4,52)  -- cons(byte5,cons(byte4,cons(byte3,cons(byte2,take1(cons(byte1,rest))))))
+  node(54,16,3,53)  -- cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,take1(cons(byte1,rest)))))))
+  node(55,16,2,54)  -- cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,take1(cons(byte1,rest))))))))
+  node(56,16,1,55)  -- cons(byte8,cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,take1(cons(byte1,rest)))))))))
+  node(57,16,7,34)  -- cons(byte2,cons(byte1,take0(rest)))
+  node(58,16,6,57)  -- cons(byte3,cons(byte2,cons(byte1,take0(rest))))
+  node(59,16,5,58)  -- cons(byte4,cons(byte3,cons(byte2,cons(byte1,take0(rest)))))
+  node(60,16,4,59)  -- cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,take0(rest))))))
+  node(61,16,3,60)  -- cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,take0(rest)))))))
+  node(62,16,2,61)  -- cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,take0(rest))))))))
+  node(63,16,1,62)  -- cons(byte8,cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,take0(rest)))))))))
+  node(64,16,8,35)  -- cons(byte1,empty)
+  node(65,16,7,64)  -- cons(byte2,cons(byte1,empty))
+  node(66,16,6,65)  -- cons(byte3,cons(byte2,cons(byte1,empty)))
+  node(67,16,5,66)  -- cons(byte4,cons(byte3,cons(byte2,cons(byte1,empty))))
+  node(68,16,4,67)  -- cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,empty)))))
+  node(69,16,3,68)  -- cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,empty))))))
+  node(70,16,2,69)  -- cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,empty)))))))
+  node(71,16,1,70)  -- cons(byte8,cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,empty))))))))
+  equation(1,1,18,20,0,0)
+  equation(2,1,19,22,0,0)
+  equation(3,1,21,24,0,0)
+  equation(4,1,23,26,0,0)
+  equation(5,1,25,28,0,0)
+  equation(6,1,27,30,0,0)
+  equation(7,1,29,32,0,0)
+  equation(8,1,31,34,0,0)
+  equation(9,1,33,35,0,0)
+  equation(10,2,1,1,0,0)
+  equation(11,5,20,36,10,2)
+  equation(12,4,18,36,1,11)
+  equation(13,2,2,2,0,0)
+  equation(14,5,22,37,13,3)
+  equation(15,5,36,38,10,14)
+  equation(16,4,18,38,12,15)
+  equation(17,2,3,3,0,0)
+  equation(18,5,24,39,17,4)
+  equation(19,5,37,40,13,18)
+  equation(20,5,38,41,10,19)
+  equation(21,4,18,41,16,20)
+  equation(22,2,4,4,0,0)
+  equation(23,5,26,42,22,5)
+  equation(24,5,39,43,17,23)
+  equation(25,5,40,44,13,24)
+  equation(26,5,41,45,10,25)
+  equation(27,4,18,45,21,26)
+  equation(28,2,5,5,0,0)
+  equation(29,5,28,46,28,6)
+  equation(30,5,42,47,22,29)
+  equation(31,5,43,48,17,30)
+  equation(32,5,44,49,13,31)
+  equation(33,5,45,50,10,32)
+  equation(34,4,18,50,27,33)
+  equation(35,2,6,6,0,0)
+  equation(36,5,30,51,35,7)
+  equation(37,5,46,52,28,36)
+  equation(38,5,47,53,22,37)
+  equation(39,5,48,54,17,38)
+  equation(40,5,49,55,13,39)
+  equation(41,5,50,56,10,40)
+  equation(42,4,18,56,34,41)
+  equation(43,2,7,7,0,0)
+  equation(44,5,32,57,43,8)
+  equation(45,5,51,58,35,44)
+  equation(46,5,52,59,28,45)
+  equation(47,5,53,60,22,46)
+  equation(48,5,54,61,17,47)
+  equation(49,5,55,62,13,48)
+  equation(50,5,56,63,10,49)
+  equation(51,4,18,63,42,50)
+  equation(52,2,8,8,0,0)
+  equation(53,5,34,64,52,9)
+  equation(54,5,57,65,43,53)
+  equation(55,5,58,66,35,54)
+  equation(56,5,59,67,28,55)
+  equation(57,5,60,68,22,56)
+  equation(58,5,61,69,17,57)
+  equation(59,5,62,70,13,58)
+  equation(60,5,63,71,10,59)
+  equation(61,4,18,71,51,60)
+  round { conclude(71,9,61,18,71) }
+}
+
+journey basis_frame_body {
+  -- given drop8(cons(byte8,cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))))) = drop7(cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))))
+  -- given drop7(cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))) = drop6(cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))
+  -- given drop6(cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))) = drop5(cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))
+  -- given drop5(cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))) = drop4(cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))
+  -- given drop4(cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))) = drop3(cons(byte3,cons(byte2,cons(byte1,rest))))
+  -- given drop3(cons(byte3,cons(byte2,cons(byte1,rest)))) = drop2(cons(byte2,cons(byte1,rest)))
+  -- given drop2(cons(byte2,cons(byte1,rest))) = drop1(cons(byte1,rest))
+  -- given drop1(cons(byte1,rest)) = drop0(rest)
+  -- given drop0(rest) = rest
+  -- show  drop8(cons(byte8,cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))))) = rest
+  node(1,7,0,0)  -- byte8
+  node(2,8,0,0)  -- byte7
+  node(3,9,0,0)  -- byte6
+  node(4,10,0,0)  -- byte5
+  node(5,11,0,0)  -- byte4
+  node(6,12,0,0)  -- byte3
+  node(7,13,0,0)  -- byte2
+  node(8,14,0,0)  -- byte1
+  node(9,15,0,0)  -- rest
+  node(10,16,8,9)  -- cons(byte1,rest)
+  node(11,16,7,10)  -- cons(byte2,cons(byte1,rest))
+  node(12,16,6,11)  -- cons(byte3,cons(byte2,cons(byte1,rest)))
+  node(13,16,5,12)  -- cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))
+  node(14,16,4,13)  -- cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))
+  node(15,16,3,14)  -- cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))
+  node(16,16,2,15)  -- cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))
+  node(17,16,1,16)  -- cons(byte8,cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))))
+  node(18,17,17,0)  -- drop8(cons(byte8,cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))))
+  node(19,18,16,0)  -- drop7(cons(byte7,cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))))
+  node(20,19,15,0)  -- drop6(cons(byte6,cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))))
+  node(21,20,14,0)  -- drop5(cons(byte5,cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest))))))
+  node(22,21,13,0)  -- drop4(cons(byte4,cons(byte3,cons(byte2,cons(byte1,rest)))))
+  node(23,22,12,0)  -- drop3(cons(byte3,cons(byte2,cons(byte1,rest))))
+  node(24,23,11,0)  -- drop2(cons(byte2,cons(byte1,rest)))
+  node(25,24,10,0)  -- drop1(cons(byte1,rest))
+  node(26,25,9,0)  -- drop0(rest)
+  equation(1,1,18,19,0,0)
+  equation(2,1,19,20,0,0)
+  equation(3,1,20,21,0,0)
+  equation(4,1,21,22,0,0)
+  equation(5,1,22,23,0,0)
+  equation(6,1,23,24,0,0)
+  equation(7,1,24,25,0,0)
+  equation(8,1,25,26,0,0)
+  equation(9,1,26,9,0,0)
+  equation(10,4,18,20,1,2)
+  equation(11,4,18,21,10,3)
+  equation(12,4,18,22,11,4)
+  equation(13,4,18,23,12,5)
+  equation(14,4,18,24,13,6)
+  equation(15,4,18,25,14,7)
+  equation(16,4,18,26,15,8)
+  equation(17,4,18,9,16,9)
+  round { conclude(26,9,17,18,9) }
+}
+
+journey basis_agree_binary {
+  -- given u = v
+  -- given x = y
+  -- show  append_digit(u,x) = append_digit(v,y)
+  node(1,7,0,0)  -- u
+  node(2,8,0,0)  -- v
+  node(3,9,0,0)  -- x
+  node(4,10,0,0)  -- y
+  node(5,11,1,3)  -- append_digit(u,x)
+  node(6,11,2,3)  -- append_digit(v,x)
+  node(7,11,2,4)  -- append_digit(v,y)
+  equation(1,1,1,2,0,0)
+  equation(2,1,3,4,0,0)
+  equation(3,2,3,3,0,0)
+  equation(4,5,5,6,1,3)
+  equation(5,2,2,2,0,0)
+  equation(6,5,6,7,5,2)
+  equation(7,4,5,7,4,6)
+  round { conclude(7,2,7,5,7) }
+}
+
+journey basis_agree_words {
+  -- given u = v
+  -- given x = y
+  -- show  append_digit(u,x) = append_digit(v,y)
+  node(1,7,0,0)  -- u
+  node(2,8,0,0)  -- v
+  node(3,9,0,0)  -- x
+  node(4,10,0,0)  -- y
+  node(5,11,1,3)  -- append_digit(u,x)
+  node(6,11,2,3)  -- append_digit(v,x)
+  node(7,11,2,4)  -- append_digit(v,y)
+  equation(1,1,1,2,0,0)
+  equation(2,1,3,4,0,0)
+  equation(3,2,3,3,0,0)
+  equation(4,5,5,6,1,3)
+  equation(5,2,2,2,0,0)
+  equation(6,5,6,7,5,2)
+  equation(7,4,5,7,4,6)
+  round { conclude(7,2,7,5,7) }
+}
+
+journey basis_decode_words {
+  -- given input(descending) = prefix
+  -- given prefix = modulo_power(v)
+  -- given modulo_power(v) = v
+  -- show  input(descending) = v
+  node(1,7,0,0)  -- descending
+  node(2,8,1,0)  -- input(descending)
+  node(3,9,0,0)  -- prefix
+  node(4,10,0,0)  -- v
+  node(5,11,4,0)  -- modulo_power(v)
+  equation(1,1,2,3,0,0)
+  equation(2,1,3,5,0,0)
+  equation(3,1,5,4,0,0)
+  equation(4,4,2,5,1,2)
+  equation(5,4,2,4,4,3)
+  round { conclude(5,3,5,2,4) }
+}
+
+journey basis_binary_value {
+  -- given quotient_remainder(bits) = pair(quotient(input(bits)),residue(input(bits)))
+  -- given input(bits) = modulo_power(v)
+  -- given modulo_power(v) = v
+  -- show  quotient_remainder(bits) = pair(quotient(v),residue(v))
+  node(1,7,0,0)  -- bits
+  node(2,8,1,0)  -- quotient_remainder(bits)
+  node(3,9,1,0)  -- input(bits)
+  node(4,10,3,0)  -- quotient(input(bits))
+  node(5,11,3,0)  -- residue(input(bits))
+  node(6,12,4,5)  -- pair(quotient(input(bits)),residue(input(bits)))
+  node(7,13,0,0)  -- v
+  node(8,14,7,0)  -- modulo_power(v)
+  node(9,10,8,0)  -- quotient(modulo_power(v))
+  node(10,11,8,0)  -- residue(modulo_power(v))
+  node(11,12,9,10)  -- pair(quotient(modulo_power(v)),residue(modulo_power(v)))
+  node(12,10,7,0)  -- quotient(v)
+  node(13,11,7,0)  -- residue(v)
+  node(14,12,12,13)  -- pair(quotient(v),residue(v))
+  equation(1,1,2,6,0,0)
+  equation(2,1,3,8,0,0)
+  equation(3,1,8,7,0,0)
+  equation(4,5,4,9,2,0)
+  equation(5,5,5,10,2,0)
+  equation(6,5,6,11,4,5)
+  equation(7,4,2,11,1,6)
+  equation(8,5,9,12,3,0)
+  equation(9,5,10,13,3,0)
+  equation(10,5,11,14,8,9)
+  equation(11,4,2,14,7,10)
+  round { conclude(14,3,11,2,14) }
+}
+
+journey basis_binary_division_numerator {
+  -- given divide(digits) = quotient_remainder(input(digits))
+  -- given input(digits) = scaled(decode(normalized_digits))
+  -- given quotient_remainder(scaled(decode(normalized_digits))) = pair(decode(normalized_digits),zero)
+  -- show  divide(digits) = pair(decode(normalized_digits),zero)
+  node(1,7,0,0)  -- digits
+  node(2,8,1,0)  -- divide(digits)
+  node(3,9,1,0)  -- input(digits)
+  node(4,10,3,0)  -- quotient_remainder(input(digits))
+  node(5,11,0,0)  -- normalized_digits
+  node(6,12,5,0)  -- decode(normalized_digits)
+  node(7,13,6,0)  -- scaled(decode(normalized_digits))
+  node(8,10,7,0)  -- quotient_remainder(scaled(decode(normalized_digits)))
+  node(9,14,0,0)  -- zero
+  node(10,15,6,9)  -- pair(decode(normalized_digits),zero)
+  equation(1,1,2,4,0,0)
+  equation(2,1,3,7,0,0)
+  equation(3,1,8,10,0,0)
+  equation(4,5,4,8,2,0)
+  equation(5,4,2,8,1,4)
+  equation(6,4,2,10,5,3)
+  round { conclude(10,3,6,2,10) }
+}
+
+journey basis_division_numerator {
+  -- given divide(digits) = quotient_remainder(input(digits))
+  -- given input(digits) = scaled(decode(normalized_digits))
+  -- given quotient_remainder(scaled(decode(normalized_digits))) = pair(decode(normalized_digits),zero)
+  -- show  divide(digits) = pair(decode(normalized_digits),zero)
+  node(1,7,0,0)  -- digits
+  node(2,8,1,0)  -- divide(digits)
+  node(3,9,1,0)  -- input(digits)
+  node(4,10,3,0)  -- quotient_remainder(input(digits))
+  node(5,11,0,0)  -- normalized_digits
+  node(6,12,5,0)  -- decode(normalized_digits)
+  node(7,13,6,0)  -- scaled(decode(normalized_digits))
+  node(8,10,7,0)  -- quotient_remainder(scaled(decode(normalized_digits)))
+  node(9,14,0,0)  -- zero
+  node(10,15,6,9)  -- pair(decode(normalized_digits),zero)
+  equation(1,1,2,4,0,0)
+  equation(2,1,3,7,0,0)
+  equation(3,1,8,10,0,0)
+  equation(4,5,4,8,2,0)
+  equation(5,4,2,8,1,4)
+  equation(6,4,2,10,5,3)
+  round { conclude(10,3,6,2,10) }
+}
+
+journey basis_extent_numerator {
+  -- given trims(digits) = length(encode(result))
+  -- given result = decode(normalized_digits)
+  -- given encode(decode(normalized_digits)) = normalized_digits
+  -- show  trims(digits) = length(normalized_digits)
+  node(1,7,0,0)  -- digits
+  node(2,8,1,0)  -- trims(digits)
+  node(3,9,0,0)  -- result
+  node(4,10,3,0)  -- encode(result)
+  node(5,11,4,0)  -- length(encode(result))
+  node(6,12,0,0)  -- normalized_digits
+  node(7,13,6,0)  -- decode(normalized_digits)
+  node(8,10,7,0)  -- encode(decode(normalized_digits))
+  node(9,11,8,0)  -- length(encode(decode(normalized_digits)))
+  node(10,11,6,0)  -- length(normalized_digits)
+  equation(1,1,2,5,0,0)
+  equation(2,1,3,7,0,0)
+  equation(3,1,8,6,0,0)
+  equation(4,5,4,8,2,0)
+  equation(5,5,5,9,4,0)
+  equation(6,4,2,9,1,5)
+  equation(7,5,9,10,3,0)
+  equation(8,4,2,10,6,7)
+  round { conclude(10,3,8,2,10) }
+}
+
+journey basis_binary_division_denominator {
+  -- given divide(digits) = quotient_remainder(input(digits))
+  -- given input(digits) = scaled(normalized_denominator)
+  -- given quotient_remainder(scaled(normalized_denominator)) = pair(normalized_denominator,zero)
+  -- show  divide(digits) = pair(normalized_denominator,zero)
+  node(1,7,0,0)  -- digits
+  node(2,8,1,0)  -- divide(digits)
+  node(3,9,1,0)  -- input(digits)
+  node(4,10,3,0)  -- quotient_remainder(input(digits))
+  node(5,11,0,0)  -- normalized_denominator
+  node(6,12,5,0)  -- scaled(normalized_denominator)
+  node(7,10,6,0)  -- quotient_remainder(scaled(normalized_denominator))
+  node(8,13,0,0)  -- zero
+  node(9,14,5,8)  -- pair(normalized_denominator,zero)
+  equation(1,1,2,4,0,0)
+  equation(2,1,3,6,0,0)
+  equation(3,1,7,9,0,0)
+  equation(4,5,4,7,2,0)
+  equation(5,4,2,7,1,4)
+  equation(6,4,2,9,5,3)
+  round { conclude(9,3,6,2,9) }
+}
+
+journey basis_division_denominator {
+  -- given divide(digits) = quotient_remainder(input(digits))
+  -- given input(digits) = scaled(normalized_denominator)
+  -- given quotient_remainder(scaled(normalized_denominator)) = pair(normalized_denominator,zero)
+  -- show  divide(digits) = pair(normalized_denominator,zero)
+  node(1,7,0,0)  -- digits
+  node(2,8,1,0)  -- divide(digits)
+  node(3,9,1,0)  -- input(digits)
+  node(4,10,3,0)  -- quotient_remainder(input(digits))
+  node(5,11,0,0)  -- normalized_denominator
+  node(6,12,5,0)  -- scaled(normalized_denominator)
+  node(7,10,6,0)  -- quotient_remainder(scaled(normalized_denominator))
+  node(8,13,0,0)  -- zero
+  node(9,14,5,8)  -- pair(normalized_denominator,zero)
+  equation(1,1,2,4,0,0)
+  equation(2,1,3,6,0,0)
+  equation(3,1,7,9,0,0)
+  equation(4,5,4,7,2,0)
+  equation(5,4,2,7,1,4)
+  equation(6,4,2,9,5,3)
+  round { conclude(9,3,6,2,9) }
+}
+
+journey basis_extent_denominator {
+  -- given trims(digits) = length(encode(result))
+  -- given result = normalized_denominator
+  -- show  trims(digits) = length(encode(normalized_denominator))
+  node(1,7,0,0)  -- digits
+  node(2,8,1,0)  -- trims(digits)
+  node(3,9,0,0)  -- result
+  node(4,10,3,0)  -- encode(result)
+  node(5,11,4,0)  -- length(encode(result))
+  node(6,12,0,0)  -- normalized_denominator
+  node(7,10,6,0)  -- encode(normalized_denominator)
+  node(8,11,7,0)  -- length(encode(normalized_denominator))
+  equation(1,1,2,5,0,0)
+  equation(2,1,3,6,0,0)
+  equation(3,5,4,7,2,0)
+  equation(4,5,5,8,3,0)
+  equation(5,4,2,8,1,4)
+  round { conclude(8,2,5,2,8) }
+}
+
+journey basis_quotient_extent {
+  -- given trims(digits) = length(encode(input(digits)))
+  -- given input(digits) = prefix
+  -- given prefix = quotient(division)
+  -- show  trims(digits) = length(encode(quotient(division)))
+  node(1,7,0,0)  -- digits
+  node(2,8,1,0)  -- trims(digits)
+  node(3,9,1,0)  -- input(digits)
+  node(4,10,3,0)  -- encode(input(digits))
+  node(5,11,4,0)  -- length(encode(input(digits)))
+  node(6,12,0,0)  -- prefix
+  node(7,13,0,0)  -- division
+  node(8,14,7,0)  -- quotient(division)
+  node(9,10,6,0)  -- encode(prefix)
+  node(10,11,9,0)  -- length(encode(prefix))
+  node(11,10,8,0)  -- encode(quotient(division))
+  node(12,11,11,0)  -- length(encode(quotient(division)))
+  equation(1,1,2,5,0,0)
+  equation(2,1,3,6,0,0)
+  equation(3,1,6,8,0,0)
+  equation(4,5,4,9,2,0)
+  equation(5,5,5,10,4,0)
+  equation(6,4,2,10,1,5)
+  equation(7,5,9,11,3,0)
+  equation(8,5,10,12,7,0)
+  equation(9,4,2,12,6,8)
+  round { conclude(12,3,9,2,12) }
+}
+
+journey basis_remainder_extent {
+  -- given trims(digits) = length(encode(input(digits)))
+  -- given input(digits) = prefix
+  -- given prefix = remainder(division)
+  -- show  trims(digits) = length(encode(remainder(division)))
+  node(1,7,0,0)  -- digits
+  node(2,8,1,0)  -- trims(digits)
+  node(3,9,1,0)  -- input(digits)
+  node(4,10,3,0)  -- encode(input(digits))
+  node(5,11,4,0)  -- length(encode(input(digits)))
+  node(6,12,0,0)  -- prefix
+  node(7,13,0,0)  -- division
+  node(8,14,7,0)  -- remainder(division)
+  node(9,10,6,0)  -- encode(prefix)
+  node(10,11,9,0)  -- length(encode(prefix))
+  node(11,10,8,0)  -- encode(remainder(division))
+  node(12,11,11,0)  -- length(encode(remainder(division)))
+  equation(1,1,2,5,0,0)
+  equation(2,1,3,6,0,0)
+  equation(3,1,6,8,0,0)
+  equation(4,5,4,9,2,0)
+  equation(5,5,5,10,4,0)
+  equation(6,4,2,10,1,5)
+  equation(7,5,9,11,3,0)
+  equation(8,5,10,12,7,0)
+  equation(9,4,2,12,6,8)
+  round { conclude(12,3,9,2,12) }
+}
+
+journey basis_restored_extent {
+  -- given trims(digits) = length(encode(input(digits)))
+  -- given input(digits) = prefix
+  -- given prefix = restored(division)
+  -- show  trims(digits) = length(encode(restored(division)))
+  node(1,7,0,0)  -- digits
+  node(2,8,1,0)  -- trims(digits)
+  node(3,9,1,0)  -- input(digits)
+  node(4,10,3,0)  -- encode(input(digits))
+  node(5,11,4,0)  -- length(encode(input(digits)))
+  node(6,12,0,0)  -- prefix
+  node(7,13,0,0)  -- division
+  node(8,14,7,0)  -- restored(division)
+  node(9,10,6,0)  -- encode(prefix)
+  node(10,11,9,0)  -- length(encode(prefix))
+  node(11,10,8,0)  -- encode(restored(division))
+  node(12,11,11,0)  -- length(encode(restored(division)))
+  equation(1,1,2,5,0,0)
+  equation(2,1,3,6,0,0)
+  equation(3,1,6,8,0,0)
+  equation(4,5,4,9,2,0)
+  equation(5,5,5,10,4,0)
+  equation(6,4,2,10,1,5)
+  equation(7,5,9,11,3,0)
+  equation(8,5,10,12,7,0)
+  equation(9,4,2,12,6,8)
+  round { conclude(12,3,9,2,12) }
+}
+
+journey basis_pack_coordinates {
+  -- given value_pack(a) = a
+  -- given value_pack(b) = b
+  -- given value_pack(c) = c
+  -- given value_pack(d) = d
+  -- show  coordinates(coordinates(value_pack(a),value_pack(b)),coordinates(value_pack(c),value_pack(d))) = coordinates(coordinates(a,b),coordinates(c,d))
+  node(1,7,0,0)  -- a
+  node(2,8,1,0)  -- value_pack(a)
+  node(3,9,0,0)  -- b
+  node(4,8,3,0)  -- value_pack(b)
+  node(5,10,0,0)  -- c
+  node(6,8,5,0)  -- value_pack(c)
+  node(7,11,0,0)  -- d
+  node(8,8,7,0)  -- value_pack(d)
+  node(9,12,2,4)  -- coordinates(value_pack(a),value_pack(b))
+  node(10,12,1,4)  -- coordinates(a,value_pack(b))
+  node(11,12,6,8)  -- coordinates(value_pack(c),value_pack(d))
+  node(12,12,9,11)  -- coordinates(coordinates(value_pack(a),value_pack(b)),coordinates(value_pack(c),value_pack(d)))
+  node(13,12,10,11)  -- coordinates(coordinates(a,value_pack(b)),coordinates(value_pack(c),value_pack(d)))
+  node(14,12,1,3)  -- coordinates(a,b)
+  node(15,12,14,11)  -- coordinates(coordinates(a,b),coordinates(value_pack(c),value_pack(d)))
+  node(16,12,5,8)  -- coordinates(c,value_pack(d))
+  node(17,12,14,16)  -- coordinates(coordinates(a,b),coordinates(c,value_pack(d)))
+  node(18,12,5,7)  -- coordinates(c,d)
+  node(19,12,14,18)  -- coordinates(coordinates(a,b),coordinates(c,d))
+  equation(1,1,2,1,0,0)
+  equation(2,1,4,3,0,0)
+  equation(3,1,6,5,0,0)
+  equation(4,1,8,7,0,0)
+  equation(5,2,4,4,0,0)
+  equation(6,5,9,10,1,5)
+  equation(7,2,11,11,0,0)
+  equation(8,5,12,13,6,7)
+  equation(9,2,1,1,0,0)
+  equation(10,5,10,14,9,2)
+  equation(11,5,13,15,10,7)
+  equation(12,4,12,15,8,11)
+  equation(13,2,14,14,0,0)
+  equation(14,2,8,8,0,0)
+  equation(15,5,11,16,3,14)
+  equation(16,5,15,17,13,15)
+  equation(17,4,12,17,12,16)
+  equation(18,2,5,5,0,0)
+  equation(19,5,16,18,18,4)
+  equation(20,5,17,19,13,19)
+  equation(21,4,12,19,17,20)
+  round { conclude(19,4,21,12,19) }
+}

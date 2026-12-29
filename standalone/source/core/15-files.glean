@@ -3,7 +3,7 @@ part routbeg of native {
   let a = libhead[2]
   -- lbegin
   code[(a + 0)] ^= ((addimm[0] | (3 << 10)) | 31)  -- cmp x0,#3
-  code[(a + 1)] ^= (branch[10] | (((109 - 129) & 524287) << 5))
+  code[(a + 1)] ^= (branch[10] | (((1 - (256 + 1)) & 524287) << 5))
   code[(a + 2)] ^= (((load[0] | (1 << 10)) | (1 << 5)) | 9)  -- ldr x9,[x1,#8]
   code[(a + 3)] ^= ((address[0] | (460 << 5)) | 10)  -- adr x10,lsource
   code[(a + 4)] ^= (branch[2] | ((265 - 4) & 67108863))  -- bl lequal
@@ -57,13 +57,13 @@ part routbeg of native {
   code[(a + 50)] ^= (((load[0] | (2 << 10)) | (25 << 5)) | 26)  -- ldr x26,[x25,#16]
   code[(a + 51)] ^= (branch[5] | (((111 - 51) & 524287) << 5))  -- b.hs lprogram
   code[(a + 52)] ^= (((addimm[0] | (4 << 10)) | (24 << 5)) | 31)  -- cmp x24,#4
-  code[(a + 53)] ^= (branch[11] | (((263 - 53) & 524287) << 5))  -- b.gt lbad
+  code[(a + 53)] ^= (branch[11] | (((14 - (256 + 53)) & 524287) << 5))  -- b.gt lbad
   code[(a + 54)] ^= (((bitreg[0] | (26 << 16)) | (31 << 5)) | 9)  -- mov x9,x26
   code[(a + 55)] ^= (((address[0] | (1 << 29)) | (410 << 5)) | 10)  -- adr x10,lpack
   code[(a + 56)] ^= (branch[2] | ((265 - 56) & 67108863))  -- bl lequal
   code[(a + 57)] ^= (branch[4] | (((64 - 57) & 524287) << 5))  -- b.ne lnotpack
   code[(a + 58)] ^= (((addimm[0] | (4 << 10)) | (24 << 5)) | 31)  -- cmp x24,#4
-  code[(a + 59)] ^= (branch[4] | (((263 - 59) & 524287) << 5))  -- b.ne lbad
+  code[(a + 59)] ^= (branch[4] | (((14 - (256 + 59)) & 524287) << 5))  -- b.ne lbad
   code[(a + 60)] ^= ((movimm[0] | (4 << 5)) | 9)  -- mov x9,#4
   code[(a + 61)] ^= (((store[0] | (1 << 10)) | (23 << 5)) | 9)  -- str x9,[x23,#8]
   code[(a + 62)] ^= (((load[0] | (3 << 10)) | (25 << 5)) | 26)  -- ldr x26,[x25,#24]
@@ -84,7 +84,7 @@ part routbeg of native {
   code[(a + 75)] ^= (((addimm[0] | (3 << 10)) | (24 << 5)) | 31)  -- cmp x24,#3
   code[(a + 76)] ^= (branch[6] | (((90 - 76) & 524287) << 5))  -- b.eq lwidthok
   code[(a + 77)] ^= (((load[0] | (3 << 10)) | (25 << 5)) | 10)  -- ldr x10,[x25,#24]
-  code[(a + 78)] ^= (movimm[0] | 9)  -- mov x9,#0
+  code[(a + 78)] ^= (branch[3] | ((31 - (256 + 78)) & 67108863))
   code[(a + 79)] ^= ((movimm[0] | (10 << 5)) | 11)  -- mov x11,#10
   -- ldigit
   code[(a + 80)] ^= (((memory[11] | (1 << 12)) | (10 << 5)) | 12)  -- ldrb w12,[x10],#1
@@ -99,7 +99,7 @@ part routbeg of native {
   -- ldigits
   code[(a + 89)] ^= ((cb[0] | 9) | (((263 - 89) & 524287) << 5))  -- cbz x9,lbad
   -- lwidthok
-  code[(a + 90)] ^= (((store[0] | (2 << 10)) | (23 << 5)) | 9)  -- str x9,[x23,#16]
+  code[(a + 90)] ^= (branch[3] | ((2 - (184 + 90)) & 67108863))
   -- lstdin
   code[(a + 91)] ^= (movimm[0] | 0)  -- mov x0,#0
   code[(a + 92)] ^= (((bitreg[0] | (27 << 16)) | (31 << 5)) | 1)  -- mov x1,x27
@@ -112,20 +112,20 @@ part routbeg of native {
   code[(a + 99)] ^= (branch[0] | (((103 - 99) & 524287) << 5))  -- b.cc lreadin
   code[(a + 100)] ^= ((addimm[0] | (4 << 10)) | 31)  -- cmp x0,#4
   code[(a + 101)] ^= (branch[6] | (((91 - 101) & 524287) << 5))  -- b.eq lstdin
-  code[(a + 102)] ^= (branch[3] | ((264 - 102) & 67108863))  -- b lio
+  code[(a + 102)] ^= (branch[3] | ((30 - (184 + 102)) & 67108863))  -- b lio
   -- lreadin
-  code[(a + 103)] ^= ((cb[0] | 0) | (((260 - 103) & 524287) << 5))  -- cbz x0,ldone
-  code[(a + 104)] ^= ((addreg[0] | (27 << 5)) | 27)  -- add x27,x27,x0
+  code[(a + 103)] ^= ((cb[0] | 0) | (((18 - (296 + 103)) & 524287) << 5))  -- cbz x0,stdin end
+  code[(a + 104)] ^= (branch[3] | ((26 - (296 + 104)) & 67108863))
   code[(a + 105)] ^= (((addreg[1] | (28 << 16)) | (27 << 5)) | 31)  -- cmp x27,x28
   code[(a + 106)] ^= (branch[2] | ((1 - (128 + 106)) & 67108863))  -- bl grow
   code[(a + 107)] ^= (branch[3] | ((91 - 107) & 67108863))  -- b lstdin
   -- lplain
   code[(a + 108)] ^= (((addimm[0] | (3 << 10)) | (24 << 5)) | 31)  -- cmp x24,#3
-  code[(a + 109)] ^= (branch[4] | (((263 - 109) & 524287) << 5))  -- b.ne lbad
+  code[(a + 109)] ^= (branch[4] | (((14 - (256 + 109)) & 524287) << 5))  -- b.ne lbad
   code[(a + 110)] ^= (branch[3] | ((230 - 110) & 67108863))  -- b lfile
   -- lprogram
-  code[(a + 111)] ^= (((addimm[0] | (11 << 10)) | (24 << 5)) | 31)  -- cmp x24,#11
-  code[(a + 112)] ^= (branch[11] | (((263 - 112) & 524287) << 5))  -- b.gt lbad
+  code[(a + 111)] ^= (((addimm[4] | (1 << 10)) | (23 << 5)) | 7)  -- add x7,x23,#4096
+  code[(a + 112)] ^= (((store[0] | (22 << 10)) | (23 << 5)) | 7)  -- str x7,[x23,#176]
   code[(a + 113)] ^= (branch[3] | 3)
   -- the word --seal
   code[(a + 114)] ^= 1702047021
@@ -161,14 +161,15 @@ part routbeg of native {
   code[(a + 143)] ^= (branch[2] | ((265 - 143) & 67108863))  -- bl lequal
   code[(a + 144)] ^= ((movimm[0] | (160 << 5)) | 6)  -- mov x6,#160
   code[(a + 145)] ^= (branch[6] | (((162 - 145) & 524287) << 5))  -- b.eq lpath
-  code[(a + 146)] ^= ((cb[3] | 15) | (((263 - 146) & 524287) << 5))  -- cbnz x15,lbad
-  code[(a + 147)] ^= (((memory[1] | (13 << 16)) | (25 << 5)) | 9)  -- ldr x9,[x25,x13,lsl #3]
-  code[(a + 148)] ^= ((load[2] | (9 << 5)) | 10)  -- ldrb w10,[x9]
-  code[(a + 149)] ^= (((addimm[6] | (45 << 10)) | (10 << 5)) | 31)  -- cmp w10,#45
-  code[(a + 150)] ^= (branch[6] | (((263 - 150) & 524287) << 5))  -- b.eq lbad
-  code[(a + 151)] ^= ((cb[1] | 10) | (((263 - 151) & 524287) << 5))  -- cbz w10,lbad
-  code[(a + 152)] ^= (((store[0] | (22 << 10)) | (23 << 5)) | 9)
-  code[(a + 153)] ^= (((bitreg[0] | (9 << 16)) | (31 << 5)) | 15)
+  -- collect the name pointers before loading the source
+  code[(a + 146)] ^= (((memory[1] | (13 << 16)) | (25 << 5)) | 9)  -- ldr x9,[x25,x13,lsl #3]
+  code[(a + 147)] ^= ((load[2] | (9 << 5)) | 10)  -- ldrb w10,[x9]
+  code[(a + 148)] ^= (((addimm[6] | (45 << 10)) | (10 << 5)) | 31)  -- cmp w10,#45
+  code[(a + 149)] ^= (branch[6] | (((263 - 149) & 524287) << 5))  -- b.eq lbad
+  code[(a + 150)] ^= ((cb[1] | 10) | (((263 - 150) & 524287) << 5))  -- cbz w10,lbad
+  code[(a + 151)] ^= (((memory[6] | (15 << 16)) | (7 << 5)) | 9)  -- str x9,[x7,x15,lsl #3]
+  code[(a + 152)] ^= (((addimm[1] | (1 << 10)) | (15 << 5)) | 15)  -- add x15,x15,#1
+  code[(a + 153)] ^= (((store[0] | (23 << 10)) | (23 << 5)) | 15)  -- str x15,[x23,#184]
   code[(a + 154)] ^= (branch[3] | (177 - 154))
   -- lseal: the seal of one file, or on to the test for check
   code[(a + 155)] ^= (((load[0] | (1 << 10)) | (1 << 5)) | 9)  -- ldr x9,[x1,#8]
@@ -190,7 +191,9 @@ part routbeg of native {
   code[(a + 172)] ^= (((memory[15] | (6 << 16)) | (23 << 5)) | 9)  -- str x9,[x23,x6]
   code[(a + 173)] ^= (branch[3] | ((177 - 173) & 67108863))  -- b largnext
   -- lmode
-  code[(a + 174)] ^= ((cb[3] | 14) | (((263 - 174) & 524287) << 5))  -- cbnz x14,lbad
+  code[(a + 174)] ^= ((cb[3] | 14) | ((183 - 174) << 5))  -- cbnz x14,repeat_mode
+  code[(a + 183)] ^= (((addreg[1] | (6 << 16)) | (14 << 5)) | 31)  -- cmp x14,x6
+  code[(a + 184)] ^= (branch[6] | (((177 - 184) & 524287) << 5))  -- b.eq largnext
   code[(a + 175)] ^= (((bitreg[0] | (6 << 16)) | (31 << 5)) | 14)  -- mov x14,x6
   code[(a + 176)] ^= (((store[0] | (1 << 10)) | (23 << 5)) | 6)  -- str x6,[x23,#8]
   -- largnext
@@ -233,7 +236,7 @@ part routbeg of native {
   code[(a + 215)] ^= (branch[4] | (((186 - 215) & 524287) << 5))  -- b.ne lstageone
   code[(a + 216)] ^= ((load[2] | (26 << 5)) | 9)  -- ldrb w9,[x26]
   code[(a + 217)] ^= (((addimm[6] | (64 << 10)) | (9 << 5)) | 31)  -- cmp w9,#64
-  code[(a + 218)] ^= (branch[4] | (((230 - 218) & 524287) << 5))  -- b.ne lfile
+  code[(a + 218)] ^= (branch[4] | (((1 - (296 + 218)) & 524287) << 5))  -- b.ne stdin or named file
   code[(a + 219)] ^= (((load[0] | (3 << 10)) | (23 << 5)) | 9)  -- ldr x9,[x23,#24]
   code[(a + 220)] ^= ((cb[0] | 9) | (((263 - 220) & 524287) << 5))  -- cbz x9,lbad
   code[(a + 221)] ^= ((((addreg[0] | (3 << 10)) | (9 << 16)) | (23 << 5)) | 9)  -- add x9,x23,x9,lsl #3
@@ -248,7 +251,216 @@ part routbeg of native {
   code[(a + 229)] ^= (branch[3] | ((260 - 229) & 67108863))  -- b ldone
 }
 
+-- the port keeps the count of completed reads. source transfer errors
+-- return through the same byte account as an invalid frame. commands
+-- that use the other ports keep their own device arguments and exits.
+part rdport of native {
+  let a = pc[0]
+  let b = 184
+  code[a] ^= (branch[3] | 56)
+  -- one source read spans at most one page.
+  code[(a + 2)] ^= ((movimm[0] | (4096 << 5)) | 13)
+  code[(a + 3)] ^= (((addreg[1] | (13 << 16)) | (9 << 5)) | 31)
+  code[(a + 4)] ^= (branch[1] | (((b + 263) - 4) << 5))
+  code[(a + 5)] ^= (((store[0] | (2 << 10)) | (23 << 5)) | 9)
+  code[(a + 6)] ^= (branch[3] | ((b + 91) - 6))
+  -- count the actual reads on a pipe, including a short final block.
+  code[(a + 7)] ^= ((addreg[0] | (27 << 5)) | 27)
+  code[(a + 8)] ^= (((load[0] | (19 << 10)) | (23 << 5)) | 12)
+  code[(a + 9)] ^= (((addimm[1] | (1 << 10)) | (12 << 5)) | 12)
+  code[(a + 10)] ^= (((store[0] | (19 << 10)) | (23 << 5)) | 12)
+  code[(a + 11)] ^= (branch[3] | ((b + 105) - 11))
+  -- read local files in the same page units. x2 includes the final
+  -- extra byte that detects a change of length during transfer.
+  code[(a + 12)] ^= ((movimm[0] | (4096 << 5)) | 12)
+  code[(a + 13)] ^= (((addreg[1] | (12 << 16)) | (2 << 5)) | 31)
+  code[(a + 14)] ^= ((((choose[1] | (3 << 12)) | (12 << 16)) | (2 << 5)) | 2)
+  code[(a + 15)] ^= ((movimm[0] | (3 << 5)) | 16)
+  code[(a + 16)] ^= (branch[3] | ((b + 338) - 16))
+  -- an empty directory takes the ordinary empty frame refusal.
+  code[(a + 17)] ^= (((load[0] | (1 << 10)) | (23 << 5)) | 12)
+  code[(a + 18)] ^= (((addimm[0] | (4 << 10)) | (12 << 5)) | 31)
+  code[(a + 19)] ^= (branch[1] | (((b + 264) - 19) << 5))
+  code[(a + 20)] ^= (branch[3] | ((b + 256) - 20))
+  -- a link at the root precedes the header. a .glean link in a
+  -- directory fails at the end of the preceding member.
+  code[(a + 21)] ^= ((cb[3] | 26) | ((30 - 21) << 5))
+  code[(a + 22)] ^= (((addimm[5] | (10 << 10)) | (10 << 5)) | 31)
+  code[(a + 23)] ^= (branch[4] | ((28 - 23) << 5))
+  code[(a + 24)] ^= (((bitreg[0] | (19 << 16)) | (31 << 5)) | 27)
+  code[(a + 25)] ^= (branch[3] | (28 - 25))
+  -- distinguish a missing root from a missing member.
+  code[(a + 26)] ^= ((cb[3] | 26) | ((30 - 26) << 5))
+  code[(a + 27)] ^= (branch[3] | 1)
+  code[(a + 28)] ^= ((movimm[0] | (18 << 5)) | 9)  -- expected a source
+  code[(a + 29)] ^= (branch[3] | (38 - 29))
+  code[(a + 30)] ^= ((movimm[0] | (15 << 5)) | 9)  -- read failed
+  code[(a + 31)] ^= (branch[3] | (38 - 31))
+  code[(a + 32)] ^= ((movimm[0] | (14 << 5)) | 9)  -- changed during transfer
+  code[(a + 33)] ^= (branch[3] | (38 - 33))
+  code[(a + 34)] ^= ((movimm[0] | (19 << 5)) | 9)  -- directory failed
+  code[(a + 35)] ^= (branch[3] | (38 - 35))
+  code[(a + 36)] ^= ((movimm[0] | (9 << 5)) | 9)  -- path too long
+  code[(a + 37)] ^= (branch[3] | (38 - 37))
+  code[(a + 38)] ^= (((load[0] | (1 << 10)) | (23 << 5)) | 12)
+  code[(a + 39)] ^= (((addimm[0] | (4 << 10)) | (12 << 5)) | 31)
+  code[(a + 40)] ^= (branch[1] | (((b + 264) - 40) << 5))
+  code[(a + 41)] ^= (((store[0] | (18 << 10)) | (23 << 5)) | 9)
+  code[(a + 42)] ^= (branch[3] | ((b + 260) - 42))
+  -- count each nonempty local read. command argument slots stay intact.
+  code[(a + 43)] ^= ((addreg[0] | (27 << 5)) | 27)
+  code[(a + 44)] ^= ((cb[0] | 0) | (((b + 345) - 44) << 5))
+  code[(a + 45)] ^= (((load[0] | (1 << 10)) | (23 << 5)) | 12)
+  code[(a + 46)] ^= (((addimm[0] | (4 << 10)) | (12 << 5)) | 31)
+  code[(a + 47)] ^= (branch[1] | (((b + 345) - 47) << 5))
+  code[(a + 48)] ^= (((load[0] | (19 << 10)) | (23 << 5)) | 12)
+  code[(a + 49)] ^= (((addimm[1] | (1 << 10)) | (12 << 5)) | 12)
+  code[(a + 50)] ^= (((store[0] | (19 << 10)) | (23 << 5)) | 12)
+  code[(a + 51)] ^= (branch[3] | ((b + 345) - 51))
+}
+
+-- recognise an incomplete source command before defaulting to a
+-- single file check. the other commands retain their own diagnostics.
+part rdusage of native {
+  let a = pc[0]
+  let b = 256
+  code[a] ^= (branch[3] | 72)
+  code[(a + 1)] ^= ((addimm[0] | (2 << 10)) | 31)
+  code[(a + 2)] ^= (branch[4] | ((((b - 19) - 2) & 524287) << 5))
+  code[(a + 3)] ^= (((load[0] | (1 << 10)) | (1 << 5)) | 9)
+  code[(a + 4)] ^= ((address[0] | (((b + 463) - 4) << 5)) | 10)
+  code[(a + 5)] ^= (branch[2] | ((b + 265) - 5))
+  code[(a + 6)] ^= (branch[4] | ((((b - 19) - 6) & 524287) << 5))
+  code[(a + 7)] ^= (branch[3] | (14 - 7))
+  -- lbad. a width error names the admissible page sizes.
+  code[(a + 8)] ^= (((load[0] | (1 << 10)) | (23 << 5)) | 12)
+  code[(a + 9)] ^= (((addimm[0] | (4 << 10)) | (12 << 5)) | 31)
+  code[(a + 10)] ^= (branch[1] | (((b + 569) - 10) << 5))
+  code[(a + 11)] ^= ((address[0] | ((44 - 11) << 5)) | 1)
+  code[(a + 12)] ^= ((movimm[0] | (36 << 5)) | 2)
+  code[(a + 13)] ^= (branch[3] | (16 - 13))
+  code[(a + 14)] ^= ((address[0] | ((53 - 14) << 5)) | 1)
+  code[(a + 15)] ^= ((movimm[0] | (75 << 5)) | 2)
+  -- write the chosen instruction to standard error and exit one.
+  code[(a + 16)] ^= ((movimm[0] | (2 << 5)) | 0)
+  code[(a + 17)] ^= ((movimm[0] | (4 << 5)) | 16)
+  code[(a + 18)] ^= system[0]
+  code[(a + 19)] ^= (branch[0] | ((23 - 19) << 5))
+  code[(a + 20)] ^= ((addimm[0] | (4 << 10)) | 31)
+  code[(a + 21)] ^= (branch[6] | (((16 - 21) & 524287) << 5))
+  code[(a + 22)] ^= (branch[3] | (27 - 22))
+  code[(a + 23)] ^= ((cb[0] | 0) | ((27 - 23) << 5))
+  code[(a + 24)] ^= ((addreg[0] | (1 << 5)) | 1)
+  code[(a + 25)] ^= ((addreg[1] | (2 << 5)) | 2)
+  code[(a + 26)] ^= (branch[4] | (((16 - 26) & 524287) << 5))
+  code[(a + 27)] ^= ((movimm[0] | (1 << 5)) | 0)
+  code[(a + 28)] ^= ((movimm[0] | (1 << 5)) | 16)
+  code[(a + 29)] ^= system[0]
+  code[(a + 30)] ^= (branch[3] | ((27 - 30) & 67108863))
+  -- accept leading white space and an optional plus on a page width.
+  code[(a + 31)] ^= ((load[2] | (10 << 5)) | 12)
+  code[(a + 32)] ^= (((addimm[6] | (32 << 10)) | (12 << 5)) | 31)
+  code[(a + 33)] ^= (branch[6] | ((37 - 33) << 5))
+  code[(a + 34)] ^= (((addimm[8] | (9 << 10)) | (12 << 5)) | 13)
+  code[(a + 35)] ^= (((addimm[6] | (4 << 10)) | (13 << 5)) | 31)
+  code[(a + 36)] ^= (branch[1] | ((39 - 36) << 5))
+  code[(a + 37)] ^= (((addimm[1] | (1 << 10)) | (10 << 5)) | 10)
+  code[(a + 38)] ^= (branch[3] | ((31 - 38) & 67108863))
+  code[(a + 39)] ^= (((addimm[6] | (43 << 10)) | (12 << 5)) | 31)
+  code[(a + 40)] ^= (branch[4] | ((42 - 40) << 5))
+  code[(a + 41)] ^= (((addimm[1] | (1 << 10)) | (10 << 5)) | 10)
+  code[(a + 42)] ^= (movimm[0] | 9)
+  code[(a + 43)] ^= (branch[3] | ((b + 79) - 43))
+  -- a source read takes 1 to 4096 bytes
+  code[(a + 44)] ^= (((97 | (32 << 8)) | (115 << 16)) | (111 << 24))
+  code[(a + 45)] ^= (((117 | (114 << 8)) | (99 << 16)) | (101 << 24))
+  code[(a + 46)] ^= (((32 | (114 << 8)) | (101 << 16)) | (97 << 24))
+  code[(a + 47)] ^= (((100 | (32 << 8)) | (116 << 16)) | (97 << 24))
+  code[(a + 48)] ^= (((107 | (101 << 8)) | (115 << 16)) | (32 << 24))
+  code[(a + 49)] ^= (((49 | (32 << 8)) | (116 << 16)) | (111 << 24))
+  code[(a + 50)] ^= (((32 | (52 << 8)) | (48 << 16)) | (57 << 24))
+  code[(a + 51)] ^= (((54 | (32 << 8)) | (98 << 16)) | (121 << 24))
+  code[(a + 52)] ^= (((116 | (101 << 8)) | (115 << 16)) | (10 << 24))
+  -- glean --source [--pack] FILE|FOLDER, --frames [WIDTH] or --restore [WIDTH]
+  code[(a + 53)] ^= (((103 | (108 << 8)) | (101 << 16)) | (97 << 24))
+  code[(a + 54)] ^= (((110 | (32 << 8)) | (45 << 16)) | (45 << 24))
+  code[(a + 55)] ^= (((115 | (111 << 8)) | (117 << 16)) | (114 << 24))
+  code[(a + 56)] ^= (((99 | (101 << 8)) | (32 << 16)) | (91 << 24))
+  code[(a + 57)] ^= (((45 | (45 << 8)) | (112 << 16)) | (97 << 24))
+  code[(a + 58)] ^= (((99 | (107 << 8)) | (93 << 16)) | (32 << 24))
+  code[(a + 59)] ^= (((70 | (73 << 8)) | (76 << 16)) | (69 << 24))
+  code[(a + 60)] ^= (((124 | (70 << 8)) | (79 << 16)) | (76 << 24))
+  code[(a + 61)] ^= (((68 | (69 << 8)) | (82 << 16)) | (44 << 24))
+  code[(a + 62)] ^= (((32 | (45 << 8)) | (45 << 16)) | (102 << 24))
+  code[(a + 63)] ^= (((114 | (97 << 8)) | (109 << 16)) | (101 << 24))
+  code[(a + 64)] ^= (((115 | (32 << 8)) | (91 << 16)) | (87 << 24))
+  code[(a + 65)] ^= (((73 | (68 << 8)) | (84 << 16)) | (72 << 24))
+  code[(a + 66)] ^= (((93 | (32 << 8)) | (111 << 16)) | (114 << 24))
+  code[(a + 67)] ^= (((32 | (45 << 8)) | (45 << 16)) | (114 << 24))
+  code[(a + 68)] ^= (((101 | (115 << 8)) | (116 << 16)) | (111 << 24))
+  code[(a + 69)] ^= (((114 | (101 << 8)) | (32 << 16)) | (91 << 24))
+  code[(a + 70)] ^= (((87 | (73 << 8)) | (68 << 16)) | (84 << 24))
+  code[(a + 71)] ^= ((72 | (93 << 8)) | (10 << 16))
+}
+
+-- standard input uses the installed library spans and the same checker
+-- as a named file. keep raw bytes inside a single stdin.glean member.
+part rdstdin of native {
+  let a = pc[0]
+  let b = 296
+  code[a] ^= (branch[3] | 40)
+  -- identify a lone dash or --stdin after the library pass.
+  code[(a + 1)] ^= (((bitreg[0] | (26 << 16)) | (31 << 5)) | 9)
+  code[(a + 2)] ^= ((address[0] | ((31 - 2) << 5)) | 10)
+  code[(a + 3)] ^= (branch[2] | ((b + 265) - 3))
+  code[(a + 4)] ^= (branch[6] | ((9 - 4) << 5))
+  code[(a + 5)] ^= (((bitreg[0] | (26 << 16)) | (31 << 5)) | 9)
+  code[(a + 6)] ^= ((address[0] | ((32 - 6) << 5)) | 10)
+  code[(a + 7)] ^= (branch[2] | ((b + 265) - 7))
+  code[(a + 8)] ^= (branch[4] | (((b + 230) - 8) << 5))  -- named source
+  -- write the frame header. reserve its length until the last read.
+  code[(a + 9)] ^= ((address[0] | ((34 - 9) << 5)) | 10)
+  code[(a + 10)] ^= ((movimm[0] | (23 << 5)) | 11)
+  code[(a + 11)] ^= (((memory[11] | (1 << 12)) | (10 << 5)) | 12)
+  code[(a + 12)] ^= (((memory[4] | (1 << 12)) | (27 << 5)) | 12)
+  code[(a + 13)] ^= (((addimm[0] | (1 << 10)) | (11 << 5)) | 11)
+  code[(a + 14)] ^= (branch[4] | (((11 - 14) & 524287) << 5))
+  code[(a + 15)] ^= (((addimm[1] | (8 << 10)) | (27 << 5)) | 27)
+  code[(a + 16)] ^= (branch[3] | ((57 - (1214 + 16)) & 67108863))  -- choose the editor or standard input
+  code[(a + 17)] ^= (branch[3] | ((b + 91) - 17))
+  -- at EOF an explicit --frames or --restore already has its own end.
+  code[(a + 18)] ^= (((load[0] | (1 << 10)) | (23 << 5)) | 12)
+  code[(a + 19)] ^= (((addimm[0] | (4 << 10)) | (12 << 5)) | 31)
+  code[(a + 20)] ^= (branch[7] | (((b + 260) - 20) << 5))
+  code[(a + 21)] ^= (((addimm[1] | (23 << 10)) | (19 << 5)) | 11)
+  code[(a + 22)] ^= (((addreg[3] | (11 << 16)) | (27 << 5)) | 10)
+  code[(a + 23)] ^= (((addimm[2] | (8 << 10)) | (10 << 5)) | 10)
+  code[(a + 24)] ^= ((store[0] | (11 << 5)) | 10)
+  code[(a + 25)] ^= (branch[3] | ((b + 256) - 25))  -- write final zero length
+  -- leave the device argument slots intact while advancing the input.
+  code[(a + 26)] ^= ((addreg[0] | (27 << 5)) | 27)
+  code[(a + 27)] ^= (((load[0] | (1 << 10)) | (23 << 5)) | 12)
+  code[(a + 28)] ^= (((addimm[0] | (4 << 10)) | (12 << 5)) | 31)
+  code[(a + 29)] ^= (branch[1] | (((b + 105) - 29) << 5))
+  code[(a + 30)] ^= (branch[3] | ((b - 176) - 30))  -- count the frame read
+  code[(a + 31)] ^= 45  -- -
+  code[(a + 32)] ^= (((45 | (45 << 8)) | (115 << 16)) | (116 << 24))  -- --st
+  code[(a + 33)] ^= ((100 | (105 << 8)) | (110 << 16))  -- din
+  code[(a + 34)] ^= (((71 | (83 << 8)) | (70 << 16)) | (49 << 24))  -- GSF1
+  code[(a + 35)] ^= 11
+  code[(a + 37)] ^= (((115 | (116 << 8)) | (100 << 16)) | (105 << 24))  -- stdi
+  code[(a + 38)] ^= (((110 | (46 << 8)) | (103 << 16)) | (108 << 24))  -- n.gl
+  code[(a + 39)] ^= ((101 | (97 << 8)) | (110 << 16))  -- ean
+}
+
 part route of native {
+  do editor
+  do rdstdin
+  pc[0] += 40
+  do rdusage
+  pc[0] += 72
+  do rdport
+  pc[0] += 56
   do arena
   libhead[2] ^= pc[0]
   let a = libhead[2]
@@ -270,18 +482,18 @@ part route of native {
   code[(a + 242)] ^= (((addimm[6] | (47 << 10)) | (10 << 5)) | 31)  -- cmp w10,#47
   code[(a + 243)] ^= ((choose[1] | (2 << 16)) | 2)  -- csel x2,x0,x2,eq
   code[(a + 244)] ^= (((addimm[0] | (1 << 10)) | (9 << 5)) | 9)  -- subs x9,x9,#1
-  code[(a + 245)] ^= (branch[6] | (((264 - 245) & 524287) << 5))  -- b.eq lio
+  code[(a + 245)] ^= (branch[6] | (((36 - (184 + 245)) & 524287) << 5))  -- b.eq lio
   code[(a + 246)] ^= (branch[3] | ((239 - 246) & 67108863))  -- b lroot
   -- lrooted
   code[(a + 247)] ^= ((addimm[0] | (1 << 10)) | 0)  -- subs x0,x0,#1
   code[(a + 248)] ^= ((addreg[1] | (25 << 16)) | 31)  -- cmp x0,x25
-  code[(a + 249)] ^= (branch[6] | (((264 - 249) & 524287) << 5))  -- b.eq lio
+  code[(a + 249)] ^= (branch[6] | (((28 - (184 + 249)) & 524287) << 5))  -- b.eq lio
   code[(a + 250)] ^= ((movimm[0] | (4095 << 5)) | 1)  -- depth follows the pathname budget
   code[(a + 251)] ^= (movimm[0] | 26)  -- mov x26,#0
   code[(a + 252)] ^= (branch[2] | ((271 - 252) & 67108863))  -- bl lvisit
   code[(a + 253)] ^= (((addimm[1] | (4 << 10)) | (19 << 5)) | 9)  -- add x9,x19,#4
   code[(a + 254)] ^= (((addreg[1] | (27 << 16)) | (9 << 5)) | 31)  -- cmp x9,x27
-  code[(a + 255)] ^= (branch[6] | (((264 - 255) & 524287) << 5))  -- b.eq lio
+  code[(a + 255)] ^= (branch[6] | (((17 - (184 + 255)) & 524287) << 5))  -- b.eq lio
   code[(a + 256)] ^= (((addimm[1] | (8 << 10)) | (27 << 5)) | 9)  -- add x9,x27,#8
   code[(a + 257)] ^= (((addreg[1] | (28 << 16)) | (9 << 5)) | 31)  -- cmp x9,x28
   code[(a + 258)] ^= (branch[2] | ((1 - (128 + 258)) & 67108863))  -- bl grow
@@ -291,7 +503,7 @@ part route of native {
   code[(a + 261)] ^= ((store[0] | (23 << 5)) | 9)  -- str x9,[x23]
   code[(a + 262)] ^= (branch[3] | ((38 - (128 + 262)) & 67108863))
   -- lbad
-  code[(a + 263)] ^= (branch[3] | ((569 - 263) & 67108863))  -- b lend+240
+  code[(a + 263)] ^= (branch[3] | ((8 - (256 + 263)) & 67108863))  -- b rdusage
   -- lio
   code[(a + 264)] ^= (branch[3] | ((575 - 264) & 67108863))  -- b lend+264
   -- lequal
@@ -311,7 +523,7 @@ part route of native {
   code[(a + 276)] ^= (((addimm[4] | (1 << 10)) | (25 << 5)) | 1)  -- add x1,x25,#1,lsl #12
   code[(a + 277)] ^= ((movimm[0] | (340 << 5)) | 16)  -- mov x16,#340
   code[(a + 278)] ^= system[0]  -- svc #0x80
-  code[(a + 279)] ^= (branch[5] | (((264 - 279) & 524287) << 5))  -- b.cs lio
+  code[(a + 279)] ^= (branch[5] | (((26 - (184 + 279)) & 524287) << 5))  -- b.cs lio
   code[(a + 280)] ^= (((addimm[4] | (1 << 10)) | (25 << 5)) | 9)  -- add x9,x25,#1,lsl #12
   code[(a + 281)] ^= (((load[3] | (2 << 10)) | (9 << 5)) | 10)  -- ldrh w10,[x9,#4]
   code[(a + 282)] ^= ((((bitimm[4] | (3 << 10)) | (20 << 16)) | (10 << 5)) | 10)  -- and w10,w10,#0xf000
@@ -332,12 +544,12 @@ part route of native {
   code[(a + 297)] ^= (((addreg[2] | (13 << 16)) | (12 << 5)) | 31)  -- cmp w12,w13
   code[(a + 298)] ^= (branch[4] | (((358 - 298) & 524287) << 5))  -- b.ne lnonfile
   code[(a + 299)] ^= (((addimm[5] | (8 << 10)) | (10 << 5)) | 31)  -- cmp w10,#8,lsl #12
-  code[(a + 300)] ^= (branch[4] | (((264 - 300) & 524287) << 5))  -- b.ne lio
+  code[(a + 300)] ^= (branch[4] | (((21 - (184 + 300)) & 524287) << 5))  -- b.ne lio
   code[(a + 301)] ^= ((addimm[0] | (26 << 5)) | 31)  -- cmp x26,#0
   code[(a + 302)] ^= (((choose[1] | (26 << 16)) | (11 << 5)) | 26)  -- csel x26,x11,x26,eq
   code[(a + 303)] ^= (((addreg[3] | (26 << 16)) | (9 << 5)) | 9)  -- sub x9,x9,x26
   code[(a + 304)] ^= (((addimm[0] | (4095 << 10)) | (9 << 5)) | 31)  -- cmp x9,#4095
-  code[(a + 305)] ^= (branch[1] | (((264 - 305) & 524287) << 5))  -- b.hi lio
+  code[(a + 305)] ^= (branch[1] | (((36 - (184 + 305)) & 524287) << 5))  -- b.hi lio
   code[(a + 306)] ^= (((addreg[0] | (9 << 16)) | (27 << 5)) | 10)  -- add x10,x27,x9
   code[(a + 307)] ^= (((addimm[1] | (16 << 10)) | (10 << 5)) | 10)  -- add x10,x10,#16
   code[(a + 308)] ^= (((addreg[1] | (28 << 16)) | (10 << 5)) | 31)  -- cmp x10,x28
@@ -354,7 +566,7 @@ part route of native {
   code[(a + 318)] ^= (movimm[0] | 2)  -- mov x2,#0
   code[(a + 319)] ^= ((movimm[0] | (5 << 5)) | 16)  -- mov x16,#5
   code[(a + 320)] ^= system[0]  -- svc #0x80
-  code[(a + 321)] ^= (branch[5] | (((264 - 321) & 524287) << 5))  -- b.cs lio
+  code[(a + 321)] ^= (branch[5] | (((30 - (184 + 321)) & 524287) << 5))  -- b.cs lio
   code[(a + 322)] ^= (((store[0] | (6 << 10)) | (31 << 5)) | 0)  -- str x0,[sp,#48]
   code[(a + 323)] ^= (branch[2] | ((360 - 323) & 67108863))  -- bl lstat
   code[(a + 324)] ^= (((addreg[3] | (27 << 16)) | (28 << 5)) | 12)  -- sub x12,x28,x27
@@ -371,41 +583,41 @@ part route of native {
   code[(a + 334)] ^= (((load[0] | (7 << 10)) | (31 << 5)) | 2)  -- ldr x2,[sp,#56]
   code[(a + 335)] ^= (((addreg[3] | (27 << 16)) | (2 << 5)) | 2)  -- sub x2,x2,x27
   code[(a + 336)] ^= (((addimm[1] | (1 << 10)) | (2 << 5)) | 2)  -- add x2,x2,#1
-  code[(a + 337)] ^= ((movimm[0] | (3 << 5)) | 16)  -- mov x16,#3
+  code[(a + 337)] ^= (branch[3] | ((12 - (184 + 337)) & 67108863))
   code[(a + 338)] ^= system[0]  -- svc #0x80
   code[(a + 339)] ^= (branch[0] | (((343 - 339) & 524287) << 5))  -- b.cc lpiece
   code[(a + 340)] ^= ((addimm[0] | (4 << 10)) | 31)  -- cmp x0,#4
   code[(a + 341)] ^= (branch[6] | (((332 - 341) & 524287) << 5))  -- b.eq lread
-  code[(a + 342)] ^= (branch[3] | ((264 - 342) & 67108863))  -- b lio
+  code[(a + 342)] ^= (branch[3] | ((30 - (184 + 342)) & 67108863))  -- b lio
   -- lpiece
   code[(a + 343)] ^= (((load[0] | (7 << 10)) | (31 << 5)) | 9)  -- ldr x9,[sp,#56]
-  code[(a + 344)] ^= ((addreg[0] | (27 << 5)) | 27)  -- add x27,x27,x0
+  code[(a + 344)] ^= (branch[3] | ((43 - (184 + 344)) & 67108863))
   code[(a + 345)] ^= (((addreg[1] | (9 << 16)) | (27 << 5)) | 31)  -- cmp x27,x9
-  code[(a + 346)] ^= (branch[1] | (((264 - 346) & 524287) << 5))  -- b.hi lio
+  code[(a + 346)] ^= (branch[1] | (((32 - (184 + 346)) & 524287) << 5))  -- b.hi lio
   code[(a + 347)] ^= ((cb[3] | 0) | (((332 - 347) & 524287) << 5))  -- cbnz x0,lread
-  code[(a + 348)] ^= (branch[4] | (((264 - 348) & 524287) << 5))  -- b.ne lio
+  code[(a + 348)] ^= (branch[4] | (((32 - (184 + 348)) & 524287) << 5))  -- b.ne lio
   code[(a + 349)] ^= (((load[0] | (6 << 10)) | (31 << 5)) | 0)  -- ldr x0,[sp,#48]
   code[(a + 350)] ^= (branch[2] | ((360 - 350) & 67108863))  -- bl lstat
   code[(a + 351)] ^= ((((pair[1] | (8 << 15)) | (13 << 10)) | (31 << 5)) | 12)  -- ldp x12,x13,[sp,#64]
   code[(a + 352)] ^= (((addreg[1] | (12 << 16)) | (10 << 5)) | 31)  -- cmp x10,x12
-  code[(a + 353)] ^= (branch[4] | (((264 - 353) & 524287) << 5))  -- b.ne lio
+  code[(a + 353)] ^= (branch[4] | (((32 - (184 + 353)) & 524287) << 5))  -- b.ne lio
   code[(a + 354)] ^= (((addreg[1] | (13 << 16)) | (11 << 5)) | 31)  -- cmp x11,x13
-  code[(a + 355)] ^= (branch[4] | (((264 - 355) & 524287) << 5))  -- b.ne lio
+  code[(a + 355)] ^= (branch[4] | (((32 - (184 + 355)) & 524287) << 5))  -- b.ne lio
   code[(a + 356)] ^= (branch[2] | ((372 - 356) & 67108863))  -- bl lclose
   code[(a + 357)] ^= (branch[3] | ((459 - 357) & 67108863))  -- b lreturn
   -- lnonfile
-  code[(a + 358)] ^= ((cb[0] | 26) | (((264 - 358) & 524287) << 5))  -- cbz x26,lio
+  code[(a + 358)] ^= ((cb[0] | 26) | (((21 - (184 + 358)) & 524287) << 5))  -- cbz x26,lio
   code[(a + 359)] ^= (branch[3] | ((459 - 359) & 67108863))  -- b lreturn
   -- lstat
   code[(a + 360)] ^= (((addimm[4] | (1 << 10)) | (25 << 5)) | 1)  -- add x1,x25,#1,lsl #12
   code[(a + 361)] ^= ((movimm[0] | (339 << 5)) | 16)  -- mov x16,#339
   code[(a + 362)] ^= system[0]  -- svc #0x80
-  code[(a + 363)] ^= (branch[5] | (((264 - 363) & 524287) << 5))  -- b.cs lio
+  code[(a + 363)] ^= (branch[5] | (((30 - (184 + 363)) & 524287) << 5))  -- b.cs lio
   code[(a + 364)] ^= (((addimm[4] | (1 << 10)) | (25 << 5)) | 12)  -- add x12,x25,#1,lsl #12
   code[(a + 365)] ^= (((load[3] | (2 << 10)) | (12 << 5)) | 9)  -- ldrh w9,[x12,#4]
   code[(a + 366)] ^= ((((bitimm[4] | (3 << 10)) | (20 << 16)) | (9 << 5)) | 9)  -- and w9,w9,#0xf000
   code[(a + 367)] ^= (((addimm[5] | (8 << 10)) | (9 << 5)) | 31)  -- cmp w9,#8,lsl #12
-  code[(a + 368)] ^= (branch[4] | (((264 - 368) & 524287) << 5))  -- b.ne lio
+  code[(a + 368)] ^= (branch[4] | (((30 - (184 + 368)) & 524287) << 5))  -- b.ne lio
   code[(a + 369)] ^= (((load[0] | (12 << 10)) | (12 << 5)) | 9)  -- ldr x9,[x12,#96]
   code[(a + 370)] ^= ((((pair[1] | (6 << 15)) | (11 << 10)) | (12 << 5)) | 10)  -- ldp x10,x11,[x12,#48]
   code[(a + 371)] ^= (system[1] | (30 << 5))  -- ret
@@ -413,11 +625,11 @@ part route of native {
   code[(a + 372)] ^= (((load[0] | (6 << 10)) | (31 << 5)) | 0)  -- ldr x0,[sp,#48]
   code[(a + 373)] ^= ((movimm[0] | (6 << 5)) | 16)  -- mov x16,#6
   code[(a + 374)] ^= system[0]  -- svc #0x80
-  code[(a + 375)] ^= (branch[5] | (((264 - 375) & 524287) << 5))  -- b.cs lio
+  code[(a + 375)] ^= (branch[5] | (((30 - (184 + 375)) & 524287) << 5))  -- b.cs lio
   code[(a + 376)] ^= (system[1] | (30 << 5))  -- ret
   -- ldirectory
   code[(a + 377)] ^= (((pair[1] | (10 << 10)) | (31 << 5)) | 9)  -- ldp x9,x10,[sp]
-  code[(a + 378)] ^= (((tb[0] | 10) | (31 << 19)) | (((264 - 378) & 16383) << 5))  -- tbnz x10,#63,lio
+  code[(a + 378)] ^= (((tb[0] | 10) | (31 << 19)) | (((36 - (184 + 378)) & 16383) << 5))  -- tbnz x10,#63,lio
   code[(a + 379)] ^= (((addimm[1] | (1 << 10)) | (9 << 5)) | 9)  -- add x9,x9,#1
   code[(a + 380)] ^= ((addimm[0] | (26 << 5)) | 31)  -- cmp x26,#0
   code[(a + 381)] ^= (((choose[1] | (26 << 16)) | (9 << 5)) | 26)  -- csel x26,x9,x26,eq
@@ -427,7 +639,7 @@ part route of native {
   code[(a + 385)] ^= (movimm[0] | 2)  -- mov x2,#0
   code[(a + 386)] ^= ((movimm[0] | (5 << 5)) | 16)  -- mov x16,#5
   code[(a + 387)] ^= system[0]  -- svc #0x80
-  code[(a + 388)] ^= (branch[5] | (((264 - 388) & 524287) << 5))  -- b.cs lio
+  code[(a + 388)] ^= (branch[5] | (((34 - (184 + 388)) & 524287) << 5))  -- b.cs lio
   code[(a + 389)] ^= (((store[0] | (6 << 10)) | (31 << 5)) | 0)  -- str x0,[sp,#48]
   code[(a + 390)] ^= (((store[0] | (7 << 10)) | (31 << 5)) | 31)  -- str xzr,[sp,#56]
   -- lmore
@@ -444,7 +656,7 @@ part route of native {
   code[(a + 401)] ^= (branch[0] | (((405 - 401) & 524287) << 5))  -- b.cc lbatch
   code[(a + 402)] ^= ((addimm[0] | (4 << 10)) | 31)  -- cmp x0,#4
   code[(a + 403)] ^= (branch[6] | (((391 - 403) & 524287) << 5))  -- b.eq lmore
-  code[(a + 404)] ^= (branch[3] | ((264 - 404) & 67108863))  -- b lio
+  code[(a + 404)] ^= (branch[3] | ((34 - (184 + 404)) & 67108863))  -- b lio
   -- lbatch
   code[(a + 405)] ^= ((cb[0] | 0) | (((439 - 405) & 524287) << 5))  -- cbz x0,lchildren
   code[(a + 406)] ^= (((bitreg[0] | (24 << 16)) | (31 << 5)) | 13)  -- mov x13,x24
@@ -452,15 +664,15 @@ part route of native {
   -- lrecord
   code[(a + 408)] ^= (((addimm[1] | (22 << 10)) | (13 << 5)) | 9)  -- add x9,x13,#22
   code[(a + 409)] ^= (((addreg[1] | (24 << 16)) | (9 << 5)) | 31)  -- cmp x9,x24
-  code[(a + 410)] ^= (branch[1] | (((264 - 410) & 524287) << 5))  -- b.hi lio
+  code[(a + 410)] ^= (branch[1] | (((34 - (184 + 410)) & 524287) << 5))  -- b.hi lio
   code[(a + 411)] ^= (((load[3] | (8 << 10)) | (13 << 5)) | 10)  -- ldrh w10,[x13,#16]
   code[(a + 412)] ^= (((addreg[0] | (10 << 16)) | (13 << 5)) | 14)  -- add x14,x13,x10
   code[(a + 413)] ^= (((addreg[1] | (24 << 16)) | (14 << 5)) | 31)  -- cmp x14,x24
-  code[(a + 414)] ^= (branch[1] | (((264 - 414) & 524287) << 5))  -- b.hi lio
+  code[(a + 414)] ^= (branch[1] | (((34 - (184 + 414)) & 524287) << 5))  -- b.hi lio
   code[(a + 415)] ^= (((load[3] | (9 << 10)) | (13 << 5)) | 10)  -- ldrh w10,[x13,#18]
   code[(a + 416)] ^= (((addreg[0] | (10 << 16)) | (9 << 5)) | 9)  -- add x9,x9,x10
   code[(a + 417)] ^= (((addreg[1] | (14 << 16)) | (9 << 5)) | 31)  -- cmp x9,x14
-  code[(a + 418)] ^= (branch[1] | (((264 - 418) & 524287) << 5))  -- b.hi lio
+  code[(a + 418)] ^= (branch[1] | (((34 - (184 + 418)) & 524287) << 5))  -- b.hi lio
   code[(a + 419)] ^= (((load[2] | (21 << 10)) | (13 << 5)) | 9)  -- ldrb w9,[x13,#21]
   code[(a + 420)] ^= (((addimm[6] | (46 << 10)) | (9 << 5)) | 31)  -- cmp w9,#46
   code[(a + 421)] ^= (branch[6] | (((435 - 421) & 524287) << 5))  -- b.eq ladvance
@@ -472,7 +684,7 @@ part route of native {
   code[(a + 426)] ^= (((addimm[1] | (21 << 10)) | (13 << 5)) | 9)  -- add x9,x13,#21
   code[(a + 427)] ^= (((addimm[1] | (21 << 10)) | (6 << 5)) | 10)  -- add x10,x6,#21
   code[(a + 428)] ^= (branch[2] | ((265 - 428) & 67108863))  -- bl lequal
-  code[(a + 429)] ^= (branch[6] | (((264 - 429) & 524287) << 5))  -- b.eq lio
+  code[(a + 429)] ^= (branch[6] | (((34 - (184 + 429)) & 524287) << 5))  -- b.eq lio
   code[(a + 430)] ^= (branch[0] | (((433 - 430) & 524287) << 5))  -- b.lo linsert
   code[(a + 431)] ^= (((bitreg[0] | (6 << 16)) | (31 << 5)) | 15)  -- mov x15,x6
   code[(a + 432)] ^= (branch[3] | ((424 - 432) & 67108863))  -- b lsearch
@@ -500,7 +712,7 @@ part route of native {
   code[(a + 450)] ^= (((addimm[4] | (1 << 10)) | (25 << 5)) | 11)  -- add x11,x25,#1,lsl #12
   -- lchild
   code[(a + 451)] ^= ((addreg[1] | (11 << 16)) | 31)  -- cmp x0,x11
-  code[(a + 452)] ^= (branch[5] | (((264 - 452) & 524287) << 5))  -- b.hs lio
+  code[(a + 452)] ^= (branch[5] | (((36 - (184 + 452)) & 524287) << 5))  -- b.hs lio
   code[(a + 453)] ^= (((memory[11] | (1 << 12)) | (9 << 5)) | 10)  -- ldrb w10,[x9],#1
   code[(a + 454)] ^= ((memory[4] | (1 << 12)) | 10)  -- strb w10,[x0],#1
   code[(a + 455)] ^= ((cb[2] | 10) | (((451 - 455) & 524287) << 5))  -- cbnz w10,lchild

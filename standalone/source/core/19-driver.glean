@@ -50,7 +50,6 @@ part produce of native {
     status[1] ^= zzwork[1]
     when (status[1] == 1) {
       do paths
-      do arfile
       do link
       do scan
       do index
@@ -61,7 +60,7 @@ part produce of native {
     status[0] ^= fail[0]
     when (status[0] == 0) {
       do formats
-      pc[0] ^= 69888
+      pc[0] ^= 256
       when (libnum[0] == 12) {
         do libdata
         do libcode
@@ -79,7 +78,7 @@ part produce of native {
       do leave
       do refusal
       do gwords
-      do arpack
+      do pack
     }
   }
 }

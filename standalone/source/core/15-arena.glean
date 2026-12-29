@@ -54,14 +54,19 @@ part arena of native {
     code[e] ^= (((load[0] | ((11 + i) << 10)) | (23 << 5)) | 13)
     code[(e + 1)] ^= (((addreg[0] | (13 << 16)) | (12 << 5)) | 12)
   }
-  code[(a + 53)] ^= ((movimm[0] | (256 << 5)) | 11)
-  code[(a + 54)] ^= ((((muladd[1] | (11 << 16)) | (31 << 10)) | (12 << 5)) | 10)
+  -- the code lane starts at x19+x29. round its byte stride up to
+  -- a 16 KiB page before changing the image to read and execute.
+  -- one input byte reserves 256 lane bytes, or 64 inputs per page.
+  code[(a + 53)] ^= (((addimm[1] | (63 << 10)) | (12 << 5)) | 12)  -- add x12,x12,#63
+  code[(a + 54)] ^= ((((shift[0] | (56 << 16)) | (63 << 10)) | (12 << 5)) | 10)  -- lsr x10,x12,#56
   code[(a + 55)] ^= ((cb[3] | 10) | ((c - 55) << 5))
-  code[(a + 56)] ^= ((((muladd[0] | (11 << 16)) | (31 << 10)) | (12 << 5)) | 29)
+  code[(a + 56)] ^= ((((shift[0] | (56 << 16)) | (55 << 10)) | (12 << 5)) | 29)  -- lsl x29,x12,#8
   code[(a + 57)] ^= (((movimm[0] | (1 << 21)) | (1024 << 5)) | 10)
   code[(a + 58)] ^= (((addreg[1] | (10 << 16)) | (29 << 5)) | 31)
   code[(a + 59)] ^= ((((choose[1] | (10 << 16)) | (2 << 12)) | (29 << 5)) | 29)
-  code[(a + 60)] ^= (branch[3] | (114 - 60))
+  code[(a + 60)] ^= (branch[3] | (121 - 60))
+  code[(a + 121)] ^= ((((bitimm[3] | (50 << 16)) | (49 << 10)) | (29 << 5)) | 29)  -- and x29,x29,#-16384
+  code[(a + 122)] ^= (branch[3] | ((114 - 122) & 67108863))
   code[(a + 61)] ^= ((((muladd[1] | (11 << 16)) | (31 << 10)) | (29 << 5)) | 10)
   code[(a + 62)] ^= ((cb[3] | 10) | ((c - 62) << 5))
   code[(a + 63)] ^= ((((muladd[0] | (11 << 16)) | (31 << 10)) | (29 << 5)) | 1)

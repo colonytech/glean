@@ -1,0 +1,25 @@
+/- append to law/quantum/binary-division.glean. one expected digit differs by one. -/
+
+journey held1_1 {
+  lays_words(0, 1, 0 - 7851012547517810510)
+  lays_words(1, 0 - 1, 0)
+  lays_words(2, 9223372036854775807, 8189088883673830904)
+  lays_words(3, 9223372036854775807, 0)
+  shapes_division(4, 3)
+  divides_full()
+  round { reads_full_shape(4, 3, 2, 3, 1) }
+  round { reads_full_word(0, 1, 0 - 7851012547517810510, 2329826540839648945, 0 - 3691225884814087775) }
+  round { reads_full_word(1, 0 - 1, 0, 1, 6512770067940294540) }
+  round { reads_full_word(2, 9223372036854775807, 8189088883673830904, 0, 809033833207223679) }
+  round { reads_full_word(3, 9223372036854775807, 0, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(771) }
+  back divides_full()
+  round { reads_full_shape(4, 3, 0, 0, 0) }
+  round { reads_full_word(0, 1, 0 - 7851012547517810510, 0, 0) }
+  round { reads_full_word(1, 0 - 1, 0, 0, 0) }
+  round { reads_full_word(2, 9223372036854775807, 8189088883673830904, 0, 0) }
+  round { reads_full_word(3, 9223372036854775807, 0, 0, 0) }
+  round { reads_full_word(4, 0, 0, 0, 0) }
+  round { reads_full_scratch(771) }
+}

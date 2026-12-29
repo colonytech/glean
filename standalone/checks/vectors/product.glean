@@ -1,0 +1,1304 @@
+/- append to law/quantum/product.glean. the expected digits use exact integer arithmetic. -/
+
+journey held1_1 {
+  places(0, 9223372036854775807, 0 - 3)
+  places(1, 0, 0 - 2444280417295523786)
+  places(3, 0, 0 - 1)
+  sizes(1, 4, 1, 1)
+  multiplies()
+  round { reads_shape(1, 4, 1, 1, 5, 0, 1) }
+  round { reads_word(0, 9223372036854775807, 0 - 3, 0 - 9223372036854775805) }
+  round { reads_word(1, 0, 0 - 2444280417295523786, 0 - 6779091619559252025) }
+  round { reads_word(2, 0, 0, 8001231828207013914) }
+  round { reads_word(3, 0, 0 - 1, 0 - 9223372036854775807) }
+  round { reads_word(4, 0, 0, 9223372036854775806) }
+  round { reads_word(5, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(1, 4, 1, 1, 0, 0, 0) }
+  round { reads_word(0, 9223372036854775807, 0 - 3, 0) }
+  round { reads_word(1, 0, 0 - 2444280417295523786, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  round { reads_word(3, 0, 0 - 1, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+}
+
+journey held1_2 {
+  places(0, 0, 9208252729516433574)
+  places(1, 0, 0 - 3171143206100419279)
+  sizes(0, 2, 0, 1)
+  multiplies()
+  round { reads_shape(0, 2, 0, 1, 0, 0, 1) }
+  round { reads_word(0, 0, 9208252729516433574, 0) }
+  round { reads_word(1, 0, 0 - 3171143206100419279, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(0, 2, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 0, 9208252729516433574, 0) }
+  round { reads_word(1, 0, 0 - 3171143206100419279, 0) }
+  round { reads_word(2, 0, 0, 0) }
+}
+
+journey held1_3 {
+  places(0, 0 - 1, 0 - 1)
+  sizes(1, 1, 1, 1)
+  multiplies()
+  round { reads_shape(1, 1, 1, 1, 2, 0, 1) }
+  round { reads_word(0, 0 - 1, 0 - 1, 1) }
+  round { reads_word(1, 0, 0, 0 - 2) }
+  round { reads_word(2, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(1, 1, 1, 1, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 0 - 1, 0) }
+  round { reads_word(1, 0, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+}
+
+journey held1_4 {
+  places(0, 0 - 1, 0 - 1)
+  places(1, 0 - 1, 0 - 1)
+  places(2, 0 - 1, 0 - 1)
+  sizes(3, 3, 0, 1)
+  multiplies()
+  round { reads_shape(3, 3, 0, 1, 6, 1, 1) }
+  round { reads_word(0, 0 - 1, 0 - 1, 1) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0) }
+  round { reads_word(2, 0 - 1, 0 - 1, 0) }
+  round { reads_word(3, 0, 0, 0 - 2) }
+  round { reads_word(4, 0, 0, 0 - 1) }
+  round { reads_word(5, 0, 0, 0 - 1) }
+  round { reads_word(6, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 3, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 0 - 1, 0) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0) }
+  round { reads_word(2, 0 - 1, 0 - 1, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+}
+
+journey held2_1 {
+  places(0, 0 - 2267019665579018484, 0 - 1)
+  places(1, 9223372036854775807, 0 - 1)
+  places(2, 0 - 3, 0)
+  places(3, 0 - 1, 0)
+  sizes(4, 2, 1, 1)
+  multiplies()
+  round { reads_shape(4, 2, 1, 1, 6, 0, 1) }
+  round { reads_word(0, 0 - 2267019665579018484, 0 - 1, 2267019665579018484) }
+  round { reads_word(1, 9223372036854775807, 0 - 1, 0 - 9223372036854775807 - 1) }
+  round { reads_word(2, 0 - 3, 0, 0 - 2267019665579018482) }
+  round { reads_word(3, 0 - 1, 0, 9223372036854775807) }
+  round { reads_word(4, 0, 0, 0 - 4) }
+  round { reads_word(5, 0, 0, 0 - 1) }
+  round { reads_word(6, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(4, 2, 1, 1, 0, 0, 0) }
+  round { reads_word(0, 0 - 2267019665579018484, 0 - 1, 0) }
+  round { reads_word(1, 9223372036854775807, 0 - 1, 0) }
+  round { reads_word(2, 0 - 3, 0, 0) }
+  round { reads_word(3, 0 - 1, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+}
+
+journey held2_2 {
+  places(0, 0 - 4420704083388219186, 9223372036854775807)
+  places(1, 0 - 9071396131717770541, 0 - 2435251212186352417)
+  places(2, 0 - 2, 1)
+  sizes(3, 3, 1, 1)
+  multiplies()
+  round { reads_shape(3, 3, 1, 1, 6, 0, 1) }
+  round { reads_word(0, 0 - 4420704083388219186, 9223372036854775807, 4420704083388219186) }
+  round { reads_word(1, 0 - 9071396131717770541, 0 - 2435251212186352417, 1731555495227324677) }
+  round { reads_word(2, 0 - 2, 1, 0 - 902606935069221337) }
+  round { reads_word(3, 0, 0, 0 - 5286606542788773612) }
+  round { reads_word(4, 0, 0, 0 - 2435251212186352420) }
+  round { reads_word(5, 0, 0, 1) }
+  round { reads_word(6, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 3, 1, 1, 0, 0, 0) }
+  round { reads_word(0, 0 - 4420704083388219186, 9223372036854775807, 0) }
+  round { reads_word(1, 0 - 9071396131717770541, 0 - 2435251212186352417, 0) }
+  round { reads_word(2, 0 - 2, 1, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+}
+
+journey held2_3 {
+  places(0, 8866877730957874755, 0)
+  sizes(1, 0, 1, 0)
+  multiplies()
+  round { reads_shape(1, 0, 1, 0, 0, 0, 1) }
+  round { reads_word(0, 8866877730957874755, 0, 0) }
+  round { reads_word(1, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(1, 0, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 8866877730957874755, 0, 0) }
+  round { reads_word(1, 0, 0, 0) }
+}
+
+journey held2_4 {
+  places(0, 0 - 9223372036854775807 - 1, 0)
+  places(1, 0, 0 - 9223372036854775807 - 1)
+  places(2, 0, 0 - 3)
+  sizes(1, 3, 1, 1)
+  multiplies()
+  round { reads_shape(1, 3, 1, 1, 4, 0, 1) }
+  round { reads_word(0, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_word(1, 0, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(2, 0, 0 - 3, 0 - 4611686018427387904) }
+  round { reads_word(3, 0, 0, 9223372036854775806) }
+  round { reads_word(4, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(1, 3, 1, 1, 0, 0, 0) }
+  round { reads_word(0, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_word(1, 0, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(2, 0, 0 - 3, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+}
+
+journey held3_1 {
+  places(1, 1, 0)
+  sizes(2, 0, 1, 0)
+  multiplies()
+  round { reads_shape(2, 0, 1, 0, 0, 0, 1) }
+  round { reads_word(0, 0, 0, 0) }
+  round { reads_word(1, 1, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(2, 0, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 0, 0, 0) }
+  round { reads_word(1, 1, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+}
+
+journey held3_2 {
+  places(0, 0 - 9223372036854775807 - 1, 0)
+  places(1, 31044484940900820, 0)
+  places(2, 8069110083285174724, 0)
+  places(3, 0 - 1, 0)
+  sizes(4, 0, 1, 0)
+  multiplies()
+  round { reads_shape(4, 0, 1, 0, 0, 0, 1) }
+  round { reads_word(0, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_word(1, 31044484940900820, 0, 0) }
+  round { reads_word(2, 8069110083285174724, 0, 0) }
+  round { reads_word(3, 0 - 1, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(4, 0, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_word(1, 31044484940900820, 0, 0) }
+  round { reads_word(2, 8069110083285174724, 0, 0) }
+  round { reads_word(3, 0 - 1, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+}
+
+journey held3_3 {
+  sizes(0, 0, 0, 0)
+  multiplies()
+  round { reads_shape(0, 0, 0, 0, 0, 0, 1) }
+  round { reads_word(0, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(0, 0, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0, 0, 0) }
+}
+
+journey held3_4 {
+  places(0, 0 - 1, 0 - 1)
+  places(1, 0 - 1, 0 - 1)
+  places(2, 0 - 1, 0 - 1)
+  sizes(3, 3, 1, 0)
+  multiplies()
+  round { reads_shape(3, 3, 1, 0, 6, 1, 1) }
+  round { reads_word(0, 0 - 1, 0 - 1, 1) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0) }
+  round { reads_word(2, 0 - 1, 0 - 1, 0) }
+  round { reads_word(3, 0, 0, 0 - 2) }
+  round { reads_word(4, 0, 0, 0 - 1) }
+  round { reads_word(5, 0, 0, 0 - 1) }
+  round { reads_word(6, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 3, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 0 - 1, 0) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0) }
+  round { reads_word(2, 0 - 1, 0 - 1, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+}
+
+journey held4_1 {
+  places(0, 0 - 1, 0 - 1)
+  places(1, 0 - 1, 0 - 1)
+  places(2, 0 - 1, 0 - 1)
+  sizes(3, 3, 0, 1)
+  multiplies()
+  round { reads_shape(3, 3, 0, 1, 6, 1, 1) }
+  round { reads_word(0, 0 - 1, 0 - 1, 1) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0) }
+  round { reads_word(2, 0 - 1, 0 - 1, 0) }
+  round { reads_word(3, 0, 0, 0 - 2) }
+  round { reads_word(4, 0, 0, 0 - 1) }
+  round { reads_word(5, 0, 0, 0 - 1) }
+  round { reads_word(6, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 3, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 0 - 1, 0) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0) }
+  round { reads_word(2, 0 - 1, 0 - 1, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+}
+
+journey held4_2 {
+  places(0, 1, 0 - 9223372036854775807 - 1)
+  places(1, 0 - 1, 9223372036854775807)
+  places(2, 1, 0 - 9223372036854775807 - 1)
+  places(3, 0 - 1049330620904735852, 0)
+  sizes(4, 3, 0, 0)
+  multiplies()
+  round { reads_shape(4, 3, 0, 0, 7, 0, 1) }
+  round { reads_word(0, 1, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1) }
+  round { reads_word(1, 0 - 1, 9223372036854775807, 0 - 1) }
+  round { reads_word(2, 1, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(3, 0 - 1049330620904735852, 0, 9223372036854775807) }
+  round { reads_word(4, 0, 0, 0 - 8698706726402407882) }
+  round { reads_word(5, 0, 0, 8698706726402407882) }
+  round { reads_word(6, 0, 0, 8698706726402407882) }
+  round { reads_word(7, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(4, 3, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 1, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(1, 0 - 1, 9223372036854775807, 0) }
+  round { reads_word(2, 1, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(3, 0 - 1049330620904735852, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+  round { reads_word(7, 0, 0, 0) }
+}
+
+journey held4_3 {
+  places(0, 0 - 2, 0 - 1)
+  sizes(1, 1, 1, 1)
+  multiplies()
+  round { reads_shape(1, 1, 1, 1, 2, 0, 1) }
+  round { reads_word(0, 0 - 2, 0 - 1, 2) }
+  round { reads_word(1, 0, 0, 0 - 3) }
+  round { reads_word(2, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(1, 1, 1, 1, 0, 0, 0) }
+  round { reads_word(0, 0 - 2, 0 - 1, 0) }
+  round { reads_word(1, 0, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+}
+
+journey held4_4 {
+  places(0, 9223372036854775807, 0 - 9223372036854775807 - 1)
+  places(1, 0 - 4529134318768256799, 5380799711947177897)
+  places(2, 0 - 9223372036854775807 - 1, 0 - 1)
+  places(3, 0, 9223372036854775807)
+  sizes(3, 4, 0, 1)
+  multiplies()
+  round { reads_shape(3, 4, 0, 1, 7, 1, 1) }
+  round { reads_word(0, 9223372036854775807, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1) }
+  round { reads_word(1, 0 - 4529134318768256799, 5380799711947177897, 0 - 769113693519789994) }
+  round { reads_word(2, 0 - 9223372036854775807 - 1, 0 - 1, 0 - 3577277892125302834) }
+  round { reads_word(3, 0, 9223372036854775807, 0 - 5246244138794971287) }
+  round { reads_word(4, 0, 0, 7302085874400976851) }
+  round { reads_word(5, 0, 0, 6958804877470647408) }
+  round { reads_word(6, 0, 0, 4611686018427387904) }
+  round { reads_word(7, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 4, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 9223372036854775807, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(1, 0 - 4529134318768256799, 5380799711947177897, 0) }
+  round { reads_word(2, 0 - 9223372036854775807 - 1, 0 - 1, 0) }
+  round { reads_word(3, 0, 9223372036854775807, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+  round { reads_word(7, 0, 0, 0) }
+}
+
+journey held5_1 {
+  places(0, 0 - 9223372036854775807 - 1, 0)
+  places(1, 0 - 1, 0)
+  sizes(2, 0, 0, 0)
+  multiplies()
+  round { reads_shape(2, 0, 0, 0, 0, 0, 1) }
+  round { reads_word(0, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_word(1, 0 - 1, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(2, 0, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_word(1, 0 - 1, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+}
+
+journey held5_2 {
+  places(0, 0 - 1, 0 - 1)
+  sizes(1, 1, 0, 1)
+  multiplies()
+  round { reads_shape(1, 1, 0, 1, 2, 1, 1) }
+  round { reads_word(0, 0 - 1, 0 - 1, 1) }
+  round { reads_word(1, 0, 0, 0 - 2) }
+  round { reads_word(2, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(1, 1, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 0 - 1, 0) }
+  round { reads_word(1, 0, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+}
+
+journey held5_3 {
+  places(0, 0 - 2570518923720320519, 5260729248443938284)
+  places(1, 0 - 6660574686972599300, 0)
+  sizes(2, 1, 0, 0)
+  multiplies()
+  round { reads_shape(2, 1, 0, 0, 3, 0, 1) }
+  round { reads_word(0, 0 - 2570518923720320519, 5260729248443938284, 0 - 4332504733235380596) }
+  round { reads_word(1, 0 - 6660574686972599300, 0, 6121815345847566708) }
+  round { reads_word(2, 0, 0, 3361235227862786984) }
+  round { reads_word(3, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(2, 1, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 2570518923720320519, 5260729248443938284, 0) }
+  round { reads_word(1, 0 - 6660574686972599300, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+}
+
+journey held5_4 {
+  places(0, 8679949362841505538, 0)
+  places(1, 9223372036854775807, 0)
+  places(2, 2038545695027260495, 0)
+  sizes(3, 0, 0, 0)
+  multiplies()
+  round { reads_shape(3, 0, 0, 0, 0, 0, 1) }
+  round { reads_word(0, 8679949362841505538, 0, 0) }
+  round { reads_word(1, 9223372036854775807, 0, 0) }
+  round { reads_word(2, 2038545695027260495, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 0, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 8679949362841505538, 0, 0) }
+  round { reads_word(1, 9223372036854775807, 0, 0) }
+  round { reads_word(2, 2038545695027260495, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+}
+
+journey held6_1 {
+  places(0, 0 - 1, 1)
+  places(1, 0 - 9223372036854775807 - 1, 0 - 3)
+  places(2, 0, 0 - 1)
+  places(3, 0, 519323218)
+  sizes(2, 4, 1, 0)
+  multiplies()
+  round { reads_shape(2, 4, 1, 0, 6, 1, 1) }
+  round { reads_word(0, 0 - 1, 1, 0 - 1) }
+  round { reads_word(1, 0 - 9223372036854775807 - 1, 0 - 3, 0 - 9223372036854775805) }
+  round { reads_word(2, 0, 0 - 1, 9223372036854775805) }
+  round { reads_word(3, 0, 519323218, 0 - 519323221) }
+  round { reads_word(4, 0, 0, 0 - 9223372036335452590) }
+  round { reads_word(5, 0, 0, 259661609) }
+  round { reads_word(6, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(2, 4, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 1, 0) }
+  round { reads_word(1, 0 - 9223372036854775807 - 1, 0 - 3, 0) }
+  round { reads_word(2, 0, 0 - 1, 0) }
+  round { reads_word(3, 0, 519323218, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+}
+
+journey held6_2 {
+  places(0, 618172961575984745, 1)
+  places(1, 0 - 3, 0 - 9223372036854775807 - 1)
+  places(2, 1, 1)
+  sizes(3, 3, 1, 0)
+  multiplies()
+  round { reads_shape(3, 3, 1, 0, 5, 1, 1) }
+  round { reads_word(0, 618172961575984745, 1, 618172961575984745) }
+  round { reads_word(1, 0 - 3, 0 - 9223372036854775807 - 1, 9223372036854775805) }
+  round { reads_word(2, 1, 1, 0 - 8296112594490798689) }
+  round { reads_word(3, 0, 0, 0 - 5) }
+  round { reads_word(4, 0, 0, 2) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 3, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 618172961575984745, 1, 0) }
+  round { reads_word(1, 0 - 3, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(2, 1, 1, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+}
+
+journey held6_3 {
+  sizes(0, 0, 0, 0)
+  multiplies()
+  round { reads_shape(0, 0, 0, 0, 0, 0, 1) }
+  round { reads_word(0, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(0, 0, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0, 0, 0) }
+}
+
+journey held6_4 {
+  places(0, 0, 0 - 2)
+  places(1, 0, 0 - 240576886515195534)
+  places(2, 0, 0 - 1)
+  sizes(0, 3, 0, 0)
+  multiplies()
+  round { reads_shape(0, 3, 0, 0, 0, 0, 1) }
+  round { reads_word(0, 0, 0 - 2, 0) }
+  round { reads_word(1, 0, 0 - 240576886515195534, 0) }
+  round { reads_word(2, 0, 0 - 1, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(0, 3, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0, 0 - 2, 0) }
+  round { reads_word(1, 0, 0 - 240576886515195534, 0) }
+  round { reads_word(2, 0, 0 - 1, 0) }
+  round { reads_word(3, 0, 0, 0) }
+}
+
+journey held7_1 {
+  places(0, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1)
+  places(1, 0 - 1172080596018761732, 0)
+  places(2, 9223372036854775807, 0)
+  sizes(3, 1, 0, 1)
+  multiplies()
+  round { reads_shape(3, 1, 0, 1, 4, 1, 1) }
+  round { reads_word(0, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(1, 0 - 1172080596018761732, 0, 4611686018427387904) }
+  round { reads_word(2, 9223372036854775807, 0, 0 - 586040298009380866) }
+  round { reads_word(3, 0, 0, 4611686018427387903) }
+  round { reads_word(4, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 1, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(1, 0 - 1172080596018761732, 0, 0) }
+  round { reads_word(2, 9223372036854775807, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+}
+
+journey held7_2 {
+  places(0, 0 - 8608254563916578111, 2897282225886612768)
+  places(1, 0, 1756627775515601427)
+  sizes(1, 2, 0, 0)
+  multiplies()
+  round { reads_shape(1, 2, 0, 0, 3, 0, 1) }
+  round { reads_word(0, 0 - 8608254563916578111, 2897282225886612768, 5935465714933196064) }
+  round { reads_word(1, 0, 1756627775515601427, 0 - 7908397076791855772) }
+  round { reads_word(2, 0, 0, 936889668602952022) }
+  round { reads_word(3, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(1, 2, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 8608254563916578111, 2897282225886612768, 0) }
+  round { reads_word(1, 0, 1756627775515601427, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+}
+
+journey held7_3 {
+  places(0, 0, 0 - 6807154843317647475)
+  places(1, 0, 9223372036854775807)
+  sizes(0, 2, 0, 1)
+  multiplies()
+  round { reads_shape(0, 2, 0, 1, 0, 0, 1) }
+  round { reads_word(0, 0, 0 - 6807154843317647475, 0) }
+  round { reads_word(1, 0, 9223372036854775807, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(0, 2, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 0, 0 - 6807154843317647475, 0) }
+  round { reads_word(1, 0, 9223372036854775807, 0) }
+  round { reads_word(2, 0, 0, 0) }
+}
+
+journey held7_4 {
+  places(0, 7017251271595655451, 8354679710058554928)
+  places(1, 0 - 5704046672162386526, 0)
+  places(2, 1, 0)
+  sizes(3, 1, 0, 0)
+  multiplies()
+  round { reads_shape(3, 1, 0, 0, 3, 0, 1) }
+  round { reads_word(0, 7017251271595655451, 8354679710058554928, 5612166771462518544) }
+  round { reads_word(1, 0 - 5704046672162386526, 0, 0 - 3837158760191539972) }
+  round { reads_word(2, 1, 0, 0 - 4320793563409816588) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 1, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 7017251271595655451, 8354679710058554928, 0) }
+  round { reads_word(1, 0 - 5704046672162386526, 0, 0) }
+  round { reads_word(2, 1, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+}
+
+journey held8_1 {
+  places(0, 2533476387209673, 4431247034609224665)
+  places(1, 0, 0 - 9223372036854775807 - 1)
+  places(2, 0, 0 - 3250574853795645597)
+  sizes(1, 3, 1, 0)
+  multiplies()
+  round { reads_shape(1, 3, 1, 0, 4, 1, 1) }
+  round { reads_word(0, 2533476387209673, 4431247034609224665, 5160015208474158689) }
+  round { reads_word(1, 0, 0 - 9223372036854775807 - 1, 0 - 9222763449253450792) }
+  round { reads_word(2, 0, 0 - 3250574853795645597, 3182884881405673631) }
+  round { reads_word(3, 0, 0, 2087042338792112) }
+  round { reads_word(4, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(1, 3, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 2533476387209673, 4431247034609224665, 0) }
+  round { reads_word(1, 0, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(2, 0, 0 - 3250574853795645597, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+}
+
+journey held8_2 {
+  places(0, 0 - 1, 9223372036854775807)
+  places(1, 0 - 1, 0 - 8937086821235413234)
+  places(2, 6973902499543230141, 6302037534364842)
+  places(3, 3230851697776512539, 0)
+  sizes(4, 3, 0, 0)
+  multiplies()
+  round { reads_shape(4, 3, 0, 0, 7, 0, 1) }
+  round { reads_word(0, 0 - 1, 9223372036854775807, 0 - 9223372036854775807) }
+  round { reads_word(1, 0 - 1, 0 - 8937086821235413234, 8937086821235413233) }
+  round { reads_word(2, 6973902499543230141, 6302037534364842, 0 - 6980204537077594985) }
+  round { reads_word(3, 3230851697776512539, 0, 0 - 9222048876124568153) }
+  round { reads_word(4, 0, 0, 0 - 193390554088501131) }
+  round { reads_word(5, 0, 0, 0 - 1772309040633080386) }
+  round { reads_word(6, 0, 0, 1103769238950549) }
+  round { reads_word(7, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(4, 3, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 9223372036854775807, 0) }
+  round { reads_word(1, 0 - 1, 0 - 8937086821235413234, 0) }
+  round { reads_word(2, 6973902499543230141, 6302037534364842, 0) }
+  round { reads_word(3, 3230851697776512539, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+  round { reads_word(7, 0, 0, 0) }
+}
+
+journey held8_3 {
+  places(0, 1, 8158532127130)
+  sizes(1, 1, 0, 0)
+  multiplies()
+  round { reads_shape(1, 1, 0, 0, 1, 0, 1) }
+  round { reads_word(0, 1, 8158532127130, 8158532127130) }
+  round { reads_word(1, 0, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(1, 1, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 1, 8158532127130, 0) }
+  round { reads_word(1, 0, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+}
+
+journey held8_4 {
+  places(0, 1, 0)
+  places(1, 9223372036854775807, 0)
+  places(2, 0 - 3733929417391161653, 0)
+  sizes(3, 0, 1, 0)
+  multiplies()
+  round { reads_shape(3, 0, 1, 0, 0, 0, 1) }
+  round { reads_word(0, 1, 0, 0) }
+  round { reads_word(1, 9223372036854775807, 0, 0) }
+  round { reads_word(2, 0 - 3733929417391161653, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 0, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 1, 0, 0) }
+  round { reads_word(1, 9223372036854775807, 0, 0) }
+  round { reads_word(2, 0 - 3733929417391161653, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+}
+
+journey held9_1 {
+  places(0, 9223372036854775807, 9223372036854775807)
+  places(1, 16275, 1)
+  places(2, 0, 0 - 9223372036854775807 - 1)
+  places(3, 0, 9223372036854775807)
+  sizes(2, 4, 0, 1)
+  multiplies()
+  round { reads_shape(2, 4, 0, 1, 6, 1, 1) }
+  round { reads_word(0, 9223372036854775807, 9223372036854775807, 1) }
+  round { reads_word(1, 16275, 1, 4611686018427371627) }
+  round { reads_word(2, 0, 0 - 9223372036854775807 - 1, 0 - 9223372036854751395) }
+  round { reads_word(3, 0, 9223372036854775807, 0 - 4611686018427387904) }
+  round { reads_word(4, 0, 0, 0 - 4611686018427396043) }
+  round { reads_word(5, 0, 0, 8137) }
+  round { reads_word(6, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(2, 4, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 9223372036854775807, 9223372036854775807, 0) }
+  round { reads_word(1, 16275, 1, 0) }
+  round { reads_word(2, 0, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(3, 0, 9223372036854775807, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+}
+
+journey held9_2 {
+  places(0, 0 - 1, 0 - 1)
+  places(1, 0 - 1, 0 - 1)
+  sizes(2, 2, 0, 1)
+  multiplies()
+  round { reads_shape(2, 2, 0, 1, 4, 1, 1) }
+  round { reads_word(0, 0 - 1, 0 - 1, 1) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0) }
+  round { reads_word(2, 0, 0, 0 - 2) }
+  round { reads_word(3, 0, 0, 0 - 1) }
+  round { reads_word(4, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(2, 2, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 0 - 1, 0) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+}
+
+journey held9_3 {
+  places(0, 1, 0 - 3753996663795391425)
+  places(1, 0 - 9223372036854775807 - 1, 0)
+  sizes(2, 1, 0, 1)
+  multiplies()
+  round { reads_shape(2, 1, 0, 1, 3, 1, 1) }
+  round { reads_word(0, 1, 0 - 3753996663795391425, 0 - 3753996663795391425) }
+  round { reads_word(1, 0 - 9223372036854775807 - 1, 0, 0 - 9223372036854775807 - 1) }
+  round { reads_word(2, 0, 0, 7346373704957080095) }
+  round { reads_word(3, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(2, 1, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 1, 0 - 3753996663795391425, 0) }
+  round { reads_word(1, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+}
+
+journey held9_4 {
+  places(0, 0 - 2, 0 - 9223372036854775807 - 1)
+  places(1, 0 - 4213458326998459072, 0 - 1)
+  sizes(2, 2, 0, 0)
+  multiplies()
+  round { reads_shape(2, 2, 0, 0, 4, 0, 1) }
+  round { reads_word(0, 0 - 2, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(1, 0 - 4213458326998459072, 0 - 1, 0 - 9223372036854775807) }
+  round { reads_word(2, 0, 0, 0 - 7116642873355546275) }
+  round { reads_word(3, 0, 0, 0 - 4213458326998459072) }
+  round { reads_word(4, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(2, 2, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 2, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(1, 0 - 4213458326998459072, 0 - 1, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+}
+
+journey held10_1 {
+  places(0, 0 - 6824716967131232025, 0 - 9223372036854775807 - 1)
+  places(1, 0 - 8729726861996642299, 1)
+  sizes(2, 2, 0, 0)
+  multiplies()
+  round { reads_shape(2, 2, 0, 0, 3, 0, 1) }
+  round { reads_word(0, 0 - 6824716967131232025, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1) }
+  round { reads_word(1, 0 - 8729726861996642299, 1, 8209668623012703578) }
+  round { reads_word(2, 0, 0, 0 - 3871218256140187640) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(2, 2, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 6824716967131232025, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(1, 0 - 8729726861996642299, 1, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+}
+
+journey held10_2 {
+  places(0, 0 - 2, 0)
+  places(1, 0 - 2, 0)
+  places(2, 0 - 7139002385646080098, 0)
+  places(3, 0 - 9223372036854775807 - 1, 0)
+  sizes(4, 0, 1, 0)
+  multiplies()
+  round { reads_shape(4, 0, 1, 0, 0, 0, 1) }
+  round { reads_word(0, 0 - 2, 0, 0) }
+  round { reads_word(1, 0 - 2, 0, 0) }
+  round { reads_word(2, 0 - 7139002385646080098, 0, 0) }
+  round { reads_word(3, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(4, 0, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 2, 0, 0) }
+  round { reads_word(1, 0 - 2, 0, 0) }
+  round { reads_word(2, 0 - 7139002385646080098, 0, 0) }
+  round { reads_word(3, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+}
+
+journey held10_3 {
+  places(0, 0 - 1, 0)
+  places(1, 9223372036854775807, 0)
+  places(2, 0 - 4005815792841281032, 0)
+  places(3, 0 - 3449882144097813378, 0)
+  sizes(4, 0, 1, 0)
+  multiplies()
+  round { reads_shape(4, 0, 1, 0, 0, 0, 1) }
+  round { reads_word(0, 0 - 1, 0, 0) }
+  round { reads_word(1, 9223372036854775807, 0, 0) }
+  round { reads_word(2, 0 - 4005815792841281032, 0, 0) }
+  round { reads_word(3, 0 - 3449882144097813378, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(4, 0, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 0, 0) }
+  round { reads_word(1, 9223372036854775807, 0, 0) }
+  round { reads_word(2, 0 - 4005815792841281032, 0, 0) }
+  round { reads_word(3, 0 - 3449882144097813378, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+}
+
+journey held10_4 {
+  places(0, 0 - 1, 7707267229448840)
+  places(1, 0 - 1, 0)
+  places(2, 0 - 2, 0)
+  places(3, 0 - 1, 0)
+  sizes(4, 1, 0, 1)
+  multiplies()
+  round { reads_shape(4, 1, 0, 1, 5, 1, 1) }
+  round { reads_word(0, 0 - 1, 7707267229448840, 0 - 7707267229448840) }
+  round { reads_word(1, 0 - 1, 0, 0 - 1) }
+  round { reads_word(2, 0 - 2, 0, 0 - 7707267229448841) }
+  round { reads_word(3, 0 - 1, 0, 0 - 1) }
+  round { reads_word(4, 0, 0, 7707267229448839) }
+  round { reads_word(5, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(4, 1, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 7707267229448840, 0) }
+  round { reads_word(1, 0 - 1, 0, 0) }
+  round { reads_word(2, 0 - 2, 0, 0) }
+  round { reads_word(3, 0 - 1, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+}
+
+journey held11_1 {
+  places(0, 1, 338236001080)
+  places(1, 0 - 9223372036854775807 - 1, 0)
+  places(2, 9223372036854775807, 0)
+  places(3, 9223372036854775807, 0)
+  sizes(4, 1, 0, 1)
+  multiplies()
+  round { reads_shape(4, 1, 0, 1, 5, 1, 1) }
+  round { reads_word(0, 1, 338236001080, 338236001080) }
+  round { reads_word(1, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_word(2, 9223372036854775807, 0, 0 - 169118000540) }
+  round { reads_word(3, 9223372036854775807, 0, 0 - 169118000541) }
+  round { reads_word(4, 0, 0, 169118000539) }
+  round { reads_word(5, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(4, 1, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 1, 338236001080, 0) }
+  round { reads_word(1, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_word(2, 9223372036854775807, 0, 0) }
+  round { reads_word(3, 9223372036854775807, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+}
+
+journey held11_2 {
+  places(0, 0 - 2, 0 - 1)
+  places(1, 9223372036854775807, 9223372036854775807)
+  places(2, 0, 1)
+  sizes(2, 3, 0, 0)
+  multiplies()
+  round { reads_shape(2, 3, 0, 0, 4, 0, 1) }
+  round { reads_word(0, 0 - 2, 0 - 1, 2) }
+  round { reads_word(1, 9223372036854775807, 9223372036854775807, 0 - 9223372036854775807 - 1) }
+  round { reads_word(2, 0, 1, 0 - 4) }
+  round { reads_word(3, 0, 0, 0 - 4611686018427387905) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(2, 3, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 2, 0 - 1, 0) }
+  round { reads_word(1, 9223372036854775807, 9223372036854775807, 0) }
+  round { reads_word(2, 0, 1, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+}
+
+journey held11_3 {
+  places(0, 0, 7998413865775554925)
+  places(2, 0, 6499182303095594885)
+  sizes(0, 3, 0, 0)
+  multiplies()
+  round { reads_shape(0, 3, 0, 0, 0, 0, 1) }
+  round { reads_word(0, 0, 7998413865775554925, 0) }
+  round { reads_word(1, 0, 0, 0) }
+  round { reads_word(2, 0, 6499182303095594885, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(0, 3, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0, 7998413865775554925, 0) }
+  round { reads_word(1, 0, 0, 0) }
+  round { reads_word(2, 0, 6499182303095594885, 0) }
+  round { reads_word(3, 0, 0, 0) }
+}
+
+journey held11_4 {
+  places(0, 1, 0)
+  places(1, 9223372036854775807, 0)
+  sizes(2, 0, 0, 0)
+  multiplies()
+  round { reads_shape(2, 0, 0, 0, 0, 0, 1) }
+  round { reads_word(0, 1, 0, 0) }
+  round { reads_word(1, 9223372036854775807, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(2, 0, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 1, 0, 0) }
+  round { reads_word(1, 9223372036854775807, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+}
+
+journey held12_1 {
+  places(0, 9223372036854775807, 0 - 1)
+  places(1, 0 - 1, 9223372036854775807)
+  places(2, 0, 0 - 5992679377262137542)
+  sizes(2, 3, 0, 1)
+  multiplies()
+  round { reads_shape(2, 3, 0, 1, 5, 1, 1) }
+  round { reads_word(0, 9223372036854775807, 0 - 1, 0 - 9223372036854775807) }
+  round { reads_word(1, 0 - 1, 9223372036854775807, 0 - 9223372036854775807 - 1) }
+  round { reads_word(2, 0, 0 - 5992679377262137542, 1380993358834749636) }
+  round { reads_word(3, 0, 0, 2996339688631068770) }
+  round { reads_word(4, 0, 0, 0 - 5992679377262137542) }
+  round { reads_word(5, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(2, 3, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 9223372036854775807, 0 - 1, 0) }
+  round { reads_word(1, 0 - 1, 9223372036854775807, 0) }
+  round { reads_word(2, 0, 0 - 5992679377262137542, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+}
+
+journey held12_2 {
+  places(0, 0 - 1, 0 - 1)
+  places(1, 0 - 1, 0 - 1)
+  places(2, 0 - 1, 0 - 1)
+  sizes(3, 3, 0, 0)
+  multiplies()
+  round { reads_shape(3, 3, 0, 0, 6, 0, 1) }
+  round { reads_word(0, 0 - 1, 0 - 1, 1) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0) }
+  round { reads_word(2, 0 - 1, 0 - 1, 0) }
+  round { reads_word(3, 0, 0, 0 - 2) }
+  round { reads_word(4, 0, 0, 0 - 1) }
+  round { reads_word(5, 0, 0, 0 - 1) }
+  round { reads_word(6, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 3, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 0 - 1, 0) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0) }
+  round { reads_word(2, 0 - 1, 0 - 1, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+}
+
+journey held12_3 {
+  places(0, 0, 0 - 1)
+  sizes(0, 1, 0, 1)
+  multiplies()
+  round { reads_shape(0, 1, 0, 1, 0, 0, 1) }
+  round { reads_word(0, 0, 0 - 1, 0) }
+  round { reads_word(1, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(0, 1, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 0, 0 - 1, 0) }
+  round { reads_word(1, 0, 0, 0) }
+}
+
+journey held12_4 {
+  places(0, 0, 348752471847171874)
+  sizes(0, 1, 0, 1)
+  multiplies()
+  round { reads_shape(0, 1, 0, 1, 0, 0, 1) }
+  round { reads_word(0, 0, 348752471847171874, 0) }
+  round { reads_word(1, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(0, 1, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 0, 348752471847171874, 0) }
+  round { reads_word(1, 0, 0, 0) }
+}
+
+journey held13_1 {
+  places(0, 0, 0 - 9223372036854775807 - 1)
+  places(1, 0, 0 - 9223372036854775807 - 1)
+  sizes(0, 2, 0, 0)
+  multiplies()
+  round { reads_shape(0, 2, 0, 0, 0, 0, 1) }
+  round { reads_word(0, 0, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(1, 0, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(0, 2, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(1, 0, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(2, 0, 0, 0) }
+}
+
+journey held13_2 {
+  places(0, 1, 0)
+  places(1, 0 - 1, 0 - 1)
+  places(2, 0, 655263412552026123)
+  places(3, 0, 9223372036854775807)
+  sizes(2, 4, 1, 0)
+  multiplies()
+  round { reads_shape(2, 4, 1, 0, 6, 1, 1) }
+  round { reads_word(0, 1, 0, 0) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0 - 1) }
+  round { reads_word(2, 0, 655263412552026123, 655263412552026124) }
+  round { reads_word(3, 0, 9223372036854775807, 8568108624302749682) }
+  round { reads_word(4, 0, 0, 0 - 8568108624302749683) }
+  round { reads_word(5, 0, 0, 9223372036854775806) }
+  round { reads_word(6, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(2, 4, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 1, 0, 0) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0) }
+  round { reads_word(2, 0, 655263412552026123, 0) }
+  round { reads_word(3, 0, 9223372036854775807, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+}
+
+journey held13_3 {
+  places(0, 0 - 1, 0 - 2477964352083568663)
+  places(1, 6227975651745940752, 0 - 9223372036854775807 - 1)
+  places(2, 6254345575799835456, 0 - 3172582447237827843)
+  sizes(3, 3, 1, 1)
+  multiplies()
+  round { reads_shape(3, 3, 1, 1, 6, 0, 1) }
+  round { reads_word(0, 0 - 1, 0 - 2477964352083568663, 2477964352083568663) }
+  round { reads_word(1, 6227975651745940752, 0 - 9223372036854775807 - 1, 413485182437467000) }
+  round { reads_word(2, 6254345575799835456, 0 - 3172582447237827843, 0 - 8306417342759042601) }
+  round { reads_word(3, 0, 0, 5780330108176594307) }
+  round { reads_word(4, 0, 0, 0 - 429492210719110590) }
+  round { reads_word(5, 0, 0, 5178685453154034216) }
+  round { reads_word(6, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 3, 1, 1, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 0 - 2477964352083568663, 0) }
+  round { reads_word(1, 6227975651745940752, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(2, 6254345575799835456, 0 - 3172582447237827843, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+}
+
+journey held13_4 {
+  places(0, 0, 0 - 1)
+  sizes(0, 1, 0, 0)
+  multiplies()
+  round { reads_shape(0, 1, 0, 0, 0, 0, 1) }
+  round { reads_word(0, 0, 0 - 1, 0) }
+  round { reads_word(1, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(0, 1, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0, 0 - 1, 0) }
+  round { reads_word(1, 0, 0, 0) }
+}
+
+journey held14_1 {
+  places(0, 0, 1)
+  places(1, 0 - 3, 0)
+  places(2, 1, 0)
+  places(3, 0 - 9223372036854775807 - 1, 0)
+  sizes(4, 1, 0, 1)
+  multiplies()
+  round { reads_shape(4, 1, 0, 1, 4, 1, 1) }
+  round { reads_word(0, 0, 1, 0) }
+  round { reads_word(1, 0 - 3, 0, 0 - 3) }
+  round { reads_word(2, 1, 0, 1) }
+  round { reads_word(3, 0 - 9223372036854775807 - 1, 0, 0 - 9223372036854775807 - 1) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(4, 1, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 0, 1, 0) }
+  round { reads_word(1, 0 - 3, 0, 0) }
+  round { reads_word(2, 1, 0, 0) }
+  round { reads_word(3, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+}
+
+journey held14_2 {
+  places(0, 0 - 1, 0 - 1)
+  places(1, 0 - 1, 0 - 1)
+  sizes(2, 2, 0, 0)
+  multiplies()
+  round { reads_shape(2, 2, 0, 0, 4, 0, 1) }
+  round { reads_word(0, 0 - 1, 0 - 1, 1) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0) }
+  round { reads_word(2, 0, 0, 0 - 2) }
+  round { reads_word(3, 0, 0, 0 - 1) }
+  round { reads_word(4, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(2, 2, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 0 - 1, 0) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+}
+
+journey held14_3 {
+  places(0, 0 - 9223372036854775807 - 1, 1)
+  places(2, 0, 1)
+  places(3, 0, 9223372036854775807)
+  sizes(1, 4, 0, 1)
+  multiplies()
+  round { reads_shape(1, 4, 0, 1, 5, 1, 1) }
+  round { reads_word(0, 0 - 9223372036854775807 - 1, 1, 0 - 9223372036854775807 - 1) }
+  round { reads_word(1, 0, 0, 0) }
+  round { reads_word(2, 0, 1, 0 - 9223372036854775807 - 1) }
+  round { reads_word(3, 0, 9223372036854775807, 0 - 9223372036854775807 - 1) }
+  round { reads_word(4, 0, 0, 4611686018427387903) }
+  round { reads_word(5, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(1, 4, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 0 - 9223372036854775807 - 1, 1, 0) }
+  round { reads_word(1, 0, 0, 0) }
+  round { reads_word(2, 0, 1, 0) }
+  round { reads_word(3, 0, 9223372036854775807, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+}
+
+journey held14_4 {
+  places(0, 0, 0 - 8096543191374721568)
+  places(1, 0, 0 - 3)
+  places(2, 0, 3383552398283899699)
+  places(3, 0, 0 - 9223372036854775807 - 1)
+  sizes(0, 4, 0, 1)
+  multiplies()
+  round { reads_shape(0, 4, 0, 1, 0, 0, 1) }
+  round { reads_word(0, 0, 0 - 8096543191374721568, 0) }
+  round { reads_word(1, 0, 0 - 3, 0) }
+  round { reads_word(2, 0, 3383552398283899699, 0) }
+  round { reads_word(3, 0, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(0, 4, 0, 1, 0, 0, 0) }
+  round { reads_word(0, 0, 0 - 8096543191374721568, 0) }
+  round { reads_word(1, 0, 0 - 3, 0) }
+  round { reads_word(2, 0, 3383552398283899699, 0) }
+  round { reads_word(3, 0, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(4, 0, 0, 0) }
+}
+
+journey held15_1 {
+  places(0, 0 - 2, 0)
+  places(1, 0 - 9223372036854775807 - 1, 0)
+  places(2, 9223372036854775807, 0)
+  sizes(3, 0, 0, 0)
+  multiplies()
+  round { reads_shape(3, 0, 0, 0, 0, 0, 1) }
+  round { reads_word(0, 0 - 2, 0, 0) }
+  round { reads_word(1, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_word(2, 9223372036854775807, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 0, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 2, 0, 0) }
+  round { reads_word(1, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_word(2, 9223372036854775807, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+}
+
+journey held15_2 {
+  places(0, 0 - 1, 9223372036854775807)
+  places(1, 9223372036854775807, 0)
+  places(2, 42949007211438, 0)
+  sizes(3, 1, 1, 0)
+  multiplies()
+  round { reads_shape(3, 1, 1, 0, 4, 1, 1) }
+  round { reads_word(0, 0 - 1, 9223372036854775807, 0 - 9223372036854775807) }
+  round { reads_word(1, 9223372036854775807, 0, 9223372036854775807) }
+  round { reads_word(2, 42949007211438, 0, 4611643069420176465) }
+  round { reads_word(3, 0, 0, 21474503605719) }
+  round { reads_word(4, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 1, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 9223372036854775807, 0) }
+  round { reads_word(1, 9223372036854775807, 0, 0) }
+  round { reads_word(2, 42949007211438, 0, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+}
+
+journey held15_3 {
+  places(0, 1, 0 - 9223372036854775807 - 1)
+  places(1, 0 - 9223372036854775807 - 1, 1322213717904976582)
+  places(2, 0, 0 - 8173251775419044619)
+  places(3, 0 - 9223372036854775807 - 1, 0)
+  sizes(4, 3, 1, 1)
+  multiplies()
+  round { reads_shape(4, 3, 1, 1, 7, 0, 1) }
+  round { reads_word(0, 1, 0 - 9223372036854775807 - 1, 0 - 9223372036854775807 - 1) }
+  round { reads_word(1, 0 - 9223372036854775807 - 1, 1322213717904976582, 1322213717904976582) }
+  round { reads_word(2, 0, 0 - 8173251775419044619, 0 - 3561565756991656715) }
+  round { reads_word(3, 0 - 9223372036854775807 - 1, 0, 0 - 8562265177902287517) }
+  round { reads_word(4, 0, 0, 0 - 8698311906136910214) }
+  round { reads_word(5, 0, 0, 0 - 8562265177902287517) }
+  round { reads_word(6, 0, 0, 5136746149145253498) }
+  round { reads_word(7, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(4, 3, 1, 1, 0, 0, 0) }
+  round { reads_word(0, 1, 0 - 9223372036854775807 - 1, 0) }
+  round { reads_word(1, 0 - 9223372036854775807 - 1, 1322213717904976582, 0) }
+  round { reads_word(2, 0, 0 - 8173251775419044619, 0) }
+  round { reads_word(3, 0 - 9223372036854775807 - 1, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+  round { reads_word(7, 0, 0, 0) }
+}
+
+journey held15_4 {
+  places(0, 0 - 1, 8091349186864676860)
+  places(1, 0 - 2715179969797569866, 1)
+  places(2, 0, 0 - 339404345318803923)
+  sizes(2, 3, 1, 0)
+  multiplies()
+  round { reads_shape(2, 3, 1, 0, 5, 1, 1) }
+  round { reads_word(0, 0 - 1, 8091349186864676860, 0 - 8091349186864676860) }
+  round { reads_word(1, 0 - 2715179969797569866, 1, 0 - 5166734072210655966) }
+  round { reads_word(2, 0, 0 - 339404345318803923, 4524606248423774396) }
+  round { reads_word(3, 0, 0, 0 - 3514016874318293973) }
+  round { reads_word(4, 0, 0, 0 - 3004627321275641441) }
+  round { reads_word(5, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(2, 3, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 8091349186864676860, 0) }
+  round { reads_word(1, 0 - 2715179969797569866, 1, 0) }
+  round { reads_word(2, 0, 0 - 339404345318803923, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+}
+
+journey held16_1 {
+  places(0, 9223372036854775807, 1)
+  places(1, 0, 1)
+  places(2, 0, 0 - 4934950685179033898)
+  places(3, 0, 2007125972941232225)
+  sizes(1, 4, 1, 0)
+  multiplies()
+  round { reads_shape(1, 4, 1, 0, 5, 1, 1) }
+  round { reads_word(0, 9223372036854775807, 1, 9223372036854775807) }
+  round { reads_word(1, 0, 1, 9223372036854775807) }
+  round { reads_word(2, 0, 0 - 4934950685179033898, 4934950685179033898) }
+  round { reads_word(3, 0, 2007125972941232225, 0 - 4474601315530749175) }
+  round { reads_word(4, 0, 0, 1003562986470616112) }
+  round { reads_word(5, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(1, 4, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 9223372036854775807, 1, 0) }
+  round { reads_word(1, 0, 1, 0) }
+  round { reads_word(2, 0, 0 - 4934950685179033898, 0) }
+  round { reads_word(3, 0, 2007125972941232225, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+}
+
+journey held16_2 {
+  places(0, 0 - 1, 0 - 1)
+  places(1, 0 - 1, 0 - 1)
+  places(2, 0 - 1, 0 - 1)
+  sizes(3, 3, 0, 0)
+  multiplies()
+  round { reads_shape(3, 3, 0, 0, 6, 0, 1) }
+  round { reads_word(0, 0 - 1, 0 - 1, 1) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0) }
+  round { reads_word(2, 0 - 1, 0 - 1, 0) }
+  round { reads_word(3, 0, 0, 0 - 2) }
+  round { reads_word(4, 0, 0, 0 - 1) }
+  round { reads_word(5, 0, 0, 0 - 1) }
+  round { reads_word(6, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(3, 3, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 0 - 1, 0) }
+  round { reads_word(1, 0 - 1, 0 - 1, 0) }
+  round { reads_word(2, 0 - 1, 0 - 1, 0) }
+  round { reads_word(3, 0, 0, 0) }
+  round { reads_word(4, 0, 0, 0) }
+  round { reads_word(5, 0, 0, 0) }
+  round { reads_word(6, 0, 0, 0) }
+}
+
+journey held16_3 {
+  places(0, 0 - 1, 0)
+  sizes(1, 0, 1, 0)
+  multiplies()
+  round { reads_shape(1, 0, 1, 0, 0, 0, 1) }
+  round { reads_word(0, 0 - 1, 0, 0) }
+  round { reads_word(1, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(1, 0, 1, 0, 0, 0, 0) }
+  round { reads_word(0, 0 - 1, 0, 0) }
+  round { reads_word(1, 0, 0, 0) }
+}
+
+journey held16_4 {
+  places(0, 1, 1)
+  sizes(1, 1, 0, 0)
+  multiplies()
+  round { reads_shape(1, 1, 0, 0, 1, 0, 1) }
+  round { reads_word(0, 1, 1, 1) }
+  round { reads_word(1, 0, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+  back multiplies()
+  round { reads_shape(1, 1, 0, 0, 0, 0, 0) }
+  round { reads_word(0, 1, 1, 0) }
+  round { reads_word(1, 0, 0, 0) }
+  round { reads_word(2, 0, 0, 0) }
+}

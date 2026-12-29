@@ -1,0 +1,137 @@
+/-!
+Predicates are bits at an arbitrary position. The three audit count
+derivations supply the successor arithmetic. The empty prefix has
+zero faults and no witness. Each subsequent step adds one position.
+-/
+world scan_cases closed where
+  registers
+    errors[i < 1] : i64
+  fns
+    flag(v,i) = (v >> i) & 1
+    passes(z,bad) = z && !bad
+
+law scan_prefix() of scan_cases {
+  each v < 8 {
+    let zero = flag(v,0)
+    let witness = flag(v,1)
+    let bad = flag(v,2)
+    let ih = zero == !witness
+    errors[0] += ih && (passes(zero,bad) == (witness || bad))
+  }
+}
+
+-- Bits stand for a nonzero wire, equality at the current write,
+-- a matching earlier write, and an earlier unstable read.
+law scan_clash() of scan_cases {
+  each v < 16 {
+    let wire = flag(v,0)
+    let match = flag(v,1)
+    let old = flag(v,2)
+    let unstable = flag(v,3)
+    let zero = passes(!(wire && old),wire && match)
+    let clash = wire && (old || match)
+    errors[0] += zero == clash
+    errors[0] += passes(!unstable,!zero) != (!unstable && !clash)
+  }
+}
+
+law scan_guards() of scan_cases {
+  each v < 32 {
+    let a = flag(v,0)
+    let b = flag(v,1)
+    let c = flag(v,2)
+    let d = flag(v,3)
+    let e = flag(v,4)
+    -- Clock present, stamp nonzero, stamp clash, index clash, stamp read.
+    let strike = a && b && !c && !d && !e
+    errors[0] += strike == (!a || !b || c || d || e)
+    -- Trade, equal addresses, same ring, reads first, reads second.
+    let permitted = (a ? !b : c) && !(d || e)
+    errors[0] += permitted != (((a && !b) || (!a && c)) && !d && !e)
+    -- Wire clash, kept clash, earlier exterior write, nonzero, lent.
+    let separated = !a && !b && !passes(!c,d && !e)
+    errors[0] += separated != (!(a || b) && (c || (d && !e)))
+    -- Nested pair, common key, width and sign equalities.
+    let conflict = a && b && c && (!d || !e)
+    errors[0] += !conflict != (!(a && b && c) || (d && e))
+    -- Nested, reaches nonzero, laid positive.
+    errors[0] += !((a || b) && !c) != ((!a && !b) || c)
+  }
+}
+
+journey scope_count { round { scan_prefix() } }
+journey scope_clash { round { scan_clash() } }
+journey scope_guards { round { scan_guards() } }
+
+-- At a pair of known literals, realization gives x=a and y=b.
+-- Assuming x=y forces a=b, contradicting a differing coordinate.
+journey scope_coordinates {
+  node(1,10,0,0) node(2,11,0,0) node(3,12,0,0) node(4,13,0,0)
+  equation(1,1,1,2,0,0) equation(2,1,3,4,0,0) equation(3,1,1,3,0,0)
+  equation(4,3,2,1,1,0) equation(5,4,2,3,4,3) equation(6,4,2,4,5,2)
+  round { conclude(4,3,6,2,4) }
+}
+
+-- Equal child evaluations give equal applications for arbitrary op.
+-- Numeric leaves have the same value by reflexivity. A name leaf
+-- requires the supplied environment agreement on that name.
+journey scope_evaluation {
+  node(1,10,0,0) node(2,11,0,0) node(3,12,0,0) node(4,13,0,0)
+  node(5,14,1,2) node(6,14,3,4)
+  equation(1,1,1,3,0,0) equation(2,1,2,4,0,0)
+  equation(3,5,5,6,1,2)
+  round { conclude(6,2,3,5,6) }
+}
+
+-- Subtracting one flips low zeros and clears the lowest set bit.
+-- Above that bit all bits are unchanged. Track borrow, any original
+-- set bit, and any surviving bit. A survivor iff two have been seen.
+law scan_power() of scan_cases {
+  each v < 8 {
+    let seen = flag(v,0)
+    let many = flag(v,1)
+    let digit = flag(v,2)
+    let debt = !seen
+    let after = digit ^ debt
+    let nextdebt = debt && !digit
+    let keep = digit & after
+    errors[0] += nextdebt != !(seen || digit)
+    errors[0] += (many || keep) != (many || (digit && seen))
+    errors[0] += digit - debt != after - 2 * nextdebt
+  }
+}
+
+journey scope_power { round { scan_power() } }
+
+-- r,x are nonnegative. A read tag equal to -x or a write tag
+-- equal to x requires r=x=0. Thus for positive x only a write
+-- gives -x. The matching sign case below cancels the two negatives.
+journey scope_cross_sign {
+  row(1,1,0,1,0,0,0)
+  row(2,1,0,0,1,0,0)
+  row(3,2,0,1,1,0,0)
+  row(4,1,0,0,-1,0,0) infer(4,1,1,1,3,-1)
+  row(5,2,0,0,1,0,0) combine(5,2,2,4)
+  row(6,2,0,1,-1,0,0) infer(6,1,3,1,5,-2)
+  round { discharge(3,6) }
+}
+
+journey scope_write {
+  row(1,2,0,1,0,1,0)
+  row(2,2,0,0,1,1,0)
+  row(3,2,0,1,-1,0,0) infer(3,1,1,1,2,-1)
+  round { discharge(2,3) }
+}
+
+-- n, i, j, k. The reflected index is in range and reflecting
+-- it again returns i. Transport any read or write witness via j.
+journey scope_backwards {
+  row(1,1,0,0,1,0,0)
+  row(2,1,-1,1,-1,0,0)
+  row(3,2,1,-1,1,1,0)
+  row(4,2,1,-1,0,1,1)
+  row(5,1,0,0,0,1,0) infer(5,1,2,1,3,1)
+  row(6,1,-1,1,0,-1,0) infer(6,1,1,1,3,-1)
+  row(7,2,0,0,-1,0,1) infer(7,1,4,1,3,-1)
+  round { discharge(4,7) }
+}

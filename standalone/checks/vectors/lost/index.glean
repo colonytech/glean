@@ -1,0 +1,15 @@
+/- append to law/quantum/index.glean. one expected digit differs by one. -/
+
+journey held1_1 {
+  sized(0)
+  advances()
+  advances()
+  round { checked(0, 3, 1) }
+  round { checked(1, 0, 1) }
+  round { checked(2, 0, 1) }
+  back advances()
+  back advances()
+  round { checked(0, 0, 0) }
+  round { checked(1, 0, 0) }
+  round { checked(2, 0, 0) }
+}

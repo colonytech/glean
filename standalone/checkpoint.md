@@ -1,13 +1,24 @@
-# binary compiler · 29 december 2026
+# native compiler · 29 december 2026
 
-the source starts at `04cc04e`. the 53 files pack to 5,035,924 bytes. the unsigned `arm64-apple-darwin` image occupies 5,188,176 bytes. its `SHA-256` is `08659d8e4946059a2bb3eb319d8488d581b31324b1345548bb50549647297319`. the signed executable occupies 5,198,560 bytes. [rebuild it](readme.md#rebuild-the-compiler) with an empty environment. the second and third builds produced identical source frames, unsigned images and signed executables.
+the compiler reads [52 glean source files](source). its packed input is 1,245,024 bytes. the unsigned image is 4,210,712 bytes. its `SHA-256` is `33ca522b5acb62f967d656e5e87e313f523226c6e16f487faf73d885cc1a2430`. the locally signed command is 4,219,216 bytes.
 
-the [binary layout proofs](proof/frames.lean) cover the split into two 32-bit words, page rounding and the separation of relocated offsets. the [target table](source/binary/arm64.glean) contains machine instructions and linked data. the [driver](source/core/19-driver.glean) compiles the core from its statements. the translation kit documents the toolchain that produced the table.
+the [entry law](source/entry/main.glean) selects the command. the [driver](source/core/19-driver.glean) links the core and reads the twelve files for the seven libraries. the operating system loads the image through `dyld` and `libSystem`. the command has no undefined symbols. [rebuild instructions](readme.md#build-the-compiler) cover use of the distributed seed and of a separately built compiler.
 
-the [command entry](source/entry/main.glean) selects the reader, law suite, program or self-build. mode zero calls the same image writer as the [port adapter](bootstrap/emit.glean). both use `produce` in the driver. the [dispatch proofs](proof/frames.lean) check the mode selection in the model.
+## two paths to the same image
 
-## rebuild
+the [native build](native.mk) accepts the source frame on standard input. the [port adapter](bootstrap/emit.glean) instead calls the same `produce` part from an ordinary journey. the run used 32,768 input planes of 256 bytes. the first eight bytes carry the frame length. the remaining space holds the frame and zero padding.
 
-in a source checkout, run `make self` on an arm64 mac. the [port adapter](bootstrap/emit.glean) carries the packed compiler through the independent seed. the seed and two successors must emit the same bytes. the [native rebuild](evidence/binary/bootstrap.log) shows the source count and transfer results. the [image record](evidence/binary/images.log) covers the bit representation and source round trip.
+the [port run](evidence/native-arm64/port.log) restored all 8,388,608 input bytes. each outgoing plane matched its partner in the reverse half. the image recovered from the first half matched the direct build before and after signing. that compiler rebuilt its own image and compiled and ran `orbit`. the two paths share the emitter.
 
-from the archive, follow [the self-build instructions](readme.md#rebuild-the-compiler). compare the unsigned image before signing. the [verification record](evidence/readme.md) links to the execution logs.
+## execution records
+
+- [native verification](evidence/native-arm64/verify.log) · the complete graph ran with 501 proof journeys. it checked the compiler, all seven libraries, examples and quantum laws. the compiler and all program inputs outside the proof set stayed fixed for the next run.
+- [proof replay](evidence/native-arm64/proofs.log) · the expanded set of 818 journeys returned in declaration order in walked, coded and standalone execution. the [offline kit](evidence/native-arm64/kit.log) reproduced the compiler and replayed the same set.
+- [induction](evidence/native-arm64/induction.log) and [polynomial](evidence/native-arm64/polynomials.log) checks · all three execution modes detected each of eight altered derivations and seven altered polynomial witnesses.
+- [editor](evidence/native-arm64/editor.log) · the worker and server returned identical replies. both reported 21 document versions and restored the prior state seven times. the session kept both branches across undo and redo.
+- [second machine](evidence/native-arm64/m1.log) · the signed builds on `M1` and `M6` matched. the joined program and all 19 original quantum journeys returned on both.
+- [source transport](evidence/native-arm64/frames.log) · a round trip through the framed representation restored the complete input.
+- [source omissions](evidence/native-arm64/omissions.log) · each line gives the missing member or damaged frame, exit status and number of output bytes. each refusal returned 15 and emitted zero bytes.
+- [command checks](evidence/native-arm64/commands.log) · the law and program descriptions agree. the three image outputs match. all six refusal paths retained an empty output.
+
+[proof replay](proofs.md) and [declaration coverage](obligations.json) track the formal work separately from these execution checks. the [earlier binary records](evidence/readme.md) belong to the preceding release.

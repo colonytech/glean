@@ -1,0 +1,232 @@
+/-!
+A table address has 46 position bits, two fields of eight bits and a
+two-bit lane. All four projections below act on disjoint bit positions.
+The high slot values in the two collision statements are deliberate.
+
+For a pair of directory lookups, 0 is absent and 1,2 name up to two
+different old live entries. The fresh value n+1 has class 3. A pair
+of keys and the allocated key likewise need at most three names.
+Only equality, absence and freshness enter the directory test.
+-/
+world native_coordinates closed where
+  registers
+    error[i < 1] : i64
+  fns
+    table_base(p,r,c) = shll(shll(p,16) | shll(r,8) | c,2)
+    slot_word(p,r,c,j) = table_base(p,r,c) | j
+    place_bit(x) = shrl(x,18)
+    row_bits(x) = shrl(x,10) & 255
+    col_bits(x) = shrl(x,2) & 255
+    lane_bits(x) = x & 3
+    dir_valid(x,y,a,b) = (x != y || a == b) && (a == 0 || a != b || x == y)
+    install_slot(x,k,a) = x == k ? 3 : a
+    pair_id(a,b) = a == b ? a : (3 + a * 3 + b)
+    low_id(x) = x < 3 ? x : (x-3)/3
+    high_id(x) = x < 3 ? x : (x-3)%3
+    read_id(x,bit) = bit ? high_id(x) : low_id(x)
+
+law table_collisions() of native_coordinates {
+  error[0] += 70368744177664 == 0
+  error[0] += table_base(0,0,0) != table_base(70368744177664,0,0)
+  error[0] += table_base(17592186044416,0,0) != 4611686018427387904
+}
+
+law table_basis() of native_coordinates {
+  -- every input bit maps to its own output bit. the four inverses
+  -- recover every component and no two shifts share a carry.
+  each i < 64 {
+    let word = shll(1,i)
+    let p = i >= 18 ? shll(1,i-18) : 0
+    let r = i >= 10 && i < 18 ? shll(1,i-10) : 0
+    let c = i >= 2 && i < 10 ? shll(1,i-2) : 0
+    let j = i < 2 ? word : 0
+    let packed = slot_word(p,r,c,j)
+    error[0] += packed != word
+    error[0] += packed != addl(addl(mull(p,262144),mull(r,1024)),addl(mull(c,4),j))
+    error[0] += place_bit(packed) != p || row_bits(packed) != r
+    error[0] += col_bits(packed) != c || lane_bits(packed) != j
+  }
+}
+
+law table_names() of native_coordinates {
+  each x < 3 {
+    each y < 3 {
+      error[0] += !dir_valid(x,y,0,0)
+      each a < 3 {
+        each b < 3 {
+          when dir_valid(x,y,a,b) {
+            each key < 3 {
+              when (x != key || a == 0) && (y != key || b == 0) {
+                let ax = install_slot(x,key,a)
+                let by = install_slot(y,key,b)
+                error[0] += ax > 3 || by > 3 || !dir_valid(x,y,ax,by)
+                error[0] += ax != 0 && ax == by && x != y
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+law table_release() of native_coordinates {
+  -- At an arbitrary bit the carry into assignment is the borrow into
+  -- release. The first carry and borrow are both zero. The last carry
+  -- and borrow are discarded at the 64-bit boundary.
+  each mask < 16 {
+    let before = mask & 1
+    let same = (mask >> 1) & 1
+    let delta = ((mask >> 2) & 1) * same
+    let carry = ((mask >> 3) & 1) * same
+    let sum = before + delta + carry
+    let diff = (sum & 1) - delta - carry
+    error[0] += (diff & 1) != before || (diff < 0) != (sum >> 1)
+  }
+}
+
+journey table_slot_collisions { round { table_collisions() } }
+journey table_word_and_projections { round { table_basis() } }
+journey table_empty_and_fresh { round { table_names() } }
+journey table_last_out { round { table_release() } }
+
+-- columns p,r,c,j,index. a nonzero directory position excludes
+-- the four temporary entries 0 through 3.
+journey table_temporary {
+  row(1,1,-1,1,0,0,0)
+  row(2,1,0,0,1,0,0)
+  row(3,1,0,0,0,1,0)
+  row(4,1,0,0,0,0,1)
+  row(5,2,0,-262144,-1024,-4,-1) more(5,1,0,0)
+  row(6,1,-262144,262144,1024,4,0)
+  infer(6,1,1,262144,2,1024) also(6,3,4)
+  row(7,1,-4,0,0,0,0) more(7,1,0,0)
+  infer(7,1,6,1,4,1) also(7,5,1)
+  round { discharge(5,7) }
+}
+
+-- columns slots, old, next. the new maximum is strictly above
+-- every old value, and below the first overflowing directory slot.
+journey table_room {
+  row(1,1,0,1,-1,0,0)
+  row(2,2,-1,-1,0,1,0)
+  row(3,1,70368744177662,-1,0,0,0)
+  row(4,1,-1,0,-1,1,0)
+  infer(4,1,1,1,2,1)
+  row(5,1,70368744177663,0,0,-1,0)
+  infer(5,1,3,1,2,-1)
+  round { discharge(3,5) }
+}
+
+/- A child label denotes a complete packed subtree. The induction
+   hypotheses recover both child values from their labels, so equal
+   labels have equal values. Zero denotes absence. Two further labels
+   cover every equality pattern of a pair of present children. -/
+law nest_shapes() of native_coordinates {
+  error[0] += subl(subl(0,9223372036854775807),1) != shll(1,63)
+  each a < 3 {
+    -- at depth zero, absent means zero and a leaf stores its value
+    let leaf = a == 0 ? 0 : a+3
+    error[0] += (leaf == 0 ? 0 : leaf-3) != a
+    each b < 3 {
+      let pair = pair_id(a,b)
+      error[0] += (pair == 0) != (a == 0 && b == 0)
+      error[0] += a == b && pair != a
+      error[0] += a != b && pair < 3
+      error[0] += low_id(pair) != a || high_id(pair) != b
+      each branch < 2 {
+        error[0] += read_id(0,branch) != 0
+        error[0] += read_id(pair,branch) != (branch ? b : a)
+        error[0] += a == b && read_id(pair,branch) != read_id(pair,1-branch)
+      }
+    }
+  }
+}
+
+journey nest_absent_leaf_shared_pair { round { nest_shapes() } }
+
+-- derive equality of original children from equality of packed children
+-- and the two induction hypotheses.
+journey nest_equal_children {
+  node(1,7,0,0) node(2,8,0,0)
+  node(3,9,1,0) node(4,9,2,0)
+  node(5,10,3,0) node(6,10,4,0)
+  equation(1,1,5,1,0,0)
+  equation(2,1,6,2,0,0)
+  equation(3,1,3,4,0,0)
+  equation(4,5,5,6,3,0)
+  equation(5,3,1,5,1,0)
+  equation(6,4,1,6,5,4)
+  equation(7,4,1,2,6,2)
+  round { conclude(6,3,7,1,2) }
+}
+
+-- nodes 1..6 denote f, split(f), pack(split(f)), unpack, join and
+-- join(split(f)). the premises are the subtree recovery and join/split.
+journey nest_exact_read {
+  node(1,7,0,0)
+  node(2,8,1,0) node(3,9,2,0) node(4,10,3,0)
+  node(5,11,4,0) node(6,11,2,0)
+  node(7,12,0,0)
+  node(8,13,5,7) node(9,13,1,7)
+  equation(1,1,4,2,0,0)
+  equation(2,1,6,1,0,0)
+  equation(3,5,5,6,1,0)
+  equation(4,4,5,1,3,2)
+  equation(5,2,7,7,0,0)
+  equation(6,5,8,9,4,5)
+  round { conclude(9,2,6,8,9) }
+}
+
+-- columns x, y, h = 2^depth. zero depth has one index at position
+-- zero. at the next depth the two half intervals are disjoint.
+journey nest_position_halves {
+  row(1,1,0,1,0,0,0)
+  row(2,1,-1,-1,0,1,0)
+  row(3,1,0,0,1,0,0)
+  row(4,1,-1,0,-1,1,0)
+  row(5,1,-1,0,0,1,0)
+  infer(5,1,1,1,2,1)
+  row(6,1,-1,-1,0,2,0)
+  infer(6,1,5,1,2,1)
+  row(7,1,0,0,1,1,0)
+  infer(7,1,5,1,3,1)
+  row(8,1,-1,-1,1,1,0)
+  infer(8,1,2,1,3,1)
+  round { discharge(4,8) }
+}
+
+-- columns left,right,offset,first,second. a common leading bit adds
+-- a common offset. equal positions give equal tails by cancellation.
+journey nest_position_same_bit {
+  row(1,2,0,-1,0,-1,1) more(1,0,0,0)
+  row(2,2,0,0,-1,-1,0) more(2,1,0,0)
+  row(3,2,0,0,0,0,1) more(3,-1,0,0)
+  row(4,2,0,1,-1,0,0)
+  infer(4,1,1,-1,2,1) also(4,3,1)
+  round { discharge(3,4) }
+}
+
+-- for any coordinate x of an amplitude and any delta d, an edit on
+-- a different index contributes zero. at the same index add d and
+-- then add its negation. this holds separately for all four coordinates.
+journey nest_edit_coordinates {
+  row(1,2,0,-1,-1,1,0)
+  row(2,2,0,0,1,-1,1)
+  row(3,2,0,-1,0,0,1)
+  infer(3,1,1,1,2,1)
+  round { discharge(2,3) }
+}
+
+-- the untouched branch selects the original value. on the selected
+-- branch equality after cancellation is preserved by split and pack.
+journey nest_edit_untouched {
+  node(1,7,0,0) node(2,8,0,0) node(3,6,0,0)
+  node(4,1,2,1) node(5,4,3,4)
+  node(6,9,5,0) node(7,9,1,0)
+  node(8,10,6,0) node(9,10,7,0)
+  equation(1,9,5,1,0,0)
+  equation(2,5,6,7,1,0)
+  equation(3,5,8,9,2,0)
+  round { conclude(9,0,3,8,9) }
+}

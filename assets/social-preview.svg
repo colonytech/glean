@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="640" viewBox="0 0 1280 640">
-<defs><path id="mark" fill="#000000" fill-rule="evenodd" d="m256 107.5a100 100 0 1 1 20 140l0 197l-40 0l0 -197a100 100 0 1 1 20 -140zm80 0a60 60 0 1 0 0 120a60 60 0 1 0 0 -120zm-160 0a60 60 0 1 0 0 120a60 60 0 1 0 0 -120z"/></defs>
-<rect width="1280" height="640" fill="#fff"/>
-<rect x="28.5" y="28.5" width="1223" height="583" fill="none" stroke="#000" stroke-opacity="0.12"/>
-<path d="m14.5 28.5h28m-14 -14v28m1209 -14h28m-14 -14v28m-1237 569h28m-14 -14v28m1209 -14h28m-14 -14v28" fill="none" stroke="#000" stroke-opacity="0.38" stroke-width="1"/>
-<g fill="none" stroke="#111" stroke-width="6" stroke-linecap="round"><path d="M160 247C265 247 265 393 380 393M160 393C265 393 265 247 380 247M900 247C1015 247 1015 393 1120 393M900 393C1015 393 1015 247 1120 247"/></g><path d="M395 320H885M640 85V555" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="1.5" stroke-dasharray="2 6"/><use xlink:href="#mark" transform="translate(640 320) scale(0.85) translate(-256 -256)"/>
-</svg>

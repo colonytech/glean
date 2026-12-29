@@ -1,6 +1,0 @@
-total: 2 instructions, seen a913c8cd4dd6c45b, returned
-the machine: 64 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong
-total: a round did not come back to where it began, 2 times
-total: 2 instructions, seen b8e831ed41b4f157, LOST
-the machine: 64 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong
-BAD

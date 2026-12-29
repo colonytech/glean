@@ -1,213 +1,204 @@
-# macOS arm64 builds glean directly. retain the portable reference suite.
-ifeq ($(shell uname -sm),Darwin arm64)
-GLEAN_REFERENCE ?= 0
-else
-GLEAN_REFERENCE ?= 1
-endif
-ifeq ($(GLEAN_REFERENCE),0)
-include standalone/native.mk
+# glean emits each image. macOS signs the file before execution.
+.DEFAULT_GOAL := build
+.PHONY: all build self reproduce verify graph laws library stack quantum proofs code
+NATIVE = .build/native
+APP = $(CURDIR)/$(NATIVE)/glean
+IMAGE = bootstrap/glean-macos-arm64.gz
+SEED ?=
+export SEED
+export LC_ALL = C
+all build: self
 
-.PHONY: kit reference
+# After an emitter change the first image can still carry the old emitter.
+# The next two images must agree. Publish only the checked successor.
+self:
+	@set -eu; umask 077; \
+	test "$$(uname -sm)" = "Darwin arm64" || { echo 'native target requires macOS arm64' >&2; exit 1; }; \
+	mkdir -p "$(NATIVE)"; \
+	d=$$(mktemp -d "$(NATIVE)/build.XXXXXXXX"); trap 'rm -rf "$$d"' EXIT; \
+	sign_image() { chmod 700 "$$1"; codesign -s - --timestamp=none -i org.glean.bootstrap "$$1"; codesign --verify --strict "$$1"; }; \
+	g="$$SEED"; if test -z "$$g"; then \
+	  gzip -dc "$(IMAGE)" > "$$d/seed"; sign_image "$$d/seed"; g="$$d/seed"; \
+	fi; test -x "$$g"; \
+	src=source; count=$$(find "$$src" -type f -name '*.glean' | wc -l | tr -d ' '); \
+	test "$$count" -gt 0; test -z "$$(find "$$src" ! -type d ! -name '*.glean' -print)"; \
+	for step in 1 2 3; do \
+	  env -i "$$g" --check "$$src"; \
+	  env -i "$$g" --source --pack "$$src" > "$$d/$$step.gsf" 2>"$$d/packed"; \
+	  grep -q "code=0 .*members=$$count .* returned" "$$d/packed" || { cat "$$d/packed" >&2; exit 1; }; \
+	  env -i "$$g" --build-self aarch64-apple-darwin < "$$d/$$step.gsf" > "$$d/$$step.image"; \
+	  cp "$$d/$$step.image" "$$d/$$step"; sign_image "$$d/$$step"; g="$$d/$$step"; \
+	done; \
+	cmp "$$d/2.gsf" "$$d/3.gsf"; cmp "$$d/2.image" "$$d/3.image"; cmp "$$d/2" "$$d/3"; \
+	env -i "$$g" --check "$$src"; \
+	env -i "$$g" --run checks/orbit.glean --coded > "$$d/orbit"; \
+	grep -qx 'cycle: 24 instructions, seen 70b4457f68c418b3, returned' "$$d/orbit"; \
+	mv "$$d/3.gsf" "$(NATIVE)/glean.gsf"; mv "$$d/3.image" "$(NATIVE)/glean.image"; \
+	mv "$$g" "$(APP)"; echo "self: glean built by glean from $$count glean files, the same bytes twice"
+
+reproduce: self
+	@gzip -dc "$(IMAGE)" | cmp - "$(NATIVE)/glean.image"
+	@echo "the compiler reproduced its bootstrap image"
+
+graph: self
+	@env -i "$(APP)" --graph checks/graph.json
+
+laws: self
+	@env -i "$(APP)" --laws examples
+
+# Compare the full reply, including the final machine and port records.
+# The coded mode also reports the number and size of its generated laws.
+define compare_programs
+	@set -eu; umask 077; export LC_ALL=C; g="$(APP)"; \
+	d=$$(mktemp -d "$(NATIVE)/run.XXXXXXXX"); trap 'rm -rf "$$d"' EXIT; \
+	$(1) \
+	for input in $(2); do \
+	  env -i "$$g" --run "$$input" --walked > "$$d/walked"; \
+	  env -i "$$g" --run "$$input" --coded > "$$d/coded"; \
+	  grep -Eq '^the laws: [1-9][0-9]* .*bytes for arm64$$' "$$d/coded"; \
+	  sed '/^the laws: /d' "$$d/coded" > "$$d/trace"; cmp "$$d/walked" "$$d/trace"; \
+	  env -i "$$g" --compile "$$input" > "$$d/image"; \
+	  chmod 700 "$$d/image"; codesign -s - --timestamp=none -i org.glean.application "$$d/image"; \
+	  codesign --verify --strict "$$d/image"; \
+	  (cd "$$d" && env -i ./image > native); cmp "$$d/walked" "$$d/native"; rm "$$d/image"; \
+	  n=$$(grep -c ', returned$$' "$$d/native"); test "$$n" -gt 0; \
+	  label=$$(basename "$$input"); case "$$input" in \
+	    proofs/journeys) label=proofs; \
+	      sed -nE 's/^[[:space:]]*journey[[:space:]]+([[:alnum:]_]+).*/\1/p' "$$input"/*.glean > "$$d/declared"; \
+	      sed -nE 's/^([[:alnum:]_]+): .*[,] returned$$/\1/p' "$$d/native" > "$$d/returned"; \
+	      cmp "$$d/declared" "$$d/returned" ;; \
+	    *joined.glean) grep -qx 'composed: 5 instructions, seen 095a01b193b6a6ef, returned' "$$d/native" ;; \
+	    *held.glean) grep '^held' checks/vectors/held.expected > "$$d/rows"; grep '^held' "$$d/native" | cmp - "$$d/rows" ;; \
+	    *with-phase.glean) test "$$n" -eq 25; grep -q '^native_phase: .*returned$$' "$$d/native" ;; \
+	  esac; echo "$$label $$n journeys, walked, coded and standalone"; \
+	done
+endef
+
+library: self
+	@set -eu; umask 077; d=$$(mktemp -d "$(CURDIR)/$(NATIVE)/library.XXXXXXXX"); trap 'rm -rf "$$d"' EXIT; \
+	env -i "$(APP)" --library > "$$d/list"; \
+	printf '%s\n' up air water qbit pbit liquidlight softpoint | cmp - "$$d/list"; \
+	cd source; while read -r name; do \
+	  env -i "$(APP)" --library "$$name" > "$$d/actual"; \
+	  case "$$name" in \
+	    up|air|water) set -- "library/$$name.glean" ;; \
+	    softpoint) set -- stack/softpoint/laws/plane.glean stack/softpoint/laws/glass.glean ;; \
+	    qbit) set -- stack/qbit/laws/*.glean stack/qbit/nested/*.glean ;; \
+	    *) set -- "stack/$$name/laws/"*.glean ;; \
+	  esac; cat "$$@" > "$$d/expected"; cmp "$$d/expected" "$$d/actual"; \
+	done < "$$d/list"
+	$(call compare_programs,:;,@up @air @water @pbit @qbit @liquidlight @softpoint checks/joined.glean)
+
+stack: library
+
+# Add the reference journeys to the programs which define their laws.
+define quantum_inputs
+v=checks/vectors; \
+for src in checks/quantum/*.glean; do \
+  base=$$(basename "$$src"); cat "$$src" > "$$d/$$base"; \
+  if test -f "$$v/$$base"; then cat "$$v/$$base" >> "$$d/$$base"; fi; \
+done; \
+test "$$(grep -h '^journey held' "$$d"/*.glean | wc -l)" -eq 416; \
+cat examples/quantum.glean checks/native-phase.glean > "$$d/with-phase.glean"; \
+sed '/^journey /,$$d' examples/quantum.glean > "$$d/world"; \
+cat "$$d/world" "$$v/quantum.glean" > "$$d/held.glean";
+endef
+
+quantum: self
+	$(call compare_programs,$(quantum_inputs),"$$d"/*.glean)
+
+# Build the proof checker with the same native source linker as the compiler.
+.PHONY: deduction-checker declarations deduction-0 deduction-5130 deduction-8599 deduction-10060
+deduction-checker: self
+	@set -eu; umask 077; g="$(APP)"; k=proofs/deductions/kernel; \
+	d=$$(mktemp -d "$(NATIVE)/kernel.XXXXXXXX"); trap 'rm -rf "$$d"' EXIT; \
+	cat proofs/deductions/rows.glean proofs/deductions/terms.glean > "$$d/derivations.glean"; \
+	env -i "$$g" --check "$$d/derivations.glean"; \
+	mkdir -p "$$d/src/core" "$$d/src/entry"; \
+	cp -R source/library source/stack "$$d/src/"; \
+	cat "$$k/world.glean" "$$k/lanes.glean" > "$$d/src/core/00-world.glean"; \
+	cp "$$k"/[0-9][0-9]-*.glean "$$d/src/core/"; cp "$$k/entry.glean" "$$d/src/entry/main.glean"; \
+	env -i "$$g" --check "$$d/src"; \
+	env -i "$$g" --source --pack "$$d/src" > "$$d/kernel.gsf"; \
+	env -i "$$g" --build-self aarch64-apple-darwin < "$$d/kernel.gsf" > "$$d/deduce"; \
+	chmod 700 "$$d/deduce"; codesign -s - --timestamp=none -i org.glean.calculus "$$d/deduce"; \
+	codesign --verify --strict "$$d/deduce"; mv "$$d/deduce" "$(NATIVE)/deduce"
+
+# The first field counts completed jobs. The second gives the last job to check.
+# Each process returns a complete prefix of the requested range. make -j2
+# permits two ranges to run together, with the same final declaration order.
+deduction-0 deduction-5130 deduction-8599 deduction-10060: deduction-checker
+	@set -eu; set -o pipefail; umask 077; g="$(CURDIR)/$(NATIVE)/deduce"; s=proofs/deductions; \
+	d=$$(mktemp -d "$(NATIVE)/deductions.XXXXXXXX"); trap 'rm -rf "$$d"' EXIT; \
+	case "$@" in \
+	  deduction-0) first=0; last=5130 ;; \
+	  deduction-5130) first=5130; last=8599 ;; \
+	  deduction-8599) first=8599; last=10060 ;; \
+	  deduction-10060) first=10060; last=10718 ;; \
+	esac; \
+	sed -n "$$((first+1)),$$last p" "$$s/order.tsv" > "$$d/expected"; \
+	cursor=$$first; : > "$$d/checked"; \
+	while test "$$cursor" -lt "$$last"; do \
+	  rc=0; { printf '%06d%06d' "$$cursor" "$$last" && cat "$$s/terms.glean"; } | \
+	    env -i "$$g" --build-self aarch64-apple-darwin > "$$d/result" || rc=$$?; \
+	  if test "$$rc" -ne 0; then \
+	    echo "deduce failed at cursor $$cursor, exit $$rc" >&2; cat "$$d/result" >&2; exit "$$rc"; \
+	  fi; \
+	  cat "$$d/result" >> "$$d/checked"; \
+	  n=$$(wc -l < "$$d/checked" | tr -d ' '); next=$$((first+n)); \
+	  if test "$$next" -le "$$cursor" || test "$$next" -gt "$$last"; then \
+	    echo "deduce returned an invalid job count at cursor $$cursor" >&2; exit 1; \
+	  fi; \
+	  head -n "$$n" "$$d/expected" | cmp - "$$d/checked" || { echo "deduce order differs at cursor $$cursor" >&2; exit 1; }; \
+	  cursor=$$next; echo "deduced through $$cursor of $$last"; \
+	done; \
+	mv "$$d/checked" "$(NATIVE)/$@.tsv"; echo "checked jobs $$((first+1)) through $$last"
+
+declarations: deduction-0 deduction-5130 deduction-8599 deduction-10060
+	@set -eu; set -o pipefail; \
+	cat "$(NATIVE)/deduction-0.tsv" "$(NATIVE)/deduction-5130.tsv" "$(NATIVE)/deduction-8599.tsv" "$(NATIVE)/deduction-10060.tsv" | cmp - proofs/deductions/order.tsv; \
+	echo "912 project declarations and 916 imported theorems with dependencies, 10718 native jobs matched the declaration order"
+
+proofs: declarations
+	$(call compare_programs,:;,proofs/journeys)
+
+code: self
+	$(call compare_programs,:;,checks/orbit.glean examples/asks.glean examples/bridge examples/stage.glean)
+
+# Each control changes one expected word. All paths must lose the same round.
+.PHONY: holders
+holders: quantum
+	@set -eu; umask 077; d=$$(mktemp -d "$(NATIVE)/lost.XXXXXXXX"); trap 'rm -rf "$$d"' EXIT; \
+	for name in index coeff product division restoring binary-division quantum; do \
+	  if test "$$name" = quantum; then \
+	    sed '/^journey /,$$d' examples/quantum.glean > "$$d/lost.glean"; pick=held1; \
+	  else cp "checks/quantum/$$name.glean" "$$d/lost.glean"; pick=held1_1; fi; \
+	  cat "checks/vectors/lost/$$name.glean" >> "$$d/lost.glean"; \
+	  env -i "$(APP)" --compile "$$d/lost.glean" > "$$d/$$name"; chmod 700 "$$d/$$name"; \
+	  codesign -s - --timestamp=none -i org.glean.application "$$d/$$name"; codesign --verify --strict "$$d/$$name"; \
+	  for mode in walked coded native; do \
+	    if test "$$mode" = native; then set -- "$$d/$$name" "$$pick"; else set -- "$(APP)" --run "$$d/lost.glean" "$$pick" "--$$mode"; fi; \
+	    rc=0; env -i "$$@" > "$$d/$$mode" 2> "$$d/$$mode.err" || rc=$$?; test "$$rc" = 1; \
+	    grep -q "^$$pick: .* LOST$$" "$$d/$$mode"; cmp "$$d/walked.err" "$$d/$$mode.err"; \
+	  done; sed '/^the laws: /d' "$$d/coded" | cmp - "$$d/walked"; cmp "$$d/native" "$$d/walked"; \
+	  echo "$$name changed word detected in all three modes"; \
+	done
+
+verify: graph library holders proofs code
+	@echo "native verification passed"
+
+.PHONY: kit
 kit: reproduce
-	@set -eu; umask 077; export COPYFILE_DISABLE=1; \
+	@set -eu; set -o pipefail; umask 077; export COPYFILE_DISABLE=1; \
 	d=$$(mktemp -d "$(NATIVE)/kit.XXXXXXXX"); trap 'rm -rf "$$d"' EXIT; \
-	k="$$d/glean-native"; mkdir -p "$$k/standalone/evidence" "$$k/standalone/bootstrap"; \
-	cp "$(APP)" "$$k/glean"; cp standalone/license standalone/notice "$$k"; \
-	printf '%s\n' 'include standalone/native.mk' > "$$k/makefile"; \
-	cp standalone/native.mk standalone/native.json standalone/proofs.md standalone/obligations.json "$$k/standalone"; \
-	cp "$(IMAGE)" "$$k/standalone/bootstrap"; cp standalone/evidence/held--coded.out "$$k/standalone/evidence"; \
-	find standalone/source standalone/proofs standalone/checks examples law/quantum -type f -name '*.glean' -print > "$$d/files"; \
-	find standalone/deductions -type f ! -name '.*' -print >> "$$d/files"; \
-	tar -cf "$$d/source" -T "$$d/files"; tar -xf "$$d/source" -C "$$k"; \
-	(cd "$$k" && env -i ./glean --check standalone/source && env -i ./glean --run standalone/checks/joined.glean --coded); \
+	k="$$d/glean-native"; mkdir "$$k"; cp "$(APP)" "$$k/glean"; \
+	{ printf '%s\n' makefile license notice readme.md architecture-lock.json "$(IMAGE)" \
+	    checks/graph.json checks/vectors/held.expected proofs/obligations.json \
+	    proofs/readme.md proofs/deductions/license proofs/deductions/notice \
+	    proofs/deductions/*.tsv docs/*.md docs/*.svg; \
+	  find bootstrap checks examples proofs source -type f -name '*.glean' -print; \
+	} > "$$d/files"; \
+	tar -cf - -T "$$d/files" | tar -xf - -C "$$k"; \
+	(cd "$$k" && env -i ./glean --check source && env -i ./glean --run checks/joined.glean --coded); \
 	tar -czf "$$d/kit.tar.gz" -C "$$d" glean-native; mv "$$d/kit.tar.gz" "$(NATIVE)/glean-native.tar.gz"; \
 	echo "$(NATIVE)/glean-native.tar.gz"
-
-reference:
-	@$(MAKE) GLEAN_REFERENCE=1 verify
-else
-export GLEAN_REFERENCE
-.PHONY: all tools build laws machine words alone stack library rules ports code quantum limbs graph verify bench install
-CC ?= cc
-T = .build/tools
-all: build
-$(T)/build: tools/library.h
-$(T)/%: tools/%.c tools/tool.h
-	@mkdir -p $(T)
-	@$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o $@ $< -lm
-G = .build/toolchain/bin/glean
-tools: $(T)/build $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words $(T)/alone $(T)/stack $(T)/libraries $(T)/rules $(T)/ports $(T)/code $(T)/quantum $(T)/limbs $(T)/bench $(T)/compile $(T)/paper $(T)/install
-ifeq ($(shell uname -s),Darwin)
-.PHONY: packable
-$(T)/package: src/package.h
-.build/package-main.o: src/package-main.c src/package.h
-	@mkdir -p .build
-	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -c $< -o $@
-packable: build $(T)/package .build/package-main.o
-	$(AR) rcs .build/packable.a .build/package-main.o .build/machine.o .build/boundary.o .build/pbit_core.o
-endif
-build: $(T)/build
-	$(T)/build
-# Run the compiler through the seed once. Each following build uses the previous one.
-.PHONY: self
-self: $(T)/self
-	@test -x "$(G)" || $(MAKE) -s build
-	@$(T)/self "$(G)"
-laws: build
-	$(G) --laws examples
-# every program that has a journey, out and back on the machine inside glean
-machine:
-	@$(G) --laws examples > .build/machine.txt; grep -E "^machine: |FAIL$$" .build/machine.txt
-# the words of the machine, held against twice the width
-words: $(T)/words
-	@$(T)/words
-# the whole of glean in real files, moved, and every program run by it with an empty environment
-alone: $(T)/alone
-	@$(T)/alone
-# Check the five built-ins from the installed compiler, then the local device contracts.
-library: $(T)/libraries
-	$(G) --laws law/library
-	@$(T)/libraries $(G)
-stack: $(T)/stack
-	@$(MAKE) -s library > .build/library.log 2>&1 || { cat .build/library.log; exit 1; }
-	@$(T)/stack $(G)
-# three journeys worked by hand from the rules alone: the key of a name, where a world stands, the root of the nest and the step
-# of the cursor. each has to say the line the machine says
-rules: $(T)/rules
-	@$(T)/rules $(G)
-# every program that stands on a port of the machine, by the machine and by three builds of the printed c, with one glass: one
-# line, one film of light and one tape of sound, each the same read from either end
-ports: $(T)/ports
-	@$(T)/ports $(G)
-# every program that has a journey, with its laws walked and with its laws done as the machine's own code: one line both ways,
-# the same bytes of code written twice and kept in receipts/code.txt, and every stop in the same words. make code KEEP=1 keeps
-# what is written now for this processor
-code: $(T)/code
-	@$(if $(KEEP),GLEAN_CODE_KEEP=1 )$(T)/code $(G)
-# gates that glean has not seen, drawn by a holder that works them out another way: every word of every amplitude of examples/quantum.glean after
-# every gate, walked and as the machine's own code. make quantum NUMBERS="7 2026" draws from other numbers
-quantum: $(T)/quantum $(T)/limbs
-	@$(G) --laws law/quantum
-	@$(T)/limbs $(G) $(NUMBERS)
-	@$(T)/quantum $(G) $(NUMBERS)
-# numbers past a machine word that the laws under law/quantum have not seen, drawn by a holder that adds, takes away, multiplies
-# and divides them another way: every limb of every answer, walked and as the machine's own code
-limbs: $(T)/limbs
-	@$(T)/limbs $(G) $(NUMBERS)
-# one program through its phases, for a gate of the graph
-phases.%:
-	@$(G) --laws examples $*
-graph: laws
-	-@$(G) --graph graph.json --write docs/graph.md > .build/graph.txt; cat .build/graph.txt
-	@! grep -E "^g([1-9]|1[0-6]|18|2[1-4]) +open" .build/graph.txt     # what stood still stands. the other nodes are open until they are true
-	$(G) --graph examples/said.json --refuses
-verify: graph $(T)/stack $(T)/ports $(T)/hardening $(T)/lang $(T)/journey $(T)/editor $(T)/words
-	$(T)/words
-	$(T)/hardening
-	$(T)/lang
-	$(T)/journey
-	$(T)/editor "$$(lean --print-prefix)/bin/lean" .build/toolchain/bin/glean
-bench: verify $(T)/bench $(T)/compile
-	$(T)/bench
-	$(T)/compile
-install: build $(T)/install
-	$(T)/install
-
-# arm64 virt board readbacks for the listed portless examples. use METAL_CASES="stage bridge" for the device cases.
-.PHONY: metal metal-laws metal-readback
-# the board is built by a clang that brings its own headers (stdint.h and the like). the clang inside a lean
-# toolchain comes without them and is first on the path here, so the system's own clang is asked where there is one.
-METAL_CC ?= $(if $(wildcard /usr/bin/clang),/usr/bin/clang,clang)
-METAL_LD ?= ld.lld
-METAL_QEMU ?= qemu-system-aarch64
-metal-laws: build
-	@set -e; checked=$$(mktemp -d); trap 'rm -rf "$$checked"' EXIT; \
-	for proof in large_arena stack quantum_memory runtime_arithmetic light touch sound ports stage_ports bridge; do \
-		LEAN_PATH="$$checked:$(CURDIR)/.build/lean" lean -DwarningAsError=true -o "$$checked/metal_$$proof.olean" "proofs/lean/metal_$$proof.lean"; \
-	done
-metal-readback: metal-laws
-	@mkdir -p $(T)
-	@$(CC) -std=c11 -O2 -Wall -Wextra -Werror -o $(T)/metal tools/metal.c .build/machine.o .build/boundary.o .build/pbit_core.o -lm -pthread
-	@$(T)/metal $(G) "$(METAL_CC)" "$(METAL_LD)" "$(METAL_QEMU)" $(METAL_CASES)
-
-# boot every stock program on the arm64 virt target, including both device geometries.
-metal: override METAL_CASES := --all
-metal: metal-readback
-
-# Source and product cross the same page, a byte at a time or a page at once.
-.PHONY: source-readback source-journey
-source-readback: build
-	@$(MAKE) -s source-journey
-source-journey:
-	@$(G) --laws compiler
-	@$(G) --run compiler --walked
-	@$(G) --run compiler --coded
-	@set -eu; d=$$(mktemp -d); trap 'rm -rf "$$d"' EXIT; \
-	mkdir -p "$$d/folder/sub"; : > "$$d/folder/empty.glean"; \
-	printf 'x\n' > "$$d/folder/sub/a.glean"; \
-	for input in compiler examples examples/bridge examples/refused.glean src/machine.glean stack library law/library law/quantum "$$d/folder"; do \
-	  echo "$$input"; $(G) --source --pack "$$input" > "$$d/in"; \
-	  $(G) --source "$$input" > "$$d/direct"; \
-	  for width in 1 4096; do \
-	    $(G) --source --frames $$width < "$$d/in" > "$$d/out"; cmp "$$d/direct" "$$d/out"; \
-	    $(G) --source --restore $$width < "$$d/out" > "$$d/back"; cmp "$$d/in" "$$d/back"; \
-	  done; \
-	done; \
-	printf 'GSC1\013\000\000\000\000\000\000\000empty.glean\000\000\000\000\000\000\000\000' > "$$d/want"; \
-	printf '\013\000\000\000\000\000\000\000sub/a.glean\002\000\000\000\000\000\000\000x\001\n\000' >> "$$d/want"; \
-	printf '\000\000\000\000\000\000\000\000' >> "$$d/want"; cmp "$$d/want" "$$d/out"; \
-	head -c 67 "$$d/in" > "$$d/cut"; \
-	if $(G) --source --frames 1 < "$$d/cut" > "$$d/kept" 2> "$$d/why"; then exit 1; fi; \
-	test ! -s "$$d/kept"; grep 'code=11 .* retained=0 .*truncated source frame' "$$d/why"; \
-	printf 'source: complete files returned, truncated input retained no product\n'
-
-# One set of checked programs, linked into a single runner for each operating system.
-.PHONY: host-frames host-mac host-windows host-linux host-musl host-reader hosted
-HOSTED ?= .build/hosted
-WIN_CC ?= x86_64-w64-mingw32-clang
-MUSL_CC ?= clang
-HOST_FLAGS = -std=c11 -O2 -Wall -Wextra -Werror -DGLEAN_HOSTED -Isrc -I.build
-HOST_MACHINE = src/machine.c src/qbit/boundary.c src/pbit/pbit_core.c
-host-frames: build $(T)/host-bundle
-	@$(T)/host-bundle $(G) .build > .build/host-frames.tmp && mv .build/host-frames.tmp .build/host-frames.inc
-	@mkdir -p "$(HOSTED)"
-host-mac: host-frames
-	@mkdir -p "$(HOSTED)/mac"
-	$(CC) $(HOST_FLAGS) -x objective-c tools/hosted.c -x c $(HOST_MACHINE) -framework AppKit -framework AudioToolbox -o "$(HOSTED)/mac/runner"
-host-windows: host-frames
-	@mkdir -p "$(HOSTED)/windows"
-	"$(WIN_CC)" $(HOST_FLAGS) -static -mno-red-zone -D_WIN32_WINNT=0x0602 -Wl,--no-insert-timestamp tools/hosted.c $(HOST_MACHINE) -luser32 -lgdi32 -lwinmm -o "$(HOSTED)/windows/runner.exe"
-host-linux: host-frames
-	@mkdir -p "$(HOSTED)/linux"
-	$(CC) $(HOST_FLAGS) tools/hosted.c $(HOST_MACHINE) -lm -pthread -o "$(HOSTED)/linux/runner"
-host-musl: host-frames
-	@test -n "$(MUSL_ROOT)" && test -n "$(LINUX_UAPI)" || { echo 'set MUSL_ROOT and LINUX_UAPI' >&2; exit 2; }
-	@mkdir -p "$(HOSTED)/linux"
-	"$(MUSL_CC)" --target=x86_64-linux-musl -fuse-ld=lld -static -nostdlib -isystem "$(MUSL_ROOT)/include" -isystem "$(LINUX_UAPI)" $(HOST_FLAGS) \
-	  "$(MUSL_ROOT)/lib/crt1.o" "$(MUSL_ROOT)/lib/crti.o" tools/hosted.c $(HOST_MACHINE) \
-	  "$(MUSL_ROOT)/lib/libc.a" "$(MUSL_ROOT)/lib/crtn.o" -o "$(HOSTED)/linux/runner"
-host-reader: host-frames
-	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -I.build tools/host-read.c -o $(T)/host-read -lm
-hosted:
-	@for os in mac windows linux; do for kind in matrix devices; do \
-	  test -f "$(HOSTED)/$$os/$$kind/finished" || { echo "missing $$os/$$kind observation" >&2; exit 1; }; \
-	done; done
-	@$(MAKE) -s host-reader
-	@$(T)/host-read "$(HOSTED)"
-
-# Read the parser's production declarations and check the resulting rules in glean.
-.PHONY: unrestricted
-unrestricted: self
-	@mkdir -p .build/grammar
-	@lean -DwarningAsError=true --run lang/production.lean src/glean/speak.lean .build/grammar
-	@cat lang/unrestricted.glean .build/grammar/rules.glean > .build/grammar.glean
-	@set -eu; g=.build/native/glean; d=.build/grammar; \
-	  env -i "$$g" --check .build/grammar.glean; \
-	  env -i "$$g" --run .build/grammar.glean --walked > "$$d/walked"; \
-	  env -i "$$g" --run .build/grammar.glean --coded > "$$d/coded"; \
-	  sed '/^the laws:/d' "$$d/coded" > "$$d/trace"; cmp "$$d/walked" "$$d/trace"; \
-	  env -i "$$g" --compile .build/grammar.glean > "$$d/unrestricted"; \
-	  chmod 700 "$$d/unrestricted"; codesign -s - --timestamp=none -i org.glean.grammar "$$d/unrestricted"; \
-	  codesign --verify --strict "$$d/unrestricted"; env -i "$$d/unrestricted" > "$$d/native"; \
-	  cmp "$$d/native" "$$d/walked"; grep '^certify_unrestricted: .*returned$$' "$$d/native"
-endif

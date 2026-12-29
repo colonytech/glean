@@ -1,8 +1,0 @@
-version, aliases, features and help pass
-standalone/checks/orbit.glean 65560 image bytes, 2 laws both directions, 1 journeys, transport, CLI, signed execution pass
-standalone/checks/joined.glean 2424856 image bytes, 2 laws both directions, 1 journeys, transport, CLI, signed execution pass
-examples/asks.glean 81944 image bytes, 2 laws both directions, 1 journeys, transport, CLI, signed execution pass
-examples/quantum.glean 802840 image bytes, 22 laws both directions, 19 journeys, transport, CLI, signed execution pass
-examples/bridge 81944 image bytes, 5 laws both directions, 1 journeys, transport, CLI, signed execution pass
-PATH dispatch pass
-refused source, six outputs fail closed

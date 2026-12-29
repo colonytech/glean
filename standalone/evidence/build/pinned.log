@@ -1,6 +1,0 @@
-pinned seed, live source, planes 749490
-emit_compiler: 115872 instructions, seen bba7265fba9fb314, returned
-the ports: light crossed 65536 times and gave 16777216 bytes, sound crossed 0 times and gave 0 bytes, touch crossed 65536 times and gave 35132 instructions
-the laws: 4 done as the machine's own code, 4665104 bytes for arm64
-the machine: 1853952 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong
- seed seconds 28.45 2277400 True

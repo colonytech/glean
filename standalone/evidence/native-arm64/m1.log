@@ -1,7 +1,0 @@
-Apple M1
-self: glean built by glean from 52 glean files, the same bytes twice
-the compiler reproduced its bootstrap image
-signed M1 and M6 builds match
-joined.glean 1
-quantum.glean 19
-M1 standalone readback passed

@@ -1,7 +1,5 @@
-glean uses the Lean 4.35.0 library and builds the editor worker from the
-corresponding source in the installed toolchain. Lean is distributed under
-the Apache License 2.0. The original headers remain in the generated source.
-The changes connect the file worker and its reporter to Glean.Editor.
+The compiler and its libraries are written in glean.
+The library proofs retain their source notices in proofs/deductions/notice.
 
 The policy, algebra, reverse_uno, jolt_spec and cavity_core modules come
 from colonytech/softspace at 9baf5142dddb31ed6aba0caf720662ed765fcea0.

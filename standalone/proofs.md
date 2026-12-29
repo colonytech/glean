@@ -39,7 +39,7 @@ the arithmetic and equality journeys carry their declarations in .glean calls. c
 | --- | --- |
 | `arithmetic` | an integer sequent or coefficient identity after expansion of the definitions |
 | `finite-native` | the finite statement evaluated on the native quantum laws |
-| `induction` | structural induction on a date or statement list, with checked substitutions |
+| `induction` | structural induction on a date, a statement list or a tree depth, with checked substitutions |
 | `partial` | a case, implication, algebraic component or induction step |
 | `open` | a source declaration awaiting a native derivation |
 
@@ -59,9 +59,15 @@ the reference revision fixes the meaning of the source statements. the compiler 
 
 `46-grammar.glean` checks the projection of two- and three-position tokens and how a rewrite moves through a larger word. `47-observations.glean` and `48-projection.glean` check phase ordering, the preservation of observations and the equations for a projected step.
 
-`50-induction.glean` checks how a proof at one date or list length gives a proof at the next. `51-induction-cases.glean` supplies six derivations. each specifies an equation on arbitrary terms. the checker substitutes zero and a successor, or an empty list and a head followed by a tail. it checks the base before it admits the induction hypothesis. every other equation must follow from the definitions, the stated observation premises or the rules in `13-equations.glean`.
+`50-induction.glean` checks how a proof at one date or list length gives a proof at the next. `51-induction-cases.glean` supplies twelve derivations. each specifies an equation on arbitrary terms. the checker substitutes zero and a successor, or an empty list and a head followed by a tail. it checks the base before it admits the induction hypothesis. every other equation must follow from the definitions, the stated observation premises or the rules in `13-equations.glean`.
 
-`induction_times_add` proves the composition of two sequences of steps. `induction_sight` and `induction_sight_reads` derive the projection and readout for every date from the respective one-step premises. `induction_runs_append` and `induction_sounds_append` instantiate the hypothesis at the state after the head statement. `induction_packet_no_loss` checks both the empty and occupied list at a positive count. the trusted definitions for these derivations appear in `induction_definition`. the correspondence between these terms and the original typed statements requires review.
+`induction_times_add` proves the composition of two sequences of steps. `induction_sight` and `induction_sight_reads` derive the projection and readout for every date from the respective one-step premises. `induction_runs_append` and `induction_sounds_append` instantiate the hypothesis at the state after the head statement. `induction_packet_no_loss` checks both the empty and occupied list at a positive count.
+
+`induction_run_all`, `induction_sound_all` and `induction_ok_all` connect a block to its list of statements. `induction_back_all` starts with an arbitrary list after the reversed block. it moves the inverse of the head to the front of that list and applies the induction hypothesis to the tail. the empty list gives the reverse of the block alone.
+
+`induction_join_split` and `induction_split_join` check both directions of the qbit coordinate change. at depth zero the address has one value. at the next depth its leading bit selects one of two restrictions. the checker instantiates the hypothesis independently at the low child and the high child.
+
+the trusted definitions for these derivations appear in `induction_definition`. the correspondence between these terms and the original typed statements requires review.
 
 a successful replay establishes the conclusions of each native check with its recorded premises. the source translation, the induction that joins the cases, and each use of a lemma still require verification where they are supplied as premises. compiler correctness and full equivalence to the reference declarations remain separate obligations.
 

@@ -1,0 +1,17 @@
+failure modes: fixed compiler image, stale command branch, stale embedded law, lost return, irreversible bootstrap change
+glean 0.14.0 native arm64 macOS
+composed: 5 instructions, seen 095a01b193b6a6ef, returned
+changed glean 0.14.0 native arm64 macOS
+changed2 0.14.0
+composed: a round did not come back to where it began, 4 times
+composed: 5 instructions, seen 4f305d301f7f6b1a, LOST
+the machine: 144 words through a bank of 237600 bytes and a page of 4096, 0 numbers were asked for and 0 of them were wrong
+composed: a round did not come back to where it began, 4 times
+composed: 5 instructions, seen 4f305d301f7f6b1a, LOST
+the laws: 2 done as the machine's own code, 493964 bytes for arm64
+repeat 0.14.0
+restored 0.14.0
+again glean 0.14.0 native arm64 macOS
+accepted glean 0.14.0 native arm64 macOS
+composed: 5 instructions, seen 095a01b193b6a6ef, returned
+original signed compiler and composed journey recovered from edited generation

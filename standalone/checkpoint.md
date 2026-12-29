@@ -13,8 +13,9 @@ the [port run](evidence/native-arm64/port.log) restored all 8,388,608 input byte
 ## execution records
 
 - [native verification](evidence/native-arm64/verify.log) · the complete graph ran with 501 proof journeys. it checked the compiler, all seven libraries, examples and quantum laws. the compiler and all program inputs outside the proof set stayed fixed for the next run.
-- [proof replay](evidence/native-arm64/proofs.log) · the expanded set of 818 journeys returned in declaration order in walked, coded and standalone execution. the [offline kit](evidence/native-arm64/kit.log) reproduced the compiler and replayed the same set.
-- [induction](evidence/native-arm64/induction.log) and [polynomial](evidence/native-arm64/polynomials.log) checks · all three execution modes detected each of eight altered derivations and seven altered polynomial witnesses.
+- [proof replay](evidence/native-arm64/proofs.log) · the expanded set of 824 journeys returned in declaration order in walked, coded and standalone execution. the [offline kit](evidence/native-arm64/kit.log) reproduced the compiler and replayed the same set.
+- [induction](evidence/native-arm64/induction.log) and [polynomial](evidence/native-arm64/polynomials.log) checks · all three execution modes detected each of sixteen altered derivations and seven altered polynomial witnesses.
+- [source change](evidence/native-arm64/restore.log) · changing the command branch and an air coefficient changed the version output and the joined journey. rebuilding the original source with the changed compiler restored the signed executable byte for byte and the joined journey returned.
 - [editor](evidence/native-arm64/editor.log) · the worker and server returned identical replies. both reported 21 document versions and restored the prior state seven times. the session kept both branches across undo and redo.
 - [second machine](evidence/native-arm64/m1.log) · the signed builds on `M1` and `M6` matched. the joined program and all 19 original quantum journeys returned on both.
 - [source transport](evidence/native-arm64/frames.log) · a round trip through the framed representation restored the complete input.

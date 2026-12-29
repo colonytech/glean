@@ -11,7 +11,17 @@ Proof lines occupy rows 1..63. The induction hypothesis is available
 only after the complete base derivation.
 
 0 iteration and addition, 1 projection, 2 projection and reading,
-3 execution, 4 execution with soundness, 5 take and drop.
+3 execution, 4 execution with soundness, 5 take and drop, 6 execution of a block, 7 soundness of a block,
+8 static acceptance of a block, 9 execution after reversal.
+Block terms use 35 all, 36 skip, 37 seq, 38 accepted, 39 every,
+40 back, 41 reversed actions followed by an arbitrary suffix.
+The reverse induction specializes that suffix at the inverse head.
+10 join after split, 11 split after join. At positive depth each
+address function is determined by two restrictions. Symbol 44
+forms a function from its restrictions, one at each leading bit.
+At depth zero the argument is unit. Symbols 45 and 46 evaluate
+at unit and form the constant map. Symbols 47 and 48 are fresh
+children. Both recursive uses of the same claim are checked.
 The primitive equations are the definitions below. Projection modes
 also assume pi(F(x))=Fq(pi(x)). Mode 2 assumes D(x)=Dq(pi(x)).
 -/
@@ -30,21 +40,32 @@ law instance_of(i,b,s,h,e) of equations {
 
 part substitute_induction of equations {
   let f = sym[t]
-  let fold = mode == 3 || mode == 4
+  let fold = mode == 3 || mode == 4 || (mode >= 6 && mode <= 9)
   let j = 64+t
   let z = c == 0 ? lhs[j] : (c == 1 ? rhs[j] : (c == 2 ? firstline[j] : nextline[j]))
   let a = 64+arg[t]
   let b = 64+second[t]
   let x = c == 0 ? lhs[a] : (c == 1 ? rhs[a] : (c == 2 ? firstline[a] : nextline[a]))
   let y = c == 0 ? lhs[b] : (c == 1 ? rhs[b] : (c == 2 ? firstline[b] : nextline[b]))
+  let tree = mode == 10 || mode == 11
+  let twig = tree && f == 11
+  when twig {
+    fails[0] += c == 0 && z != t
+    fails[0] += c == 1 && (sym[z] != (mode == 10 ? 44 : 1) || sym[arg[z]] != 47 || sym[second[z]] != 48)
+    fails[0] += c >= 2 && sym[z] != c+45
+  }
   let date = !fold && f == 7
   let list = fold && f == 23
-  let state = fold && f == 11 && c == 2
+  let state = fold && mode != 9 && f == 11 && c == 2
+  let suffix = mode == 9 && f == 24 && c == 2
+  when suffix {
+    fails[0] += sym[z] != 21 || sym[arg[z]] != 40 || sym[arg[arg[z]]] != 20 || second[z] != t
+  }
   let split = mode == 5 && f == 23 && c != 0
   fails[0] += z <= 0 || z > count
   when date {
-    fails[0] += (c == 0 && sym[z] != 8) || (c == 2 && z != t)
-    fails[0] += (c == 1 || c == 3) && (sym[z] != 9 || arg[z] != t)
+    fails[0] += (c == 0 && sym[z] != 8) || ((c == 2 || (tree && c == 3)) && z != t)
+    fails[0] += (c == 1 || (!tree && c == 3)) && (sym[z] != 9 || arg[z] != t)
   }
   when list {
     fails[0] += (c == 0 && sym[z] != 22) || (c == 2 && z != t)
@@ -57,7 +78,7 @@ part substitute_induction of equations {
     fails[0] += c == 1 && (sym[z] != 21 || sym[arg[z]] != 20 || sym[second[z]] != 34)
     fails[0] += (c == 2 && sym[z] != 34) || (c == 3 && sym[z] != 22)
   }
-  when !date && !list && !state && !split {
+  when !twig && !date && !list && !state && !split && !suffix {
     fails[0] += sym[z] != f || arg[z] != x || second[z] != y
   }
 }
@@ -92,23 +113,42 @@ part induction_definition of equations {
   let sound = op == 30 && ((nil && sym[y] == 33) || (cons && sym[y] == 32 && sym[u] == 31 && arg[u] == p && second[u] == b && sym[v] == 30 && arg[v] == q && sym[second[v]] == 29 && arg[second[v]] == p && second[second[v]] == b))
   let unit = op == 32 && sym[a] == 33 && y == b
   let assoc = op == 32 && sym[a] == 32 && sym[y] == 32 && u == p && sym[v] == 32 && arg[v] == q && second[v] == b
-  fails[0] += !(ih || plus || times || project || observe || append || take || drop || runs || sound || unit || assoc)
+  -- all(nil) = skip and all(cons(head,tail)) = seq(head,all(tail))
+  let allsteps = op == 35 && ((nil && sym[y] == 36) || (cons && sym[y] == 37 && u == p && sym[v] == 35 && arg[v] == q))
+  let skip = sym[a] == 36
+  let seq = sym[a] == 37
+  let execution = op == 29 && ((skip && y == b) || (seq && sym[y] == 29 && u == q && sym[v] == 29 && arg[v] == p && second[v] == b))
+  let safety = op == 31 && ((skip && sym[y] == 33) || (seq && sym[y] == 32 && sym[u] == 31 && arg[u] == p && second[u] == b && sym[v] == 31 && arg[v] == q && sym[second[v]] == 29 && arg[second[v]] == p && second[second[v]] == b))
+  let accepted = op == 38 && ((skip && sym[y] == 33) || (seq && sym[y] == 32 && sym[u] == 38 && arg[u] == p && sym[v] == 38 && arg[v] == q))
+  let every = op == 39 && ((nil && sym[y] == 33) || (cons && sym[y] == 32 && sym[u] == 38 && arg[u] == p && sym[v] == 39 && arg[v] == q))
+  let reverse = op == 40 && ((skip && sym[y] == 36) || (seq && sym[y] == 37 && sym[u] == 40 && arg[u] == q && sym[v] == 40 && arg[v] == p))
+  -- reverse onto a suffix. the inverse of the head is first in the new suffix
+  let revlist = op == 41 && ((nil && y == b) || (cons && sym[y] == 41 && u == q && sym[v] == 21 && sym[arg[v]] == 40 && arg[arg[v]] == p && second[v] == b))
+  let block = allsteps || execution || safety || accepted || every || reverse || revlist
+  let high = mode >= 10 && i > base && x == nextline[64+l] && y == nextline[64+r]
+  let leaf = z && u == b && ((op == 42 && sym[y] == 45) || (op == 43 && sym[y] == 46))
+  let atunit = op == 45 && sym[a] == 46 && p == y
+  let unique = mode == 10 && i <= base && op == 46 && sym[a] == 45 && p == y && sym[y] == 11
+  let dirs = (op == 42 && sym[b] == 44 && sym[y] == 1) || (op == 43 && sym[b] == 1 && sym[y] == 44)
+  let subtree = s && dirs && sym[u] == op && sym[v] == op && arg[u] == p && arg[v] == p && second[u] == arg[b] && second[v] == second[b]
+  let coordinates = mode >= 10 && (leaf || atunit || unique || subtree)
+  fails[0] += !(high || coordinates || block || ih || plus || times || project || observe || append || take || drop || runs || sound || unit || assoc)
 }
 
 law induct(mode,count,limit,l,r,base,step) of equations {
-  let safe = mode >= 0 && mode <= 5 && count > 0 && count < 64 && limit > 0 && limit <= count && l > 0 && l <= limit && r > 0 && r <= limit && base > 0 && base < step && step < 64
+  let safe = mode >= 0 && mode <= 11 && count > 0 && count < 64 && limit > 0 && limit <= count && l > 0 && l <= limit && r > 0 && r <= limit && base > 0 && base < step && step < 64
   fails[0] += !safe || errors[0] != 0 || totalnodes[0] != count || totallines[0] != limit+step
   when safe && errors[0] == 0 {
     each ix < count {
       let t = ix+1
       let f = sym[t]
-      let atom = f == 7 || f == 8 || f == 10 || f == 11 || f == 20 || f == 22 || f == 23 || f == 24 || f == 33 || f == 34
-      let unary = f == 2 || f == 3 || f == 9 || f == 14 || (f >= 16 && f <= 19)
-      fails[0] += nodes[t] != 1 || f < 1 || (f > 3 && f < 7) || f > 34
+      let atom = f == 7 || f == 8 || f == 10 || f == 11 || f == 20 || f == 22 || f == 23 || f == 24 || f == 33 || f == 34 || f == 36 || f == 47 || f == 48
+      let unary = f == 2 || f == 3 || f == 9 || f == 14 || (f >= 16 && f <= 19) || f == 35 || (f >= 38 && f <= 40) || f == 45 || f == 46
+      fails[0] += nodes[t] != 1 || f < 1 || (f > 3 && f < 7) || f > 48
       fails[0] += (arg[t] == 0) != atom || (second[t] == 0) != (atom || unary)
       when t <= limit {
-        fails[0] += lines[64+t] != 1 || f == 20 || f == 34
-        each c < (mode == 5 ? 4 : 3) { do substitute_induction }
+        fails[0] += lines[64+t] != 1 || f == 20 || f == 34 || f >= 47
+        each c < (mode == 5 || mode >= 10 ? 4 : 3) { do substitute_induction }
       }
     }
     let h = 0

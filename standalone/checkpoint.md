@@ -10,10 +10,14 @@ the [native build](native.mk) accepts the source frame on standard input. the [p
 
 the [port run](evidence/native-arm64/port.log) restored all 8,388,608 input bytes. each outgoing plane matched its partner in the reverse half. the image recovered from the first half matched the direct build before and after signing. that compiler rebuilt its own image and compiled and ran `orbit`. the two paths share the emitter.
 
+## declaration checks
+
+the [native checker](deductions/kernel) checks the bodies of [912 declarations](deductions/declarations.tsv) in 941 cases and 960 supporting jobs. the [run record](evidence/native-arm64/declarations.log) gives the two ranges, the [source comparison](evidence/native-arm64/correspondence.md) covers the translation and the [refusal record](evidence/native-arm64/declaration-controls.log) shows what happens when a term or an index changes. the [proof guide](proofs.md) lists the assumptions.
+
 ## execution records
 
 - [native verification](evidence/native-arm64/verify.log) · the complete graph ran with 501 proof journeys. it checked the compiler, all seven libraries, examples and quantum laws. the compiler and all program inputs outside the proof set stayed fixed for the next run.
-- [proof replay](evidence/native-arm64/proofs.log) · the expanded set of 824 journeys returned in declaration order in walked, coded and standalone execution. the [offline kit](evidence/native-arm64/kit.log) reproduced the compiler and replayed the same set.
+- [companion journeys at `ecd2aeb`](evidence/native-arm64/proofs.log) · the expanded set of 824 journeys returned in declaration order in walked, coded and standalone execution. the [offline kit](evidence/native-arm64/kit.log) reproduced the compiler and replayed the same set.
 - [induction](evidence/native-arm64/induction.log) and [polynomial](evidence/native-arm64/polynomials.log) checks · all three execution modes detected each of sixteen altered derivations and seven altered polynomial witnesses.
 - [source change](evidence/native-arm64/restore.log) · changing the command branch and an air coefficient changed the version output and the joined journey. rebuilding the original source with the changed compiler restored the signed executable byte for byte and the joined journey returned.
 - [editor](evidence/native-arm64/editor.log) · the worker and server returned identical replies. both reported 21 document versions and restored the prior state seven times. the session kept both branches across undo and redo.

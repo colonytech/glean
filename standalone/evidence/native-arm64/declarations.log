@@ -1,0 +1,90 @@
+M6 macOS arm64
+env -i PATH=/usr/bin:/bin make -j2 -o self proofs
+the compiler came from make verify reproduce in this checkout
+GSD1 139 code=0 field=6 members=18 line=1 column=0 frame=335962 payload=335199 staged=335962 retained=335962 discarded=0 reads=91 pending=0 returned
+deduced through 1106 of 1901
+deduced through 128 of 1100
+deduced through 1128 of 1901
+deduced through 183 of 1100
+deduced through 1276 of 1901
+deduced through 220 of 1100
+deduced through 1321 of 1901
+deduced through 308 of 1100
+deduced through 419 of 1100
+deduced through 1398 of 1901
+deduced through 519 of 1100
+deduced through 1478 of 1901
+deduced through 650 of 1100
+deduced through 1494 of 1901
+deduced through 714 of 1100
+deduced through 1568 of 1901
+deduced through 733 of 1100
+deduced through 783 of 1100
+deduced through 1622 of 1901
+deduced through 1624 of 1901
+deduced through 862 of 1100
+deduced through 866 of 1100
+deduced through 1629 of 1901
+deduced through 936 of 1100
+deduced through 1631 of 1901
+deduced through 968 of 1100
+deduced through 1632 of 1901
+deduced through 981 of 1100
+deduced through 1633 of 1901
+deduced through 1033 of 1100
+deduced through 1093 of 1100
+deduced through 1100 of 1100
+checked jobs 1 through 1100
+deduced through 1636 of 1901
+deduced through 1650 of 1901
+deduced through 1651 of 1901
+deduced through 1691 of 1901
+deduced through 1707 of 1901
+deduced through 1739 of 1901
+deduced through 1767 of 1901
+deduced through 1850 of 1901
+deduced through 1896 of 1901
+deduced through 1901 of 1901
+checked jobs 1101 through 1901
+912 declarations, 941 instances and 960 helpers: 1901 native proof jobs matched the declaration order
+proofs 824 journeys, walked, coded and standalone
+
+comparison with the preceding inventory and the source revision
+source revision 9c99ad2d77593d6f011d175c9bd9a5d337f6cb0c
+previous inventory ecd2aeb1a5dbcdbb9b04fa2b223ba0604a679b74
+71 source files unchanged, 694 dependency reports matched
+partial to typed 761
+arithmetic to typed 116
+finite-native to typed 23
+induction to typed 12
+matched all 912 source sites to 941 checked cases and 960 helper checks
+each job matched its symbol, type, body, declaration and place in the order
+every project theorem in the proof environment has a checked body
+1 Glean.Grammar.Derives.single jobs 1
+26 leanonme.cavity_core.coupled_cavity_transition jobs 44
+46 leanonme.intent_header.intent_cavity_transition jobs 104
+158 Glean.Quantum.unitary_split_entry jobs 296
+159 Glean.Quantum.unitary_sparse_returned jobs 297
+685 glean.returns jobs 739
+912 glean.worlds.representation jobs 1901
+
+M1 offline kit
+env -i PATH=/usr/bin:/bin make reproduce deduction-checker
+env -i PATH=/usr/bin:/bin make -o self -o declarations proofs
+individual jobs 1 44 104 296 739 1100 1101 1142 1288 1901
+self: glean built by glean from 52 glean files, the same bytes twice
+the compiler reproduced its bootstrap image
+GSD1 139 code=0 field=6 members=18 line=1 column=0 frame=335962 payload=335199 staged=335962 retained=335962 discarded=0 reads=91 pending=0 returned
+compiler and checker agree on M1 and M6
+proofs 824 journeys, walked, coded and standalone
+0000001	0000022	0000001	0000074	0000134
+0000044	0000047	0000026	0004848	0004889
+0000104	0000067	0000046	0008872	0008931
+0000296	0000179	0000158	0062844	0062887
+0000739	0000729	0000685	0199471	0206351
+0001100	0000604	0000583	0162431	0162532
+0001101	0000605	0000584	0162544	0162757
+0001142	0000627	0000606	0165873	0166154
+0001288	0000709	0000665	0182573	0183318
+0001901	0000962	0000912	0265716	0265737
+10 ordered checks matched

@@ -1,0 +1,8 @@
+world native nested where
+  registers
+    feed[a] : u8
+    code[a] : u32
+    size[a] : i64
+    count[a] : i64
+    fail[a] : i64
+    modecell[a < 1] : i64

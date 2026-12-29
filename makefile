@@ -17,6 +17,7 @@ kit: reproduce
 	cp standalone/native.mk standalone/native.json standalone/proofs.md standalone/obligations.json "$$k/standalone"; \
 	cp "$(IMAGE)" "$$k/standalone/bootstrap"; cp standalone/evidence/held--coded.out "$$k/standalone/evidence"; \
 	find standalone/source standalone/proofs standalone/checks examples law/quantum -type f -name '*.glean' -print > "$$d/files"; \
+	find standalone/deductions -type f ! -name '.*' -print >> "$$d/files"; \
 	tar -cf "$$d/source" -T "$$d/files"; tar -xf "$$d/source" -C "$$k"; \
 	(cd "$$k" && env -i ./glean --check standalone/source && env -i ./glean --run standalone/checks/joined.glean --coded); \
 	tar -czf "$$d/kit.tar.gz" -C "$$d" glean-native; mv "$$d/kit.tar.gz" "$(NATIVE)/glean-native.tar.gz"; \

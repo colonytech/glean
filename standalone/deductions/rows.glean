@@ -1,0 +1,13 @@
+-- the three operands of each term or declaration, in source order.
+-- the streaming reader in kernel/70-run.glean fills the same record.
+world proofrows nested where
+  registers
+    record[a] : i64
+    positions[a < 1] : i64
+
+law row(k,x,y) of proofrows {
+  record[positions[0]] ^= k
+  record[positions[0] + 1] ^= x
+  record[positions[0] + 2] ^= y
+  positions[0] += 3
+}

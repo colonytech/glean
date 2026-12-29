@@ -1,0 +1,487 @@
+-- Natural numbers, little endian, 30 bits per limb. A zero has length zero.
+-- natx and naty select the inputs and natz a fresh output. natbad records a
+-- malformed input or a result outside the 144-limb allocation.
+-- natop 1 succ 2 add 3 sub 4 mul 5 pow 6 div 7 mod 8 left 9 right
+-- 10 gcd 11 and 12 or 13 xor 14 equal 15 less or equal.
+-- The caller interns canonical numbers. Local updates exchange the old
+-- value with a fresh cell of ntape before reusing the working register.
+part nload of native {
+  let x = natx[0]
+  let y = naty[0]
+  let a = natlen[x]
+  let b = (natlen[y] * (natop[0] != 1))
+  natbad[0] += (((a < 0) | (a > 144)) | ((b < 0) | (b > 144)))
+  nlx[0] ^= (a * ((a >= 0) & (a <= 144)))
+  nly[0] ^= (b * ((b >= 0) & (b <= 144)))
+  each i < nlx[0] {
+    let c = natdig[((x * 144) + i)]
+    natbad[0] += (((c < 0) | (c > 1073741823)) | (((i + 1) == a) & (c == 0)))
+    nnx[i] ^= (c & 1073741823)
+  }
+  each j < nly[0] {
+    let d = natdig[((y * 144) + j)]
+    natbad[0] += (((d < 0) | (d > 1073741823)) | (((j + 1) == b) & (d == 0)))
+    nny[j] ^= (d & 1073741823)
+  }
+  nnw[0] ^= ((nlx[0] * (nlx[0] >= nly[0])) + (nly[0] * (nlx[0] < nly[0])))
+}
+
+-- A later unequal digit decides the order.
+part norder of native {
+  each i < nnw[0] {
+    let a = nnx[i]
+    let b = nny[i]
+    when (a != b) {
+      ntip[0] += 1
+      ncmp[0] <-> ntape[ntip[0]]
+      ncmp[0] ^= ((a > b) - (a < b))
+    }
+  }
+}
+
+part nsimple of native {
+  let a = natop[0]
+  let b = nnw[0]
+  when (a <= 3) {
+    ncarr[0] += (a == 1)
+    each i < b {
+      when 1 {
+        let c = ((nnx[i] + (nny[i] * (1 - (2 * (a == 3))))) + ncarr[0])
+        nnz[i] ^= (c & 1073741823)
+      }
+      ntip[0] += 1
+      ncarr[0] <-> ntape[ntip[0]]
+      ncarr[0] ^= (((nnx[i] + (nny[i] * (1 - (2 * (a == 3))))) + ntape[ntip[0]]) >> 30)
+    }
+    let d = (ncarr[0] > 0)
+    nnz[b] ^= d
+    nout[0] += ((b + d) * (ncarr[0] >= 0))
+    nused[0] += (b + d)
+  }
+  when ((a >= 11) & (a <= 13)) {
+    each j < b {
+      let e = nnx[j]
+      let f = nny[j]
+      nnz[j] ^= ((((e & f) * (a == 11)) | ((e | f) * (a == 12))) | ((e ^ f) * (a == 13)))
+    }
+    nout[0] += b
+    nused[0] += b
+  }
+  when (a >= 14) {
+    do norder
+    nnz[0] ^= ((ncmp[0] == 0) | ((a == 15) & (ncmp[0] < 0)))
+    nout[0] += 1
+    nused[0] += 1
+  }
+}
+
+-- Split each 60-bit product before adding it to a column. At most 144
+-- terms reach either half of a column and the carry remains under 2^10.
+part nmul of native {
+  let a = nlx[0]
+  let b = nly[0]
+  let c = (a + b)
+  each i < a {
+    each j < b {
+      let d = (nnx[i] * nny[j])
+      nlo[(i + j)] += (d & 1073741823)
+      nhi[((i + j) + 1)] += (d >> 30)
+    }
+  }
+  each k < c {
+    nnz[k] ^= (((nlo[k] + nhi[k]) + ncarr[0]) & 1073741823)
+    ntip[0] += 1
+    ncarr[0] <-> ntape[ntip[0]]
+    ncarr[0] ^= (((nlo[k] + nhi[k]) + ntape[ntip[0]]) >> 30)
+    ntip[0] += 1
+    nlo[k] <-> ntape[ntip[0]]
+    ntip[0] += 1
+    nhi[k] <-> ntape[ntip[0]]
+  }
+  natbad[0] += (ncarr[0] != 0)
+  nused[0] += c
+  nout[0] += c
+}
+
+-- Set x to the product, retaining only complete results.
+part nnext of native {
+  each i < nlx[0] {
+    ntip[0] += 1
+    nnx[i] <-> ntape[ntip[0]]
+  }
+  each j < nly[0] {
+    ntip[0] += 1
+    nny[j] <-> ntape[ntip[0]]
+  }
+  ntip[0] += 1
+  nlx[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  nly[0] <-> ntape[ntip[0]]
+  each k < nused[0] {
+    when (k < 144) {
+      nnx[k] <-> nnz[k]
+      when (nnx[k] != 0) {
+        ntip[0] += 1
+        nlx[0] <-> ntape[ntip[0]]
+        nlx[0] ^= (k + 1)
+      }
+    }
+    when (k >= 144) {
+      natbad[0] += (nnz[k] != 0)
+      ntip[0] += 1
+      nnz[k] <-> ntape[ntip[0]]
+    }
+  }
+  ntip[0] += 1
+  nused[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  nout[0] <-> ntape[ntip[0]]
+}
+
+-- Left-to-right binary powering. For bases above one the exponent fits
+-- in thirteen bits whenever the result fits in the digit allocation.
+part npow of native {
+  nexp[0] ^= (nny[0] & 8191)
+  nlarge[0] ^= ((nly[0] > 1) | (nny[0] > 4319))
+  nbase[0] ^= nlx[0]
+  each i < nbase[0] {
+    nbuf[i] <-> nnx[i]
+  }
+  each j < nly[0] {
+    ntip[0] += 1
+    nny[j] <-> ntape[ntip[0]]
+  }
+  ntip[0] += 1
+  nlx[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  nly[0] <-> ntape[ntip[0]]
+  let a = nbase[0]
+  let b = ((a == 1) & (nbuf[0] == 1))
+  let c = ((nlarge[0] == 0) & (nexp[0] == 0))
+  let d = (((a == 0) | b) | c)
+  when d {
+    nnz[0] ^= (b | c)
+    nused[0] += 1
+    nout[0] += 1
+  }
+  when (d == 0) {
+    natbad[0] += nlarge[0]
+    when (nlarge[0] == 0) {
+      nnx[0] += 1
+      nlx[0] += 1
+      each k < 13 {
+        each l < nlx[0] {
+          nny[l] ^= nnx[l]
+        }
+        nly[0] ^= nlx[0]
+        do nmul
+        do nnext
+        when ((nexp[0] >> (12 - k)) & 1) {
+          each m < a {
+            nny[m] ^= nbuf[m]
+          }
+          nly[0] ^= a
+          do nmul
+          do nnext
+        }
+      }
+      each n < nlx[0] {
+        nnz[n] ^= nnx[n]
+      }
+      nused[0] += nlx[0]
+      nout[0] += nlx[0]
+    }
+  }
+}
+
+-- Shift by a whole number of limbs, then by the residual bits.
+part nshift of native {
+  let a = nbits[0]
+  let b = (a / 30)
+  let c = (a - (b * 30))
+  let d = (natop[0] == 9)
+  let e = (nlarge[0] | (a >= 4320))
+  let f = nlx[0]
+  when e {
+    natbad[0] += ((d == 0) & (f != 0))
+  }
+  when (e == 0) {
+    each i < f {
+      let g = nnx[i]
+      when d {
+        when (i >= b) {
+          nnz[(i - b)] ^= (g >> c)
+        }
+        when (i > b) {
+          nnz[((i - b) - 1)] ^= ((g << (30 - c)) & 1073741823)
+        }
+      }
+      when (d == 0) {
+        nnz[(i + b)] ^= ((g << c) & 1073741823)
+        nnz[((i + b) + 1)] ^= (g >> (30 - c))
+      }
+    }
+    nout[0] += (f + ((1 - d) * (b + 1)))
+    nused[0] += (f + ((1 - d) * (b + 1)))
+  }
+}
+
+-- One restoring step. Form twice the remainder plus the incoming bit
+-- and subtract the divisor. A final borrow selects the original value.
+part nrest of native {
+  let a = (nly[0] + 1)
+  each i < a {
+    ndbl[i] ^= ((nrmd[i] << 1) & 1073741823)
+    ndbl[(i + 1)] ^= (nrmd[i] >> 29)
+  }
+  ndbl[0] ^= nbit[0]
+  each j < a {
+    ndif[j] ^= (((ndbl[j] - nny[j]) + ncarr[0]) & 1073741823)
+    ntip[0] += 1
+    ncarr[0] <-> ntape[ntip[0]]
+    ncarr[0] ^= (((ndbl[j] - nny[j]) + ntape[ntip[0]]) >> 30)
+  }
+  nsave[0] ^= (ncarr[0] == 0)
+  ntip[0] += 1
+  ncarr[0] <-> ntape[ntip[0]]
+  each k < a {
+    ntip[0] += 1
+    nrmd[k] <-> ntape[ntip[0]]
+    nrmd[k] ^= ((ndbl[k] * (1 - nsave[0])) + (ndif[k] * nsave[0]))
+    ntip[0] += 1
+    ndbl[k] <-> ntape[ntip[0]]
+    ntip[0] += 1
+    ndif[k] <-> ntape[ntip[0]]
+  }
+}
+
+-- Division by zero gives quotient zero and remainder the dividend.
+-- A single-limb divisor needs only a 60-bit division at each step.
+part ndiv of native {
+  let a = nlx[0]
+  let b = nly[0]
+  let c = (natop[0] == 7)
+  let d = ((b == 0) | (b > a))
+  when d {
+    each i < a {
+      nnz[i] ^= (nnx[i] * c)
+    }
+  }
+  when (d == 0) {
+    when (b == 1) {
+      let e = nny[0]
+      each j < a {
+        let f = ((a - 1) - j)
+        ntip[0] += 1
+        nrmd[0] <-> ntape[ntip[0]]
+        let g = ((ntape[ntip[0]] << 30) + nnx[f])
+        let h = (g / e)
+        nnz[f] ^= (h * (1 - c))
+        nrmd[0] ^= (g - (h * e))
+      }
+    }
+    when (b > 1) {
+      let l = ((a + 1) - b)
+      each m < (b - 1) {
+        nrmd[m] ^= nnx[(m + l)]
+      }
+      each n < l {
+        let o = ((l - 1) - n)
+        each p < 30 {
+          let q = (29 - p)
+          nbit[0] ^= ((nnx[o] >> q) & 1)
+          do nrest
+          nnz[o] ^= ((nsave[0] << q) * (1 - c))
+          ntip[0] += 1
+          nsave[0] <-> ntape[ntip[0]]
+          nbit[0] ^= ((nnx[o] >> q) & 1)
+        }
+      }
+    }
+    each k < b {
+      nnz[k] ^= (nrmd[k] * c)
+      ntip[0] += 1
+      nrmd[k] <-> ntape[ntip[0]]
+    }
+  }
+  nused[0] += a
+  nout[0] += a
+}
+
+-- Binary gcd. Strip even factors, recording the common power of two.
+-- With two odd inputs subtract the smaller from the larger. Each
+-- subtraction gives a zero or at least one division by two next.
+part ngstep of native {
+  let a = nnw[0]
+  nleft[0] ^= ((nnx[0] & 1) == 0)
+  nright[0] ^= ((nny[0] & 1) == 0)
+  nbits[0] += (nleft[0] & nright[0])
+  when (nleft[0] | nright[0]) {
+    each i < a {
+      when nleft[0] {
+        ntemp[0] ^= ((nnx[(i + 1)] & 1) << 29)
+        ntip[0] += 1
+        nnx[i] <-> ntape[ntip[0]]
+        nnx[i] ^= ((ntape[ntip[0]] >> 1) | ntemp[0])
+        ntip[0] += 1
+        ntemp[0] <-> ntape[ntip[0]]
+      }
+      when nright[0] {
+        ntemp[0] ^= ((nny[(i + 1)] & 1) << 29)
+        ntip[0] += 1
+        nny[i] <-> ntape[ntip[0]]
+        nny[i] ^= ((ntape[ntip[0]] >> 1) | ntemp[0])
+        ntip[0] += 1
+        ntemp[0] <-> ntape[ntip[0]]
+      }
+    }
+  }
+  when ((nleft[0] | nright[0]) == 0) {
+    do norder
+    each j < a {
+      when (ncmp[0] < 0) {
+        nnx[j] <-> nny[j]
+      }
+      ntemp[0] ^= ((nnx[j] - nny[j]) + ncarr[0])
+      ntip[0] += 1
+      nnx[j] <-> ntape[ntip[0]]
+      nnx[j] ^= (ntemp[0] & 1073741823)
+      ntip[0] += 1
+      ncarr[0] <-> ntape[ntip[0]]
+      ncarr[0] ^= (ntemp[0] >> 30)
+      ntip[0] += 1
+      ntemp[0] <-> ntape[ntip[0]]
+    }
+    natbad[0] += (ncarr[0] != 0)
+    ntip[0] += 1
+    ncmp[0] <-> ntape[ntip[0]]
+  }
+  ntip[0] += 1
+  nleft[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  nright[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  nlx[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  nly[0] <-> ntape[ntip[0]]
+  each k < a {
+    when (nnx[k] != 0) {
+      ntip[0] += 1
+      nlx[0] <-> ntape[ntip[0]]
+      nlx[0] ^= (k + 1)
+    }
+    when (nny[k] != 0) {
+      ntip[0] += 1
+      nly[0] <-> ntape[ntip[0]]
+      nly[0] ^= (k + 1)
+    }
+  }
+}
+
+part ngcd of native {
+  nbound[0] ^= (60 * (nlx[0] + nly[0]))
+  each i < nbound[0] {
+    nmore[0] ^= ((nlx[0] != 0) & (nly[0] != 0))
+    when nmore[0] {
+      do ngstep
+    }
+    ntip[0] += 1
+    nmore[0] <-> ntape[ntip[0]]
+  }
+  natbad[0] += ((nlx[0] != 0) & (nly[0] != 0))
+  nmore[0] ^= (nlx[0] == 0)
+  when nmore[0] {
+    nlx[0] <-> nly[0]
+    each j < nnw[0] {
+      nnx[j] <-> nny[j]
+    }
+  }
+  ntip[0] += 1
+  nmore[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  nbound[0] <-> ntape[ntip[0]]
+  do nshift
+}
+
+-- Canonicalize the output and retain the old working cells.
+part nfinish of native {
+  let z = natz[0]
+  each i < nout[0] {
+    when (i < 144) {
+      natdig[((z * 144) + i)] ^= nnz[i]
+      when (nnz[i] != 0) {
+        ntip[0] += 1
+        natlen[z] <-> ntape[ntip[0]]
+        natlen[z] ^= (i + 1)
+      }
+    }
+    when (i >= 144) {
+      natbad[0] += (nnz[i] != 0)
+    }
+  }
+  each j < nused[0] {
+    ntip[0] += 1
+    nnz[j] <-> ntape[ntip[0]]
+  }
+  each k < nlx[0] {
+    ntip[0] += 1
+    nnx[k] <-> ntape[ntip[0]]
+  }
+  each l < nly[0] {
+    ntip[0] += 1
+    nny[l] <-> ntape[ntip[0]]
+  }
+  each m < nbase[0] {
+    ntip[0] += 1
+    nbuf[m] <-> ntape[ntip[0]]
+  }
+  ntip[0] += 1
+  nlx[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  nly[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  nnw[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  nbase[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  nused[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  nout[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  nexp[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  nlarge[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  nbits[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  ncarr[0] <-> ntape[ntip[0]]
+  ntip[0] += 1
+  ncmp[0] <-> ntape[ntip[0]]
+}
+
+part nateval of native {
+  let a = natop[0]
+  natbad[0] += ((a < 1) | (a > 15))
+  do nload
+  when ((a <= 3) | (a >= 11)) {
+    do nsimple
+  }
+  when (a == 4) {
+    do nmul
+  }
+  when (a == 5) {
+    do npow
+  }
+  when ((a == 6) | (a == 7)) {
+    do ndiv
+  }
+  when ((a == 8) | (a == 9)) {
+    nbits[0] ^= nny[0]
+    nlarge[0] ^= (nly[0] > 1)
+    do nshift
+  }
+  when (a == 10) {
+    do ngcd
+  }
+  do nfinish
+}

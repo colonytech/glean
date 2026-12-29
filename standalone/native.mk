@@ -107,7 +107,54 @@ endef
 quantum: self
 	$(call compare_programs,$(quantum_inputs),"$$d"/*.glean)
 
-proofs: self
+# Build the proof checker with the same native source linker as the compiler.
+.PHONY: deduction-checker declarations deduction-0 deduction-1100
+deduction-checker: self
+	@set -eu; umask 077; g="$(APP)"; k=standalone/deductions/kernel; \
+	d=$$(mktemp -d "$(NATIVE)/kernel.XXXXXXXX"); trap 'rm -rf "$$d"' EXIT; \
+	cat standalone/deductions/rows.glean standalone/deductions/terms.glean > "$$d/derivations.glean"; \
+	env -i "$$g" --check "$$d/derivations.glean"; \
+	mkdir -p "$$d/src/core" "$$d/src/entry"; \
+	cp -R standalone/source/library standalone/source/stack "$$d/src/"; \
+	cat "$$k/world.glean" "$$k/lanes.glean" > "$$d/src/core/00-world.glean"; \
+	cp "$$k"/[0-9][0-9]-*.glean "$$d/src/core/"; cp "$$k/entry.glean" "$$d/src/entry/main.glean"; \
+	env -i "$$g" --check "$$d/src"; \
+	env -i "$$g" --source --pack "$$d/src" > "$$d/kernel.gsf"; \
+	env -i "$$g" --build-self aarch64-apple-darwin < "$$d/kernel.gsf" > "$$d/deduce"; \
+	chmod 700 "$$d/deduce"; codesign -s - --timestamp=none -i org.glean.calculus "$$d/deduce"; \
+	codesign --verify --strict "$$d/deduce"; mv "$$d/deduce" "$(NATIVE)/deduce"
+
+# The first field counts completed jobs. The second gives the last job to check.
+# Each process returns a complete prefix of the requested range. make -j2
+# permits both ranges to run together, with the same final declaration order.
+deduction-0 deduction-1100: deduction-checker
+	@set -eu; set -o pipefail; umask 077; g="$(CURDIR)/$(NATIVE)/deduce"; s=standalone/deductions; \
+	d=$$(mktemp -d "$(NATIVE)/deductions.XXXXXXXX"); trap 'rm -rf "$$d"' EXIT; \
+	case "$@" in deduction-0) first=0; last=1100 ;; deduction-1100) first=1100; last=1901 ;; esac; \
+	sed -n "$$((first+1)),$$last p" "$$s/order.tsv" > "$$d/expected"; \
+	cursor=$$first; : > "$$d/checked"; \
+	while test "$$cursor" -lt "$$last"; do \
+	  rc=0; { printf '%04d%04d' "$$cursor" "$$last" && cat "$$s/terms.glean"; } | \
+	    env -i "$$g" --build-self aarch64-apple-darwin > "$$d/result" || rc=$$?; \
+	  if test "$$rc" -ne 0; then \
+	    echo "deduce failed at cursor $$cursor, exit $$rc" >&2; cat "$$d/result" >&2; exit "$$rc"; \
+	  fi; \
+	  cat "$$d/result" >> "$$d/checked"; \
+	  n=$$(wc -l < "$$d/checked" | tr -d ' '); next=$$((first+n)); \
+	  if test "$$next" -le "$$cursor" || test "$$next" -gt "$$last"; then \
+	    echo "deduce returned an invalid job count at cursor $$cursor" >&2; exit 1; \
+	  fi; \
+	  head -n "$$n" "$$d/expected" | cmp - "$$d/checked" || { echo "deduce order differs at cursor $$cursor" >&2; exit 1; }; \
+	  cursor=$$next; echo "deduced through $$cursor of $$last"; \
+	done; \
+	mv "$$d/checked" "$(NATIVE)/$@.tsv"; echo "checked jobs $$((first+1)) through $$last"
+
+declarations: deduction-0 deduction-1100
+	@set -eu; set -o pipefail; \
+	cat "$(NATIVE)/deduction-0.tsv" "$(NATIVE)/deduction-1100.tsv" | cmp - standalone/deductions/order.tsv; \
+	echo "912 declarations, 941 instances and 960 helpers: 1901 native proof jobs matched the declaration order"
+
+proofs: declarations
 	$(call compare_programs,:;,standalone/proofs)
 
 code: self

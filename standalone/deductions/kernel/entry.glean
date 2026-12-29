@@ -1,0 +1,17 @@
+-- The token and trace entry points reject other requests.
+part vmtoken of native {
+  fail[0] += 1
+}
+part trmain of native {
+  fail[0] += 1
+}
+part program of native {
+  do dagmain
+}
+law entry() of native {
+  modecell[0] ^= count[1]
+  fail[0] += (modecell[0] != 0)
+  when (modecell[0] == 0) {
+    do program
+  }
+}

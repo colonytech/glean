@@ -23,9 +23,11 @@ env -i "$g" --run examples/quantum.glean phase --coded
 
 `make reproduce` compares successive builds and the original bootstrap image. [the joined journey](standalone/checks/joined.glean) calls all seven libraries and returns `095a01b193b6a6ef`. [compile a program](standalone/readme.md#compile-an-application) to run it on its own.
 
-`make verify` runs the [native graph](standalone/native.json), the seven libraries, [quantum circuits](standalone/checks/vectors), [proof replay](standalone/proofs.md) and single-file and directory builds. [the checkpoint](standalone/checkpoint.md) gives the signed and unsigned image sizes and shows how the reversible ports produced the compiler.
+`make verify` runs the [native graph](standalone/native.json), the seven libraries, [quantum circuits](standalone/checks/vectors), [native proofs](standalone/proofs.md) and single-file and directory builds. [the checkpoint](standalone/checkpoint.md) gives the signed and unsigned image sizes and shows how the reversible ports produced the compiler.
 
 [internal git](https://git.colony.technology/glean/src/branch/native/glean) · [GitHub](https://github.com/colonytech/glean/tree/native/glean) · [codeberg](https://codeberg.org/colonytech/glean/src/branch/native/glean)
+
+`make declarations` checks all [912 declarations](standalone/deductions/declarations.tsv) in glean. `make proofs` also runs 824 journeys in walked, coded and standalone execution. [the proof guide](standalone/proofs.md) traces a declaration from its source line to its type and proof and lists the assumptions.
 
 ## carry the native compiler
 

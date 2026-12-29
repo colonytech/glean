@@ -1,4 +1,58 @@
-# native proof replay
+# native proofs
+
+glean checks the type and body of every [source declaration](deductions/declarations.tsv). the 912 declarations comprise 910 theorems and lemmas and two definitions that carry proofs, `coupled_cavity_transition` and `intent_cavity_transition`. the [inventory](obligations.json) gives the source location, typed jobs and associated execution journeys for each declaration.
+
+## check all declarations
+
+run the following command from the repository root or the extracted native kit on `macOS arm64`.
+
+```sh
+make declarations
+```
+
+`make -j2 declarations` checks two ranges in parallel. `make proofs` also runs the 824 companion journeys in three execution modes. `make verify` includes both checks. the compiler, the [proof terms](deductions/terms.glean) and the [checker](deductions/kernel) are written in `.glean`. the build uses system tools to assemble files, sign executables and compare results. all proof checking runs offline in glean.
+
+the compiler checks [the row law](deductions/rows.glean) and the complete journey together. it builds the checker from its own native source format. the [reader](deductions/kernel/70-run.glean) streams the same calls into three columns. it checks the expression references, declaration counts and the link from each symbol to its position. each job checks a closed type and a closed body. a theorem must state a proposition. the checker infers the type of the body and checks that it converts to the stated type.
+
+the [rules](deductions/kernel/50-rules.glean) check binders, substitution, application, projections and the scope of each theorem reference. conversion uses computation under the definitions, constructor and recursor rules, equality transport, function and structure eta and proof irrelevance. the [natural number operations](deductions/kernel/10-naturals.glean) use up to 144 digits of 30 bits. an arithmetic capacity error stops the check.
+
+## read a proof
+
+find `glean.returns` in [the declaration list](deductions/declarations.tsv). the statement at line 590 of `src/glean/step.lean` has declaration number 685. job 739 checks symbol 729. its type begins at expression 199471 and its proof begins at expression 206351. the first expression is the first row after the journey header. the type begins with a dependent product and the proof begins with an abstraction over the same domain, expression 108778.
+
+each row of [the result order](deductions/order.tsv) gives the job, symbol, source declaration, type and body in that order. a zero in the third field identifies a helper. [the symbol table](deductions/symbols.tsv) gives the name and universe levels for each symbol. the checker uses the first four input digits as the count of preceding jobs and the next four as the last job to check. each invocation finishes a sequence of whole jobs. the build checks every result against the expected sequence and joins the two ranges in order. acceptance requires the complete run from job 1 through job 1901.
+
+the 912 declarations require 941 checks. a level parameter can be zero or an arbitrary positive level. the checker handles each combination of those cases, retaining a symbolic variable for each positive level. 897 declarations have one case each, twelve have two, one has four and two have eight. the 950 additional theorem names used in the derivations give 960 helper checks. every project theorem used in a proof has an earlier job.
+
+## read the terms
+
+`row(k,x,y)` records a shared expression or an entry in the declaration tables. expressions appear after their children. the first 783,645 rows are expressions. the remaining 21,118 rows describe the environment and job order.
+
+| k | expression | x | y |
+| --- | --- | --- | --- |
+| 1 | bound variable | de Bruijn index | 0 |
+| 2 | sort | level | 0 |
+| 3 | constant | symbol | 0 |
+| 4 | application | function | argument |
+| 5 | abstraction | domain | body |
+| 6 | dependent product | domain | codomain |
+| 7 | local binding | abstraction | value |
+| 8 | projection | 256 times the family number plus the field index | record |
+| 9 | natural number | low digit in base 2^30 | higher digits or zero |
+
+a level stores a maximum in four six-bit fields. the low field is the constant. each further nonzero field gives an offset from one of three independent level variables. strings use `String.ofList` with Unicode character values.
+
+the remaining rows assign value `y` at index `x`. the [input rules](deductions/kernel/70-run.glean) show each assignment. tags 20 and 21 supply types and transparent definitions. tags 22 through 34 describe families, constructors, primitive operations, recursors and built-in symbols. tags 35 through 40 supply job order, required position, body, source declaration, job count and theorem status. tags 42 through 45 specify equality recursion, constructor identity, structure fields and structure elimination.
+
+## source and assumptions
+
+the migration used `Lean 4.35.0` to elaborate the original declarations at `9c99ad2d77593d6f011d175c9bd9a5d337f6cb0c`. a separate reader compared the native types, bodies and reduction tables with that export. all 783,645 native expressions matched. all 2,798 dependencies between proof jobs point to earlier positions, including references through definitions.
+
+the proof environment supplies 955 signatures for 916 imported theorem names and 1,244 instances of 1,180 supporting project definitions. it also supplies library definitions, inductive types, recursor equations, quotient rules, `propext` and `Classical.choice`. the [symbol table](deductions/symbols.tsv) identifies these entries by source and job number zero. [attribution](deductions/notice) and [license](deductions/license) cover the library material.
+
+each proof relies on an accurate translation of its statement and environment, sound inference rules and correct execution by the native compiler. the inventory counts the original declarations. the 694 source requests to print dependencies remain in their own list. the companion journeys below exercise individual consequences and execution paths.
+
+## replay the companion journeys
 
 the directory `standalone/proofs` is one .glean program. set `G` to the absolute path of the native compiler. run these commands from the repository root on `macOS arm64`.
 
@@ -31,20 +85,6 @@ the arithmetic checker in `00-linear.glean` deals with mathematical integers. a 
 
 the arithmetic and equality journeys carry their declarations in .glean calls. comments spell out the formulas for review. each check uses the numeric declarations. changing a formula in a comment has no effect. the trusted code is the checker, its invocation, the meaning assigned to the declarations and the executing compiler. the source is executable code. replay checks the stated consequences. verifying a translation from another specification requires its own argument.
 
-## how to read the proof record
-
-`obligations.json` identifies each declaration by revision, source file, line, kind and name. the last two fields give the coverage and the journey names. the report list identifies the original requests to inspect dependencies. counts refer to source declarations. a single declaration may have several journeys, and a single journey may serve several declarations. a link records where a check runs. only a review of the statement, premises and inference rules can establish its scope.
-
-| coverage | evidence |
-| --- | --- |
-| `arithmetic` | an integer sequent or coefficient identity after expansion of the definitions |
-| `finite-native` | the finite statement evaluated on the native quantum laws |
-| `induction` | structural induction on a date, a statement list or a tree depth, with checked substitutions |
-| `partial` | a case, implication, algebraic component or induction step |
-| `open` | a source declaration awaiting a native derivation |
-
-the reference revision fixes the meaning of the source statements. the compiler builds the proof executable from the .glean laws and journeys. the inventory is a cross-reference for review. it supplies no proof rules.
-
 ### return and observation
 
 `14-nesting.glean` through `21-conditions.glean` cover the two recursive halves, read stability, exchange, execution in both orders and the local conditions for return. for example, the second step of a sequence requires a fitted state at the join. `returns_seq_and_rounds` checks that the first child supplies that fit. `returns_seq` uses the child inverses at their actual entry states.
@@ -67,9 +107,7 @@ the reference revision fixes the meaning of the source statements. the compiler 
 
 `induction_join_split` and `induction_split_join` check both directions of the qbit coordinate change. at depth zero the address has one value. at the next depth its leading bit selects one of two restrictions. the checker instantiates the hypothesis independently at the low child and the high child.
 
-the trusted definitions for these derivations appear in `induction_definition`. the correspondence between these terms and the original typed statements requires review.
-
-a successful replay establishes the conclusions of each native check with its recorded premises. the source translation, the induction that joins the cases, and each use of a lemma still require verification where they are supplied as premises. compiler correctness and full equivalence to the reference declarations remain separate obligations.
+the definitions for these twelve journey checks appear in `induction_definition`. the typed jobs check each original induction with its own hypotheses, substitutions and conclusion.
 
 ### quantum observations
 
@@ -82,4 +120,4 @@ env -i "$G" --check "$work/quantum.glean"
 env -i "$G" --run "$work/quantum.glean" --coded
 ```
 
-`native_phase` checks eight addresses at each of five observations. `native_split_entry` compares a single matrix entry with two additions to the same entry. it checks all amplitudes and the weight. the two source claims about the exact sparse list remain partial because the order of that list is a separate property. `native_wide_site` reads both words of site 2^64 + 2 and every output amplitude. `native_plus_record` compares the system and record after a copy and its inverse. `native_rotation_certificate` checks the two orders of multiplication by the adjoint. `native_ring_ease` checks cancellation and both exact divisions by the square root of two.
+`native_phase` checks eight addresses at each of five observations. `native_split_entry` compares a single matrix entry with two additions to the same entry. it checks all amplitudes and the weight. jobs 296 and 297 check the original statements about entry splitting and exact return of the sparse list. `native_wide_site` reads both words of site 2^64 + 2 and every output amplitude. `native_plus_record` compares the system and record after a copy and its inverse. `native_rotation_certificate` checks the two orders of multiplication by the adjoint. `native_ring_ease` checks cancellation and both exact divisions by the square root of two.

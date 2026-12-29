@@ -81,6 +81,6 @@ env -i "$work/glean" --check standalone/source
 
 `make verify` runs the [native graph](native.json), compares each library export with the source files and compares the walked, coded and standalone results. `make holders` replays the [independent vectors](checks/vectors) for 102 gates and 416 multiword answers. a separate set of seven controls checks that changing an expected word loses the round in each mode.
 
-`make proofs` runs the [proof program](proofs). the names of the returned journeys must match the declarations in source order. the [coverage record](proofs.md) maps its checks to the original declarations. [the checkpoint](checkpoint.md) records the executable sizes and the independent build through the reversible ports. [the grammar](checks/grammar.md) describes the language accepted by the application compiler.
+`make declarations` checks the types and proof terms for all [912 source declarations](deductions/declarations.tsv). `make proofs` also runs the [824 companion journeys](proofs) and compares their names in declaration order. the [proof guide](proofs.md) explains the checker, terms and assumptions. [the checkpoint](checkpoint.md) records the executable sizes and the independent build through the reversible ports. [the grammar](checks/grammar.md) describes the language accepted by the application compiler.
 
 [license](license) · [notice](notice)

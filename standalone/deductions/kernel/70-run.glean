@@ -1,0 +1,304 @@
+-- read the verified interval and the three arguments of every row
+part inputrows of native {
+  each h < 8 {
+    let d = feed[h]
+    error[0] += ((d < 48) | (d > 57))
+    let a = (h >> 2)
+    number[a] <-> savedigit[h]
+    number[a] ^= ((savedigit[h] * 10) + (d - 48))
+  }
+  firstjob[0] ^= number[0]
+  proved[0] ^= number[0]
+  lastjob[0] ^= number[1]
+  error[0] += ((firstjob[0] >= lastjob[0]) | (lastjob[0] > 1901))
+  let n = count[0]
+  error[0] += (n < 32)
+  when (n >= 32) {
+    error[0] += (feed[8] != 106)
+    error[0] += (feed[9] != 111)
+    error[0] += (feed[10] != 117)
+    error[0] += (feed[11] != 114)
+    error[0] += (feed[12] != 110)
+    error[0] += (feed[13] != 101)
+    error[0] += (feed[14] != 121)
+    error[0] += (feed[15] != 32)
+    error[0] += (feed[16] != 100)
+    error[0] += (feed[17] != 101)
+    error[0] += (feed[18] != 114)
+    error[0] += (feed[19] != 105)
+    error[0] += (feed[20] != 118)
+    error[0] += (feed[21] != 97)
+    error[0] += (feed[22] != 116)
+    error[0] += (feed[23] != 105)
+    error[0] += (feed[24] != 111)
+    error[0] += (feed[25] != 110)
+    error[0] += (feed[26] != 115)
+    error[0] += (feed[27] != 32)
+    error[0] += (feed[28] != 123)
+    error[0] += (feed[29] != 10)
+    error[0] += ((feed[(n - 2)] != 125) | (feed[(n - 1)] != 10))
+    each j < (n - 32) {
+      let i = (j + 30)
+      let c = feed[i]
+      let p = feed[(i - 1)]
+      let b = ((c >= 48) & (c <= 57))
+      let f = ((p >= 48) & (p <= 57))
+      when b {
+        error[0] += (((p != 40) & (p != 44)) & (f == 0))
+        numeral[0] <-> savedigit[i]
+        error[0] += ((savedigit[i] == 0) & f)
+        numeral[0] ^= ((savedigit[i] * 10) + (c - 48))
+        error[0] += (numeral[0] > 1073741823)
+      }
+      when (b == 0) {
+        let v = ((c == 44) | (c == 41))
+        when v {
+          let t = positions[0]
+          error[0] += ((f == 0) | ((c == 41) != ((t - ((t / 3) * 3)) == 2)))
+        }
+        when v {
+          numeral[0] <-> record[positions[0]]
+          positions[0] += 1
+        }
+        when (v == 0) {
+          let w = feed[(i - 2)]
+          let u = ((c == 32) & ((p == 10) | ((w == 10) & (p == 32))))
+          let l = (((c == 114) & (p == 32)) & (w == 32))
+          let m = ((c == 111) & (p == 114))
+          let o = ((c == 119) & (p == 111))
+          let q = ((c == 40) & (p == 119))
+          let r = ((c == 10) & (p == 41))
+          error[0] += ((((((u | l) | m) | o) | q) | r) == 0)
+        }
+      }
+    }
+    error[0] += (feed[(n - 3)] != 10)
+  }
+  error[0] += (positions[0] != 2414289)
+}
+part inputs of native {
+  do inputrows
+  each i < (positions[0] / 3) {
+    let k = record[(3 * i)]
+    let x = record[((3 * i) + 1)]
+    let y = record[((3 * i) + 2)]
+    when ((k > 0) & (k <= 9)) {
+      error[0] += (i >= 783645)
+      error[0] += ((k <= 3) & (y != 0))
+      when (k == 7) {
+        error[0] += (tag[x] != 5)
+      }
+      when ((k == 9) & (y != 0)) {
+        error[0] += (tag[y] != 9)
+        error[0] += ((left[y] == 0) & (right[y] == 0))
+      }
+      total[0] += 1
+      let z = total[0]
+      error[0] += ((k == 3) & ((x == 0) | (x > 6382)))
+      error[0] += (((k >= 4) & (k <= 7)) & ((x == 0) | (x >= z)))
+      error[0] += (((k >= 4) & (k <= 8)) & ((y == 0) | (y >= z)))
+      error[0] += ((k == 9) & (y >= z))
+      let h = ((((x * 1738943873) ^ (y * 1244239211)) ^ (k * 1634076877)) & 4194303)
+      tag[z] ^= k
+      left[z] ^= x
+      right[z] ^= y
+      link[z] ^= bucket[h]
+      bucket[h] <-> former[z]
+      bucket[h] ^= z
+      chains[h] += 1
+      when (k == 1) {
+        bound[z] ^= (x + 1)
+      }
+      when ((k >= 4) & (k <= 8)) {
+        when 1 {
+          let a = (bound[x] * (k != 8))
+          let b = bound[y]
+          let d = (b - ((b > 0) & ((k == 5) | (k == 6))))
+          derivebound[z] ^= ((a * (a > d)) + (d * (a <= d)))
+        }
+        bound[z] ^= derivebound[z]
+      }
+      when (k == 4) {
+        initialhead[z] ^= head[x]
+        initialarity[z] ^= (arity[x] + 1)
+        head[z] ^= initialhead[z]
+        arity[z] ^= initialarity[z]
+      }
+      when (k != 4) {
+        head[z] ^= z
+      }
+    }
+    error[0] += (((k < 1) | ((k > 9) & (k < 20))) | ((k == 41) | (k > 45)))
+    when (k >= 20) {
+      error[0] += (i < 783645)
+      error[0] += ((x > 6382) | (y == 0))
+      error[0] += ((x == 0) != (k == 39))
+      error[0] += ((((k == 20) | (k == 21)) | ((k == 33) | (k == 37))) & (y > 783645))
+      let u = ((k * 6383) + x)
+      assigned[u] += 1
+      error[0] += (assigned[u] != 1)
+    }
+    when (k == 44) {
+      structurefields[x] ^= y
+    }
+    when (k == 45) {
+      structurecase[x] ^= y
+    }
+    when (k == 43) {
+      constructor[x] ^= y
+    }
+    when (k == 42) {
+      equalrec[x] ^= y
+    }
+    when (k == 20) {
+      dagtypes[x] ^= y
+    }
+    when (k == 21) {
+      meaning[x] ^= y
+    }
+    when (k == 22) {
+      family[x] ^= y
+    }
+    when (k == 23) {
+      single[x] ^= y
+    }
+    when (k == 24) {
+      owner[x] ^= y
+    }
+    when (k == 25) {
+      params[x] ^= y
+    }
+    when (k == 26) {
+      prim[x] ^= y
+    }
+    when (k == 27) {
+      major[x] ^= y
+    }
+    when (k == 28) {
+      pre[x] ^= y
+    }
+    when (k == 29) {
+      rules[x] ^= y
+    }
+    when (k == 30) {
+      tail[x] ^= y
+    }
+    when (k == 31) {
+      fields[x] ^= y
+    }
+    when (k == 32) {
+      ctor[x] ^= y
+    }
+    when (k == 33) {
+      rhs[x] ^= y
+    }
+    when (k == 34) {
+      special[x] ^= y
+    }
+    when (k == 35) {
+      ordered[x] ^= y
+    }
+    when (k == 36) {
+      required[x] ^= y
+    }
+    when (k == 37) {
+      body[x] ^= y
+    }
+    when (k == 38) {
+      original[x] ^= y
+    }
+    when (k == 39) {
+      jobs[x] ^= y
+    }
+    when (k == 40) {
+      istheorem[x] ^= y
+    }
+  }
+}
+-- bind each symbol to one position and count source declarations across the whole input.
+-- the requested interval selects the bodies to check after these structural checks.
+part inventory of native {
+  each i < 6382 {
+    let q = (i + 1)
+    error[0] += (dagtypes[q] == 0)
+    when (required[q] == 0) {
+      error[0] += (((body[q] != 0) | (original[q] != 0)) | (istheorem[q] != 0))
+    }
+    when (required[q] != 0) {
+      error[0] += ((required[q] > 1901) | (ordered[required[q]] != q))
+    }
+  }
+  each j < 1901 {
+    let d = ordered[(j + 1)]
+    let r = original[d]
+    error[0] += (((d == 0) | (d > 6382)) | (required[d] != (j + 1)))
+    error[0] += (((body[d] == 0) | (r > 912)) | (istheorem[d] > 1))
+    error[0] += ((istheorem[d] == 1) & (meaning[d] != 0))
+    error[0] += ((istheorem[d] == 0) & ((meaning[d] != body[d]) | (r == 0)))
+    instances[r] += 1
+    theoremcount[0] += istheorem[d]
+  }
+  error[0] += ((theoremcount[0] != 1899) | (instances[0] != 960))
+  each k < 912 {
+    let n = instances[(k + 1)]
+    error[0] += (((n != 1) & (n != 2)) & ((n != 4) & (n != 8)))
+  }
+}
+part calculate of native {
+  each i < 640 {
+    periods[i] ^= (((current[0] > 0) & (error[0] == 0)) * 131072)
+    each j < periods[i] {
+      execute[ticks[0]] ^= ((current[0] > 0) & (error[0] == 0))
+      when execute[ticks[0]] {
+        do route178
+        current[0] <-> prior[ticks[0]]
+        current[0] <-> following[0]
+      }
+      ticks[0] += 1
+    }
+  }
+}
+
+part certificate of native {
+  let n = (proved[0] - firstjob[0])
+  each a < n {
+    let i = ((firstjob[0] + a) + 1)
+    let d = ordered[i]
+    let b = (a * 5)
+    reply[b] ^= i
+    reply[(b + 1)] ^= d
+    reply[(b + 2)] ^= original[d]
+    reply[(b + 3)] ^= dagtypes[d]
+    reply[(b + 4)] ^= body[d]
+    each j < 5 {
+      let u = (b + j)
+      let x = reply[u]
+      let p = (u * 2)
+      let f = (x / 1000000)
+      let g = ((x / 100000) - (f * 10))
+      let h = ((x / 10000) - ((x / 100000) * 10))
+      let k = ((x / 1000) - ((x / 10000) * 10))
+      let l = ((x / 100) - ((x / 1000) * 10))
+      let m = ((x / 10) - ((x / 100) * 10))
+      let r = (x - ((x / 10) * 10))
+      code[p] ^= ((((808464432 + f) + (g << 8)) + (h << 16)) + (k << 24))
+      code[(p + 1)] ^= ((((3158064 + l) + (m << 8)) + (r << 16)) + ((9 + (j == 4)) << 24))
+    }
+  }
+  size[0] ^= (n * 40)
+}
+
+part dagmain of native {
+  do inputs
+  error[0] += ((total[0] != 783645) | (jobs[0] != 1901))
+  do inventory
+  current[0] ^= 341
+  depth[0] += 1
+  do calculate
+  fail[0] += (error[0] != 0)
+  fail[0] += ((current[0] != 0) | (depth[0] != 0))
+  fail[0] += ((answer[0] != proved[0]) | (proved[0] <= firstjob[0]))
+  when (fail[0] == 0) {
+    do certificate
+  }
+}

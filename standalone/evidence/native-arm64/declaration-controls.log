@@ -1,0 +1,13 @@
+original 0000001	0000022	0000001	0000074	0000134
+wrong type row(5,23,133) -> row(9,1,0) exit 15 stdout 0 stderr BAD
+forward reference row(5,23,133) -> row(3,23,0) exit 15 stdout 0 stderr BAD
+self reference row(5,23,133) -> row(3,22,0) exit 15 stdout 0 stderr BAD
+unbound variable row(5,23,133) -> row(1,0,0) exit 15 stdout 0 stderr BAD
+cycle row(5,23,133) -> row(4,134,133) exit 15 stdout 0 stderr BAD
+broken term row(5,23,133) -> rok(5,23,133) exit 15 stdout 0 stderr BAD
+bad application row(5,23,133) -> row(4,23,133) exit 15 stdout 0 stderr BAD
+absent body row(37,22,134) -> row(37,22,0) exit 15 stdout 0 stderr BAD
+missing declaration row(38,23,2) -> row(38,23,1) exit 15 stdout 0 stderr BAD
+duplicate job row(35,2,23) -> row(35,2,22) exit 15 stdout 0 stderr BAD
+duplicate metadata row(37,23,605) -> row(37,22,605) exit 15 stdout 0 stderr BAD
+restored 0000001	0000022	0000001	0000074	0000134

@@ -1,0 +1,4324 @@
+-- the suffix of a part is its continuation number. the v registers hold local values at the active depth.
+-- bounce selects the caller. following selects the next part. trail retains displaced cells.
+
+-- intern a node by its exact tag and both fields. the bucket selects a chain. compare every member before allocating. the bound is one plus the highest loose variable.
+part node1 of native {
+  let k = shapeids[queries[0]]
+  let x = operand[queries[0]]
+  let y = operandtwo[queries[0]]
+  let h = ((((x * 1738943873) ^ (y * 1244239211)) ^ (k * 1634076877)) & 4194303)
+  let e = queries[0]
+  runs[e] ^= chains[h]
+  seek[0] ^= bucket[h]
+  each i < runs[e] {
+    seek[0] <-> trail[used[0]]
+    when 1 {
+      let j = trail[used[0]]
+      when (((tag[j] == k) & (left[j] == x)) & (right[j] == y)) {
+        found[e] ^= j
+      }
+      seek[0] ^= link[j]
+    }
+    used[0] += 1
+  }
+  when (found[e] == 0) {
+    total[0] += 1
+    let z = total[0]
+    tag[z] ^= k
+    left[z] ^= x
+    right[z] ^= y
+    link[z] ^= bucket[h]
+    bucket[h] <-> former[z]
+    bucket[h] ^= z
+    chains[h] += 1
+    when (k == 1) {
+      bound[z] ^= (x + 1)
+    }
+    when ((k >= 4) & (k <= 8)) {
+      when 1 {
+        let b = (bound[x] * (k != 8))
+        let c = bound[y]
+        let d = (c - ((c > 0) & ((k == 5) | (k == 6))))
+        derivebound[z] ^= ((b * (b > d)) + (d * (b <= d)))
+      }
+      bound[z] ^= derivebound[z]
+    }
+    when (k == 4) {
+      initialhead[z] ^= head[x]
+      initialarity[z] ^= (arity[x] + 1)
+      head[z] ^= initialhead[z]
+      arity[z] ^= initialarity[z]
+    }
+    when (k != 4) {
+      head[z] ^= z
+    }
+  }
+  resultid[e] ^= (found[e] + ((found[e] == 0) * total[0]))
+}
+
+-- substitute s for variable n in e. a negative s lifts loose variables. entering a binder increases the cutoff. the memo key includes the term, replacement and cutoff.
+part subst2 of native {
+  let t = ((bound[ve[depth[0]]] <= vn[depth[0]]) | (vs[depth[0]] == 0))
+  following[0] ^= ((18 * (t != 0)) + (3 * (t == 0)))
+}
+
+part subst3 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= (vn[depth[0]] + 100)
+  operand[queries[0]] ^= ve[depth[0]]
+  operandtwo[queries[0]] ^= vs[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vkey[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (memo[vkey[depth[0]]] != 0)
+  following[0] ^= ((17 * (t != 0)) + (4 * (t == 0)))
+}
+
+part subst4 of native {
+  transfer[0] ^= tag[ve[depth[0]]]
+  transfer[0] <-> vk[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[ve[depth[0]]]
+  transfer[0] <-> vx[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[ve[depth[0]]]
+  transfer[0] <-> vy[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (vk[depth[0]] == 1)
+  following[0] ^= ((6 * (t != 0)) + (12 * (t == 0)))
+}
+
+part subst5 of native {
+  memo[vkey[depth[0]]] ^= vz[depth[0]]
+  transfer[0] ^= vz[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part subst6 of native {
+  let t = (vs[depth[0]] < 0)
+  following[0] ^= ((7 * (t != 0)) + (8 * (t == 0)))
+}
+
+part subst7 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 1
+  operand[queries[0]] ^= (vx[depth[0]] - vs[depth[0]])
+  operandtwo[queries[0]] ^= 0
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vz[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 5
+}
+
+part subst8 of native {
+  let t = (vx[depth[0]] == vn[depth[0]])
+  following[0] ^= ((9 * (t != 0)) + (11 * (t == 0)))
+}
+
+part subst9 of native {
+  transfer[0] ^= vs[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (0 - vn[depth[0]])
+  transfer[0] <-> vs[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 10
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 2
+}
+
+part subst10 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vz[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 5
+}
+
+part subst11 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 1
+  operand[queries[0]] ^= (vx[depth[0]] - 1)
+  operandtwo[queries[0]] ^= 0
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vz[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 5
+}
+
+part subst12 of native {
+  let t = (vk[depth[0]] != 8)
+  following[0] ^= ((15 * (t != 0)) + (13 * (t == 0)))
+}
+
+part subst13 of native {
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vs[depth[0]]
+  transfer[0] <-> vs[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (vn[depth[0]] + ((vk[depth[0]] == 5) | (vk[depth[0]] == 6)))
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 14
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 2
+}
+
+part subst14 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vy[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  queries[0] += 1
+  shapeids[queries[0]] ^= vk[depth[0]]
+  operand[queries[0]] ^= vx[depth[0]]
+  operandtwo[queries[0]] ^= vy[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vz[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 5
+}
+
+part subst15 of native {
+  transfer[0] ^= vx[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vs[depth[0]]
+  transfer[0] <-> vs[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vn[depth[0]]
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 16
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 2
+}
+
+part subst16 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vx[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 13
+}
+
+part subst17 of native {
+  transfer[0] ^= memo[vkey[depth[0]]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part subst18 of native {
+  transfer[0] ^= ve[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+-- remove the last applications until n arguments remain.
+part spine19 of native {
+  let t = (arity[ve[depth[0]]] > vn[depth[0]])
+  following[0] ^= ((21 * (t != 0)) + (20 * (t == 0)))
+}
+
+part spine20 of native {
+  transfer[0] ^= ve[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part spine21 of native {
+  transfer[0] ^= left[ve[depth[0]]]
+  transfer[0] <-> ve[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 19
+}
+
+-- apply t to arguments start through stop minus one from the spine of e.
+part applyargs22 of native {
+  transfer[0] ^= vstart[depth[0]]
+  transfer[0] <-> vi[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 24
+}
+
+part applyargs23 of native {
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part applyargs24 of native {
+  let t = (vi[depth[0]] < vstop[depth[0]])
+  following[0] ^= ((25 * (t != 0)) + (23 * (t == 0)))
+}
+
+part applyargs25 of native {
+  transfer[0] ^= ve[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (vi[depth[0]] + 1)
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 26
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 19
+}
+
+part applyargs26 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  queries[0] += 1
+  shapeids[queries[0]] ^= 4
+  operand[queries[0]] ^= vt[depth[0]]
+  operandtwo[queries[0]] ^= right[va[depth[0]]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  vi[depth[0]] += 1
+  following[0] ^= 24
+}
+
+-- reuse or compute the weak head normal form of a term.
+part whnf27 of native {
+  let t = (normal[ve[depth[0]]] != 0)
+  following[0] ^= ((30 * (t != 0)) + (28 * (t == 0)))
+}
+
+part whnf28 of native {
+  transfer[0] ^= ve[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 29
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 31
+}
+
+part whnf29 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  normal[ve[depth[0]]] ^= vt[depth[0]]
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part whnf30 of native {
+  transfer[0] ^= normal[ve[depth[0]]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+-- unfold a definition, local binding, field or function. reduce a natural operation on literals, a recursor at a constructor, or equality transport at equal endpoints.
+part force31 of native {
+  transfer[0] ^= tag[ve[depth[0]]]
+  transfer[0] <-> vk[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[ve[depth[0]]]
+  transfer[0] <-> vx[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[ve[depth[0]]]
+  transfer[0] <-> vy[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (vk[depth[0]] == 3)
+  following[0] ^= ((127 * (t != 0)) + (32 * (t == 0)))
+}
+
+part force32 of native {
+  let t = (vk[depth[0]] == 7)
+  following[0] ^= ((124 * (t != 0)) + (33 * (t == 0)))
+}
+
+part force33 of native {
+  let t = (vk[depth[0]] == 8)
+  following[0] ^= ((118 * (t != 0)) + (34 * (t == 0)))
+}
+
+part force34 of native {
+  let t = (vk[depth[0]] != 4)
+  following[0] ^= ((117 * (t != 0)) + (35 * (t == 0)))
+}
+
+part force35 of native {
+  transfer[0] ^= vx[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 36
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force36 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vf[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (tag[vf[depth[0]]] == 5)
+  following[0] ^= ((114 * (t != 0)) + (37 * (t == 0)))
+}
+
+part force37 of native {
+  let t = (vx[depth[0]] != vf[depth[0]])
+  following[0] ^= ((113 * (t != 0)) + (38 * (t == 0)))
+}
+
+part force38 of native {
+  transfer[0] ^= head[ve[depth[0]]]
+  transfer[0] <-> vh[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (tag[vh[depth[0]]] != 3)
+  following[0] ^= ((112 * (t != 0)) + (39 * (t == 0)))
+}
+
+part force39 of native {
+  transfer[0] ^= left[vh[depth[0]]]
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= arity[ve[depth[0]]]
+  transfer[0] <-> vn[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= prim[vc[depth[0]]]
+  transfer[0] <-> vop[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = ((vop[depth[0]] != 0) & (vn[depth[0]] == (2 - (vop[depth[0]] == 1))))
+  following[0] ^= ((81 * (t != 0)) + (40 * (t == 0)))
+}
+
+part force40 of native {
+  let t = ((major[vc[depth[0]]] == 0) | (major[vc[depth[0]]] != vn[depth[0]]))
+  following[0] ^= ((80 * (t != 0)) + (41 * (t == 0)))
+}
+
+part force41 of native {
+  let t = (equalrec[vc[depth[0]]] != 0)
+  following[0] ^= ((65 * (t != 0)) + (42 * (t == 0)))
+}
+
+part force42 of native {
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 43
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force43 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vm[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (tag[vm[depth[0]]] == 9)
+  following[0] ^= ((61 * (t != 0)) + (44 * (t == 0)))
+}
+
+part force44 of native {
+  transfer[0] ^= head[vm[depth[0]]]
+  transfer[0] <-> vg[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (tag[vg[depth[0]]] == 3)
+  following[0] ^= ((53 * (t != 0)) + (45 * (t == 0)))
+}
+
+part force45 of native {
+  let t = (structurecase[vc[depth[0]]] != 0)
+  following[0] ^= ((47 * (t != 0)) + (46 * (t == 0)))
+}
+
+part force46 of native {
+  transfer[0] ^= ve[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force47 of native {
+  transfer[0] ^= rules[vc[depth[0]]]
+  transfer[0] <-> vi[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= rhs[vi[depth[0]]]
+  transfer[0] <-> vt[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= ve[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vstart[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= pre[vc[depth[0]]]
+  transfer[0] <-> vstop[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 48
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 22
+}
+
+part force48 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vj[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 51
+}
+
+part force49 of native {
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 50
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force50 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force51 of native {
+  let t = (vj[depth[0]] < fields[vi[depth[0]]])
+  following[0] ^= ((52 * (t != 0)) + (49 * (t == 0)))
+}
+
+part force52 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 8
+  operand[queries[0]] ^= ((structurecase[vc[depth[0]]] * 256) + vj[depth[0]])
+  operandtwo[queries[0]] ^= vm[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  queries[0] += 1
+  shapeids[queries[0]] ^= 4
+  operand[queries[0]] ^= vt[depth[0]]
+  operandtwo[queries[0]] ^= va[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  vj[depth[0]] += 1
+  following[0] ^= 51
+}
+
+part force53 of native {
+  transfer[0] ^= rules[vc[depth[0]]]
+  transfer[0] <-> vi[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 54
+}
+
+part force54 of native {
+  let t = (vi[depth[0]] != 0)
+  following[0] ^= ((55 * (t != 0)) + (45 * (t == 0)))
+}
+
+part force55 of native {
+  let t = (ctor[vi[depth[0]]] == constructor[left[vg[depth[0]]]])
+  following[0] ^= ((57 * (t != 0)) + (56 * (t == 0)))
+}
+
+part force56 of native {
+  transfer[0] ^= tail[vi[depth[0]]]
+  transfer[0] <-> vi[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 54
+}
+
+part force57 of native {
+  transfer[0] ^= rhs[vi[depth[0]]]
+  transfer[0] <-> vt[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= ve[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vstart[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= pre[vc[depth[0]]]
+  transfer[0] <-> vstop[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 58
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 22
+}
+
+part force58 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> vt[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vm[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (arity[vm[depth[0]]] - fields[vi[depth[0]]])
+  transfer[0] <-> vstart[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= arity[vm[depth[0]]]
+  transfer[0] <-> vstop[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 59
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 22
+}
+
+part force59 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 60
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force60 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force61 of native {
+  let t = ((left[vm[depth[0]]] == 0) & (right[vm[depth[0]]] == 0))
+  following[0] ^= ((62 * (t != 0)) + (63 * (t == 0)))
+}
+
+part force62 of native {
+  transfer[0] ^= special[2]
+  transfer[0] <-> vm[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 44
+}
+
+part force63 of native {
+  transfer[0] ^= 3
+  transfer[0] <-> vop[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vm[depth[0]]
+  transfer[0] <-> vl[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= special[4]
+  transfer[0] <-> vr[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 64
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 303
+}
+
+part force64 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  queries[0] += 1
+  shapeids[queries[0]] ^= 4
+  operand[queries[0]] ^= special[3]
+  operandtwo[queries[0]] ^= va[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vm[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 44
+}
+
+part force65 of native {
+  transfer[0] ^= ve[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 2
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 66
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 19
+}
+
+part force66 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vp[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vp[depth[0]]]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vf[depth[0]]]
+  transfer[0] <-> vb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= va[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 67
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force67 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vaa[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vb[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 68
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force68 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vbb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (vaa[depth[0]] == vbb[depth[0]])
+  transfer[0] <-> vsame[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (((((vsame[depth[0]] == 0) & (head[vaa[depth[0]]] == special[27])) & (head[vbb[depth[0]]] == special[27])) & (arity[vaa[depth[0]]] == 3)) & (arity[vbb[depth[0]]] == 3))
+  following[0] ^= ((75 * (t != 0)) + (69 * (t == 0)))
+}
+
+part force69 of native {
+  let t = (((vsame[depth[0]] == 0) & (bound[va[depth[0]]] == 0)) & (bound[vb[depth[0]]] == 0))
+  following[0] ^= ((73 * (t != 0)) + (70 * (t == 0)))
+}
+
+part force70 of native {
+  let t = vsame[depth[0]]
+  following[0] ^= ((71 * (t != 0)) + (42 * (t == 0)))
+}
+
+part force71 of native {
+  transfer[0] ^= right[left[vf[depth[0]]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 72
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force72 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force73 of native {
+  transfer[0] ^= 0
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= va[depth[0]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vb[depth[0]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 74
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 223
+}
+
+part force74 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vsame[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 70
+}
+
+part force75 of native {
+  transfer[0] ^= right[left[vaa[depth[0]]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 76
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force76 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vla[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[left[vbb[depth[0]]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 77
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force77 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vlb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[left[left[vaa[depth[0]]]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 78
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force78 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vwa[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[left[left[vbb[depth[0]]]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 79
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force79 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vwb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= ((vla[depth[0]] == vlb[depth[0]]) & (vwa[depth[0]] == vwb[depth[0]]))
+  transfer[0] <-> vsame[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 69
+}
+
+part force80 of native {
+  transfer[0] ^= ve[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force81 of native {
+  transfer[0] ^= (right[vf[depth[0]]] + ((vy[depth[0]] - right[vf[depth[0]]]) * (vop[depth[0]] == 1)))
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= va[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 82
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force82 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vl[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (tag[vl[depth[0]]] == 9)
+  following[0] ^= ((108 * (t != 0)) + (83 * (t == 0)))
+}
+
+part force83 of native {
+  let t = (((((vop[depth[0]] == 7) | (vop[depth[0]] == 6)) & (tag[vl[depth[0]]] == 9)) & (left[vl[depth[0]]] == 0)) & (right[vl[depth[0]]] == 0))
+  following[0] ^= ((107 * (t != 0)) + (84 * (t == 0)))
+}
+
+part force84 of native {
+  let t = ((vop[depth[0]] >= 2) & (vop[depth[0]] <= 5))
+  following[0] ^= ((85 * (t != 0)) + (40 * (t == 0)))
+}
+
+part force85 of native {
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 86
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force86 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vv[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (((tag[vv[depth[0]]] == 9) & (left[vv[depth[0]]] == 0)) & (right[vv[depth[0]]] == 0))
+  following[0] ^= ((102 * (t != 0)) + (87 * (t == 0)))
+}
+
+part force87 of native {
+  let t = ((((tag[vv[depth[0]]] == 9) & (right[vv[depth[0]]] == 0)) & (left[vv[depth[0]]] < (8 + (8 * (vop[depth[0]] == 2))))) | ((tag[vv[depth[0]]] == 4) & (left[vv[depth[0]]] == special[3])))
+  following[0] ^= ((88 * (t != 0)) + (40 * (t == 0)))
+}
+
+part force88 of native {
+  let t = (tag[vv[depth[0]]] == 9)
+  following[0] ^= ((99 * (t != 0)) + (101 * (t == 0)))
+}
+
+part force89 of native {
+  let t = (vop[depth[0]] == 3)
+  following[0] ^= ((90 * (t != 0)) + (95 * (t == 0)))
+}
+
+part force90 of native {
+  let t = ((tag[vl[depth[0]]] == 4) & (left[vl[depth[0]]] == special[3]))
+  following[0] ^= ((93 * (t != 0)) + (91 * (t == 0)))
+}
+
+part force91 of native {
+  let t = (((tag[vl[depth[0]]] == 9) & (left[vl[depth[0]]] == 0)) & (right[vl[depth[0]]] == 0))
+  following[0] ^= ((92 * (t != 0)) + (40 * (t == 0)))
+}
+
+part force92 of native {
+  transfer[0] ^= vl[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force93 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 4
+  operand[queries[0]] ^= vh[depth[0]]
+  operandtwo[queries[0]] ^= right[vl[depth[0]]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vq[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  queries[0] += 1
+  shapeids[queries[0]] ^= 4
+  operand[queries[0]] ^= vq[depth[0]]
+  operandtwo[queries[0]] ^= vu[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vq[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vq[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 94
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force94 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vz[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vz[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force95 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 4
+  operand[queries[0]] ^= vf[depth[0]]
+  operandtwo[queries[0]] ^= vu[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vq[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (vop[depth[0]] == 2)
+  following[0] ^= ((98 * (t != 0)) + (96 * (t == 0)))
+}
+
+part force96 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 4
+  operand[queries[0]] ^= special[(12 + (2 * (vop[depth[0]] == 5)))]
+  operandtwo[queries[0]] ^= vq[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vz[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  queries[0] += 1
+  shapeids[queries[0]] ^= 4
+  operand[queries[0]] ^= vz[depth[0]]
+  operandtwo[queries[0]] ^= va[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vz[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vz[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 97
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force97 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force98 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 4
+  operand[queries[0]] ^= special[3]
+  operandtwo[queries[0]] ^= vq[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force99 of native {
+  transfer[0] ^= 3
+  transfer[0] <-> vop[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vv[depth[0]]
+  transfer[0] <-> vl[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= special[4]
+  transfer[0] <-> vr[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 100
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 303
+}
+
+part force100 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vu[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 89
+}
+
+part force101 of native {
+  transfer[0] ^= right[vv[depth[0]]]
+  transfer[0] <-> vu[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 89
+}
+
+part force102 of native {
+  let t = (vop[depth[0]] == 4)
+  following[0] ^= ((106 * (t != 0)) + (103 * (t == 0)))
+}
+
+part force103 of native {
+  let t = (vop[depth[0]] == 5)
+  following[0] ^= ((105 * (t != 0)) + (104 * (t == 0)))
+}
+
+part force104 of native {
+  transfer[0] ^= vl[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force105 of native {
+  transfer[0] ^= special[4]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force106 of native {
+  transfer[0] ^= vv[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force107 of native {
+  transfer[0] ^= vl[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force108 of native {
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 109
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force109 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vr[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (tag[vr[depth[0]]] == 9)
+  following[0] ^= ((110 * (t != 0)) + (83 * (t == 0)))
+}
+
+part force110 of native {
+  transfer[0] ^= vop[depth[0]]
+  transfer[0] <-> vop[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vl[depth[0]]
+  transfer[0] <-> vl[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vr[depth[0]]
+  transfer[0] <-> vr[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 111
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 303
+}
+
+part force111 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force112 of native {
+  transfer[0] ^= ve[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force113 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 4
+  operand[queries[0]] ^= vf[depth[0]]
+  operandtwo[queries[0]] ^= vy[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> ve[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 38
+}
+
+part force114 of native {
+  transfer[0] ^= right[vf[depth[0]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> vs[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 115
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 2
+}
+
+part force115 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vb[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 116
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force116 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force117 of native {
+  transfer[0] ^= ve[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force118 of native {
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 119
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force119 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vm[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (left[head[vm[depth[0]]]] * (tag[head[vm[depth[0]]]] == 3))
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = ((tag[head[vm[depth[0]]]] == 3) & (owner[vc[depth[0]]] == (vx[depth[0]] >> 8)))
+  following[0] ^= ((121 * (t != 0)) + (120 * (t == 0)))
+}
+
+part force120 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 8
+  operand[queries[0]] ^= vx[depth[0]]
+  operandtwo[queries[0]] ^= vm[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force121 of native {
+  transfer[0] ^= vm[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= ((params[vc[depth[0]]] + (vx[depth[0]] & 255)) + 1)
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 122
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 19
+}
+
+part force122 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[va[depth[0]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 123
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force123 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force124 of native {
+  transfer[0] ^= right[vx[depth[0]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> vs[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 125
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 2
+}
+
+part force125 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vb[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 126
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force126 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part force127 of native {
+  let t = (meaning[vx[depth[0]]] != 0)
+  following[0] ^= ((128 * (t != 0)) + (32 * (t == 0)))
+}
+
+part force128 of native {
+  transfer[0] ^= meaning[vx[depth[0]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 129
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part force129 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+-- infer the type of the record. specialize the constructor telescope with its parameters and each earlier field before selecting this field.
+part project130 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= ve[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 131
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 149
+}
+
+part project131 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vty[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vty[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 132
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part project132 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vty[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (left[head[vty[depth[0]]]] * (tag[head[vty[depth[0]]]] == 3))
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (((tag[head[vty[depth[0]]]] != 3) | (family[vc[depth[0]]] != (vp[depth[0]] >> 8))) | (single[vc[depth[0]]] == 0))
+  following[0] ^= ((148 * (t != 0)) + (133 * (t == 0)))
+}
+
+part project133 of native {
+  transfer[0] ^= single[vc[depth[0]]]
+  transfer[0] <-> vd[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= dagtypes[vd[depth[0]]]
+  transfer[0] <-> vr[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vi[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 143
+}
+
+part project134 of native {
+  transfer[0] ^= 0
+  transfer[0] <-> vi[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 139
+}
+
+part project135 of native {
+  transfer[0] ^= vr[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 136
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part project136 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vr[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (tag[vr[depth[0]]] != 6)
+  following[0] ^= ((138 * (t != 0)) + (137 * (t == 0)))
+}
+
+part project137 of native {
+  transfer[0] ^= left[vr[depth[0]]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part project138 of native {
+  error[0] += 32
+  following[0] ^= 137
+}
+
+part project139 of native {
+  let t = (vi[depth[0]] < (vp[depth[0]] & 255))
+  following[0] ^= ((140 * (t != 0)) + (135 * (t == 0)))
+}
+
+part project140 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 8
+  operand[queries[0]] ^= ((vp[depth[0]] & (0 - 256)) + vi[depth[0]])
+  operandtwo[queries[0]] ^= ve[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vr[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 141
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part project141 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vr[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vr[depth[0]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= va[depth[0]]
+  transfer[0] <-> vs[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 142
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 2
+}
+
+part project142 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vr[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  vi[depth[0]] += 1
+  following[0] ^= 139
+}
+
+part project143 of native {
+  let t = (vi[depth[0]] < params[vd[depth[0]]])
+  following[0] ^= ((144 * (t != 0)) + (134 * (t == 0)))
+}
+
+part project144 of native {
+  transfer[0] ^= vty[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (vi[depth[0]] + 1)
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 145
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 19
+}
+
+part project145 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vr[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 146
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part project146 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vr[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vr[depth[0]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[va[depth[0]]]
+  transfer[0] <-> vs[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 147
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 2
+}
+
+part project147 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vr[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  vi[depth[0]] += 1
+  following[0] ^= 143
+}
+
+part project148 of native {
+  error[0] += 31
+  transfer[0] ^= 0
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+-- index a typing judgment by its local context and term. a closed term has an empty context.
+part infer149 of native {
+  let t = (bound[ve[depth[0]]] == 0)
+  following[0] ^= ((154 * (t != 0)) + (150 * (t == 0)))
+}
+
+part infer150 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 12
+  operand[queries[0]] ^= vctx[depth[0]]
+  operandtwo[queries[0]] ^= ve[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vkey[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (memo[vkey[depth[0]]] != 0)
+  following[0] ^= ((153 * (t != 0)) + (151 * (t == 0)))
+}
+
+part infer151 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= ve[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 152
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 160
+}
+
+part infer152 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  memo[vkey[depth[0]]] ^= vt[depth[0]]
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part infer153 of native {
+  transfer[0] ^= memo[vkey[depth[0]]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part infer154 of native {
+  transfer[0] ^= 0
+  transfer[0] <-> vctx[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 150
+}
+
+-- require the inferred type to reduce to a sort and return its level.
+part sortof155 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= ve[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 156
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 149
+}
+
+part sortof156 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vr[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vr[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 157
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part sortof157 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vr[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (tag[vr[depth[0]]] != 2)
+  following[0] ^= ((159 * (t != 0)) + (158 * (t == 0)))
+}
+
+part sortof158 of native {
+  transfer[0] ^= left[vr[depth[0]]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part sortof159 of native {
+  error[0] += 10
+  following[0] ^= 158
+}
+
+-- infer variables, sorts, constants, applications, abstractions, dependent products, local bindings, projections and naturals. require a preceding job for each theorem used.
+part derive160 of native {
+  transfer[0] ^= tag[ve[depth[0]]]
+  transfer[0] <-> vk[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[ve[depth[0]]]
+  transfer[0] <-> vx[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[ve[depth[0]]]
+  transfer[0] <-> vy[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (vk[depth[0]] == 1)
+  following[0] ^= ((210 * (t != 0)) + (161 * (t == 0)))
+}
+
+part derive161 of native {
+  let t = (vk[depth[0]] == 2)
+  following[0] ^= ((206 * (t != 0)) + (162 * (t == 0)))
+}
+
+part derive162 of native {
+  let t = (vk[depth[0]] == 3)
+  following[0] ^= ((203 * (t != 0)) + (163 * (t == 0)))
+}
+
+part derive163 of native {
+  let t = (vk[depth[0]] == 4)
+  following[0] ^= ((195 * (t != 0)) + (164 * (t == 0)))
+}
+
+part derive164 of native {
+  let t = (vk[depth[0]] == 5)
+  following[0] ^= ((192 * (t != 0)) + (165 * (t == 0)))
+}
+
+part derive165 of native {
+  let t = (vk[depth[0]] == 6)
+  following[0] ^= ((181 * (t != 0)) + (166 * (t == 0)))
+}
+
+part derive166 of native {
+  let t = (vk[depth[0]] == 7)
+  following[0] ^= ((175 * (t != 0)) + (167 * (t == 0)))
+}
+
+part derive167 of native {
+  let t = (vk[depth[0]] == 8)
+  following[0] ^= ((173 * (t != 0)) + (168 * (t == 0)))
+}
+
+part derive168 of native {
+  let t = (vk[depth[0]] == 9)
+  following[0] ^= ((172 * (t != 0)) + (169 * (t == 0)))
+}
+
+part derive169 of native {
+  let t = (vk[depth[0]] == 10)
+  following[0] ^= ((171 * (t != 0)) + (170 * (t == 0)))
+}
+
+part derive170 of native {
+  error[0] += 14
+  transfer[0] ^= 0
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part derive171 of native {
+  transfer[0] ^= special[5]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part derive172 of native {
+  transfer[0] ^= special[1]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part derive173 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vx[depth[0]]
+  transfer[0] <-> vp[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 174
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 130
+}
+
+part derive174 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vr[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vr[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part derive175 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[vx[depth[0]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 176
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 155
+}
+
+part derive176 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vu[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 177
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 149
+}
+
+part derive177 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= va[depth[0]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[vx[depth[0]]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 178
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 217
+}
+
+part derive178 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vx[depth[0]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> vs[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 179
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 2
+}
+
+part derive179 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vv[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vv[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 180
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 149
+}
+
+part derive180 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part derive181 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vx[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 182
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 155
+}
+
+part derive182 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vu[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  queries[0] += 1
+  shapeids[queries[0]] ^= 11
+  operand[queries[0]] ^= vx[depth[0]]
+  operandtwo[queries[0]] ^= vctx[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vc[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 183
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 155
+}
+
+part derive183 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vv[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (vv[depth[0]] + ((vu[depth[0]] - vv[depth[0]]) * (vu[depth[0]] > vv[depth[0]])))
+  transfer[0] <-> vw[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (vw[depth[0]] >= 64)
+  following[0] ^= ((185 * (t != 0)) + (184 * (t == 0)))
+}
+
+part derive184 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 2
+  operand[queries[0]] ^= (vw[depth[0]] * (vv[depth[0]] != 0))
+  operandtwo[queries[0]] ^= 0
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part derive185 of native {
+  transfer[0] ^= 0
+  transfer[0] <-> vw[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vi[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vm[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 188
+}
+
+part derive186 of native {
+  let t = ((vw[depth[0]] & 63) <= vm[depth[0]])
+  following[0] ^= ((187 * (t != 0)) + (184 * (t == 0)))
+}
+
+part derive187 of native {
+  transfer[0] ^= (vw[depth[0]] & (0 - 64))
+  transfer[0] <-> vw[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 184
+}
+
+part derive188 of native {
+  let t = (vi[depth[0]] < 4)
+  following[0] ^= ((189 * (t != 0)) + (186 * (t == 0)))
+}
+
+part derive189 of native {
+  transfer[0] ^= ((vu[depth[0]] >> (6 * vi[depth[0]])) & 63)
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= ((vv[depth[0]] >> (6 * vi[depth[0]])) & 63)
+  transfer[0] <-> vb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (vb[depth[0]] + ((va[depth[0]] - vb[depth[0]]) * (va[depth[0]] > vb[depth[0]])))
+  transfer[0] <-> vp[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  vw[depth[0]] += (vp[depth[0]] << (6 * vi[depth[0]]))
+  let t = ((vi[depth[0]] > 0) & (vp[depth[0]] > vm[depth[0]]))
+  following[0] ^= ((191 * (t != 0)) + (190 * (t == 0)))
+}
+
+part derive190 of native {
+  vi[depth[0]] += 1
+  following[0] ^= 188
+}
+
+part derive191 of native {
+  transfer[0] ^= vp[depth[0]]
+  transfer[0] <-> vm[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 190
+}
+
+part derive192 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vx[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 193
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 155
+}
+
+part derive193 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vu[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  queries[0] += 1
+  shapeids[queries[0]] ^= 11
+  operand[queries[0]] ^= vx[depth[0]]
+  operandtwo[queries[0]] ^= vctx[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vc[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 194
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 149
+}
+
+part derive194 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vv[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  queries[0] += 1
+  shapeids[queries[0]] ^= 6
+  operand[queries[0]] ^= vx[depth[0]]
+  operandtwo[queries[0]] ^= vv[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part derive195 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vx[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 196
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 149
+}
+
+part derive196 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vr[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vr[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 197
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part derive197 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vf[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (tag[vf[depth[0]]] != 6)
+  following[0] ^= ((202 * (t != 0)) + (198 * (t == 0)))
+}
+
+part derive198 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 199
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 149
+}
+
+part derive199 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= va[depth[0]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[vf[depth[0]]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 200
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 217
+}
+
+part derive200 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vf[depth[0]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> vs[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 201
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 2
+}
+
+part derive201 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part derive202 of native {
+  error[0] += 13
+  transfer[0] ^= 0
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part derive203 of native {
+  let t = ((dagtypes[vx[depth[0]]] == 0) | (required[vx[depth[0]]] > proved[0]))
+  following[0] ^= ((205 * (t != 0)) + (204 * (t == 0)))
+}
+
+part derive204 of native {
+  transfer[0] ^= dagtypes[vx[depth[0]]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part derive205 of native {
+  error[0] += 12
+  following[0] ^= 204
+}
+
+part derive206 of native {
+  transfer[0] ^= vx[depth[0]]
+  transfer[0] <-> vb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (vx[depth[0]] == 0)
+  following[0] ^= ((208 * (t != 0)) + (209 * (t == 0)))
+}
+
+part derive207 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 2
+  operand[queries[0]] ^= vb[depth[0]]
+  operandtwo[queries[0]] ^= 0
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part derive208 of native {
+  transfer[0] ^= 1
+  transfer[0] <-> vb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 207
+}
+
+part derive209 of native {
+  transfer[0] ^= ((((vx[depth[0]] + ((vx[depth[0]] & 63) > 0)) + (((vx[depth[0]] & 4032) > 0) << 6)) + (((vx[depth[0]] & 258048) > 0) << 12)) + (((vx[depth[0]] & 16515072) > 0) << 18))
+  transfer[0] <-> vb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 207
+}
+
+part derive210 of native {
+  transfer[0] ^= 0
+  transfer[0] <-> vi[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 215
+}
+
+part derive211 of native {
+  let t = (vctx[depth[0]] == 0)
+  following[0] ^= ((214 * (t != 0)) + (212 * (t == 0)))
+}
+
+part derive212 of native {
+  transfer[0] ^= left[vctx[depth[0]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (0 - (vx[depth[0]] + 1))
+  transfer[0] <-> vs[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 213
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 2
+}
+
+part derive213 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part derive214 of native {
+  error[0] += 11
+  following[0] ^= 212
+}
+
+part derive215 of native {
+  let t = (vi[depth[0]] < vx[depth[0]])
+  following[0] ^= ((216 * (t != 0)) + (211 * (t == 0)))
+}
+
+part derive216 of native {
+  transfer[0] ^= right[vctx[depth[0]]]
+  transfer[0] <-> vctx[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  vi[depth[0]] += 1
+  following[0] ^= 215
+}
+
+-- require conversion from the inferred type to the declared type. retain the first unequal pair for inspection.
+part check217 of native {
+  let t = (vx[depth[0]] == vy[depth[0]])
+  following[0] ^= ((222 * (t != 0)) + (218 * (t == 0)))
+}
+
+part check218 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vx[depth[0]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 219
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 223
+}
+
+part check219 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vok[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (vok[depth[0]] == 0)
+  following[0] ^= ((221 * (t != 0)) + (220 * (t == 0)))
+}
+
+part check220 of native {
+  transfer[0] ^= vok[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part check221 of native {
+  error[0] += 15
+  badleft[0] ^= vx[depth[0]]
+  badright[0] ^= vy[depth[0]]
+  following[0] ^= 220
+}
+
+part check222 of native {
+  transfer[0] ^= 1
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+-- memoize conversion by both terms and their context. equality of node numbers means equality of the complete interned structures.
+part equal223 of native {
+  let t = (vx[depth[0]] == vy[depth[0]])
+  following[0] ^= ((230 * (t != 0)) + (224 * (t == 0)))
+}
+
+part equal224 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 13
+  operand[queries[0]] ^= vx[depth[0]]
+  operandtwo[queries[0]] ^= vy[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vkey[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = ((bound[vx[depth[0]]] != 0) | (bound[vy[depth[0]]] != 0))
+  following[0] ^= ((229 * (t != 0)) + (225 * (t == 0)))
+}
+
+part equal225 of native {
+  let t = (memo[vkey[depth[0]]] != 0)
+  following[0] ^= ((228 * (t != 0)) + (226 * (t == 0)))
+}
+
+part equal226 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vx[depth[0]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 227
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 231
+}
+
+part equal227 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vok[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  memo[vkey[depth[0]]] ^= (vok[depth[0]] + 1)
+  transfer[0] ^= vok[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part equal228 of native {
+  transfer[0] ^= (memo[vkey[depth[0]]] - 1)
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part equal229 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 14
+  operand[queries[0]] ^= vctx[depth[0]]
+  operandtwo[queries[0]] ^= vkey[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vkey[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 225
+}
+
+part equal230 of native {
+  transfer[0] ^= 1
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+-- compare application spines and binders. reduce both sides, expand functions and structures by their fields, and compare proof types under proof irrelevance.
+part convert231 of native {
+  let t = ((((tag[vx[depth[0]]] == 4) & (tag[vy[depth[0]]] == 4)) & (head[vx[depth[0]]] == head[vy[depth[0]]])) & (arity[vx[depth[0]]] == arity[vy[depth[0]]]))
+  following[0] ^= ((292 * (t != 0)) + (232 * (t == 0)))
+}
+
+part convert232 of native {
+  transfer[0] ^= vx[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 233
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part convert233 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vu[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vy[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 234
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part convert234 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vv[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (vu[depth[0]] == vv[depth[0]])
+  following[0] ^= ((291 * (t != 0)) + (235 * (t == 0)))
+}
+
+part convert235 of native {
+  let t = ((vu[depth[0]] != vx[depth[0]]) | (vv[depth[0]] != vy[depth[0]]))
+  following[0] ^= ((288 * (t != 0)) + (236 * (t == 0)))
+}
+
+part convert236 of native {
+  transfer[0] ^= tag[vu[depth[0]]]
+  transfer[0] <-> vk[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= tag[vv[depth[0]]]
+  transfer[0] <-> vl[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (((vk[depth[0]] == 5) | (vk[depth[0]] == 6)) & (vk[depth[0]] == vl[depth[0]]))
+  following[0] ^= ((283 * (t != 0)) + (237 * (t == 0)))
+}
+
+part convert237 of native {
+  let t = ((((((vk[depth[0]] == 4) & (vl[depth[0]] == 4)) & (head[vu[depth[0]]] != head[vv[depth[0]]])) & (arity[vu[depth[0]]] == arity[vv[depth[0]]])) & (tag[head[vu[depth[0]]]] != 3)) & (tag[head[vv[depth[0]]]] != 3))
+  following[0] ^= ((278 * (t != 0)) + (238 * (t == 0)))
+}
+
+part convert238 of native {
+  let t = (((vk[depth[0]] == 8) & (vl[depth[0]] == 8)) & (left[vu[depth[0]]] == left[vv[depth[0]]]))
+  following[0] ^= ((275 * (t != 0)) + (239 * (t == 0)))
+}
+
+part convert239 of native {
+  let t = ((vk[depth[0]] == 5) != (vl[depth[0]] == 5))
+  following[0] ^= ((264 * (t != 0)) + (240 * (t == 0)))
+}
+
+part convert240 of native {
+  transfer[0] ^= (left[head[vu[depth[0]]]] * (tag[head[vu[depth[0]]]] == 3))
+  transfer[0] <-> vcu[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (left[head[vv[depth[0]]]] * (tag[head[vv[depth[0]]]] == 3))
+  transfer[0] <-> vcv[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (((tag[head[vu[depth[0]]]] == 3) & (structurefields[vcu[depth[0]]] != 0)) & (arity[vu[depth[0]]] == ((params[vcu[depth[0]]] + structurefields[vcu[depth[0]]]) - 1)))
+  transfer[0] <-> vsu[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (((tag[head[vv[depth[0]]]] == 3) & (structurefields[vcv[depth[0]]] != 0)) & (arity[vv[depth[0]]] == ((params[vcv[depth[0]]] + structurefields[vcv[depth[0]]]) - 1)))
+  transfer[0] <-> vsv[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (vsu[depth[0]] != vsv[depth[0]])
+  following[0] ^= ((252 * (t != 0)) + (241 * (t == 0)))
+}
+
+part convert241 of native {
+  let t = ((vk[depth[0]] == 2) | (vl[depth[0]] == 2))
+  following[0] ^= ((251 * (t != 0)) + (242 * (t == 0)))
+}
+
+part convert242 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vu[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 243
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 149
+}
+
+part convert243 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= va[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 244
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part convert244 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (tag[vb[depth[0]]] != 2)
+  following[0] ^= ((246 * (t != 0)) + (245 * (t == 0)))
+}
+
+part convert245 of native {
+  transfer[0] ^= 0
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part convert246 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vb[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 247
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 155
+}
+
+part convert247 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vs[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (vs[depth[0]] == 0)
+  following[0] ^= ((248 * (t != 0)) + (245 * (t == 0)))
+}
+
+part convert248 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vv[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 249
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 149
+}
+
+part convert249 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vd[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vb[depth[0]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vd[depth[0]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 250
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 223
+}
+
+part convert250 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vok[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vok[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part convert251 of native {
+  transfer[0] ^= 0
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part convert252 of native {
+  transfer[0] ^= (vv[depth[0]] + ((vu[depth[0]] - vv[depth[0]]) * vsu[depth[0]]))
+  transfer[0] <-> vp[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (vu[depth[0]] + ((vv[depth[0]] - vu[depth[0]]) * vsu[depth[0]]))
+  transfer[0] <-> vq[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[head[vp[depth[0]]]]
+  transfer[0] <-> vd[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vp[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 253
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 149
+}
+
+part convert253 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vq[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 254
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 149
+}
+
+part convert254 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vs[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vs[depth[0]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 255
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 223
+}
+
+part convert255 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = va[depth[0]]
+  following[0] ^= ((256 * (t != 0)) + (241 * (t == 0)))
+}
+
+part convert256 of native {
+  transfer[0] ^= 0
+  transfer[0] <-> vj[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 258
+}
+
+part convert257 of native {
+  transfer[0] ^= 1
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part convert258 of native {
+  let t = (vj[depth[0]] < (structurefields[vd[depth[0]]] - 1))
+  following[0] ^= ((259 * (t != 0)) + (257 * (t == 0)))
+}
+
+part convert259 of native {
+  transfer[0] ^= vp[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= ((params[vd[depth[0]]] + vj[depth[0]]) + 1)
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 260
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 19
+}
+
+part convert260 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vr[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  queries[0] += 1
+  shapeids[queries[0]] ^= 8
+  operand[queries[0]] ^= ((owner[vd[depth[0]]] * 256) + vj[depth[0]])
+  operandtwo[queries[0]] ^= vq[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vz[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vr[depth[0]]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vz[depth[0]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 261
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 223
+}
+
+part convert261 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vok[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (vok[depth[0]] == 0)
+  following[0] ^= ((263 * (t != 0)) + (262 * (t == 0)))
+}
+
+part convert262 of native {
+  vj[depth[0]] += 1
+  following[0] ^= 258
+}
+
+part convert263 of native {
+  transfer[0] ^= 0
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part convert264 of native {
+  transfer[0] ^= (vv[depth[0]] + ((vu[depth[0]] - vv[depth[0]]) * (vk[depth[0]] == 5)))
+  transfer[0] <-> vp[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (vu[depth[0]] + ((vv[depth[0]] - vu[depth[0]]) * (vk[depth[0]] == 5)))
+  transfer[0] <-> vq[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vq[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 265
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 149
+}
+
+part convert265 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vqt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vqt[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 266
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 27
+}
+
+part convert266 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vqt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (tag[vqt[depth[0]]] != 6)
+  following[0] ^= ((274 * (t != 0)) + (267 * (t == 0)))
+}
+
+part convert267 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[vqt[depth[0]]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[vp[depth[0]]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 268
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 223
+}
+
+part convert268 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vtest[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (vtest[depth[0]] == 0)
+  following[0] ^= ((273 * (t != 0)) + (269 * (t == 0)))
+}
+
+part convert269 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 1
+  operand[queries[0]] ^= 0
+  operandtwo[queries[0]] ^= 0
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vz[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vq[depth[0]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= (0 - 1)
+  transfer[0] <-> vs[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vn[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 270
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 2
+}
+
+part convert270 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vf[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  queries[0] += 1
+  shapeids[queries[0]] ^= 4
+  operand[queries[0]] ^= vf[depth[0]]
+  operandtwo[queries[0]] ^= vz[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  queries[0] += 1
+  shapeids[queries[0]] ^= 11
+  operand[queries[0]] ^= left[vp[depth[0]]]
+  operandtwo[queries[0]] ^= vctx[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vc[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vp[depth[0]]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= va[depth[0]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 271
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 223
+}
+
+part convert271 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = vb[depth[0]]
+  following[0] ^= ((272 * (t != 0)) + (240 * (t == 0)))
+}
+
+part convert272 of native {
+  transfer[0] ^= 1
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part convert273 of native {
+  transfer[0] ^= 0
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part convert274 of native {
+  transfer[0] ^= 0
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part convert275 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vu[depth[0]]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vv[depth[0]]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 276
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 223
+}
+
+part convert276 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vok[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = vok[depth[0]]
+  following[0] ^= ((277 * (t != 0)) + (239 * (t == 0)))
+}
+
+part convert277 of native {
+  transfer[0] ^= 1
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part convert278 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[vu[depth[0]]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[vv[depth[0]]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 279
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 223
+}
+
+part convert279 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = va[depth[0]]
+  following[0] ^= ((280 * (t != 0)) + (238 * (t == 0)))
+}
+
+part convert280 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vu[depth[0]]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vv[depth[0]]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 281
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 223
+}
+
+part convert281 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = vb[depth[0]]
+  following[0] ^= ((282 * (t != 0)) + (238 * (t == 0)))
+}
+
+part convert282 of native {
+  transfer[0] ^= 1
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part convert283 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[vu[depth[0]]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[vv[depth[0]]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 284
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 223
+}
+
+part convert284 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = va[depth[0]]
+  following[0] ^= ((285 * (t != 0)) + (237 * (t == 0)))
+}
+
+part convert285 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 11
+  operand[queries[0]] ^= left[vu[depth[0]]]
+  operandtwo[queries[0]] ^= vctx[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vc[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vu[depth[0]]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vv[depth[0]]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 286
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 223
+}
+
+part convert286 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = vb[depth[0]]
+  following[0] ^= ((287 * (t != 0)) + (237 * (t == 0)))
+}
+
+part convert287 of native {
+  transfer[0] ^= 1
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part convert288 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vu[depth[0]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vv[depth[0]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 289
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 223
+}
+
+part convert289 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vok[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = vok[depth[0]]
+  following[0] ^= ((290 * (t != 0)) + (236 * (t == 0)))
+}
+
+part convert290 of native {
+  transfer[0] ^= 1
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part convert291 of native {
+  transfer[0] ^= 1
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part convert292 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[vx[depth[0]]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[vy[depth[0]]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 293
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 223
+}
+
+part convert293 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = va[depth[0]]
+  following[0] ^= ((294 * (t != 0)) + (232 * (t == 0)))
+}
+
+part convert294 of native {
+  transfer[0] ^= vctx[depth[0]]
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vx[depth[0]]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= right[vy[depth[0]]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 295
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 223
+}
+
+part convert295 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = vb[depth[0]]
+  following[0] ^= ((296 * (t != 0)) + (232 * (t == 0)))
+}
+
+part convert296 of native {
+  transfer[0] ^= 1
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+-- copy an integer from its linked base 2^30 digits to the arithmetic workspace.
+part loadnum297 of native {
+  big[0] += 1
+  transfer[0] ^= big[0]
+  transfer[0] <-> vix[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 299
+}
+
+part loadnum298 of native {
+  transfer[0] ^= vix[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part loadnum299 of native {
+  let t = (vt[depth[0]] != 0)
+  following[0] ^= ((300 * (t != 0)) + (298 * (t == 0)))
+}
+
+part loadnum300 of native {
+  let t = (natlen[vix[depth[0]]] >= 144)
+  following[0] ^= ((302 * (t != 0)) + (301 * (t == 0)))
+}
+
+part loadnum301 of native {
+  natdig[((vix[depth[0]] * 144) + natlen[vix[depth[0]]])] ^= left[vt[depth[0]]]
+  natlen[vix[depth[0]]] += ((left[vt[depth[0]]] + right[vt[depth[0]]]) != 0)
+  transfer[0] ^= right[vt[depth[0]]]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 299
+}
+
+part loadnum302 of native {
+  error[0] += 51
+  transfer[0] ^= 0
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+-- evaluate one natural operation. dispatch long operands to the limb operations. intern the canonical digits of each result.
+part natural303 of native {
+  transfer[0] ^= left[vl[depth[0]]]
+  transfer[0] <-> va[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= left[vr[depth[0]]]
+  transfer[0] <-> vb[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = ((right[vl[depth[0]]] == 0) & (right[vr[depth[0]]] == 0))
+  following[0] ^= ((315 * (t != 0)) + (304 * (t == 0)))
+}
+
+part natural304 of native {
+  transfer[0] ^= vl[depth[0]]
+  transfer[0] <-> vt[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 305
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 297
+}
+
+part natural305 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vix[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vr[depth[0]]
+  transfer[0] <-> vt[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 306
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 297
+}
+
+part natural306 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> viy[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  big[0] += 1
+  transfer[0] ^= big[0]
+  transfer[0] <-> viz[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vop[depth[0]]
+  transfer[0] <-> natop[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vix[depth[0]]
+  transfer[0] <-> natx[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= viy[depth[0]]
+  transfer[0] <-> naty[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= viz[depth[0]]
+  transfer[0] <-> natz[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  do nateval
+  let t = (natbad[0] != 0)
+  following[0] ^= ((314 * (t != 0)) + (307 * (t == 0)))
+}
+
+part natural307 of native {
+  let t = (vop[depth[0]] >= 14)
+  following[0] ^= ((313 * (t != 0)) + (308 * (t == 0)))
+}
+
+part natural308 of native {
+  transfer[0] ^= 0
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= natlen[viz[depth[0]]]
+  transfer[0] <-> vi[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (vi[depth[0]] == 0)
+  following[0] ^= ((312 * (t != 0)) + (309 * (t == 0)))
+}
+
+part natural309 of native {
+  let t = (vi[depth[0]] > 0)
+  following[0] ^= ((311 * (t != 0)) + (310 * (t == 0)))
+}
+
+part natural310 of native {
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part natural311 of native {
+  vi[depth[0]] -= 1
+  queries[0] += 1
+  shapeids[queries[0]] ^= 9
+  operand[queries[0]] ^= natdig[((viz[depth[0]] * 144) + vi[depth[0]])]
+  operandtwo[queries[0]] ^= vt[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 309
+}
+
+part natural312 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 9
+  operand[queries[0]] ^= 0
+  operandtwo[queries[0]] ^= 0
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 309
+}
+
+part natural313 of native {
+  transfer[0] ^= special[(6 + natdig[(viz[depth[0]] * 144)])]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part natural314 of native {
+  error[0] += 52
+  transfer[0] ^= 0
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part natural315 of native {
+  let t = (vop[depth[0]] == 14)
+  following[0] ^= ((340 * (t != 0)) + (316 * (t == 0)))
+}
+
+part natural316 of native {
+  let t = (vop[depth[0]] == 15)
+  following[0] ^= ((339 * (t != 0)) + (317 * (t == 0)))
+}
+
+part natural317 of native {
+  let t = (vop[depth[0]] == 1)
+  following[0] ^= ((338 * (t != 0)) + (318 * (t == 0)))
+}
+
+part natural318 of native {
+  let t = (vop[depth[0]] == 2)
+  following[0] ^= ((337 * (t != 0)) + (319 * (t == 0)))
+}
+
+part natural319 of native {
+  let t = (vop[depth[0]] == 3)
+  following[0] ^= ((336 * (t != 0)) + (320 * (t == 0)))
+}
+
+part natural320 of native {
+  let t = (vop[depth[0]] == 4)
+  following[0] ^= ((335 * (t != 0)) + (321 * (t == 0)))
+}
+
+part natural321 of native {
+  let t = (vop[depth[0]] == 6)
+  following[0] ^= ((334 * (t != 0)) + (322 * (t == 0)))
+}
+
+part natural322 of native {
+  let t = (vop[depth[0]] == 7)
+  following[0] ^= ((333 * (t != 0)) + (323 * (t == 0)))
+}
+
+part natural323 of native {
+  let t = (vop[depth[0]] == 11)
+  following[0] ^= ((332 * (t != 0)) + (324 * (t == 0)))
+}
+
+part natural324 of native {
+  let t = (vop[depth[0]] == 12)
+  following[0] ^= ((331 * (t != 0)) + (325 * (t == 0)))
+}
+
+part natural325 of native {
+  let t = (vop[depth[0]] == 13)
+  following[0] ^= ((330 * (t != 0)) + (326 * (t == 0)))
+}
+
+part natural326 of native {
+  let t = ((((vop[depth[0]] <= 4) | (vop[depth[0]] == 6)) | (vop[depth[0]] == 7)) | ((vop[depth[0]] >= 11) & (vop[depth[0]] <= 13)))
+  following[0] ^= ((327 * (t != 0)) + (304 * (t == 0)))
+}
+
+part natural327 of native {
+  transfer[0] ^= 0
+  transfer[0] <-> vv[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (vc[depth[0]] >= 1073741824)
+  following[0] ^= ((329 * (t != 0)) + (328 * (t == 0)))
+}
+
+part natural328 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 9
+  operand[queries[0]] ^= (vc[depth[0]] & 1073741823)
+  operandtwo[queries[0]] ^= vv[depth[0]]
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part natural329 of native {
+  queries[0] += 1
+  shapeids[queries[0]] ^= 9
+  operand[queries[0]] ^= (vc[depth[0]] >> 30)
+  operandtwo[queries[0]] ^= 0
+  do node1
+  transfer[0] ^= resultid[queries[0]]
+  transfer[0] <-> vv[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 328
+}
+
+part natural330 of native {
+  transfer[0] ^= (va[depth[0]] ^ vb[depth[0]])
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 326
+}
+
+part natural331 of native {
+  transfer[0] ^= (va[depth[0]] | vb[depth[0]])
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 325
+}
+
+part natural332 of native {
+  transfer[0] ^= (va[depth[0]] & vb[depth[0]])
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 324
+}
+
+part natural333 of native {
+  transfer[0] ^= (va[depth[0]] - ((va[depth[0]] / vb[depth[0]]) * vb[depth[0]]))
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 323
+}
+
+part natural334 of native {
+  transfer[0] ^= (va[depth[0]] / vb[depth[0]])
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 322
+}
+
+part natural335 of native {
+  transfer[0] ^= (va[depth[0]] * vb[depth[0]])
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 321
+}
+
+part natural336 of native {
+  transfer[0] ^= ((va[depth[0]] - vb[depth[0]]) * (va[depth[0]] >= vb[depth[0]]))
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 320
+}
+
+part natural337 of native {
+  transfer[0] ^= (va[depth[0]] + vb[depth[0]])
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 319
+}
+
+part natural338 of native {
+  transfer[0] ^= (va[depth[0]] + 1)
+  transfer[0] <-> vc[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 318
+}
+
+part natural339 of native {
+  transfer[0] ^= special[(6 + (va[depth[0]] <= vb[depth[0]]))]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part natural340 of native {
+  transfer[0] ^= special[(6 + (va[depth[0]] == vb[depth[0]]))]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+-- walk the requested interval in dependency order. require closed types and bodies and check each body against its declared type. yield only at a completed declaration.
+part run341 of native {
+  transfer[0] ^= proved[0]
+  transfer[0] <-> vi[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 343
+}
+
+part run342 of native {
+  transfer[0] ^= vi[depth[0]]
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part run343 of native {
+  let t = ((vi[depth[0]] < lastjob[0]) & (ticks[0] < 26000000))
+  following[0] ^= ((344 * (t != 0)) + (342 * (t == 0)))
+}
+
+part run344 of native {
+  vi[depth[0]] += 1
+  transfer[0] ^= ordered[vi[depth[0]]]
+  transfer[0] <-> vd[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vd[depth[0]]
+  transfer[0] <-> target[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = (((((required[vd[depth[0]]] != vi[depth[0]]) | (body[vd[depth[0]]] == 0)) | (dagtypes[vd[depth[0]]] == 0)) | (bound[body[vd[depth[0]]]] != 0)) | (bound[dagtypes[vd[depth[0]]]] != 0))
+  following[0] ^= ((354 * (t != 0)) + (345 * (t == 0)))
+}
+
+part run345 of native {
+  let t = ((istheorem[vd[depth[0]]] == 0) & (meaning[vd[depth[0]]] != body[vd[depth[0]]]))
+  following[0] ^= ((353 * (t != 0)) + (346 * (t == 0)))
+}
+
+part run346 of native {
+  transfer[0] ^= 0
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= dagtypes[vd[depth[0]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 347
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 155
+}
+
+part run347 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vs[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  let t = ((istheorem[vd[depth[0]]] == 1) & (vs[depth[0]] != 0))
+  following[0] ^= ((352 * (t != 0)) + (348 * (t == 0)))
+}
+
+part run348 of native {
+  transfer[0] ^= 0
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= body[vd[depth[0]]]
+  transfer[0] <-> ve[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 349
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 149
+}
+
+part run349 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vt[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= 0
+  transfer[0] <-> vctx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= vt[depth[0]]
+  transfer[0] <-> vx[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  transfer[0] ^= dagtypes[vd[depth[0]]]
+  transfer[0] <-> vy[(depth[0] + 1)]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  depth[0] += 1
+  transfer[0] ^= 350
+  transfer[0] <-> bounce[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= 217
+}
+
+part run350 of native {
+  transfer[0] ^= answer[0]
+  transfer[0] <-> vok[depth[0]]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  proved[0] += 1
+  let t = (original[vd[depth[0]]] != 0)
+  following[0] ^= ((351 * (t != 0)) + (343 * (t == 0)))
+}
+
+part run351 of native {
+  valid[original[vd[depth[0]]]] += 1
+  hits[0] += 1
+  following[0] ^= 343
+}
+
+part run352 of native {
+  error[0] += 22
+  transfer[0] ^= 0
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part run353 of native {
+  error[0] += 23
+  transfer[0] ^= 0
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}
+
+part run354 of native {
+  error[0] += 21
+  transfer[0] ^= 0
+  transfer[0] <-> answer[0]
+  transfer[0] <-> trail[used[0]]
+  used[0] += 1
+  following[0] ^= bounce[depth[0]]
+  depth[0] -= 1
+}

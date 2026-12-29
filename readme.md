@@ -27,7 +27,7 @@ env -i "$g" --run examples/quantum.glean phase --coded
 
 [internal git](https://git.colony.technology/glean/src/branch/native/glean) · [GitHub](https://github.com/colonytech/glean/tree/native/glean) · [codeberg](https://codeberg.org/colonytech/glean/src/branch/native/glean)
 
-`make declarations` checks all [912 declarations](standalone/deductions/declarations.tsv) in glean. `make proofs` also runs 824 journeys in walked, coded and standalone execution. [the proof guide](standalone/proofs.md) traces a declaration from its source line to its type and proof and lists the assumptions.
+`make declarations` runs 10,718 native checks for the [912 project declarations](standalone/deductions/declarations.tsv), [3,516 library theorems](standalone/deductions/imports.tsv) and their dependencies. the [foundations](standalone/proofs.md#foundations) give the logical axioms, inference rules and trusted inputs. `make proofs` also runs 824 journeys in walked, coded and standalone execution. [the proof guide](standalone/proofs.md) traces a declaration from its source line to its type and proof and lists the assumptions.
 
 ## carry the native compiler
 

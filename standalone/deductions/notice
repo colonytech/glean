@@ -1,9 +1,11 @@
-The native proof program contains declarations derived from the standard
-library in Lean 4.35.0 (revision eb6cafb7290e8bd5f2937522d8d804f58f02bafc).
-The translation represents terms as shared expressions, substitutes universe
-levels, and supplies the types of imported lemmas to the glean verifier.
-The following notices retain the original source attributions. The included
-Lean license covers these source declarations.
+The Glean proof program incorporates material from Lean 4.35.0.
+Source revision eb6cafb7290e8bd5f2937522d8d804f58f02bafc.
+
+Glean represents the original declarations and proof bodies as shared
+expressions. The translation specializes universe levels and encodes
+the definitions, constructors and reduction rules for native checking.
+The accompanying license applies to the original library material.
+The following notices retain the original attributions.
 
 Init/ByCases.lean
 Copyright (c) 2024 Lean FRO, LLC. All rights reserved.
@@ -35,6 +37,11 @@ Authors: Sebastian Ullrich
 
 The identity Monad.
 
+Init/Control/Lawful/Basic.lean
+Copyright (c) 2021 Microsoft Corporation. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Sebastian Ullrich, Leonardo de Moura, Mario Carneiro
+
 Init/Core.lean
 Copyright (c) 2014 Microsoft Corporation. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -56,6 +63,22 @@ Lean/Expr.lean
 Copyright (c) 2018 Microsoft Corporation. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Leonardo de Moura
+
+Init/Data/Array/Bootstrap.lean
+Init/Data/List/ToArray.lean
+Copyright (c) 2022 Mario Carneiro. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Mario Carneiro
+
+Init/Data/Array/Extract.lean
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+
+Init/Data/Array/Lemmas.lean
+Copyright (c) 2022 Mario Carneiro. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Mario Carneiro, Kim Morrison
 
 Init/Data/BEq.lean
 Copyright (c) 2022 Mario Carneiro. All rights reserved.
@@ -89,9 +112,17 @@ Authors: F. G. Dorais
 
 Init/Data/ByteArray/Basic.lean
 Init/Data/List/BasicAux.lean
+Init/Data/List/Control.lean
 Copyright (c) 2019 Microsoft Corporation. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Leonardo de Moura
+
+Init/Data/ByteArray/Bootstrap.lean
+Init/Data/ByteArray/Lemmas.lean
+Init/Data/String/Decode.lean
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Author: Markus Himmel
 
 Init/Data/Cast.lean
 Copyright (c) 2014 Mario Carneiro. All rights reserved.
@@ -104,6 +135,28 @@ Init/Data/Repr.lean
 Copyright (c) 2016 Microsoft Corporation. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Leonardo de Moura
+
+Init/Data/Char/Lemmas.lean
+Init/Data/String/Lemmas/StringOrder.lean
+Init/Grind/Lemmas.lean
+Init/Grind/Norm.lean
+Init/Grind/Util.lean
+Copyright (c) 2024 Amazon.com, Inc. or its affiliates. All Rights Reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+
+Init/Data/Char/Order.lean
+Init/Data/Nat/Order.lean
+Init/Data/Order/Classes.lean
+Init/Data/Order/ClassesExtra.lean
+Init/Data/Order/Factories.lean
+Init/Data/Order/FactoriesExtra.lean
+Init/Data/Order/Lemmas.lean
+Init/Data/Order/LemmasExtra.lean
+Init/Data/Order/PackageFactories.lean
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Paul Reichert
 
 Init/Data/Fin/Basic.lean
 Copyright (c) 2016 Microsoft Corporation. All rights reserved.
@@ -150,6 +203,13 @@ Copyright (c) 2016 Jeremy Avigad. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jeremy Avigad, Deniz Aydin, Floris van Doorn, Mario Carneiro
 
+Init/Data/Int/LemmasAux.lean
+Init/Data/Nat/Div/Lemmas.lean
+Init/Data/Option/List.lean
+Copyright (c) 2024 Lean FRO. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
+
 Init/Data/Int/Linear.lean
 Init/Data/Int/OfNat.lean
 Init/Grind/Order.lean
@@ -183,6 +243,12 @@ Copyright (c) 2014 Parikshit Khanna. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Parikshit Khanna, Jeremy Avigad, Leonardo de Moura, Floris van Doorn, Mario Carneiro,
   Kim Morrison
+
+Init/Data/List/Lex.lean
+Init/Data/Nat/Mod.lean
+Copyright (c) 2024 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Kim Morrison
 
 Init/Data/List/Nat/TakeDrop.lean
 Init/Data/List/Pairwise.lean
@@ -233,12 +299,6 @@ Copyright (c) 2016 Microsoft Corporation. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Leonardo de Moura
 
-Init/Data/Nat/Div/Lemmas.lean
-Init/Data/Option/List.lean
-Copyright (c) 2024 Lean FRO. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Kim Morrison
-
 Init/Data/Nat/Gcd.lean
 Copyright (c) 2021 Microsoft Corporation. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -260,11 +320,6 @@ Copyright (c) 2021 Microsoft Corporation. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Gabriel Ebner, Robin Arnez
 
-Init/Data/Nat/Mod.lean
-Copyright (c) 2024 Lean FRO, LLC. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Kim Morrison
-
 Init/Data/Nat/Power2/Bitwise.lean
 Copyright (c) 2026 George Rennie. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -285,6 +340,16 @@ Copyright (c) 2014 Microsoft Corporation. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Leonardo de Moura, Mario Carneiro
 
+Init/Data/Option/Instances.lean
+Copyright (c) 2017 Microsoft Corporation. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Leonardo de Moura
+
+Init/Data/Option/Lemmas.lean
+Copyright (c) 2017 Mario Carneiro. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Mario Carneiro
+
 Init/Data/Ord/Basic.lean
 Copyright (c) 2021 Microsoft Corporation. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
@@ -296,15 +361,6 @@ Init/Data/Order/Ord.lean
 Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Markus Himmel, Paul Reichert, Robin Arnez
-
-Init/Data/Order/Classes.lean
-Init/Data/Order/ClassesExtra.lean
-Init/Data/Order/Lemmas.lean
-Init/Data/Order/LemmasExtra.lean
-Init/Data/Order/PackageFactories.lean
-Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Paul Reichert
 
 Init/Data/Prod.lean
 Copyright (c) 2022 Microsoft Corporation. All rights reserved.
@@ -322,15 +378,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Leonardo de Moura, Mario Carneiro, Markus Himmel
 
 Init/Data/String/Bootstrap.lean
+Init/Data/String/Defs.lean
 Init/Data/String/PosRaw.lean
 Copyright (c) 2016 Microsoft Corporation. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Author: Leonardo de Moura, Mario Carneiro
-
-Init/Data/String/Decode.lean
-Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Author: Markus Himmel
 
 Init/Data/ToString/Basic.lean
 Copyright (c) 2020 Microsoft Corporation. All rights reserved.
@@ -364,13 +416,6 @@ Copyright (c) 2026 Andres Erbsen. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Andres Erbsen, Leonardo de Moura
 
-Init/Grind/Lemmas.lean
-Init/Grind/Norm.lean
-Init/Grind/Util.lean
-Copyright (c) 2024 Amazon.com, Inc. or its affiliates. All Rights Reserved.
-Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Leonardo de Moura
-
 Init/Grind/Module/Basic.lean
 Init/Grind/Ordered/Int.lean
 Init/Grind/Ordered/Module.lean
@@ -387,6 +432,11 @@ Init/Grind/Ring/Envelope.lean
 Copyright (c) 2025 Amazon.com, Inc. or its affiliates. All Rights Reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Leonardo de Moura, Kim Morrison
+
+Init/LawfulBEqTactics.lean
+Copyright (c) 2025 Lean FRO, LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Joachim Breitner
 
 Init/MetaTypes.lean
 Copyright (c) Leonardo de Moura. All rights reserved.

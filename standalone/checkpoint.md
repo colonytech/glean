@@ -12,7 +12,7 @@ the [port run](evidence/native-arm64/port.log) restored all 8,388,608 input byte
 
 ## declaration checks
 
-the [native checker](deductions/kernel) checks the bodies of [912 declarations](deductions/declarations.tsv) in 941 cases and 960 supporting jobs. the [run record](evidence/native-arm64/declarations.log) gives the two ranges, the [source comparison](evidence/native-arm64/correspondence.md) covers the translation and the [refusal record](evidence/native-arm64/declaration-controls.log) shows what happens when a term or an index changes. the [proof guide](proofs.md) lists the assumptions.
+the [native checker](deductions/kernel) checks 10,718 jobs. these include all [912 project declarations](deductions/declarations.tsv), 916 earlier library names and [2,600 further dependencies](deductions/imports.tsv). every library theorem has a proof body. the [run record](evidence/native-arm64/declarations.log) covers the four ranges. the [source comparison](evidence/native-arm64/correspondence.md) covers the translation. the [refusal record](evidence/native-arm64/declaration-controls.log) covers changed proof terms, job references, witnesses and axioms. the [proof guide](proofs.md#foundations) describes the three logical schemes and the native inference rules.
 
 ## execution records
 

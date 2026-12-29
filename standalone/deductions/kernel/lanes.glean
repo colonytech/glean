@@ -1,5 +1,7 @@
+    admitted[a] : i64
     answer[a] : i64
     arity[a] : i64
+    assigned[a] : i64
     badleft[a] : i64
     badright[a] : i64
     big[a] : i64
@@ -27,6 +29,7 @@
     hits[a] : i64
     initialarity[a] : i64
     initialhead[a] : i64
+    instances[a] : i64
     istheorem[a] : i64
     jobs[a] : i64
     lastjob[a] : i64
@@ -51,6 +54,7 @@
     prior[a] : i64
     proved[a] : i64
     queries[a] : i64
+    quotient[a] : i64
     record[a] : i64
     reply[a] : i64
     required[a] : i64
@@ -60,6 +64,7 @@
     rules[a] : i64
     runs[a] : i64
     savedigit[a] : i64
+    sealed[a] : i64
     seek[a] : i64
     shapeids[a] : i64
     single[a] : i64
@@ -69,6 +74,7 @@
     tag[a] : i64
     tail[a] : i64
     target[a] : i64
+    theoremcount[a] : i64
     ticks[a] : i64
     total[a] : i64
     trail[a] : i64
@@ -77,6 +83,7 @@
     va[a] : i64
     vaa[a] : i64
     valid[a] : i64
+    vans[a] : i64
     vb[a] : i64
     vbb[a] : i64
     vc[a] : i64
@@ -86,6 +93,7 @@
     vd[a] : i64
     ve[a] : i64
     vf[a] : i64
+    vfun[a] : i64
     vg[a] : i64
     vh[a] : i64
     vi[a] : i64
@@ -106,6 +114,7 @@
     vq[a] : i64
     vqt[a] : i64
     vr[a] : i64
+    vred[a] : i64
     vs[a] : i64
     vsame[a] : i64
     vstart[a] : i64
@@ -159,6 +168,3 @@
     ntemp[a] : i64
     ntip[a] : i64
     nused[a] : i64
-    assigned[a] : i64
-    instances[a] : i64
-    theoremcount[a] : i64

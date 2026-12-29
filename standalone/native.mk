@@ -108,7 +108,7 @@ quantum: self
 	$(call compare_programs,$(quantum_inputs),"$$d"/*.glean)
 
 # Build the proof checker with the same native source linker as the compiler.
-.PHONY: deduction-checker declarations deduction-0 deduction-1100
+.PHONY: deduction-checker declarations deduction-0 deduction-5130 deduction-8599 deduction-10060
 deduction-checker: self
 	@set -eu; umask 077; g="$(APP)"; k=standalone/deductions/kernel; \
 	d=$$(mktemp -d "$(NATIVE)/kernel.XXXXXXXX"); trap 'rm -rf "$$d"' EXIT; \
@@ -126,15 +126,20 @@ deduction-checker: self
 
 # The first field counts completed jobs. The second gives the last job to check.
 # Each process returns a complete prefix of the requested range. make -j2
-# permits both ranges to run together, with the same final declaration order.
-deduction-0 deduction-1100: deduction-checker
+# permits two ranges to run together, with the same final declaration order.
+deduction-0 deduction-5130 deduction-8599 deduction-10060: deduction-checker
 	@set -eu; set -o pipefail; umask 077; g="$(CURDIR)/$(NATIVE)/deduce"; s=standalone/deductions; \
 	d=$$(mktemp -d "$(NATIVE)/deductions.XXXXXXXX"); trap 'rm -rf "$$d"' EXIT; \
-	case "$@" in deduction-0) first=0; last=1100 ;; deduction-1100) first=1100; last=1901 ;; esac; \
+	case "$@" in \
+	  deduction-0) first=0; last=5130 ;; \
+	  deduction-5130) first=5130; last=8599 ;; \
+	  deduction-8599) first=8599; last=10060 ;; \
+	  deduction-10060) first=10060; last=10718 ;; \
+	esac; \
 	sed -n "$$((first+1)),$$last p" "$$s/order.tsv" > "$$d/expected"; \
 	cursor=$$first; : > "$$d/checked"; \
 	while test "$$cursor" -lt "$$last"; do \
-	  rc=0; { printf '%04d%04d' "$$cursor" "$$last" && cat "$$s/terms.glean"; } | \
+	  rc=0; { printf '%06d%06d' "$$cursor" "$$last" && cat "$$s/terms.glean"; } | \
 	    env -i "$$g" --build-self aarch64-apple-darwin > "$$d/result" || rc=$$?; \
 	  if test "$$rc" -ne 0; then \
 	    echo "deduce failed at cursor $$cursor, exit $$rc" >&2; cat "$$d/result" >&2; exit "$$rc"; \
@@ -149,10 +154,10 @@ deduction-0 deduction-1100: deduction-checker
 	done; \
 	mv "$$d/checked" "$(NATIVE)/$@.tsv"; echo "checked jobs $$((first+1)) through $$last"
 
-declarations: deduction-0 deduction-1100
+declarations: deduction-0 deduction-5130 deduction-8599 deduction-10060
 	@set -eu; set -o pipefail; \
-	cat "$(NATIVE)/deduction-0.tsv" "$(NATIVE)/deduction-1100.tsv" | cmp - standalone/deductions/order.tsv; \
-	echo "912 declarations, 941 instances and 960 helpers: 1901 native proof jobs matched the declaration order"
+	cat "$(NATIVE)/deduction-0.tsv" "$(NATIVE)/deduction-5130.tsv" "$(NATIVE)/deduction-8599.tsv" "$(NATIVE)/deduction-10060.tsv" | cmp - standalone/deductions/order.tsv; \
+	echo "912 project declarations and 916 imported theorems with dependencies, 10718 native jobs matched the declaration order"
 
 proofs: declarations
 	$(call compare_programs,:;,standalone/proofs)

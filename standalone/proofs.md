@@ -1,32 +1,64 @@
 # native proofs
 
-glean checks the type and body of every [source declaration](deductions/declarations.tsv). the 912 declarations comprise 910 theorems and lemmas and two definitions that carry proofs, `coupled_cavity_transition` and `intent_cavity_transition`. the [inventory](obligations.json) gives the source location, typed jobs and associated execution journeys for each declaration.
+Glean checks all 912 project declarations, the 916 library theorems previously supplied by signature, and the dependencies they use. Every theorem in the [symbol table](deductions/symbols.tsv) has a checked proof body. The [foundations](deductions/kernel/20-foundations.glean) specify the three logical axiom schemes and the quotient primitives.
 
-## check all declarations
+## check the complete proof set
 
-run the following command from the repository root or the extracted native kit on `macOS arm64`.
+Run `make declarations` from the repository root or the extracted native kit on macOS arm64. Use `make -j2 declarations` for two workers. Run `make proofs` to include the 824 companion journeys in walked, coded and standalone execution. Run `make verify` to include the compiler, all seven libraries and examples.
 
-```sh
-make declarations
-```
+The [native build](native.mk) starts with the bootstrap image. It builds Glean from 52 source files. Glean checks the [row declaration](deductions/rows.glean) together with the [proof terms](deductions/terms.glean), then compiles the [checker](deductions/kernel). The checker reads the terms and infers the type of each body. It checks that the inferred type converts to the declared type. A theorem must state a proposition. Both its statement and its proof must be closed.
 
-`make -j2 declarations` checks two ranges in parallel. `make proofs` also runs the 824 companion journeys in three execution modes. `make verify` includes both checks. the compiler, the [proof terms](deductions/terms.glean) and the [checker](deductions/kernel) are written in `.glean`. the build uses system tools to assemble files, sign executables and compare results. all proof checking runs offline in glean.
+The check runs offline. It uses the native Glean compiler and macOS tools for file assembly, code signing, scheduling and result comparison. Lean, its libraries, the migration tools and the original source files can all be absent. The repository keeps the original reference build separately.
 
-the compiler checks [the row law](deductions/rows.glean) and the complete journey together. it builds the checker from its own native source format. the [reader](deductions/kernel/70-run.glean) streams the same calls into three columns. it checks the expression references, declaration counts and the link from each symbol to its position. each job checks a closed type and a closed body. a theorem must state a proposition. the checker infers the type of the body and checks that it converts to the stated type.
+## coverage
 
-the [rules](deductions/kernel/50-rules.glean) check binders, substitution, application, projections and the scope of each theorem reference. conversion uses computation under the definitions, constructor and recursor rules, equality transport, function and structure eta and proof irrelevance. the [natural number operations](deductions/kernel/10-naturals.glean) use up to 144 digits of 30 bits. an arithmetic capacity error stops the check.
+| Checked material | Jobs |
+| --- | ---: |
+| 910 project theorems and lemmas plus two proof-bearing definitions | 941 |
+| 950 supporting project theorems | 960 |
+| 916 earlier library theorems | 1,436 |
+| 2,600 additional library theorems | 3,097 |
+| Supporting definitions | 4,272 |
+| Witnesses for opaque interfaces | 12 |
+| **Total** | **10,718** |
 
-## read a proof
+The two project definitions are `coupled_cavity_transition` and `intent_cavity_transition`. The [project inventory](obligations.json) links source positions, jobs and execution journeys. The 694 requests to print dependencies are recorded separately.
 
-find `glean.returns` in [the declaration list](deductions/declarations.tsv). the statement at line 590 of `src/glean/step.lean` has declaration number 685. job 739 checks symbol 729. its type begins at expression 199471 and its proof begins at expression 206351. the first expression is the first row after the journey header. the type begins with a dependent product and the proof begins with an abstraction over the same domain, expression 108778.
+The [library index](deductions/imports.tsv) gives the earlier uses, general cases and complete job list for each theorem. The 916 names had 955 distinct signatures in the previous build. The checker covers 1,247 general cases. A universe parameter is either zero or an arbitrary positive level. Each positive level keeps a symbolic variable. The general cases and previous uses overlap in 875 jobs. Other proofs require 109 further specializations. Each additional dependency is checked at every level combination used by the proof set.
 
-each row of [the result order](deductions/order.tsv) gives the job, symbol, source declaration, type and body in that order. a zero in the third field identifies a helper. [the symbol table](deductions/symbols.tsv) gives the name and universe levels for each symbol. the checker uses the first four input digits as the count of preceding jobs and the next four as the last job to check. each invocation finishes a sequence of whole jobs. the build checks every result against the expected sequence and joins the two ranges in order. acceptance requires the complete run from job 1 through job 1901.
+## trace a result
 
-the 912 declarations require 941 checks. a level parameter can be zero or an arbitrary positive level. the checker handles each combination of those cases, retaining a symbolic variable for each positive level. 897 declarations have one case each, twelve have two, one has four and two have eight. the 950 additional theorem names used in the derivations give 960 helper checks. every project theorem used in a proof has an earlier job.
+Find `And.left` in the library index. Job 1 checks symbol 963. Its type starts at expression 265844 and its proof at 265847. Find `glean.returns` in the [project index](deductions/declarations.tsv). Declaration 685 comes from line 590 of `src/glean/step.lean`. Job 8690 checks symbol 729. Its type starts at 199574 and its body at 206454. The type is a dependent product. The body is an abstraction over the same domain, expression 108887.
+
+Each row in [order.tsv](deductions/order.tsv) gives the job, symbol, project declaration, type and body. Zero in the third field indicates a supporting job. The [reader](deductions/kernel/70-run.glean) receives six decimal digits for the number of preceding jobs, then six for the final job in the interval. Each invocation returns a consecutive series of complete results. The build checks every result against its expected position and compares the four joined intervals with the complete order. A single interval assumes its predecessors. Acceptance requires all four intervals from 1 through 10718.
+
+## foundations
+
+The native calculus has three logical axiom schemes. The checker fixes their closed types, including their binders, universe levels and constant references. Twelve concrete axiom entries implement these schemes at the levels in use.
+
+| Scheme | Rule |
+| --- | --- |
+| `propext` | If propositions imply each other, they are equal. |
+| `Classical.choice` | A proof that a type is inhabited permits selection of an element. |
+| `Quot.sound` | If a relation holds between two values, their images in its quotient are equal. |
+
+The quotient rules form a quotient, inject a representative, lift a function that respects the relation and eliminate into propositions. Applying a lift or an induction rule to an injected representative reduces to the associated function applied to that representative.
+
+The [inference rules](deductions/kernel/50-rules.glean) use de Bruijn indices for bound variables. An abstraction has a dependent product type. An application checks the argument type and substitutes the argument into the result type. Product formation uses the maximum of the domain and range levels, with an impredicative proposition sort. A local definition checks its value against its annotation before substitution. Projection specializes the constructor type using the parameters and earlier fields.
+
+Conversion reduces functions, local definitions, projections, equality transport and eliminators. It uses function and record eta, proof irrelevance and [natural number computation](deductions/kernel/10-naturals.glean). The checker uses the checked arithmetic definitions for symbolic reduction and limits expansion of large symbolic subtractions. Literal arithmetic uses up to 144 digits of 30 bits. An arithmetic capacity error stops verification.
+
+A theorem or definition can refer only to an earlier checked job. Twelve opaque interfaces have checked witnesses that their declared types are inhabited. The checker keeps the witnesses sealed during reduction. For example, the identity witness maps a proof of a proposition to itself. The platform witness supplies 64 and a proof of the allowed width. The witnesses make no assertion about the behavior of external string, hashing, storage or system services.
+
+The trusted base includes these logical schemes, the rules for sorts, inductive families, constructors, projections, recursion and quotients, the supplied family signatures and 606 recursor equations, and the implementations of the checker, compiler and execution environment. The checker uses the family declarations and their computation rules as primitives. The verification result covers the listed declarations under these foundations. A soundness proof for the checker itself would require a separate argument.
+
+## source and correspondence
+
+The one-time migration read elaborated terms from Lean 4.35.0 and the original project at `9c99ad2`. It translated the theorem bodies and definitions to Glean and retained the [source notices](deductions/notice) and [license](deductions/license). The comparison with `71d959e` preserved all 1,901 earlier type and body pairs. The independent source comparison and the native proof check answer separate questions. The comparison checks the translation. The native run establishes each deduction from the stated foundations.
 
 ## read the terms
 
-`row(k,x,y)` records a shared expression or an entry in the declaration tables. expressions appear after their children. the first 783,645 rows are expressions. the remaining 21,118 rows describe the environment and job order.
+`row(k,x,y)` records a shared expression or an entry in the declaration tables. expressions appear after their children. the first 1,444,654 rows are expressions. the remaining 62,808 rows describe the environment and job order.
 
 | k | expression | x | y |
 | --- | --- | --- | --- |
@@ -43,14 +75,6 @@ the 912 declarations require 941 checks. a level parameter can be zero or an arb
 a level stores a maximum in four six-bit fields. the low field is the constant. each further nonzero field gives an offset from one of three independent level variables. strings use `String.ofList` with Unicode character values.
 
 the remaining rows assign value `y` at index `x`. the [input rules](deductions/kernel/70-run.glean) show each assignment. tags 20 and 21 supply types and transparent definitions. tags 22 through 34 describe families, constructors, primitive operations, recursors and built-in symbols. tags 35 through 40 supply job order, required position, body, source declaration, job count and theorem status. tags 42 through 45 specify equality recursion, constructor identity, structure fields and structure elimination.
-
-## source and assumptions
-
-the migration used `Lean 4.35.0` to elaborate the original declarations at `9c99ad2d77593d6f011d175c9bd9a5d337f6cb0c`. a separate reader compared the native types, bodies and reduction tables with that export. all 783,645 native expressions matched. all 2,798 dependencies between proof jobs point to earlier positions, including references through definitions.
-
-the proof environment supplies 955 signatures for 916 imported theorem names and 1,244 instances of 1,180 supporting project definitions. it also supplies library definitions, inductive types, recursor equations, quotient rules, `propext` and `Classical.choice`. the [symbol table](deductions/symbols.tsv) identifies these entries by source and job number zero. [attribution](deductions/notice) and [license](deductions/license) cover the library material.
-
-each proof relies on an accurate translation of its statement and environment, sound inference rules and correct execution by the native compiler. the inventory counts the original declarations. the 694 source requests to print dependencies remain in their own list. the companion journeys below exercise individual consequences and execution paths.
 
 ## replay the companion journeys
 

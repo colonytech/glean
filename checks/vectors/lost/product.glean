@@ -1,4 +1,4 @@
-/- append to law/quantum/product.glean. one expected digit differs by one. -/
+/- append to checks/quantum/product.glean. one expected digit differs by one. -/
 
 journey held1_1 {
   places(0, 9223372036854775807, 0 - 3)

@@ -1,4 +1,4 @@
-/- append to law/quantum/division.glean. one expected digit differs by one. -/
+/- append to checks/quantum/division.glean. one expected digit differs by one. -/
 
 journey held1_1 {
   places_source(0, 1)

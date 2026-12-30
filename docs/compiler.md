@@ -1,65 +1,62 @@
 # the compiler
 
-glean compiles its 52 source files into a single `macOS arm64` command. the [entry law](../source/entry/main.glean) selects the command. the [driver](../source/core/19-driver.glean) checks the source, emits the instructions and writes the executable. the command includes up, air, water, qbit, pbit, liquidlight and softpoint. the compiler and the programs it makes run with an empty environment.
+glean builds a single command for `macOS arm64`. it includes up, air, water, qbit, pbit, liquidlight and softpoint. the [entry law](../source/entry/main.glean) selects the command. the [driver](../source/core/19-driver.glean) links the compiler and its libraries.
 
-## build the compiler
+## run a journey
 
-from the repository root, run the following commands on an arm64 mac.
+run the examples from the repository root after [building glean](../readme.md#build-and-run). the same commands work in the extracted kit after `make reproduce`. the kit also includes a ready-to-run `./glean`.
 
 ```sh
-make reproduce
-g="$PWD/.build/native/glean"
-env -i "$g" --check source
-env -i "$g" --library
-env -i "$g" --run checks/joined.glean --coded
+.build/native/glean --check examples/one.glean
+.build/native/glean --run examples/one.glean figured --walked
+.build/native/glean --run examples/one.glean figured --coded
 ```
 
-the [joined program](../checks/joined.glean) calls all seven libraries. the journey `composed` returns the trace `095a01b193b6a6ef`. the command prints the executable law count and the final machine report separately.
-
-`make self` starts with the [compressed native image](../bootstrap/glean-macos-arm64.gz). the [build recipe](../makefile) expands and signs it locally. each compiler checks, packs and builds the sources. three passes let a changed emitter take effect before the final two builds are compared. the packed input, unsigned images and signed commands must agree. the new compiler checks the source again and runs [orbit](../checks/orbit.glean) before installation in `.build/native`. `make reproduce` also compares the result with the bootstrap image.
-
-to build a source change with an existing compiler, run `make self SEED=/absolute/path/to/glean`. the seed runs as a program. the new image is assembled from the [sources](../source) with the [arm64 emitter](../source/core/10-arm64.glean) and [image writer](../source/core/09-image.glean). the build uses the system tools for file operations, signing and comparison. all compilation runs in glean.
+`--walked` interprets the steps. `--coded` runs the generated machine code. compare the trace on the `figured` line. coded execution also reports the number of laws and their size.
 
 ## compile an application
+
+this example builds and signs a standalone program in a new directory. it checks the signature and runs the `phase` journey with an empty environment.
 
 ```sh
 set -eu
 umask 077
-g="$PWD/.build/native/glean"
 work=$(mktemp -d)
-env -i "$g" --compile checks/joined.glean > "$work/joined"
-chmod 700 "$work/joined"
-codesign -s - --timestamp=none -i org.glean.joined "$work/joined"
-codesign --verify --strict "$work/joined"
-(cd "$work" && env -i ./joined composed)
+.build/native/glean --compile examples/quantum.glean > "$work/quantum"
+chmod 700 "$work/quantum"
+codesign -s - --timestamp=none -i org.glean.quantum "$work/quantum"
+codesign --verify --strict "$work/quantum"
+env -i "$work/quantum" phase
 ```
 
-each executable contains its laws and journeys. supply journey names to select them in declaration order. omit the names to run them all. a failed round reports `LOST` and returns a failure status. for device input and output, use `--light`, `--sound` and `--touch`.
-
-for a quantum program, run `env -i "$g" --run examples/quantum.glean phase crossed --coded`. replace the input to `--compile` above with `examples/quantum.glean` and run the resulting command with the same journey names. the traces must agree.
+the trace for `phase` is `eb8f1704a196dfdc`. supply journey names to select them in declaration order. omit the names to run them all. a failed round reports `LOST` and exits with a failure status. the device options are `--light`, `--sound` and `--touch`.
 
 ## inspect a program
 
-| command | output |
-| --- | --- |
-| `--check` | a silent success or a refusal with status 15 |
-| `--seal` | a description of each world |
-| `--law` | checked steps and inverses |
-| `--said` | worlds, laws and journeys |
-| `--ir` | [token records](records.md) |
-| `--compile`, `--whole` | an unsigned executable image |
-| `--code` | image details and an optional output file |
-| `--source --pack` | a source frame for the compiler |
-| `--json`, `--batch` | decisions on source files |
-| `--compile-batch` | one image per input in a fresh directory |
-| `--session` | checked revisions with undo and redo |
-| `--server`, `--worker` | full-document language server requests |
+use `.build/native/glean --help` for arguments and `--library` for the built-in libraries.
 
-use `--help` for arguments. the native commands accept glean source.
+| command | result |
+| --- | --- |
+| `--check` | checks the source. success is silent. a source refusal exits with status 15. |
+| `--seal` | describes each world |
+| `--law` | lists checked steps and their inverses |
+| `--said` | lists worlds, laws and journeys |
+| `--ir` | writes [token records](records.md) |
+| `--compile`, `--whole` | write an unsigned executable image |
+| `--code` | reports image details and optionally writes the image |
+| `--source --pack` | packs a source tree for the compiler |
+| `--batch`, `--json` | report decisions on source files |
+| `--compile-batch` | writes one image per input in a new directory |
+| `--session` | checks revisions with undo and redo |
+| `--server`, `--worker` | serve full-document edits over the language server protocol |
 
 ## rebuild the compiler
 
-run the following commands from the repository root after `make self`. the only compiler here is the executable just built.
+`make self` expands the [bootstrap image](../bootstrap/glean-macos-arm64.gz) and signs it locally. each of three passes checks, packs and builds the 52 source files. the first pass lets a change to the [emitter](../source/core/10-arm64.glean) take effect. the last two passes must agree on the packed source, unsigned image and signed command.
+
+the [build](../makefile) checks the source again and runs [orbit](../checks/orbit.glean) before it installs the command in `.build/native`. `make reproduce` also compares the unsigned image with the bootstrap. to start from another compiler, use `make self SEED=/absolute/path/to/glean`.
+
+to reproduce one pass by hand after `make self`, run these commands from the repository root.
 
 ```sh
 set -eu
@@ -77,10 +74,10 @@ cmp "$g" "$work/glean"
 env -i "$work/glean" --check source
 ```
 
-## verify the result
+## verification
 
-`make verify` runs the [native graph](../checks/graph.json), compares each library export with the source files and compares the walked, coded and standalone results. `make holders` replays the [independent vectors](../checks/vectors) for 102 gates and 416 multiword answers. a separate set of seven controls checks that changing an expected word loses the round in each mode.
+`make verify` runs the [verification graph](../checks/graph.json), compares the library exports with their source files and runs the [proof checks](../proofs/readme.md). it checks both single files and directories of source files.
 
-`make declarations` runs 10,718 native checks for the [912 project declarations](../proofs/deductions/declarations.tsv), [3,516 library theorems](../proofs/deductions/imports.tsv) and their dependencies. the [foundations](../proofs/readme.md#foundations) give the logical axioms, inference rules and trusted inputs. `make proofs` also runs the [824 companion journeys](../proofs/journeys) and compares their names in declaration order. the [proof guide](../proofs/readme.md) explains the checker, terms and assumptions.
+`make holders` runs the [quantum checks](../checks/quantum) against [independent vectors](../checks/vectors) for 102 gates and 416 multiword answers. seven controls each change an expected word. walked, coded and standalone execution must all detect the change.
 
 [program grammar](grammar.md) · [source contract](../architecture-lock.json) · [license](../license) · [notice](../notice)

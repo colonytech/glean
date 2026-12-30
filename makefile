@@ -157,7 +157,7 @@ deduction-0 deduction-5130 deduction-8599 deduction-10060: deduction-checker
 declarations: deduction-0 deduction-5130 deduction-8599 deduction-10060
 	@set -eu; set -o pipefail; \
 	cat "$(NATIVE)/deduction-0.tsv" "$(NATIVE)/deduction-5130.tsv" "$(NATIVE)/deduction-8599.tsv" "$(NATIVE)/deduction-10060.tsv" | cmp - proofs/deductions/order.tsv; \
-	echo "912 project declarations and 916 imported theorems with dependencies, 10718 native jobs matched the declaration order"
+	echo "912 project declarations and 3516 library theorems with dependencies, 10718 native jobs matched the declaration order"
 
 proofs: declarations
 	$(call compare_programs,:;,proofs/journeys)

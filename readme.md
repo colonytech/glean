@@ -4,13 +4,25 @@
   <img alt="glean" src="docs/mark.svg" width="112">
 </picture>
 
-# one reversible law language for classical and quantum computation
+# glean
 
-write a law once in glean. the compiler checks the way back and builds both directions. one program can use up, air, water, pbit, qbit, liquidlight and softpoint in the same world.
+compile arbitrary boundless quantum programs at a fixed classical boundary cost natively in .glean
+
+write a law once. glean builds both directions. a single program can use up, air, water, qbit, pbit, liquidlight and softpoint in the same world.
+
+## run the compiler
+
+[download glean for macOS arm64](https://git.colony.technology/colonytech/glean/releases/download/native-33ca522/glean-native-macos-arm64-33ca522.tar.gz). extract the archive and open the `glean-native` directory in Terminal.
+
+```sh
+./glean --run checks/joined.glean --coded
+```
+
+the [joined program](checks/joined.glean) calls all seven libraries. look for `composed: 5 instructions, seen 095a01b193b6a6ef, returned`.
 
 ## build and run
 
-on `macOS arm64`, glean builds itself offline from [52 source files](source) and a [bootstrap image](bootstrap/glean-macos-arm64.gz).
+to build from [source](source) on macOS arm64, use `make`, `codesign` and the [bootstrap image](bootstrap/glean-macos-arm64.gz) in the repository. after cloning, you can build and verify offline.
 
 ```sh
 git clone https://git.colony.technology/glean.git
@@ -19,12 +31,16 @@ make reproduce
 .build/native/glean --run checks/joined.glean --coded
 ```
 
-[the joined program](checks/joined.glean) calls all seven libraries. the journey `composed` returns `095a01b193b6a6ef`.
+`make reproduce` builds glean from its 52 `.glean` files and compares the result with the bootstrap image.
 
-## verify
+## read a program
 
-`make verify` runs the compiler, libraries and examples through the [verification graph](checks/graph.json). the [proof checker](proofs/readme.md) checks 10,718 type and body pairs. glean replays 824 journeys in walked, coded and standalone execution.
+a world declares the registers. a law changes them. a journey calls the laws and checks the result. in [one.glean](examples/one.glean), `figure()` changes 67 to 1. `back figure()` restores 67. in [quantum.glean](examples/quantum.glean), the `phase` journey checks the amplitudes of a quantum state.
 
-`make kit` writes the compiler and its sources to `.build/native/glean-native.tar.gz`. extract the archive and run `./glean --help` inside `glean-native`.
+## verify and package
 
-[examples](examples) · [grammar](docs/grammar.md) · [compiler](docs/compiler.md) · [foundations](proofs/readme.md#foundations)
+`make verify` runs the compiler, library and example checks. it also checks [10,718 type and body pairs](proofs/readme.md#coverage) and replays 824 proof journeys in three execution modes.
+
+`make kit` writes `.build/native/glean-native.tar.gz`. extract it, enter `glean-native` and run `./glean --help`.
+
+[compiler](docs/compiler.md) · [grammar](docs/grammar.md) · [examples](examples) · [proofs](proofs/readme.md)

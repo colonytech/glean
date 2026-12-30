@@ -1,4 +1,4 @@
-/- append to law/quantum/binary-division.glean. one expected digit differs by one. -/
+/- append to checks/quantum/binary-division.glean. one expected digit differs by one. -/
 
 journey held1_1 {
   lays_words(0, 1, 0 - 7851012547517810510)

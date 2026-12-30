@@ -1,4 +1,4 @@
-/- append to law/quantum/product.glean. the expected digits use exact integer arithmetic. -/
+/- append to checks/quantum/product.glean. the expected digits use exact integer arithmetic. -/
 
 journey held1_1 {
   places(0, 9223372036854775807, 0 - 3)

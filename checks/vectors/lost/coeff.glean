@@ -1,4 +1,4 @@
-/- append to law/quantum/coeff.glean. one expected digit differs by one. -/
+/- append to checks/quantum/coeff.glean. one expected digit differs by one. -/
 
 journey held1_1 {
   places_digits(0, 0 - 2, 2417239065275280031, 0, 0)

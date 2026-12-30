@@ -1,4 +1,4 @@
-/- append to law/quantum/index.glean. one expected digit differs by one. -/
+/- append to checks/quantum/index.glean. one expected digit differs by one. -/
 
 journey held1_1 {
   sized(0)

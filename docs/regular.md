@@ -1,10 +1,10 @@
-# regular languages in glean
+# scanner and reader checks
 
-use the certificate below to check the scanner, reader and emitted [token records](records.md). the build combines five modules from the live compiler with four glean check files. the 16 journeys must all report `returned`. a failed comparison changes a register inside a round and exits with status 1.
+the certificate compares the compiler’s scanner, reader and [token records](records.md) with independent rules. it uses five compiler modules and four check files. each of the 16 journeys must report `returned`.
 
 ## reproduce the certificate
 
-after `make reproduce`, run these commands from the repository root in one shell. each mode should produce the same trace after removing the coded mode's extra size report.
+after [building glean](../readme.md#build-and-run), run the commands below from the repository root. the two `cmp` commands check the walked and coded traces against the standalone program. the coded trace includes a separate size report, which the comparison removes.
 
 ```sh
 set -eu
@@ -70,8 +70,8 @@ the compiler's self-build scanner reads core modules in order. `link` replaces a
 | `certify_reader_tail` | 3,584 | quotes, escapes, comments at representative depths and multi-byte token tails |
 | **ordinary reader** | **75,008** | |
 
-the byte transport retains the pinned reader’s marks. the compiler follows `rdtoken` for numeral separators and escaped identifiers. these extensions have separate comparisons. a lone double quote inside an escaped identifier can open a string in the transport scanner, so framing that example can fail even when compilation succeeds.
+source frames use `rdscan`. compilation uses `rdtoken` for numeral separators and escaped identifiers. a double quote inside an escaped identifier can start a string in the frame scanner. in that case the input can compile and still fail to pack.
 
 ## nesting
 
-the regularity result covers the languages in the expression table. the complete source grammar also matches delimiters and nested comments. fix the surrounding text of an expression such as `child[1]` and add any number of opening parentheses before it. a suffix with exactly that many closing parentheses distinguishes this prefix from every prefix of a different depth. no finite automaton can distinguish all such prefixes. [the nesting proof](../proofs/deductions/declarations.tsv) formalizes this argument in `glean.nesting.beyond_finite`. the parser uses storage to match nested groups.
+the certificate covers the token classes in the table. the [program grammar](grammar.md) also pairs delimiters and matches nested comments. wrap `child[1]` in parentheses. each extra opening parenthesis needs a matching closing parenthesis. the parser keeps a stack for this work. see `glean.nesting.beyond_finite` in the [declaration index](../proofs/deductions/declarations.tsv).

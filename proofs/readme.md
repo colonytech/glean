@@ -4,7 +4,7 @@ glean checks each proof body against its declared type. it also runs [companion 
 
 ## run the checks
 
-run these commands from the repository root or the extracted kit on `macOS arm64`. each command builds what it needs and runs offline.
+run these commands from the repository root on `macOS arm64`. each command builds what it needs and runs offline.
 
 | command | scope |
 | --- | --- |

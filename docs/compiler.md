@@ -4,7 +4,7 @@ glean builds a single command for `macOS arm64`. it includes up, air, water, qbi
 
 ## run a journey
 
-run the examples from the repository root after [building glean](../readme.md#build-and-run). the same commands work in the extracted kit after `make reproduce`. the kit also includes a ready-to-run `./glean`.
+run the examples from the repository root after [building glean](../readme.md#build-and-run).
 
 ```sh
 .build/native/glean --check examples/one.glean

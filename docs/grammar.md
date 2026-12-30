@@ -1,6 +1,6 @@
 # program grammar
 
-glean is an unrestricted grammar (type 0). every program it describes runs through the same [241,696 bytes](compiler.md#program-size). the rules below tell you how to write a program. the bank and page give its size.
+glean is an unrestricted grammar (type 0). every program it describes has one fixed cost. [241,696 bytes](compiler.md#program-size) is both the minimum and the maximum. the pbit gives unlimited retrieval. the qbit gives unlimited process. the grammar can describe more work with each rule while the program size stays fixed.
 
 a rule can take several symbols together and replace them with a shorter word. in `s[0] += k`, the [reader](../source/core/12-reader.glean) takes the two bytes of `+=` together. the grammar replaces the two reader positions with one token. for `<->` it takes three.
 

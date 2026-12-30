@@ -6,19 +6,19 @@
 
 # glean
 
-compile arbitrary, boundless, classically-distinguishable quantum programs at a fixed boundary cost natively in .glean
+**241,696 bytes.** the minimum and the maximum size of every `.glean` program.
 
-**241,696 bytes.** the minimum and maximum size of every `.glean` program. every byte beyond 241,696 is redundant.
-
-the pbit gives unlimited retrieval through one 237,600-byte bank. the qbit gives unlimited processing through one 4,096-byte page. the sixteenth instruction goes through the same bank and page as the first. so does the last, and every instruction on the way back.
+**fixed cost with no upper bound on the work.** the pbit is unlimited retrieval through one 237,600-byte bank. the qbit is unlimited process through one 4,096-byte page. the machine uses both for the first instruction, the last and every step back. every byte beyond 241,696 is redundant to the program.
 
 glean is an [unrestricted grammar](docs/grammar.md). the [machine](source/core/17-machine.glean) is written in `.glean`. so is the [compiler](source/entry/main.glean) that builds it. the software defines the hardware that runs the software.
 
-[run 5 and 200,020 instructions on the same machine](docs/compiler.md#program-size).
+compile arbitrary, boundless, classically-distinguishable quantum programs at a fixed boundary cost natively in .glean
+
+[run 5 and 200,020 instructions at the same fixed cost](docs/compiler.md#program-size) · [language specification](https://datatracker.ietf.org/doc/draft-lmtlssss-glean/)
 
 ## run the compiler
 
-[download glean for macOS arm64](https://git.colony.technology/colonytech/glean/releases/download/native-33ca522/glean). in Terminal, open the download directory and run
+[download glean for macOS arm64](https://git.colony.technology/colonytech/glean/releases/download/native-e828e3c/glean). in Terminal, open the download directory and run
 
 ```sh
 chmod +x ./glean

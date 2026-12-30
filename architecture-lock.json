@@ -12,7 +12,7 @@
       "minimum_bytes": 241696,
       "maximum_bytes": 241696,
       "pbit": { "bank_bytes": 237600, "function": "unlimited retrieval" },
-      "qbit": { "page_bytes": 4096, "function": "unlimited processing" }
+      "qbit": { "page_bytes": 4096, "function": "unlimited process" }
     },
     "entrypoints": {
       "core": ["part produce", "part trmain", "part rdmain", "part aklaws", "part program", "part ngmain", "part nkbatch", "part nkbuild"]

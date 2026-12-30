@@ -50,8 +50,8 @@ part trend of native {
     do trtext
     each j < 16 {
       let a = ((trsys[7] >> ((15 - j) * 4)) & 15)
-      let b = ((a + 48) + (39 * (a > 9)))
-      code[(size[0] >> 2)] ^= (b << ((size[0] & 3) * 8))
+      let c = ((a + 48) + (39 * (a > 9)))
+      code[(size[0] >> 2)] ^= (c << ((size[0] & 3) * 8))
       size[0] += 1
     }
     report[0] ^= trsys[16]
@@ -181,8 +181,26 @@ part trend of native {
       trsys[20] ^= 668726
       do trtext
     }
-    -- trsys[8] counts words through the machine. count the machine once.
-    -- pbit bank + qbit page = 237600 + 4096 = 241696 bytes.
+    -- fixed cost with no upper bound on the work.
+    -- b is the pbit bank for unlimited retrieval.
+    -- p is the qbit page for unlimited process.
+    let b = 237600
+    let p = 4096
+    -- count both once, out and back. trsys[8] counts traffic in words.
+    trsys[20] ^= 31369548320303220
+    do trtext
+    trsys[20] ^= 30716207776756327
+    do trtext
+    trsys[20] ^= 9127550368968297
+    do trtext
+    trsys[20] ^= 30796738212995133
+    do trtext
+    trsys[20] ^= 138464488821
+    do trtext
+    trsys[20] ^= (b + p)
+    do trnum
+    trsys[20] ^= 2941629350109728
+    do trtext
     trsys[20] ^= 27973144017201268
     do trtext
     trsys[20] ^= 35435181926760
@@ -195,16 +213,18 @@ part trend of native {
     do trtext
     trsys[20] ^= 30239187045212448
     do trtext
-    trsys[20] ^= 15537414104051488
+    trsys[20] ^= 543584032
     do trtext
-    trsys[20] ^= 32784559652220982
+    trsys[20] ^= b
+    do trnum
+    trsys[20] ^= 9134078837744160
     do trtext
-    trsys[20] ^= 9117624493437797
+    trsys[20] ^= 31560798918962785
     do trtext
-    trsys[20] ^= 9118693945516129
+    trsys[20] ^= 9119826725660513
     do trtext
-    trsys[20] ^= 15262527938127471
-    do trtext
+    trsys[20] ^= p
+    do trnum
     trsys[20] ^= 8236
     do trtext
     trsys[20] ^= trsys[9]

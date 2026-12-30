@@ -33,6 +33,12 @@ self:
 	env -i "$$g" --check "$$src"; \
 	env -i "$$g" --run checks/orbit.glean --coded > "$$d/orbit"; \
 	grep -qx 'cycle: 24 instructions, seen 70b4457f68c418b3, returned' "$$d/orbit"; \
+	size_field() { plutil -extract "glean_spec.program_size.$$1" raw architecture-lock.json; }; \
+	bank=$$(size_field pbit.bank_bytes); page=$$(size_field qbit.page_bytes); cost=$$((bank + page)); \
+	test "$$cost" = "$$(size_field minimum_bytes)" && test "$$cost" = "$$(size_field maximum_bytes)" || \
+	  { echo 'program size must equal both limits' >&2; exit 1; }; \
+	grep -Fx "the program: minimum = maximum = $$cost bytes" "$$d/orbit"; \
+	grep -Fq " words through a bank of $$bank bytes and a page of $$page," "$$d/orbit"; \
 	mv "$$d/3.gsf" "$(NATIVE)/glean.gsf"; mv "$$d/3.image" "$(NATIVE)/glean.image"; \
 	mv "$$g" "$(APP)"; echo "self: glean built by glean from $$count glean files, the same bytes twice"
 

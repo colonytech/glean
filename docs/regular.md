@@ -4,7 +4,7 @@ the certificate compares the compiler’s scanner, reader and [token records](re
 
 ## reproduce the certificate
 
-after [building glean](../readme.md#build-and-run), run the commands below from the repository root. the two `cmp` commands check the walked and coded traces against the standalone program. the coded trace includes a separate size report, which the comparison removes.
+after [building glean](../readme.md#build-and-run), run the commands below from the repository root. the two `cmp` commands check the walked and coded traces against the standalone program. each trace keeps the fixed program size. the comparison removes only the coded report of the native law bytes.
 
 ```sh
 set -eu

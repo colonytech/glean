@@ -4,17 +4,15 @@ glean builds a single command for `macOS arm64`. it includes up, air, water, qbi
 
 ## program size
 
-every `.glean` program has the same minimum and maximum size. count the bank once and the page once.
+**minimum = maximum = 241,696 bytes.** this is the fixed cost of every `.glean` program. the bank and page set no upper bound on the work.
 
 | hardware | function | bytes |
 | --- | --- | ---: |
 | one pbit bank | unlimited retrieval | 237,600 |
-| one qbit page | unlimited processing | 4,096 |
+| one qbit page | unlimited process | 4,096 |
 | **one .glean program** | **out and back** | **241,696** |
 
-the pbit retrieves a window of up to 15 instructions. the qbit processes them on the page. instruction 16 begins a new window on the same page. on the way back the machine takes the instructions in reverse order. a second bank or page would be redundant.
-
-the [machine](../source/core/17-machine.glean) and the [compiler that writes it into an executable](../source/core/18-standalone.glean) are both `.glean` programs. `make reproduce` runs that compiler on its own source. the resulting compiler builds itself again.
+the pbit retrieves up to 15 instructions in one window. the qbit processes them on the page. a single instruction uses the full bank and page. instruction 16 uses them again. the return uses them in reverse order. count each once. every additional byte is redundant to the program.
 
 after [building glean](../readme.md#build-and-run), run these two journeys from the repository root.
 
@@ -23,9 +21,18 @@ after [building glean](../readme.md#build-and-run), run these two journeys from 
 .build/native/glean --run examples/ring.glean walked --coded
 ```
 
-the [joined program](../checks/joined.glean) calls all seven libraries in 5 instructions. the [ring](../examples/ring.glean) takes 200,020. read the last line of each run. the word count tells you how much passed through. the bank and page tell you the program size.
+the [joined program](../checks/joined.glean) calls all seven libraries. the [ring](../examples/ring.glean) takes 40,004 times as many instructions. compare the two reports.
 
-the source file holds the spelling of the program. the native image holds the code for a processor. the host supplies memory for the state a journey visits. each has its own byte count. the [program size](../architecture-lock.json) counts the pbit and qbit once, however many times the journey uses them.
+| journey | instructions | words through the machine | program bytes |
+| --- | ---: | ---: | ---: |
+| `composed` | 5 | 144 | 241,696 |
+| `walked` | 200,020 | 3,200,416 | 241,696 |
+
+the [trace](../source/core/14-trace.glean) adds the bank and the page. both runs print `the program: minimum = maximum = 241696 bytes`. the next line counts words that passed through the machine. each window reuses the same bytes.
+
+the source files spell the program. the native image holds code for the host processor. the host supplies memory for the state a journey visits. each has its own byte count. write the source at its natural length.
+
+the [machine](../source/core/17-machine.glean) and the [compiler that builds it](../source/core/18-standalone.glean) are both written in `.glean`. `make reproduce` builds the compiler with itself. the build checks the bank, page and both limits in the [architecture](../architecture-lock.json) against the running compiler.
 
 ## run a journey
 

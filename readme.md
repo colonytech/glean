@@ -8,7 +8,13 @@
 
 compile arbitrary, boundless, classically-distinguishable quantum programs at a fixed boundary cost natively in .glean
 
-write a law once. glean builds both directions. a single program can use up, air, water, qbit, pbit, liquidlight and softpoint in the same world.
+**241,696 bytes.** the minimum and maximum size of every `.glean` program. every byte beyond 241,696 is redundant.
+
+the pbit gives unlimited retrieval through one 237,600-byte bank. the qbit gives unlimited processing through one 4,096-byte page. the sixteenth instruction goes through the same bank and page as the first. so does the last, and every instruction on the way back.
+
+glean is an [unrestricted grammar](docs/grammar.md). the [machine](source/core/17-machine.glean) is written in `.glean`. so is the [compiler](source/entry/main.glean) that builds it. the software defines the hardware that runs the software.
+
+[run 5 and 200,020 instructions on the same machine](docs/compiler.md#program-size).
 
 ## run the compiler
 
@@ -36,7 +42,7 @@ the [joined program](checks/joined.glean) calls all seven libraries. look for `c
 
 ## read a program
 
-a world declares the registers. a law changes them. a journey calls the laws and checks the result. in [one.glean](examples/one.glean), `figure()` changes 67 to 1. `back figure()` restores 67. in [quantum.glean](examples/quantum.glean), the `phase` journey checks the amplitudes of a quantum state.
+a world declares the registers. write a law once. glean builds both directions. a journey calls the laws and checks the result. in [one.glean](examples/one.glean), `figure()` changes 67 to 1. `back figure()` restores 67. in [quantum.glean](examples/quantum.glean), the `phase` journey checks the amplitudes of a quantum state.
 
 ## verify
 

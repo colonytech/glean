@@ -1,10 +1,16 @@
 # program grammar
 
-a `.glean` file declares worlds, functions, parts, laws and journeys. [one.glean](../examples/one.glean) shows how a journey calls a law, checks a result and calls the inverse with `back`.
+glean is an unrestricted grammar (type 0). every program it describes runs through the same [241,696 bytes](compiler.md#program-size). the rules below tell you how to write a program. the bank and page give its size.
+
+a rule can take several symbols together and replace them with a shorter word. in `s[0] += k`, the [reader](../source/core/12-reader.glean) takes the two bytes of `+=` together. the grammar replaces the two reader positions with one token. for `<->` it takes three.
+
+the original productions and their unrestricted form generate exactly the same terminal sequences. the [declaration index](../proofs/deductions/declarations.tsv) gives the preservation theorem `Glean.Grammar.language` at job 7,346. the [scanner checks](regular.md) cover the spelling of tokens.
+
+a `.glean` file declares the libraries it uses, worlds, functions, parts, laws and journeys. [one.glean](../examples/one.glean) shows how a journey calls a law, checks a result and calls the inverse with `back`.
 
 ## program forms
 
-the grammar below describes executable programs. double quotes mark literal tokens, brackets mark optional text and braces mark repetition. use [the reader rules](regular.md) for names and numbers.
+the notation below gives the source forms you can write. double quotes mark literal tokens, brackets mark optional text and braces mark repetition. use [the reader rules](regular.md) for names and numbers.
 
 keep a name next to its opening bracket or parenthesis, as in `place[0]` and `figure()`. a law, part or control body may contain one statement without braces. enclose a sequence in braces. a journey always has braces.
 
@@ -51,7 +57,7 @@ a law instruction carries up to seven numbers. journeys can pass enclosing loop 
 
 ## checking and execution
 
-`--check` accepts a collection of declarations. `--compile` and `--run` require a journey after linking. an executable world is `closed` or `nested`. the compiler can check an `open` world as a declaration.
+`--check` accepts a collection of declarations. `--compile` and `--run` require a journey after linking. an executable world is `closed` or `nested`. the compiler can check an open world as a declaration. omit the qualifier to declare one.
 
 1. the [reader](../source/core/12-reader.glean) marks tokens and the [tokenizer](../source/core/13-tokens.glean) pairs groups. the [declaration pass](../source/core/17-machine.glean) visits the statements in every law, including unused laws.
 2. [world checks](../source/core/18-scope.glean) resolve dimensions, ports and clocks. [part expansion](../source/core/18-parts.glean) maps each register at the call site. the [effect checks](../source/core/18-safety.glean) follow these mappings to detect aliases, reads of a destination during its update and changes to a guard or bound.
@@ -62,6 +68,6 @@ a law instruction carries up to seven numbers. journeys can pass enclosing loop 
 
 the compiler compares index and loan literals at full precision. `18446744073709551616` and `0x10000000000000000` name the same index. the compiler rejects distinct indices that would coincide on the target and let an update read its destination. the [declaration index](../proofs/deductions/declarations.tsv) lists the proofs under `glean.safety.push_digit`, `glean.safety.compare_step` and `glean.safety.no_word_alias`.
 
-in a nested world, use literal extents for the fixed registers. the cursor occupies 1 to 4,096 bytes. sparse cells and loan storage grow as needed. the size of the cursor is independent of the number of sparse cells.
+in a nested world, use literal extents for the fixed registers. the cursor occupies 1 to 4,096 bytes. [heap.glean](../examples/heap.glean) reaches the nest with a 16-byte cursor. each new address uses the same cursor. the host supplies storage for sparse cells and loans separately.
 
 the implementation limits execution by available memory and the target format. source frames have a 4,095-byte pathname field. the image writer checks that file offsets fit the 32-bit Mach-O fields. when a direct arm64 branch cannot reach its destination, the emitter uses a long branch.

@@ -1,3 +1,7 @@
+-- every .glean program is 241,696 bytes, minimum and maximum.
+-- the pbit retrieves through one 237,600-byte bank. the qbit processes
+-- through one 4,096-byte page. each window uses both, out and back.
+-- this machine is itself written in .glean. runtime links it in 18-standalone.
 part vmp0 of native {
   let a = libhead[4]
   -- vmstart

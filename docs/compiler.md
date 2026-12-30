@@ -2,6 +2,31 @@
 
 glean builds a single command for `macOS arm64`. it includes up, air, water, qbit, pbit, liquidlight and softpoint. the [entry law](../source/entry/main.glean) selects the command. the [driver](../source/core/19-driver.glean) links the compiler and its libraries.
 
+## program size
+
+every `.glean` program has the same minimum and maximum size. count the bank once and the page once.
+
+| hardware | function | bytes |
+| --- | --- | ---: |
+| one pbit bank | unlimited retrieval | 237,600 |
+| one qbit page | unlimited processing | 4,096 |
+| **one .glean program** | **out and back** | **241,696** |
+
+the pbit retrieves a window of up to 15 instructions. the qbit processes them on the page. instruction 16 begins a new window on the same page. on the way back the machine takes the instructions in reverse order. a second bank or page would be redundant.
+
+the [machine](../source/core/17-machine.glean) and the [compiler that writes it into an executable](../source/core/18-standalone.glean) are both `.glean` programs. `make reproduce` runs that compiler on its own source. the resulting compiler builds itself again.
+
+after [building glean](../readme.md#build-and-run), run these two journeys from the repository root.
+
+```sh
+.build/native/glean --run checks/joined.glean --coded
+.build/native/glean --run examples/ring.glean walked --coded
+```
+
+the [joined program](../checks/joined.glean) calls all seven libraries in 5 instructions. the [ring](../examples/ring.glean) takes 200,020. read the last line of each run. the word count tells you how much passed through. the bank and page tell you the program size.
+
+the source file holds the spelling of the program. the native image holds the code for a processor. the host supplies memory for the state a journey visits. each has its own byte count. the [program size](../architecture-lock.json) counts the pbit and qbit once, however many times the journey uses them.
+
 ## run a journey
 
 run the examples from the repository root after [building glean](../readme.md#build-and-run).

@@ -181,6 +181,8 @@ part trend of native {
       trsys[20] ^= 668726
       do trtext
     }
+    -- trsys[8] counts words through the machine. count the machine once.
+    -- pbit bank + qbit page = 237600 + 4096 = 241696 bytes.
     trsys[20] ^= 27973144017201268
     do trtext
     trsys[20] ^= 35435181926760

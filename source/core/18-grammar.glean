@@ -315,6 +315,8 @@ part clauses of native {
   }
 }
 
+-- glean is an unrestricted grammar. this pass checks the source forms.
+-- the number of tokens changes the work, never the bank or page.
 part grammar of native {
   do titles
   do heads

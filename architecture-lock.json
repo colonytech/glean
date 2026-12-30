@@ -7,6 +7,13 @@
   "mandatory_native_symbols": ["entry", "arena", "intern", "program", "grammar", "resolve", "worlds", "safety", "pathsok", "funcs", "runtime", "blocks", "nodes", "ircheck", "pack", "askmain", "editor", "ngmain", "ngorder", "aklaws", "nkbatch", "nkbuild", "gwself", "sdmain", "sealed"],
   "glean_spec": {
     "root": "source",
+    "grammar": "type 0",
+    "program_size": {
+      "minimum_bytes": 241696,
+      "maximum_bytes": 241696,
+      "pbit": { "bank_bytes": 237600, "function": "unlimited retrieval" },
+      "qbit": { "page_bytes": 4096, "function": "unlimited processing" }
+    },
     "entrypoints": {
       "core": ["part produce", "part trmain", "part rdmain", "part aklaws", "part program", "part ngmain", "part nkbatch", "part nkbuild"]
     },

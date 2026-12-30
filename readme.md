@@ -6,7 +6,7 @@
 
 # glean
 
-compile arbitrary boundless quantum programs at a fixed classical boundary cost natively in .glean
+compile arbitrary, boundless, classically-distinguishable quantum programs at a fixed boundary cost natively in .glean
 
 write a law once. glean builds both directions. a single program can use up, air, water, qbit, pbit, liquidlight and softpoint in the same world.
 

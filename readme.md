@@ -16,20 +16,20 @@ glean is an [unrestricted grammar](docs/grammar.md). the [machine](source/core/1
 
 compile arbitrary, boundless, classically-distinguishable quantum programs at a fixed boundary cost natively in .glean
 
-[run 5 and 200,020 instructions at the same fixed cost](docs/compiler.md#program-size) · [IETF draft -08](https://datatracker.ietf.org/doc/draft-lmtlssss-glean/08/)
+[run 5 and 200,020 instructions at the same fixed cost](docs/compiler.md#program-size) · [ietf draft -08](https://datatracker.ietf.org/doc/draft-lmtlssss-glean/08/)
 
 ## run the compiler
 
-[download glean for macOS arm64](https://git.colony.technology/glean/releases/download/latest/glean). in Terminal, open the download directory and run
+[download glean for macos arm64](https://git.colony.technology/glean/releases/download/latest/glean). open the download directory in your terminal and list the built-in libraries.
 
 ```sh
 chmod +x ./glean
-./glean --version
+./glean --library
 ```
 
 ## build and run
 
-to build from [source](source) on macOS arm64, use `make`, `codesign` and the [bootstrap image](bootstrap/glean-macos-arm64.gz) in the repository. after cloning, you can build and verify offline.
+to build from [source](source) on macos arm64, use `make`, `codesign` and the [bootstrap image](bootstrap/glean-macos-arm64.gz) in the repository. after cloning, you can build and verify offline.
 
 ```sh
 git clone https://git.colony.technology/glean.git

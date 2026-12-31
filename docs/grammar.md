@@ -70,4 +70,4 @@ the compiler compares index and loan literals at full precision. `18446744073709
 
 in a nested world, use literal extents for the fixed registers. the cursor occupies 1 to 4,096 bytes. [heap.glean](../examples/heap.glean) reaches the nest with a 16-byte cursor. each new address uses the same cursor. the pbit is the host for retrieval throughout the nest. the qbit executes each step through the same page, including the return of a loan.
 
-the implementation limits execution by available memory and the target format. source frames have a 4,095-byte pathname field. the image writer checks that file offsets fit the 32-bit Mach-O fields. when a direct arm64 branch cannot reach its destination, the emitter uses a long branch.
+the implementation limits execution by available memory and the target format. source frames have a 4,095-byte pathname field. the image writer checks that file offsets fit the 32-bit mach-o fields. when a direct arm64 branch cannot reach its destination, the emitter uses a long branch.

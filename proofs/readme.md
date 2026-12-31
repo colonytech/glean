@@ -50,7 +50,7 @@ the [foundations](deductions/kernel/20-foundations.glean) fix the closed types o
 
 the quotient rules form a quotient, inject a representative, lift a function that respects the relation and eliminate into propositions. applying a lift or an induction rule to an injected representative reduces to the corresponding function applied to that representative.
 
-the [inference rules](deductions/kernel/50-rules.glean) use de Bruijn indices for bound variables. an abstraction has a dependent product type. for each application, the checker verifies the argument type and substitutes the argument into the result type. product formation uses the maximum of the domain and range levels, with an impredicative proposition sort. a local definition checks its value against its annotation before substitution. projection specializes the constructor type using the parameters and earlier fields.
+the [inference rules](deductions/kernel/50-rules.glean) use de bruijn indices for bound variables. an abstraction has a dependent product type. for each application, the checker verifies the argument type and substitutes the argument into the result type. product formation uses the maximum of the domain and range levels, with an impredicative proposition sort. a local definition checks its value against its annotation before substitution. projection specializes the constructor type using the parameters and earlier fields.
 
 conversion reduces functions, local definitions, projections, equality transport and eliminators. it uses function and record eta, proof irrelevance and [natural number computation](deductions/kernel/10-naturals.glean). the checker uses the arithmetic definitions for symbolic reduction and limits expansion of large symbolic subtractions. literal arithmetic uses up to 144 digits of 30 bits. a capacity error stops verification.
 
@@ -60,7 +60,7 @@ the trusted base includes the axiom schemes, the rules for sorts, inductive fami
 
 ## source of the declarations
 
-the source paths and line numbers in the inventory refer to the [original source snapshot](https://github.com/colonytech/glean/tree/9c99ad2d77593d6f011d175c9bd9a5d337f6cb0c). the translation used Lean 4.35.0 to read elaborated terms once. the native checker reads the translated terms directly. the library material retains its [notices](deductions/notice) and [license](deductions/license).
+the source paths and line numbers in the inventory refer to the [original source snapshot](https://git.colony.technology/glean/src/commit/9c99ad2d77593d6f011d175c9bd9a5d337f6cb0c). the translation used lean 4.35.0 to read elaborated terms once. the native checker reads the translated terms directly. the library material retains its [notices](deductions/notice) and [license](deductions/license).
 
 ## read the terms
 
@@ -68,7 +68,7 @@ the source paths and line numbers in the inventory refer to the [original source
 
 | k | expression | x | y |
 | --- | --- | --- | --- |
-| 1 | bound variable | de Bruijn index | 0 |
+| 1 | bound variable | de bruijn index | 0 |
 | 2 | sort | level | 0 |
 | 3 | constant | symbol | 0 |
 | 4 | application | function | argument |
@@ -78,7 +78,7 @@ the source paths and line numbers in the inventory refer to the [original source
 | 8 | projection | 256 times the family number plus the field index | record |
 | 9 | natural number | low digit in base 2^30 | higher digits or zero |
 
-a level stores a maximum in four six-bit fields. the low field is the constant. each further nonzero field gives an offset from one of three independent level variables. strings use `String.ofList` with Unicode character values.
+a level stores a maximum in four six-bit fields. the low field is the constant. each further nonzero field gives an offset from one of three independent level variables. strings use `String.ofList` with unicode character values.
 
 the remaining rows assign value `y` at index `x`. the [input rules](deductions/kernel/70-run.glean) show each assignment. tags 20 and 21 supply types and transparent definitions. tags 22 through 34 describe families, constructors, primitive operations, recursors and built-in symbols. tags 35 through 40 supply job order, required position, body, source declaration, job count and theorem status. tags 42 through 45 specify equality recursion, constructor identity, structure fields and structure elimination.
 

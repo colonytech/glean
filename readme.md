@@ -20,7 +20,7 @@ compile arbitrary, boundless, classically-distinguishable quantum programs at a 
 
 ## run the compiler
 
-[download glean for macOS arm64](https://git.colony.technology/colonytech/glean/releases/download/native-20a561b/glean). in Terminal, open the download directory and run
+[download glean for macOS arm64](https://git.colony.technology/glean/releases/download/latest/glean). in Terminal, open the download directory and run
 
 ```sh
 chmod +x ./glean

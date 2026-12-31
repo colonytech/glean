@@ -4,13 +4,15 @@ glean builds a single command for `macOS arm64`. it includes up, air, water, qbi
 
 ## program size
 
-**minimum = maximum = 241,696 bytes.** this is the fixed cost of every `.glean` program. the bank and page set no upper bound on the work.
+**minimum = maximum = 241,696 bytes.** this is the fixed cost of every `.glean` program.
+
+the pbit is the host. it provides unlimited retrieval. the qbit provides unlimited execution traffic. together they give unlimited computation at a fixed cost of 241,696 bytes.
 
 | hardware | function | bytes |
 | --- | --- | ---: |
-| one pbit bank | unlimited retrieval | 237,600 |
-| one qbit page | unlimited process | 4,096 |
-| **one .glean program** | **out and back** | **241,696** |
+| one pbit bank | host · unlimited retrieval | 237,600 |
+| one qbit page | unlimited execution traffic | 4,096 |
+| **one .glean program** | **unlimited computation** | **241,696** |
 
 the pbit retrieves up to 15 instructions in one window. the qbit processes them on the page. a single instruction uses the full bank and page. instruction 16 uses them again. the return uses them in reverse order. count each once. every additional byte is redundant to the program.
 
@@ -23,14 +25,14 @@ after [building glean](../readme.md#build-and-run), run these two journeys from 
 
 the [joined program](../checks/joined.glean) calls all seven libraries. the [ring](../examples/ring.glean) takes 40,004 times as many instructions. compare the two reports.
 
-| journey | instructions | words through the machine | program bytes |
+| journey | instructions | qbit execution traffic (words) | program bytes |
 | --- | ---: | ---: | ---: |
 | `composed` | 5 | 144 | 241,696 |
 | `walked` | 200,020 | 3,200,416 | 241,696 |
 
-the [trace](../source/core/14-trace.glean) adds the bank and the page. both runs print `the program: minimum = maximum = 241696 bytes`. the next line counts words that passed through the machine. each window reuses the same bytes.
+the [trace](../source/core/14-trace.glean) adds the bank and the page. both runs print `the program: minimum = maximum = 241696 bytes`. the machine line counts the words the qbit processes on the way out and back. the count goes from 144 to 3,200,416. the same 4,096-byte page carries every word.
 
-the source files spell the program. the native image holds code for the host processor. the host supplies memory for the state a journey visits. each has its own byte count. write the source at its natural length.
+the pbit hosts the journey. each window comes from the same bank. the qbit executes the instructions in that window and releases the page for the next one. count the bank and page once for the whole journey.
 
 the [machine](../source/core/17-machine.glean) and the [compiler that builds it](../source/core/18-standalone.glean) are both written in `.glean`. `make reproduce` builds the compiler with itself. the build checks the bank, page and both limits in the [architecture](../architecture-lock.json) against the running compiler.
 

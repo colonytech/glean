@@ -1,7 +1,8 @@
 -- fixed cost with no upper bound on the work.
 -- minimum = maximum = 241,696 bytes for every .glean program.
--- pbit: unlimited retrieval through one 237,600-byte bank.
--- qbit: unlimited process through one 4,096-byte page.
+-- the pbit is the host. it provides unlimited retrieval through one 237,600-byte bank.
+-- the qbit provides unlimited execution traffic through one 4,096-byte page.
+-- together they give unlimited computation at a fixed cost of 241,696 bytes.
 -- every window reuses both, out and back. trend adds them once.
 -- .glean defines the hardware that runs .glean. runtime links it in 18-standalone.
 part vmp0 of native {

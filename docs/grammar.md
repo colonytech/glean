@@ -1,6 +1,6 @@
 # program grammar
 
-glean is an unrestricted grammar (type 0). every program it describes has one fixed cost. [241,696 bytes](compiler.md#program-size) is both the minimum and the maximum. the pbit gives unlimited retrieval. the qbit gives unlimited process. the grammar can describe more work with each rule while the program size stays fixed.
+glean is an unrestricted grammar (type 0). every program it describes has one fixed cost. [241,696 bytes](compiler.md#program-size) is both the minimum and the maximum. the pbit is the host. it provides unlimited retrieval. the qbit provides unlimited execution traffic. together they give unlimited computation at a fixed cost of 241,696 bytes.
 
 a rule can take several symbols together and replace them with a shorter word. in `s[0] += k`, the [reader](../source/core/12-reader.glean) takes the two bytes of `+=` together. the grammar replaces the two reader positions with one token. for `<->` it takes three.
 
@@ -68,6 +68,6 @@ a law instruction carries up to seven numbers. journeys can pass enclosing loop 
 
 the compiler compares index and loan literals at full precision. `18446744073709551616` and `0x10000000000000000` name the same index. the compiler rejects distinct indices that would coincide on the target and let an update read its destination. the [declaration index](../proofs/deductions/declarations.tsv) lists the proofs under `glean.safety.push_digit`, `glean.safety.compare_step` and `glean.safety.no_word_alias`.
 
-in a nested world, use literal extents for the fixed registers. the cursor occupies 1 to 4,096 bytes. [heap.glean](../examples/heap.glean) reaches the nest with a 16-byte cursor. each new address uses the same cursor. the host supplies storage for sparse cells and loans separately.
+in a nested world, use literal extents for the fixed registers. the cursor occupies 1 to 4,096 bytes. [heap.glean](../examples/heap.glean) reaches the nest with a 16-byte cursor. each new address uses the same cursor. the pbit is the host for retrieval throughout the nest. the qbit executes each step through the same page, including the return of a loan.
 
 the implementation limits execution by available memory and the target format. source frames have a 4,095-byte pathname field. the image writer checks that file offsets fit the 32-bit Mach-O fields. when a direct arm64 branch cannot reach its destination, the emitter uses a long branch.

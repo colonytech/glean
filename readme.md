@@ -8,13 +8,15 @@
 
 **241,696 bytes.** the minimum and the maximum size of every `.glean` program.
 
-**fixed cost with no upper bound on the work.** the pbit is unlimited retrieval through one 237,600-byte bank. the qbit is unlimited process through one 4,096-byte page. the machine uses both for the first instruction, the last and every step back. every byte beyond 241,696 is redundant to the program.
+the pbit is the host. it provides unlimited retrieval. the qbit provides unlimited execution traffic. together they give unlimited computation at a fixed cost of 241,696 bytes.
+
+**fixed cost with no upper bound on the work.** one pbit bank of 237,600 bytes and one qbit page of 4,096 bytes serve the first instruction, the last and every step back. every byte beyond 241,696 is redundant to the program.
 
 glean is an [unrestricted grammar](docs/grammar.md). the [machine](source/core/17-machine.glean) is written in `.glean`. so is the [compiler](source/entry/main.glean) that builds it. the software defines the hardware that runs the software.
 
 compile arbitrary, boundless, classically-distinguishable quantum programs at a fixed boundary cost natively in .glean
 
-[run 5 and 200,020 instructions at the same fixed cost](docs/compiler.md#program-size) · [language specification](https://datatracker.ietf.org/doc/draft-lmtlssss-glean/)
+[run 5 and 200,020 instructions at the same fixed cost](docs/compiler.md#program-size) · [IETF draft -08](https://datatracker.ietf.org/doc/draft-lmtlssss-glean/08/)
 
 ## run the compiler
 

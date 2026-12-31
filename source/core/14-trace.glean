@@ -182,11 +182,12 @@ part trend of native {
       do trtext
     }
     -- fixed cost with no upper bound on the work.
-    -- b is the pbit bank for unlimited retrieval.
-    -- p is the qbit page for unlimited process.
+    -- the pbit is the host. its bank b provides unlimited retrieval.
+    -- the qbit provides unlimited execution traffic through page p.
     let b = 237600
     let p = 4096
-    -- count both once, out and back. trsys[8] counts traffic in words.
+    -- b + p is the full cost of unlimited computation, out and back.
+    -- trsys[8] counts the words that pass through the qbit.
     trsys[20] ^= 31369548320303220
     do trtext
     trsys[20] ^= 30716207776756327
